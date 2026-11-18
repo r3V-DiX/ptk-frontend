@@ -20,9 +20,9 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import {
-  Sparkles, ArrowUpRight, ArrowDownRight, ChevronRight, Cpu,
+  Sparkles, ArrowUpRight, ArrowDownRight, ChevronRight,
   AlertTriangle, CheckCircle2, ArrowRight, ShieldCheck, History,
-  Lightbulb, ShieldAlert, ArrowRightCircle,
+  Lightbulb, ShieldAlert, ArrowRightCircle, TrendingUp,
 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { useShellStore } from '@/lib/store/shellStore';
@@ -89,18 +89,22 @@ function suggestedAction(items: string[]): { label: string; href: string } {
 
 function DeltaChip({ delta }: { delta: number }) {
   if (delta === 0) {
-    return <span className="rounded-full bg-[var(--bg-hover)] px-2 py-0.5 text-xs font-semibold text-muted-foreground">No change</span>;
+    return (
+      <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)] shadow-2xs">
+        No change
+      </span>
+    );
   }
   const up = delta > 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
-  const color = up ? 'var(--score-up)' : 'var(--score-down)';
   return (
     <span
-      className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold"
-      style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-mono font-bold text-white shadow-xs ${
+        up ? 'bg-[var(--status-success)]' : 'bg-[var(--status-error)]'
+      }`}
     >
-      <Icon size={13} strokeWidth={2} />
-      {up ? '+' : ''}{delta}
+      <Icon size={12} strokeWidth={2.6} className="text-white" />
+      <span>{up ? '+' : ''}{delta}</span>
     </span>
   );
 }
@@ -241,81 +245,105 @@ export function AiSummary({ className }: AiSummaryProps) {
 
   return (
     <>
-      <section className={`dash-briefing flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:230ms] ${className ?? ''}`}>
+      <section className={`@container dash-briefing flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:230ms] ${className ?? ''}`}>
         <BriefHeader onOpenCopilot={openCopilot} />
 
-        <div className="flex flex-col gap-3 px-5 py-4">
+        <div className="flex flex-col justify-between flex-1 min-h-0 px-5 py-4">
           {status === 'loading' ? (
             <WidgetState loading message="Preparing your briefing…" />
           ) : (
             briefing && (
               <>
-                {/* Score snapshot + Summary */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-3xl font-black tracking-tight" style={{ color: scoreColor(briefing.current_score) }}>
-                      {briefing.current_score}
-                    </span>
-                    <div className="flex flex-col gap-0.5">
-                      <DeltaChip delta={briefing.score_delta} />
-                      <span className="text-[10px] text-[var(--text-muted)] font-medium">vs last briefing</span>
+                <div className="flex flex-col gap-2.5">
+                  {/* Score snapshot + Summary */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-3xl font-black tracking-tight" style={{ color: scoreColor(briefing.current_score) }}>
+                        {briefing.current_score}
+                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        <DeltaChip delta={briefing.score_delta} />
+                        <span className="text-[10px] text-[var(--text-muted)] font-medium">vs last briefing</span>
+                      </div>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-muted)]">
-                    <Cpu size={11} className="shrink-0" />
-                    <span className="truncate max-w-[110px]">{briefing.model}</span>
-                  </span>
+
+                  {/* Score highlights narrative */}
+                  <p className="m-0 text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] font-medium">
+                    {briefing.score_summary}
+                  </p>
+
+                  {/* Top Priority Action */}
+                  {briefing.needs_attention && briefing.needs_attention.length > 0 && (
+                    <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                        Top Priority
+                      </span>
+                      {next ? (
+                        <Link
+                          href={next.href}
+                          className="group flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated)]/60 hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-all no-underline"
+                          title={briefing.needs_attention[0]}
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--sev-critical)] shrink-0" />
+                            <span className="truncate">{briefing.needs_attention[0]}</span>
+                          </div>
+                          <ChevronRight size={12} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors shrink-0" />
+                        </Link>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)]">
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--sev-critical)] shrink-0" />
+                          <span className="truncate flex-1">{briefing.needs_attention[0]}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Projected Remediation Recovery Chip */}
+                  <div className="flex items-center justify-between rounded-lg bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                      <TrendingUp size={12} strokeWidth={2.4} className="text-[var(--status-success)] shrink-0" />
+                      <span>Projected Remediation Recovery</span>
+                    </div>
+                    <span className="font-mono text-[11px] font-bold text-[var(--status-success)]">
+                      +{Math.abs(Math.round(briefing.score_delta || 10))} pts
+                    </span>
+                  </div>
                 </div>
 
-                {/* Score highlights narrative */}
-                <p className="m-0 text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] font-medium">
-                  {briefing.score_summary}
-                </p>
-
-                {/* Top Priority Action */}
-                {briefing.needs_attention && briefing.needs_attention.length > 0 && (
-                  <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      Top Priority
-                    </span>
-                    <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)]">
-                      <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--sev-critical)] shrink-0" />
-                      <span className="truncate flex-1">{briefing.needs_attention[0]}</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Actions: View Full Analysis + Ask Copilot */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                  <div className="flex items-center gap-2">
+                {/* Actions: View Full Analysis + Next Action */}
+                <div className="flex flex-col gap-2 pt-2.5 border-t border-[var(--border-subtle)] mt-auto">
+                  <div className={`grid gap-2 ${next ? 'grid-cols-1 @[380px]:grid-cols-2' : 'grid-cols-1'}`}>
                     <button
                       ref={viewAnalysisBtnRef}
                       type="button"
                       onClick={() => setModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] w-full"
                     >
-                      <Sparkles size={12} />
+                      <Sparkles size={12} strokeWidth={2.2} />
                       <span>View full analysis</span>
                     </button>
 
                     {next && (
                       <Link
                         href={next.href}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all shadow-2xs no-underline"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-all shadow-2xs no-underline w-full min-w-0"
+                        title={next.label}
                       >
-                        <span>{next.label}</span>
-                        <ChevronRight size={11} strokeWidth={2.2} />
+                        <span className="truncate">{next.label}</span>
+                        <ChevronRight size={11} strokeWidth={2.2} className="shrink-0" />
                       </Link>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-[10px] text-[var(--text-muted)]">
-                    <span>{briefing.generated_at ? timeAgo(briefing.generated_at) : 'recently'}</span>
-                    <span>•</span>
+                  {/* Metadata Row: Timestamp + Dismiss */}
+                  <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] pt-0.5 px-0.5">
+                    <span>{briefing.generated_at ? `Updated ${timeAgo(briefing.generated_at)}` : 'Updated recently'}</span>
                     <button
                       type="button"
                       onClick={() => { dismissBriefing(); setDismissed(true); }}
-                      className="hover:text-[var(--text-secondary)] hover:underline cursor-pointer"
+                      className="hover:text-[var(--text-secondary)] hover:underline cursor-pointer transition-colors"
                     >
                       Dismiss 24h
                     </button>

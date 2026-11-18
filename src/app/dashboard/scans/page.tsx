@@ -70,7 +70,7 @@ export default function ScansPage() {
         schedulePulse={schedulePulse}
       />
 
-      {/* 2. 6 Distinct Bold Telemetry Cards */}
+      {/* 2. Executive Telemetry & Analytics Hub */}
       <ScansMetrics
         total={scanStats?.total ?? totalOperations}
         completed={scanStats?.completed ?? completedCount}
@@ -78,6 +78,7 @@ export default function ScansPage() {
         queued={scanStats?.queued ?? 0}
         failed={scanStats?.failed ?? 0}
         cancelled={scanStats?.cancelled ?? 0}
+        history={unified}
       />
 
       {/* 3. Quota Warning Banner */}

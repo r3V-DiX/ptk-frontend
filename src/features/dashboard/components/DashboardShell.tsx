@@ -17,11 +17,10 @@ import { ptkClient } from '@/lib/api/client';
 import { logger } from '@/lib/utils/logger';
 import { DashboardSkeleton, DashboardEmpty, DashboardNoWorkspace } from './DashboardSkeleton';
 import { DashboardHero } from './DashboardHero';
-import { QuickActions } from './QuickActions';
 import { PlanUsageCard } from './PlanUsageCard';
 import { SecurityKpis } from './SecurityKpis';
 import { ScanHealthCard, SecurityCoverageCard } from './DashBits';
-import { SeverityDistributionCard, PostureTrendCard } from './RiskDistribution';
+import { SeverityDistributionCard } from './RiskDistribution';
 import { LiveActivity } from './LiveActivity';
 import { NeedsAttention } from './NeedsAttention';
 import { AiSummary } from './AiSummary';
@@ -190,7 +189,7 @@ export function DashboardShell() {
     <div className="flex flex-col gap-4 sm:gap-5">
       <h1 className="sr-only">Security Dashboard</h1>
 
-      {/* ── 1. Top Security Command Row (5:4:3 ratio on desktop) ── */}
+      {/* ── ZONE 1: Executive Command & Posture (6:3:3 on desktop, 12 + 6:6 on tablet) ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
         <DashboardHero
           score={score}
@@ -207,7 +206,7 @@ export function DashboardShell() {
           assetsScanned={assetsScanned}
           assetsTotal={targets.length}
           scoreHistory={scoreHistory}
-          className="xl:col-span-5"
+          className="md:col-span-2 xl:col-span-6"
         />
 
         <ScanHealthCard
@@ -216,16 +215,16 @@ export function DashboardShell() {
           failedScans={scans?.failed_scans ?? 0}
           activeScans={activeScans}
           lastScanAt={lastScanAt}
-          className="xl:col-span-4"
+          className="md:col-span-1 xl:col-span-3"
         />
 
         <SecurityCoverageCard
           targets={targets}
-          className="md:col-span-2 xl:col-span-3"
+          className="md:col-span-1 xl:col-span-3"
         />
       </div>
 
-      {/* ── 2. Executive Security KPI Strip (6-col) ── */}
+      {/* ── Executive Security KPI Strip (6-col interactive drilldowns) ── */}
       <SecurityKpis
         assets={targets.length}
         scans={scans?.total_scans ?? 0}
@@ -237,37 +236,36 @@ export function DashboardShell() {
         scansThisWeek={scans?.this_week ?? 0}
       />
 
-      {/* ── 3. Operational Priority Row (8:4 ratio on desktop) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      {/* ── ZONE 2: Operational Action & AI Triage Center (7:5 layout) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <NeedsAttention
           failedScans={failedScans}
           openFindings={critical + high}
           atRiskCount={atRiskCount}
-          className="lg:col-span-8"
+          className="lg:col-span-7 flex flex-col justify-between"
+        />
+
+        <AiSummary
+          className="lg:col-span-5 flex flex-col justify-between"
+        />
+      </div>
+
+      {/* ── ZONE 3: Deep Telemetry & Live Activity Stream (5:7 layout) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <SeverityDistributionCard
+          bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY}
+          className="lg:col-span-5 flex flex-col justify-between"
         />
 
         <LiveActivity
           recentScans={recentScans}
-          className="lg:col-span-4"
+          className="lg:col-span-7"
         />
       </div>
 
-      {/* ── 4. Security Intelligence Row (4:4:4 on desktop) ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
-        <SeverityDistributionCard bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY} />
-        <PostureTrendCard scoreHistory={scoreHistory} />
-        <AiSummary className="md:col-span-2 xl:col-span-1" />
-      </div>
+      {/* ── ZONE 4: Deliverables & Supporting Capacity ── */}
+      <RecentReports className="w-full" />
 
-      {/* ── 5. Output Row: Recent Reports (8 col) + Quick Actions (4 col) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <RecentReports className="lg:col-span-8" />
-        <div className="lg:col-span-4 flex flex-col justify-start">
-          <QuickActions />
-        </div>
-      </div>
-
-      {/* ── 6. Supporting Capacity: Plan & Usage Strip ── */}
       <PlanUsageCard />
     </div>
   );

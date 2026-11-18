@@ -76,15 +76,15 @@ export function ScansFilterToolbar({
               className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/60'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
               }`}
             >
               <span>{f.label}</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                   isActive
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                    ? 'bg-white/25 text-white'
+                    : 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-default)] shadow-2xs'
                 }`}
               >
                 {f.count}

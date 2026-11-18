@@ -103,14 +103,14 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
         </button>
 
         {/* Breadcrumb — hidden on mobile so header does not overflow */}
-        <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex">
+        <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex items-center min-w-0 flex-shrink">
           {crumbs.map((c, i) => (
-            <span key={`${c.key}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: 0, minWidth: 'max-content' }}>
-              {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep">·</span>}
+            <span key={`${c.key}-${i}`} className="flex items-center gap-1.5 flex-shrink min-w-0">
+              {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep flex-shrink-0">·</span>}
               {c.href === undefined ? (
                 <span
                   aria-current="page"
-                  className={`sh-breadcrumb__current${c.isId ? ' sh-breadcrumb__current--mono' : ''}`}
+                  className={`sh-breadcrumb__current truncate max-w-[110px] lg:max-w-[160px] xl:max-w-none${c.isId ? ' sh-breadcrumb__current--mono' : ''}`}
                   title={c.key}
                 >
                   {c.label}
@@ -118,7 +118,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
               ) : (
                 <Link
                   href={c.href}
-                  className={`sh-breadcrumb__link${c.isId ? ' sh-breadcrumb__link--mono' : ''}`}
+                  className={`sh-breadcrumb__link truncate max-w-[90px] lg:max-w-[130px] xl:max-w-none${c.isId ? ' sh-breadcrumb__link--mono' : ''}`}
                   title={c.isId ? c.key : undefined}
                 >
                   {c.label}

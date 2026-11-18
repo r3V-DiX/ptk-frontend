@@ -32,7 +32,7 @@ export default function TargetHeaderCard({
                 <div className="flex items-center gap-2.5">
                     <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0">Targets</h1>
                     {totalCount !== null && (
-                        <span key={bump} className={`${bump > 0 ? 'ptk-bump' : ''} px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary-text)] shadow-2xs`}>
+                        <span key={bump} className={`${bump > 0 ? 'ptk-bump' : ''} px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs`}>
                             {totalCount}
                         </span>
                     )}

@@ -5,7 +5,8 @@
 // trend (ScoreHistoryChart). All colors/spacing via FI-1 tokens.
 
 import Link from 'next/link';
-import { Radar, TrendingUp, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Radar, TrendingUp, ShieldAlert, ArrowRight, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { cn } from '@/lib/cn';
 import { DashCard } from './DashCard';
 import { EmptyState } from './DashBits';
 import { ScoreHistoryChart } from './ScoreHistoryChart';
@@ -44,6 +45,12 @@ export function SeverityDistributionCard({
   }));
   const total = severityRows.reduce((sum, row) => sum + row.count, 0);
 
+  const urgentCount = (bySeverity.critical ?? 0) + (bySeverity.high ?? 0);
+  const hygieneCount = (bySeverity.low ?? 0) + (bySeverity.info ?? 0);
+  const hygienePct = total > 0 ? Math.round((hygieneCount / total) * 100) : 0;
+  const criticalCount = bySeverity.critical ?? 0;
+  const highCount = bySeverity.high ?? 0;
+
   return (
     <DashCard
       title="Severity distribution"
@@ -57,7 +64,8 @@ export function SeverityDistributionCard({
           <ArrowRight size={12} strokeWidth={2.2} />
         </Link>
       }
-      className={`motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:150ms] ${className ?? ''}`}
+      className={cn('motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:150ms] flex flex-col justify-between', className)}
+      bodyClassName="flex-1 flex flex-col justify-between min-h-0"
     >
       {total === 0 ? (
         <EmptyState
@@ -66,59 +74,125 @@ export function SeverityDistributionCard({
           description="Run a security scan across targets to discover vulnerabilities."
         />
       ) : (
-        <ul className="flex flex-col gap-3 list-none m-0 p-0">
-          {severityRows.map(({ cfg, count }) => {
-            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-            const isUrgent = (cfg.key === 'critical' || cfg.key === 'high') && count > 0;
-            return (
-              <li key={cfg.key}>
-                <Link
-                  href={`/dashboard/findings?severity=${cfg.key}`}
-                  className="group flex flex-col gap-1 no-underline"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className="size-2 rounded-full shrink-0"
-                        style={{ backgroundColor: cfg.color }}
-                      />
-                      <span className={`font-bold text-[11px] sm:text-xs transition-colors ${
-                        isUrgent ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
-                      } group-hover:text-[var(--accent-primary)]`}>
-                        {cfg.label}
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-1.5 tabular-nums">
-                      <span className={`font-mono font-bold ${
-                        isUrgent ? 'text-[var(--text-primary)] text-xs' : 'text-[var(--text-secondary)] text-xs'
-                      }`}>
-                        {count}
-                      </span>
-                      <span className="font-mono text-[10px] text-[var(--text-muted)] font-medium">
-                        ({pct}%)
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-                    role="progressbar"
-                    aria-valuenow={count}
-                    aria-valuemin={0}
-                    aria-valuemax={total}
-                    aria-label={`${cfg.label} findings`}
+        <div className="flex flex-col justify-between h-full gap-3.5">
+          {/* 1. Progress Bar List */}
+          <ul className="flex flex-col gap-2.5 list-none m-0 p-0">
+            {severityRows.map(({ cfg, count }) => {
+              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+              const isUrgent = (cfg.key === 'critical' || cfg.key === 'high') && count > 0;
+              return (
+                <li key={cfg.key}>
+                  <Link
+                    href={`/dashboard/findings?severity=${cfg.key}`}
+                    className="group flex flex-col gap-1 no-underline"
                   >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="size-2 rounded-full shrink-0"
+                          style={{ backgroundColor: cfg.color }}
+                        />
+                        <span className={`font-bold text-[11px] sm:text-xs transition-colors ${
+                          isUrgent ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                        } group-hover:text-[var(--accent-primary)]`}>
+                          {cfg.label}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-1.5 tabular-nums">
+                        <span className={`font-mono font-bold ${
+                          isUrgent ? 'text-[var(--text-primary)] text-xs' : 'text-[var(--text-secondary)] text-xs'
+                        }`}>
+                          {count}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--text-muted)] font-medium">
+                          ({pct}%)
+                        </span>
+                      </div>
+                    </div>
+
                     <div
-                      className="h-full rounded-full transition-all duration-500 ease-out group-hover:brightness-110"
-                      style={{ width: `${pct}%`, backgroundColor: cfg.color }}
-                    />
-                  </div>
+                      className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                      role="progressbar"
+                      aria-valuenow={count}
+                      aria-valuemin={0}
+                      aria-valuemax={total}
+                      aria-label={`${cfg.label} findings`}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-500 ease-out group-hover:brightness-110"
+                        style={{ width: `${pct}%`, backgroundColor: cfg.color }}
+                      />
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* 2. Executive Composition & SLA Telemetry Dock */}
+          <div className="border-t border-[var(--border-subtle)] pt-3 flex flex-col gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              {/* Urgent Flaws */}
+              <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2.5 shadow-2xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Urgent Remediation
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className={`font-mono text-base font-bold ${
+                    urgentCount > 0 ? 'text-[var(--sev-high)]' : 'text-[var(--status-success)]'
+                  }`}>
+                    {urgentCount}
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {urgentCount === 0 ? 'All clear' : `${criticalCount} crit · ${highCount} high`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Security Hygiene Ratio */}
+              <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2.5 shadow-2xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Security Hygiene
+                </span>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="font-mono text-base font-bold text-[var(--text-primary)]">
+                    {hygienePct}%
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {hygieneCount} low & info
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* SLA / Operational Triage Shortcut */}
+            <div className="flex items-center justify-between text-xs pt-0.5">
+              <span className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+                {criticalCount === 0 ? (
+                  <>
+                    <CheckCircle2 size={12} strokeWidth={2.4} className="text-[var(--status-success)] shrink-0" />
+                    <span>0 Critical flaws blocking release</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle size={12} strokeWidth={2.4} className="text-[var(--sev-critical)] shrink-0" />
+                    <span>{criticalCount} Critical flaw{criticalCount !== 1 ? 's' : ''} require immediate SLA fix</span>
+                  </>
+                )}
+              </span>
+
+              {urgentCount > 0 && (
+                <Link
+                  href={criticalCount > 0 ? '/dashboard/findings?severity=critical' : '/dashboard/findings?severity=high'}
+                  className="font-bold text-[11px] text-[var(--accent-primary)] hover:underline no-underline shrink-0"
+                >
+                  Triage {urgentCount} urgent &rarr;
                 </Link>
-              </li>
-            );
-          })}
-        </ul>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </DashCard>
   );

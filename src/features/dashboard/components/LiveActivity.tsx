@@ -6,7 +6,7 @@
 
 import Link from 'next/link';
 import {
-  Activity, AlertTriangle, Ban, Clock3, FileSearch, Globe,
+  Activity, AlertTriangle, Ban, ChevronRight, Clock3, FileSearch, Globe,
   Loader2, ScanSearch, Search, Server, ShieldCheck, Timer,
 } from 'lucide-react';
 import { DashCard } from './DashCard';
@@ -91,105 +91,124 @@ function ScanRow({ scan, count = 1, isLast }: { scan: RecentScanItem; count?: nu
       <div className="flex flex-col items-center">
         <span
           aria-hidden="true"
-          className="flex size-7 shrink-0 items-center justify-center rounded-full"
-          style={{ color: cfg.color, backgroundColor: `color-mix(in srgb, ${cfg.color} 12%, transparent)` }}
+          className="flex size-7 shrink-0 items-center justify-center rounded-full text-white shadow-xs"
+          style={{ backgroundColor: cfg.color }}
         >
-          <Icon size={14} strokeWidth={2} className={cfg.pulse ? 'animate-spin' : undefined} />
+          <Icon size={13} strokeWidth={2.4} className="text-white" />
         </span>
-        {!isLast && <span aria-hidden="true" className="mt-1 w-px flex-1 bg-border" />}
+        {!isLast && <span aria-hidden="true" className="mt-1 w-px flex-1 bg-[var(--border-subtle)]" />}
       </div>
 
       {/* Content — whole row links to the scan detail */}
       <div className="min-w-0 flex-1 pb-4">
         <Link
           href={`/dashboard/scans/${scan.id}`}
-          className="group/link -mx-1.5 flex flex-col gap-1.5 rounded-md px-1.5 py-1 no-underline transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]"
+          className="group/link -mx-1.5 flex flex-col gap-2 rounded-xl px-2.5 py-2 no-underline transition-all hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]"
         >
-          {/* PRIMARY — target + status */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="flex min-w-0 items-center gap-2">
+          {/* Main Balanced Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {/* Left: Target + Scans Badge */}
+            <div className="flex min-w-0 items-center gap-2">
               <TargetIcon
                 aria-hidden="true"
-                size={13}
+                size={14}
                 strokeWidth={2}
-                className="shrink-0 text-muted-foreground"
+                className="shrink-0 text-[var(--text-muted)] group-hover/link:text-[var(--accent-primary)] transition-colors"
               />
-              <span className="truncate font-mono text-xs font-medium text-foreground">{scan.target}</span>
+              <span className="truncate font-mono text-xs sm:text-[13px] font-bold text-[var(--text-primary)] group-hover/link:text-[var(--accent-primary)] transition-colors">
+                {scan.target}
+              </span>
               {count > 1 && (
-                <span className="rounded border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-mono text-muted-foreground">
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-[var(--text-secondary)] shadow-2xs">
                   · {count} scans
                 </span>
               )}
-            </span>
-            {/* Status pill — tinted dot + sentence-case label on a color-mix surface */}
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
-              style={{
-                color: cfg.color,
-                backgroundColor: `color-mix(in srgb, ${cfg.color} 10%, transparent)`,
-                border: `1px solid color-mix(in srgb, ${cfg.color} 28%, transparent)`,
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full"
-                style={{ backgroundColor: cfg.color }}
+            </div>
+
+            {/* Right: Status badge + Timestamp + Drilldown Chevron */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                <Clock3 aria-hidden="true" size={11.5} strokeWidth={2} className="shrink-0" />
+                <span title={new Date(scan.started_at).toLocaleString()}>{timeAgo(scan.started_at)}</span>
+              </span>
+
+              {scan.status === 'failed' || scan.status === 'timeout' ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-error)] px-2.5 py-0.5 text-[10.5px] font-mono font-bold text-white shadow-2xs whitespace-nowrap">
+                  {cfg.label}
+                </span>
+              ) : scan.status === 'completed' ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2.5 py-0.5 text-[10.5px] font-mono font-bold text-white shadow-2xs whitespace-nowrap">
+                  {cfg.label}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] shadow-2xs whitespace-nowrap">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: cfg.color }}
+                  />
+                  <span className="font-semibold">{cfg.label}</span>
+                </span>
+              )}
+
+              <ChevronRight
+                size={13}
+                strokeWidth={2.2}
+                className="text-[var(--text-muted)] group-hover/link:text-[var(--text-primary)] group-hover/link:translate-x-0.5 transition-all"
               />
-              {cfg.label}
-            </span>
+            </div>
           </div>
 
-          {/* SECONDARY — duration · completion time · findings */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {duration && (
-              <span className="inline-flex items-center gap-1">
-                <Timer aria-hidden="true" size={12} strokeWidth={2} className="shrink-0" />
-                <span className="tabular-nums font-medium text-foreground">{duration}</span>
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1">
-              <Clock3 aria-hidden="true" size={12} strokeWidth={2} className="shrink-0" />
-              <span title={new Date(scan.started_at).toLocaleString()}>{timeAgo(scan.started_at)}</span>
-            </span>
-            {scan.status === 'completed' && (
-              <span
-                className="inline-flex items-center gap-1"
-                style={{ color: hasFindings ? 'var(--sev-medium)' : 'var(--status-success)' }}
-              >
-                {hasFindings ? (
-                  <AlertTriangle aria-hidden="true" size={12} strokeWidth={2} className="shrink-0" />
-                ) : (
-                  <ShieldCheck aria-hidden="true" size={12} strokeWidth={2} className="shrink-0" />
+          {/* Sub-bar: Telemetry (Duration + Findings) & Tools used */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-[var(--text-muted)] pt-0.5">
+            {/* Tools list */}
+            {scan.tools_used && scan.tools_used.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <ScanSearch aria-hidden="true" size={12} strokeWidth={2} className="shrink-0 text-[var(--text-muted)]" />
+                {scan.tools_used.slice(0, MAX_TOOLS).map((tool) => (
+                  <span
+                    key={tool}
+                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]"
+                  >
+                    {tool}
+                  </span>
+                ))}
+                {scan.tools_used.length > MAX_TOOLS && (
+                  <span
+                    className="rounded-md border border-dashed border-[var(--border-default)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]"
+                    title={scan.tools_used.join(', ')}
+                  >
+                    +{scan.tools_used.length - MAX_TOOLS} {scan.tools_used.length - MAX_TOOLS === 1 ? 'tool' : 'tools'}
+                  </span>
                 )}
-                <span className={hasFindings ? 'font-semibold text-foreground' : 'font-medium'}>
-                  {scan.vulnerabilities_found} {scan.vulnerabilities_found === 1 ? 'finding' : 'findings'}
-                </span>
-              </span>
-            )}
-          </div>
+              </div>
+            ) : <span />}
 
-          {/* TERTIARY — tools, compressed with "+N tools" tooltip */}
-          {scan.tools_used && scan.tools_used.length > 0 && (
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <ScanSearch aria-hidden="true" size={12} strokeWidth={2} className="shrink-0 text-muted-foreground" />
-              {scan.tools_used.slice(0, MAX_TOOLS).map((tool) => (
-                <span
-                  key={tool}
-                  className="rounded border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-secondary-foreground"
-                >
-                  {tool}
+            {/* Findings & Duration Telemetry */}
+            <div className="flex items-center gap-3 shrink-0">
+              {duration && (
+                <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-[var(--text-muted)]">
+                  <Timer aria-hidden="true" size={12} strokeWidth={2} className="shrink-0" />
+                  <span className="tabular-nums font-semibold text-[var(--text-secondary)]">{duration}</span>
                 </span>
-              ))}
-              {scan.tools_used.length > MAX_TOOLS && (
-                <span
-                  className="rounded border border-dashed border-[var(--border-default)] px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                  title={scan.tools_used.join(', ')}
-                >
-                  +{scan.tools_used.length - MAX_TOOLS} {scan.tools_used.length - MAX_TOOLS === 1 ? 'tool' : 'tools'}
+              )}
+              {scan.status === 'completed' && (
+                <span className="inline-flex items-center gap-1 text-[11.5px]">
+                  {hasFindings ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--sev-high)_12%,transparent)] border border-[color-mix(in_srgb,var(--sev-high)_25%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--sev-high)] shadow-2xs">
+                      <AlertTriangle aria-hidden="true" size={11} strokeWidth={2.4} className="shrink-0" />
+                      <span>{scan.vulnerabilities_found} {scan.vulnerabilities_found === 1 ? 'finding' : 'findings'}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--status-success)]">
+                      <ShieldCheck aria-hidden="true" size={11} strokeWidth={2.4} className="shrink-0" />
+                      <span>0 findings</span>
+                    </span>
+                  )}
                 </span>
               )}
             </div>
-          )}
+          </div>
 
           {/* Running — pulsing Activity indicator + shimmer progress bar */}
           {isRunning && scan.progress && (

@@ -72,14 +72,17 @@ function ScoreDelta({ score, prevScore }: { score: number | null; prevScore: num
   const deltaStr = (up ? '+' : '') + (Number.isInteger(roundedDelta) ? roundedDelta.toString() : roundedDelta.toFixed(1));
 
   return (
-    <span
-      className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-      style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
-    >
-      <Icon size={11} strokeWidth={2.2} />
-      {deltaStr}
-      <span className="font-medium text-[var(--text-muted)] ml-0.5">vs {formatScoreVal(prevScore)}</span>
-    </span>
+    <div className="flex items-center gap-1">
+      <span
+        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono font-bold text-white shadow-2xs ${
+          up ? 'bg-[var(--status-success)]' : 'bg-[var(--status-error)]'
+        }`}
+      >
+        <Icon size={10} strokeWidth={2.8} className="text-white" />
+        {deltaStr}
+      </span>
+      <span className="font-medium text-[var(--text-muted)] text-[10px]">vs {formatScoreVal(prevScore)}</span>
+    </div>
   );
 }
 
@@ -87,7 +90,7 @@ function ScoreDelta({ score, prevScore }: { score: number | null; prevScore: num
 //     without any new fetch (the shell already loads score-history). ──────────
 
 function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentScore?: number | null }) {
-  const W = 148, H = 32, P = 3;
+  const W = 132, H = 28, P = 2.5;
   const values = data.map((d) => d.score);
   const fallbackScore = currentScore ?? (values[0] ?? 75);
   const color = POSTURE_COLOR(values.length > 0 ? values[values.length - 1] : fallbackScore);
@@ -117,7 +120,7 @@ function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentSco
   }
 
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full max-w-[148px] h-[32px]" aria-hidden="true" focusable="false">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full max-w-[132px] h-[28px]" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="hero-score-spark" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.25" />
@@ -173,18 +176,12 @@ function ScoreTrendSection({
       : [{ score, recorded_at: new Date().toISOString() }];
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2.5 sm:px-3 sm:py-2.5 min-w-[170px] sm:min-w-[185px] max-w-full sm:max-w-[215px] shrink-0 shadow-2xs self-stretch sm:self-auto">
+    <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2 sm:px-2.5 sm:py-2 min-w-[145px] max-w-[165px] shrink-0 shadow-2xs">
       {/* Header: Label + Trend indicator */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Score Trend</span>
-        <div
-          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-          style={{
-            color: trendColor,
-            backgroundColor: `color-mix(in srgb, ${trendColor} 12%, transparent)`,
-          }}
-        >
-          <TrendIcon size={11} strokeWidth={2.2} />
+        <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+          <TrendIcon size={11} strokeWidth={2.4} style={{ color: trendColor }} />
           <span>{trendLabel}</span>
         </div>
       </div>
@@ -204,27 +201,6 @@ function ScoreTrendSection({
           </span>
         )}
         <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">30d window</span>
-      </div>
-    </div>
-  );
-}
-
-// ─── Asset coverage — honest proxy for confidence ────────────────────────────
-
-function Coverage({ scanned, total }: { scanned: number; total: number }) {
-  if (total === 0) return null;
-  const pct = Math.round((scanned / total) * 100);
-  return (
-    <div className="w-full">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span className="font-medium">Asset coverage</span>
-        <span className="font-semibold tabular-nums text-secondary-foreground">{scanned}/{total} · {pct}%</span>
-      </div>
-      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--bg-hover)]">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-[var(--accent-primary)] to-[color-mix(in_srgb,var(--accent-primary)_55%,var(--status-success))] transition-[width] duration-500 ease-out"
-          style={{ width: `${pct}%` }}
-        />
       </div>
     </div>
   );
@@ -274,11 +250,17 @@ function OrgStrip({
               />
             )}
 
-            <div className="flex items-center gap-2 min-w-0 truncate">
+            <div className="flex items-center gap-2 min-w-0">
               <h1 className="text-sm sm:text-base font-black text-[var(--text-primary)] tracking-tight m-0 truncate">
                 {isPersonalContext ? 'Personal Workspace' : (activeOrg?.name || 'Security Organization')}
               </h1>
-              {!isPersonalContext && <RoleBadge role={role} />}
+              {isPersonalContext ? (
+                <span className="hidden sm:inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+                  Individual Scope
+                </span>
+              ) : (
+                <RoleBadge role={role} />
+              )}
               {!isPersonalContext && wsLabel && (
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                   <Building2 size={10} strokeWidth={2} /> {wsLabel}
@@ -291,14 +273,12 @@ function OrgStrip({
         </div>
 
         {/* Row 2: Welcome greeting on left + Actions & Status badges on right */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <p className="text-xs text-[var(--text-secondary)] m-0 flex items-center flex-wrap gap-1 font-medium">
+        <div className="flex flex-col @[420px]:flex-row @[420px]:items-center justify-between gap-1.5 text-xs">
+          <p className="text-xs text-[var(--text-secondary)] m-0 font-medium whitespace-nowrap truncate min-w-0">
             <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
-            <span className="text-[var(--text-muted)]">•</span>
-            <span className="text-[var(--text-muted)]">{isPersonalContext ? 'Individual Scope' : 'Posture Overview'}</span>
           </p>
 
-          <div className="flex items-center flex-wrap gap-2 flex-shrink-0">
+          <div className="flex items-center flex-wrap gap-1.5 shrink-0">
             {isPersonalContext && (
               <button
                 type="button"
@@ -316,8 +296,8 @@ function OrgStrip({
               </span>
             )}
 
-            <span className="inline-flex items-center gap-1 rounded-lg bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--status-success)] shadow-2xs">
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--status-success)] px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               Operational
             </span>
 
@@ -355,9 +335,9 @@ export function DashboardHero({
   const riskClr  = RISK_COLOR(score);
 
   const headline =
-    critical > 0 ? `${critical} critical issue${critical !== 1 ? 's' : ''} require immediate action`
-    : high > 0   ? '2 Open Findings'
-    : totalV > 0 ? `${totalV} open findings — no critical flaws`
+    critical > 0 ? `${critical} critical issue${critical !== 1 ? 's' : ''} require${critical === 1 ? 's' : ''} immediate action`
+    : high > 0   ? `${high} high severity issue${high !== 1 ? 's' : ''} require${high === 1 ? 's' : ''} triage`
+    : totalV > 0 ? `${totalV} open finding${totalV !== 1 ? 's' : ''} — no critical flaws`
     :              'No open vulnerabilities detected';
 
   const actionLink = critical > 0 ? (
@@ -379,7 +359,7 @@ export function DashboardHero({
   );
 
   return (
-    <section className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] ${className ?? ''}`}>
+    <section className={`@container relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] ${className ?? ''}`}>
       <h2 className="sr-only">Security Posture</h2>
 
       {/* Header — Org Identity & Quick View */}
@@ -388,50 +368,64 @@ export function DashboardHero({
       </div>
 
       {/* Body — Score Arc + Posture Summary + Score Trend Section */}
-      <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
+      <div className="mt-4 flex flex-col @[420px]:flex-row @[420px]:items-center justify-between gap-3 @[420px]:gap-3.5">
         {/* Left: Score Visual & Narrative */}
-        <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           {/* Score Visual */}
           <div className="relative flex shrink-0 items-center justify-center">
-            <ScoreArc score={score} radius={44} />
+            <ScoreArc score={score} radius={38} />
           </div>
 
           {/* Narrative & Metrics */}
-          <div className="flex flex-col min-w-0">
+          <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center">
               <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide"
-                style={{ color: riskClr, backgroundColor: `color-mix(in srgb, ${riskClr} 14%, transparent)` }}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold text-white shadow-xs tracking-wide"
+                style={{ backgroundColor: riskClr }}
               >
                 {RISK_LABEL(score)}
               </span>
             </div>
 
-            <p className={`mt-2 font-medium text-xs sm:text-sm text-[var(--text-primary)] leading-snug truncate ${critical > 0 ? '!text-[var(--sev-critical-text)] font-semibold' : ''}`}>
+            <p className={`mt-1 font-semibold text-xs text-[var(--text-primary)] leading-tight ${critical > 0 ? '!text-[var(--sev-critical-text)]' : ''}`}>
               {headline}
             </p>
 
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-critical-text)]">
-                {critical} critical
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--sev-high-border)] bg-[var(--sev-high-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sev-high-text)]">
-                {high} high
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {totalV} open
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {critical > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-critical)] px-2 py-0.5 text-[10.5px] font-bold text-white shadow-xs">
+                  {critical} critical
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
+                  0 critical
+                </span>
+              )}
+              {high > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-high)] px-2 py-0.5 text-[10.5px] font-bold text-white shadow-xs">
+                  {high} high
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
+                  0 high
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
+                <strong className="font-mono text-[var(--text-primary)]">{totalV}</strong> open
               </span>
             </div>
           </div>
         </div>
 
         {/* Right: Compact Security Score Trend Section */}
-        <ScoreTrendSection
-          score={score}
-          trend={trend}
-          prevScore={prevScore}
-          scoreHistory={scoreHistory}
-        />
+        <div className="w-full @[420px]:w-auto shrink-0 flex justify-center">
+          <ScoreTrendSection
+            score={score}
+            trend={trend}
+            prevScore={prevScore}
+            scoreHistory={scoreHistory}
+          />
+        </div>
       </div>
     </section>
   );

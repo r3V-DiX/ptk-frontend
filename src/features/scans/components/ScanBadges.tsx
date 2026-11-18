@@ -47,7 +47,7 @@ export function CategoryBadge({ category }: { category: ScanCategory }) {
     const CFG = {
         single:    { label: 'Single',    color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
         scheduled: { label: 'Scheduled', color: 'var(--status-info)',    bg: 'var(--status-info-bg)', border: 'rgba(59, 130, 246, 0.25)' },
-        bulk:      { label: 'Bulk',      color: 'var(--accent-primary)', bg: 'var(--accent-dim)',  border: 'var(--accent-border)' },
+        bulk:      { label: 'Bulk',      color: 'var(--accent-primary-text)', bg: 'var(--accent-dim)',  border: 'var(--accent-border)' },
     };
     const cfg = CFG[category];
     return (
@@ -93,7 +93,7 @@ export function AiBadge() {
             style={{
                 display: 'inline-flex', alignItems: 'center', gap: 3,
                 padding: '2px 7px', fontSize: 10, fontWeight: 600,
-                color: 'var(--accent-primary)',
+                color: 'var(--accent-primary-text)',
                 backgroundColor: 'var(--accent-dim)',
                 border: '1px solid var(--accent-border)',
                 borderRadius: 'var(--radius-sm)',

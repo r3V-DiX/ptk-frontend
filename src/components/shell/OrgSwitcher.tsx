@@ -93,8 +93,9 @@ export function OrgSwitcher() {
             <OrgAvatar name={activeOrg?.name || 'Org'} logoUrl={activeOrg?.logo_url} size={18} showDot={false} />
           )}
           <span
-            className="org-name-label"
+            className="org-name-label max-w-[95px] sm:max-w-[120px] lg:max-w-[140px] xl:max-w-[180px] truncate"
             style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left', letterSpacing: '-0.01em' }}
+            title={displayName}
           >
             {displayName}
           </span>

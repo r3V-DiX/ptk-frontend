@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, ClipboardList, Clock3, Download, FileBadge, FileText, ScanLine, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Clock3, Download, FileText, ScanLine, ShieldCheck } from 'lucide-react';
 import { listScans } from '@/features/scans/services/scans.service';
 import { downloadReport } from '@/features/reports/services/reports.service';
 import type { Scan } from '@/features/scans/services/scans.service';
@@ -84,80 +84,117 @@ export function RecentReports({ className }: RecentReportsProps) {
           </Link>
         </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-[var(--border-subtle)] list-none p-0 m-0">
-          {reports.map((scan) => (
-            <li
-              key={scan.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 px-1 transition-colors hover:bg-[var(--bg-elevated)]/40 rounded-lg"
-            >
-              {/* Report Identity + Target */}
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] shadow-2xs">
-                  <FileText size={15} strokeWidth={2.2} aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/dashboard/reports/${scan.id}`}
-                      className="truncate font-mono text-xs font-bold text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline no-underline"
-                    >
-                      {scan.target}
-                    </Link>
-                    <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.2 font-mono text-[9px] font-bold text-[var(--text-secondary)]">
-                      <FileBadge size={9} strokeWidth={2.2} className="text-[var(--text-muted)]" />
-                      PDF
-                    </span>
+        <div className="flex flex-col">
+          {/* Table Column Headers (Desktop) */}
+          <div className="hidden md:grid md:grid-cols-12 items-center gap-3 px-3 py-2 text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 rounded-lg mb-1">
+            <div className="md:col-span-3">Target Asset</div>
+            <div className="md:col-span-3">Assessment Scope</div>
+            <div className="md:col-span-2">Findings Profile</div>
+            <div className="md:col-span-2">Coverage</div>
+            <div className="md:col-span-2 text-right">Report Artifact</div>
+          </div>
+
+          <ul className="flex flex-col divide-y divide-[var(--border-subtle)] list-none p-0 m-0">
+            {reports.map((scan) => {
+              const hasFindings = scan.findings_count > 0;
+              const scopeLabel = scan.preset
+                ? scan.preset.replace(/[_-]/g, ' ')
+                : 'Full Network & Web Audit';
+
+              return (
+                <li
+                  key={scan.id}
+                  className="py-3 px-3 transition-colors hover:bg-[var(--bg-elevated)]/50 rounded-xl"
+                >
+                  <div className="flex flex-col md:grid md:grid-cols-12 md:items-center gap-3">
+                    {/* Col 1: Target Asset & Format */}
+                    <div className="md:col-span-3 flex flex-col min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/dashboard/reports/${scan.id}`}
+                          className="truncate font-mono text-sm font-bold text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline no-underline"
+                        >
+                          {scan.target}
+                        </Link>
+                        <span className="inline-flex items-center rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[var(--text-secondary)] shadow-2xs">
+                          PDF
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1 text-xs text-[var(--text-muted)]">
+                        <Clock3 size={11.5} className="shrink-0" />
+                        <span>{timeAgo(scan.report_generated_at ?? scan.completed_at)}</span>
+                      </div>
+                    </div>
+
+                    {/* Col 2: Assessment Scope / Preset */}
+                    <div className="md:col-span-3 flex flex-col min-w-0">
+                      <span className="text-xs font-semibold text-[var(--text-primary)] capitalize truncate">
+                        {scopeLabel}
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)] mt-0.5 block truncate">
+                        {scan.scan_mode ? `${scan.scan_mode} scan mode` : 'Automated baseline audit'}
+                      </span>
+                    </div>
+
+                    {/* Col 3: Findings Profile */}
+                    <div className="md:col-span-2 flex items-center min-w-0">
+                      {hasFindings ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--sev-high)_12%,transparent)] border border-[color-mix(in_srgb,var(--sev-high)_25%,transparent)] px-2.5 py-1 text-xs font-mono font-bold text-[var(--sev-high)] shadow-2xs truncate">
+                          <AlertTriangle size={12} strokeWidth={2.4} className="shrink-0" />
+                          <span>{scan.findings_count} flaws detected</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--status-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--status-success)_20%,transparent)] px-2.5 py-1 text-xs font-mono font-semibold text-[var(--status-success)] shadow-2xs">
+                          <ShieldCheck size={12} strokeWidth={2.4} className="shrink-0" />
+                          <span>Clean (0 flaws)</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Col 4: Coverage / Tools */}
+                    <div className="md:col-span-2 flex items-center min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] font-medium">
+                          <ScanLine size={12} className="shrink-0 text-[var(--text-muted)]" />
+                          <span><strong className="font-mono font-semibold text-[var(--text-primary)]">{scan.tools.length}</strong> tools executed</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Col 5: Status & Actions */}
+                    <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2.5 shrink-0">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2.5 py-1 text-[11px] font-mono font-bold text-white shadow-xs">
+                        <ShieldCheck size={12} strokeWidth={2.5} className="text-white" />
+                        <span>Ready</span>
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href={`/dashboard/reports/${scan.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-all shadow-2xs no-underline"
+                        >
+                          <span>View</span>
+                          <ChevronRight size={12} strokeWidth={2.2} />
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => downloadReport(scan.id, 'pdf')}
+                          aria-label={`Download PDF report for ${scan.target}`}
+                          title="Export PDF report"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-all shadow-2xs cursor-pointer"
+                        >
+                          <Download size={13} strokeWidth={2.2} />
+                          <span className="hidden xl:inline">Export</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--text-muted)]">
-                    <span className="flex items-center gap-1">
-                      <Clock3 size={11} strokeWidth={2} />
-                      {timeAgo(scan.report_generated_at ?? scan.completed_at)}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <ClipboardList size={11} strokeWidth={2} />
-                      <strong className="font-mono text-[var(--text-secondary)]">{scan.findings_count}</strong> findings
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <ScanLine size={11} strokeWidth={2} />
-                      {scan.tools.length} tools
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status Pill + Export Actions */}
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)]/10 border border-[var(--status-success)]/25 px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--status-success)]">
-                  <ShieldCheck size={11} strokeWidth={2.2} />
-                  Ready
-                </span>
-
-                <div className="flex items-center gap-1">
-                  <Link
-                    href={`/dashboard/reports/${scan.id}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all shadow-2xs no-underline"
-                  >
-                    <span>View</span>
-                    <ChevronRight size={11} strokeWidth={2.2} />
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => downloadReport(scan.id, 'pdf')}
-                    aria-label={`Download PDF report for ${scan.target}`}
-                    title="Export PDF report"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-all shadow-2xs cursor-pointer"
-                  >
-                    <Download size={12} strokeWidth={2.2} />
-                    <span>Download</span>
-                  </button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </DashCard>
   );

@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { timeAgo } from '@/lib/utils/time';
@@ -41,23 +42,24 @@ export function MoreLink({ href, label }: { href: string; label: string }) {
 
 // ─── Severity badge ─────────────────────────────────────────────────────────
 
-const SEV_MAP: Record<string, { text: string; bg: string; border: string }> = {
-  critical: { text: 'var(--sev-critical-text)', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' },
-  high:     { text: 'var(--sev-high-text)',     bg: 'var(--sev-high-bg)',     border: 'var(--sev-high-border)' },
-  medium:   { text: 'var(--sev-medium-text)',   bg: 'var(--sev-medium-bg)',   border: 'var(--sev-medium-border)' },
-  low:      { text: 'var(--sev-low-text)',      bg: 'var(--sev-low-bg)',      border: 'var(--sev-low-border)' },
-  info:     { text: 'var(--sev-info-text)',     bg: 'var(--sev-info-bg)',     border: 'var(--sev-info-border)' },
+const SEV_MAP: Record<string, { bg: string }> = {
+  critical: { bg: 'var(--sev-critical)' },
+  high:     { bg: 'var(--sev-high)' },
+  medium:   { bg: 'var(--sev-medium)' },
+  low:      { bg: 'var(--sev-low)' },
+  info:     { bg: 'var(--sev-info)' },
 };
 
 export function SevBadge({ severity, className }: { severity: string; className?: string }) {
-  const cfg = SEV_MAP[severity?.toLowerCase()] ?? SEV_MAP.info;
+  const sevKey = severity?.toLowerCase();
+  const cfg = SEV_MAP[sevKey] ?? SEV_MAP.info;
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-[0.05em]',
+        'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-2xs',
         className,
       )}
-      style={{ color: cfg.text, backgroundColor: cfg.bg, border: `1px solid ${cfg.border}` }}
+      style={{ backgroundColor: cfg.bg }}
     >
       {severity}
     </span>
@@ -225,25 +227,11 @@ export function SecurityCoverageCard({
 }) {
   const totalAssets = targets.length;
   const scannedAssets = targets.filter((t) => (t.stats?.total_scans ?? 0) > 0).length;
+  const atRiskAssets = targets.filter(
+    (t) => (t.stats?.open_findings_critical ?? 0) > 0 || (t.stats?.open_findings_high ?? 0) > 0,
+  ).length;
+  const pendingAssets = totalAssets - scannedAssets;
   const coveragePct = totalAssets > 0 ? Math.round((scannedAssets / totalAssets) * 100) : null;
-
-  // Asset type coverage breakdown
-  const typeMap = new Map<string, { total: number; scanned: number }>();
-  for (const t of targets) {
-    const type = t.type || 'other';
-    const entry = typeMap.get(type) ?? { total: 0, scanned: 0 };
-    entry.total += 1;
-    if ((t.stats?.total_scans ?? 0) > 0) {
-      entry.scanned += 1;
-    }
-    typeMap.set(type, entry);
-  }
-  const typeCoverages = Array.from(typeMap.entries()).map(([type, stats]) => ({
-    type,
-    total: stats.total,
-    scanned: stats.scanned,
-    pct: Math.round((stats.scanned / stats.total) * 100),
-  }));
 
   return (
     <div className={`flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)] ${className ?? ''}`}>
@@ -289,58 +277,37 @@ export function SecurityCoverageCard({
           />
         </div>
 
-        {/* Asset Type Breakdown or Honest Empty State */}
-        {totalAssets === 0 ? (
-          <div className="mt-4 flex flex-col justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 text-xs">
-            <span className="font-semibold text-[var(--text-secondary)]">No tracked assets yet</span>
-            <span className="text-[11px] text-[var(--text-muted)] mt-0.5">Add targets to start measuring attack surface coverage.</span>
-            <Link
-              href="/dashboard/targets"
-              className="mt-2 inline-flex items-center gap-1 font-bold text-[11px] text-[var(--accent-primary)] hover:underline no-underline"
-            >
-              <span>Add targets</span>
-              <ChevronRight size={11} strokeWidth={2.2} />
-            </Link>
+        {/* Breakdown Pills — 3-tile telemetry grid mirroring ScanHealthCard */}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {/* 1. Assessed Assets */}
+          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--status-success)] truncate">
+              <CheckCircle2 size={11} strokeWidth={2.2} />
+              <span>Assessed</span>
+            </span>
+            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{scannedAssets}</span>
           </div>
-        ) : scannedAssets === 0 ? (
-          <div className="mt-4 flex flex-col justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 text-xs">
-            <span className="font-semibold text-[var(--text-secondary)]">Assets have not been assessed yet</span>
-            <span className="text-[11px] text-[var(--text-muted)] mt-0.5">Run a security scan across targets to start measuring coverage.</span>
-            <Link
-              href="/dashboard/scans/new"
-              className="mt-2 inline-flex items-center gap-1 font-bold text-[11px] text-[var(--accent-primary)] hover:underline no-underline"
-            >
-              <span>Start scan</span>
-              <ChevronRight size={11} strokeWidth={2.2} />
-            </Link>
+
+          {/* 2. At Risk Assets */}
+          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
+            <span className={`flex items-center gap-1 text-[10px] font-semibold truncate ${
+              atRiskAssets > 0 ? 'text-[var(--sev-high)]' : 'text-[var(--text-muted)]'
+            }`}>
+              <AlertTriangle size={11} strokeWidth={2.2} />
+              <span>At Risk</span>
+            </span>
+            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{atRiskAssets}</span>
           </div>
-        ) : typeCoverages.length > 0 ? (
-          <div className="mt-4 flex flex-wrap items-center gap-1.5">
-            {typeCoverages.slice(0, 3).map(({ type, scanned, total, pct }) => (
-              <div
-                key={type}
-                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2 py-1 text-xs"
-              >
-                <span className="font-bold uppercase tracking-wider text-[9px] text-[var(--text-muted)]">
-                  {type}
-                </span>
-                <span className="font-mono font-semibold text-[11px] text-[var(--text-primary)]">
-                  {scanned}/{total}
-                </span>
-                <span className={`font-mono text-[10px] font-bold ${
-                  pct === 100 ? 'text-[var(--status-success)]' : 'text-[var(--text-muted)]'
-                }`}>
-                  ({pct}%)
-                </span>
-              </div>
-            ))}
+
+          {/* 3. Pending / Unscanned */}
+          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)] truncate">
+              <Clock3 size={11} strokeWidth={2.2} />
+              <span>Pending</span>
+            </span>
+            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{pendingAssets}</span>
           </div>
-        ) : (
-          <div className="mt-4 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-            <Layers size={13} />
-            <span>No asset groups cataloged</span>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -105,14 +105,14 @@ function ColumnFoot({ href, label }: { href: string; label: string }) {
 
 // ─── Column 1 — open findings (critical gets a rail + soft tint) ─────────────
 
-function SeverityFeed() {
+function SeverityFeed({ fullWidth = false }: { fullWidth?: boolean }) {
   const [findings, setFindings] = useState<DashboardFinding[]>([]);
   const [state, setState] = useState<FetchState>('loading');
 
   useEffect(() => {
     const fetchSev = (severity: string) =>
       ptkClient
-        .get('/api/v2/findings', { params: { severity, status: 'open', limit: 3, offset: 0 } })
+        .get('/api/v2/findings', { params: { severity, status: 'open', limit: fullWidth ? 4 : 3, offset: 0 } })
         .then((res) => {
           const raw = res.data;
           return (Array.isArray(raw) ? raw : raw?.items ?? raw?.findings ?? []) as DashboardFinding[];
@@ -121,11 +121,11 @@ function SeverityFeed() {
     Promise.all([fetchSev('critical'), fetchSev('high')])
       .then(([crits, highs]) => {
         const merged = [...crits, ...highs].sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1));
-        setFindings(merged.slice(0, 4));
+        setFindings(merged.slice(0, fullWidth ? 4 : 3));
         setState('done');
       })
       .catch(() => setState('error'));
-  }, []);
+  }, [fullWidth]);
 
   if (state === 'loading') return <p className="dash-caption px-1 py-2">Loading findings…</p>;
   if (state === 'error') return <p className="dash-caption px-1 py-2">Could not load findings.</p>;
@@ -135,6 +135,51 @@ function SeverityFeed() {
       <p className="flex items-center gap-1.5 px-1 py-2 text-xs text-[var(--status-success)]">
         <CheckCircle2 size={14} strokeWidth={2} /> No open critical or high findings
       </p>
+    );
+  }
+
+  if (fullWidth) {
+    return (
+      <ul className="flex flex-col gap-2 list-none p-0 m-0">
+        {findings.map((f) => {
+          const critical = f.severity === 'critical';
+          return (
+            <li key={f.id}>
+              <Link
+                href={`/dashboard/findings?scan=${f.scan_id}`}
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-3.5 py-2.5 transition-all no-underline shadow-2xs"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span
+                    aria-hidden="true"
+                    className="size-2 rounded-full shrink-0"
+                    style={{ backgroundColor: critical ? 'var(--sev-critical)' : 'var(--sev-high)' }}
+                  />
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className="truncate text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                      {f.title}
+                    </span>
+                    <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--text-muted)] font-mono">
+                      <span className="font-semibold text-[var(--text-secondary)] truncate">{f.target}</span>
+                      {f.tool && (
+                        <>
+                          <span>•</span>
+                          <span className="truncate">{f.tool}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <SevBadge severity={f.severity} />
+                  <ChevronRight size={13} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     );
   }
 
@@ -185,7 +230,7 @@ function FailedFeed({ failed }: { failed: RecentScanItem[] }) {
         <li key={s.id}>
           <Link href={`/dashboard/scans/${s.id}`} className={ROW_CLS}>
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{s.target}</span>
-            <span className="shrink-0 rounded-full bg-[var(--sev-critical-bg)] px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.05em] text-[var(--sev-critical-text)]">
+            <span className="shrink-0 rounded-md bg-[var(--status-error)] px-2 py-0.5 text-[10.5px] font-mono font-bold uppercase tracking-wider text-white shadow-2xs">
               {s.status}
             </span>
             <RowChevron />
@@ -247,10 +292,17 @@ function AssetFeed() {
                 Never scanned
               </span>
             ) : (
-              <span className="flex shrink-0 items-center gap-1 text-xs font-medium">
-                {a.critical > 0 && <span className="text-[var(--sev-critical-text)]">{a.critical} crit</span>}
-                {a.critical > 0 && a.high > 0 && <span className="text-muted-foreground">·</span>}
-                {a.high > 0 && <span className="text-[var(--sev-high-text)]">{a.high} high</span>}
+              <span className="flex shrink-0 items-center gap-1.5 text-xs font-mono">
+                {a.critical > 0 && (
+                  <span className="rounded-md bg-[var(--sev-critical)] px-1.5 py-0.5 text-[10.5px] font-bold text-white shadow-2xs">
+                    {a.critical} crit
+                  </span>
+                )}
+                {a.high > 0 && (
+                  <span className="rounded-md bg-[var(--sev-high)] px-1.5 py-0.5 text-[10.5px] font-bold text-white shadow-2xs">
+                    {a.high} high
+                  </span>
+                )}
               </span>
             )}
             <RowChevron />
@@ -265,40 +317,102 @@ function AssetFeed() {
 
 export function NeedsAttention({ failedScans, openFindings, atRiskCount, className }: NeedsAttentionProps) {
   const failed = failedScans.filter((s) => s.status === 'failed' || s.status === 'timeout').slice(0, 3);
+  const hasFailed = failed.length > 0;
+  const hasAtRisk = atRiskCount > 0;
+  const isDedicatedFindings = !hasFailed && !hasAtRisk;
 
   return (
     <DashCard
       title="Needs attention"
-      subtitle="What requires action right now"
+      subtitle={
+        isDedicatedFindings
+          ? `${openFindings} high-priority finding${openFindings !== 1 ? 's' : ''} require immediate triage`
+          : 'What requires action right now'
+      }
       actions={<MoreLink href="/dashboard/findings?severity=critical" label="Review all" />}
-      className={cn('motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:120ms] h-[340px] flex flex-col', className)}
+      className={cn('motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:120ms] flex flex-col h-auto md:h-[340px]', className)}
       bodyClassName="flex-1 min-h-0 flex flex-col"
     >
-      <div className="grid h-full gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border">
-        <div className="flex flex-col justify-between min-w-0 md:pr-5">
-          <div className="min-h-0">
-            <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Open findings" count={openFindings} tone="critical" />
-            <SeverityFeed />
+      {isDedicatedFindings ? (
+        <div className="flex flex-col justify-between h-full">
+          {/* Operational Health Quick Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5 mb-2.5 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="flex size-2 rounded-full bg-[var(--sev-high)] animate-pulse" />
+              <span className="font-bold text-[var(--text-primary)] text-xs">
+                Active Vulnerability Queue
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard/scans"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-success)] hover:bg-[var(--bg-hover)] transition-colors no-underline shadow-2xs"
+              >
+                <CheckCircle2 size={11} strokeWidth={2.5} />
+                <span>0 Failed Scans</span>
+              </Link>
+              <Link
+                href="/dashboard/targets"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-success)] hover:bg-[var(--bg-hover)] transition-colors no-underline shadow-2xs"
+              >
+                <CheckCircle2 size={11} strokeWidth={2.5} />
+                <span>Assets Healthy</span>
+              </Link>
+            </div>
           </div>
-          <ColumnFoot href="/dashboard/findings?severity=critical" label="critical findings" />
-        </div>
 
-        <div className="flex flex-col justify-between min-w-0 md:px-5">
-          <div className="min-h-0">
-            <ColumnHead icon={<XCircle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Failed scans" count={failed.length} tone="critical" />
-            <FailedFeed failed={failed} />
+          {/* Full-Width Finding Triage Queue */}
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            <SeverityFeed fullWidth />
           </div>
-          <ColumnFoot href="/dashboard/scans" label="scans" />
-        </div>
 
-        <div className="flex flex-col justify-between min-w-0 md:pl-5">
-          <div className="min-h-0">
-            <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2} className="text-[var(--sev-high-text)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
-            <AssetFeed />
+          {/* Footer */}
+          <div className="mt-auto border-t border-[var(--border-subtle)] pt-2.5 flex items-center justify-between text-xs">
+            <Link
+              href="/dashboard/findings?severity=critical"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+            >
+              <span>View all {openFindings} open findings</span>
+              <ChevronRight size={13} strokeWidth={2.2} />
+            </Link>
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+              Sorted by severity & impact
+            </span>
           </div>
-          <ColumnFoot href="/dashboard/targets" label="targets" />
         </div>
-      </div>
+      ) : (
+        <div className={`grid h-full divide-y divide-[var(--border-subtle)] md:divide-y-0 ${
+          hasFailed && hasAtRisk ? 'md:grid-cols-3' : 'md:grid-cols-2'
+        } md:divide-x md:divide-border`}>
+          <div className="flex flex-col justify-between min-w-0 pb-5 md:pb-0 md:pr-5">
+            <div className="min-h-0">
+              <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Open findings" count={openFindings} tone="critical" />
+              <SeverityFeed />
+            </div>
+            <ColumnFoot href="/dashboard/findings?severity=critical" label="critical findings" />
+          </div>
+
+          {hasFailed && (
+            <div className="flex flex-col justify-between min-w-0 py-5 md:py-0 md:px-5">
+              <div className="min-h-0">
+                <ColumnHead icon={<XCircle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Failed scans" count={failed.length} tone="critical" />
+                <FailedFeed failed={failed} />
+              </div>
+              <ColumnFoot href="/dashboard/scans" label="scans" />
+            </div>
+          )}
+
+          {hasAtRisk && (
+            <div className="flex flex-col justify-between min-w-0 pt-5 md:pt-0 md:pl-5">
+              <div className="min-h-0">
+                <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2} className="text-[var(--sev-high-text)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
+                <AssetFeed />
+              </div>
+              <ColumnFoot href="/dashboard/targets" label="targets" />
+            </div>
+          )}
+        </div>
+      )}
     </DashCard>
   );
 }

@@ -49,27 +49,27 @@ export function PlanUsageCard() {
 
   if (isPlatformAdmin) {
     return (
-      <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs">
+      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 sm:py-3.5 sm:px-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] shadow-2xs">
-              <ShieldCheck size={20} strokeWidth={2.2} />
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success)] text-white shadow-xs">
+              <ShieldCheck size={18} strokeWidth={2.4} className="text-white" />
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Platform Control Plane</h3>
-                <span className="rounded-full bg-[var(--status-success-bg)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--status-success)]">
+                <h3 className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] m-0">Platform Control Plane</h3>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2 py-0.5 text-[9.5px] font-mono font-bold text-white shadow-xs">
                   UNCONSTRAINED
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
-                You have unrestricted platform administration privileges across all scanner tools, reports, and quota limits.
+              <p className="text-[11.5px] text-[var(--text-muted)] m-0 mt-0.5 truncate sm:overflow-visible sm:whitespace-normal">
+                Unrestricted platform administration privileges active across all scanner engines, reports, and quota allocations.
               </p>
             </div>
           </div>
           <Link
             href="/admin/plans"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] shadow-2xs no-underline"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] shadow-2xs no-underline shrink-0"
           >
             <span>Manage Plans</span>
             <ArrowUpRight size={13} strokeWidth={2.2} />

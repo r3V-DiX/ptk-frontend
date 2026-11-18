@@ -166,21 +166,22 @@ export function TopNavActions() {
 
   return (
     <>
-      <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-1 justify-end min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 flex-1 justify-end min-w-0">
         {/* ── 1. Global Command & Search Trigger ── */}
-        <div className="flex-1 min-w-[180px] max-w-xs md:max-w-sm lg:max-w-md xl:max-w-lg ml-4 lg:ml-8 mr-1 hidden md:block">
+        <div className="flex-1 min-w-[120px] max-w-[180px] lg:max-w-xs xl:max-w-md ml-2 lg:ml-4 mr-1 hidden md:block">
           <button
             type="button"
             onClick={openCommandPalette}
             title="Global search — Ctrl K or ⌘K"
             aria-label="Open global search command palette"
-            className="w-full flex items-center justify-between gap-3 h-9 px-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-card)] text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs group"
+            className="w-full flex items-center justify-between gap-2 h-8.5 px-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-card)] text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs group"
           >
-            <span className="flex items-center gap-2.5 truncate">
-              <Search size={15} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary-text)] transition-colors flex-shrink-0" />
-              <span className="truncate font-normal">Search assets, IP ranges, CVE vulnerabilities, tools...</span>
+            <span className="flex items-center gap-2 truncate min-w-0">
+              <Search size={14} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary-text)] transition-colors flex-shrink-0" />
+              <span className="truncate font-normal hidden xl:inline">Search assets, CVEs, tools...</span>
+              <span className="truncate font-normal inline xl:hidden">Search...</span>
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-default)] font-mono text-[10px] font-bold text-[var(--text-muted)] flex-shrink-0 shadow-2xs">
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-default)] font-mono text-[10px] font-bold text-[var(--text-muted)] flex-shrink-0 shadow-2xs">
               <kbd>⌘</kbd><kbd>K</kbd>
             </span>
           </button>
@@ -192,7 +193,7 @@ export function TopNavActions() {
           <AskCopilotNav />
         </div>
 
-        <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden sm:block" />
+        <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden lg:block" />
 
         {/* ── 3. Utility Group (Add, Theme, Notification, Live Badge) ── */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
@@ -201,12 +202,12 @@ export function TopNavActions() {
           </div>
           <ThemeToggle />
           <NotificationBell />
-          <div className="hidden md:block">
+          <div className="hidden xl:block">
             <SessionStatus />
           </div>
         </div>
 
-        <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden sm:block" />
+        <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden lg:block" />
 
         {/* ── 4. User Profile Menu ── */}
         <ProfileMenu
