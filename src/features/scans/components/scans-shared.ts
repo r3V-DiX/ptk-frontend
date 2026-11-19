@@ -103,6 +103,7 @@ export function inferPreset(tools: string[]): string | null {
     const s = new Set(tools);
     const SETS: Record<string, string[]> = {
         quick: ['httpx', 'headers', 'cors', 'dmarc'],
+        email: ['dmarc', 'email_headers', 'dns'],
         recon: ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
         vuln:  ['nuclei', 'nikto', 'wpscan', 'waf'],
         deep:  ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf'],

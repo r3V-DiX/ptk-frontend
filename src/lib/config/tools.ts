@@ -331,6 +331,17 @@ export const TOOLS: ToolDefinition[] = [
     fields: [],
   },
 
+  // ── Email Headers Checker ────────────────────────────────────────────────
+  {
+    id: 'email_headers',
+    label: 'Email Headers',
+    displayName: 'Email Headers Checker',
+    desc: 'Email security headers: MTA-STS, TLS-RPT, BIMI & SMTP transport encryption',
+    color: '#0284c7',
+    configurable: false,
+    fields: [],
+  },
+
 
   // ── Header Analyzer ───────────────────────────────────────────────────────
   {
@@ -838,6 +849,9 @@ const TOOL_NAME_MAP: Record<string, string> = {
   takeover: 'Subdomain Takeover',
   'subdomain-takeover': 'Subdomain Takeover',
   dmarc: 'Email Anti-Spoofing & DMARC',
+  email_headers: 'Email Headers Checker',
+  'email-headers': 'Email Headers Checker',
+  'email-headers-checker': 'Email Headers Checker',
   'email-security': 'Email Anti-Spoofing & DMARC',
   email_security: 'Email Anti-Spoofing & DMARC',
   'email-anti-spoofing': 'Email Anti-Spoofing & DMARC',

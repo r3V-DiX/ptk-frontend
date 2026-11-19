@@ -44,7 +44,7 @@ function getToolCategory(t: ToolDefinition): 'Web' | 'Recon' | 'Cloud & CMS' | '
     return 'Recon';
   }
   if (['wpscan', 's3scanner', 'trivy'].includes(id)) return 'Cloud & CMS';
-  if (['dmarc'].includes(id)) return 'Email';
+  if (['dmarc', 'email_headers'].includes(id)) return 'Email';
   return 'Web';
 }
 

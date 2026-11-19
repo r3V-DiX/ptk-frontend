@@ -17,6 +17,7 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import CountUp from '@/components/ui/CountUp';
 import { cn } from '@/lib/cn';
 import { timeAgo } from '@/lib/utils/time';
 import type { DashboardTarget } from './dashboard-types';
@@ -138,7 +139,14 @@ export function ScanHealthCard({
   const successRate = closedScans > 0 ? Math.round((completedScans / closedScans) * 100) : totalScans > 0 ? 100 : null;
 
   return (
-    <div className={`flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)] ${className ?? ''}`}>
+    <div
+      className={cn(
+        'relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)]',
+        'bg-gradient-to-b from-[color-mix(in_srgb,var(--accent-primary)_3%,var(--bg-card))] to-[var(--bg-card)]',
+        'before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:bg-gradient-to-r before:from-[var(--accent-primary)]/40 before:via-[var(--accent-primary)]/80 before:to-transparent',
+        className
+      )}
+    >
       <div>
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2">
@@ -163,8 +171,15 @@ export function ScanHealthCard({
 
         <div className="mt-4 flex items-baseline justify-between gap-3">
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)]">
-              {successRate !== null ? `${successRate}%` : 'N/A'}
+            <span className="font-mono text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)]">
+              {successRate !== null ? (
+                <>
+                  <CountUp target={successRate} />
+                  <span>%</span>
+                </>
+              ) : (
+                'N/A'
+              )}
             </span>
             <span className="text-xs font-bold text-[var(--text-secondary)]">success rate</span>
           </div>
@@ -176,10 +191,10 @@ export function ScanHealthCard({
           )}
         </div>
 
-        {/* Health status bar */}
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+        {/* Health status bar with high-contrast indicator */}
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-inner">
           <div
-            className="h-full rounded-full transition-all duration-500 ease-out"
+            className="h-full rounded-full transition-all duration-500 ease-out shadow-xs"
             style={{
               width: `${successRate ?? 0}%`,
               backgroundColor: (successRate ?? 0) >= 95 ? 'var(--status-success)' : (successRate ?? 0) >= 80 ? 'var(--status-warning)' : 'var(--status-error)',
@@ -187,30 +202,73 @@ export function ScanHealthCard({
           />
         </div>
 
-        {/* Breakdown Pills */}
+        {/* Breakdown Pills — High-contrast semantic telemetry grid */}
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--status-success)] truncate">
-              <CheckCircle2 size={11} strokeWidth={2.2} />
+          {/* Tile 1: Success Scans */}
+          <div className="flex flex-col rounded-xl border border-[color-mix(in_srgb,var(--status-success)_25%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--status-success)_8%,var(--bg-card))] px-2.5 py-2 transition-all">
+            <span className="flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-success)] truncate">
+              <CheckCircle2 size={11} strokeWidth={2.4} />
               <span>Success</span>
             </span>
-            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{completedScans}</span>
+            <span className="mt-1 font-mono text-base font-black text-[var(--text-primary)]">
+              <CountUp target={completedScans} />
+            </span>
           </div>
 
-          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--status-error)] truncate">
-              <XCircle size={11} strokeWidth={2.2} />
+          {/* Tile 2: Failed Scans */}
+          <div
+            className={cn(
+              'flex flex-col rounded-xl px-2.5 py-2 transition-all',
+              failedScans > 0
+                ? 'border border-[color-mix(in_srgb,var(--status-error)_35%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] shadow-2xs'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50'
+            )}
+          >
+            <span
+              className={cn(
+                'flex items-center gap-1 text-[10.5px] font-bold truncate',
+                failedScans > 0 ? 'text-[var(--status-error)]' : 'text-[var(--text-muted)]'
+              )}
+            >
+              <XCircle size={11} strokeWidth={2.4} className={failedScans > 0 ? 'animate-pulse' : ''} />
               <span>Failed</span>
             </span>
-            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{failedScans}</span>
+            <span
+              className={cn(
+                'mt-1 font-mono text-base font-black',
+                failedScans > 0 ? 'text-[var(--status-error)]' : 'text-[var(--text-secondary)]'
+              )}
+            >
+              <CountUp target={failedScans} />
+            </span>
           </div>
 
-          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-primary)] truncate">
-              <Loader2 size={11} strokeWidth={2.2} className={activeScans > 0 ? 'animate-spin' : ''} />
+          {/* Tile 3: Active Scans */}
+          <div
+            className={cn(
+              'flex flex-col rounded-xl px-2.5 py-2 transition-all',
+              activeScans > 0
+                ? 'border border-[color-mix(in_srgb,var(--accent-primary)_35%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--accent-primary)_10%,var(--bg-card))] shadow-2xs'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50'
+            )}
+          >
+            <span
+              className={cn(
+                'flex items-center gap-1 text-[10.5px] font-bold truncate',
+                activeScans > 0 ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'
+              )}
+            >
+              <Loader2 size={11} strokeWidth={2.4} className={activeScans > 0 ? 'animate-spin text-[var(--accent-primary)]' : ''} />
               <span>Active</span>
             </span>
-            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{activeScans}</span>
+            <span
+              className={cn(
+                'mt-1 font-mono text-base font-black',
+                activeScans > 0 ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
+              )}
+            >
+              <CountUp target={activeScans} />
+            </span>
           </div>
         </div>
       </div>
@@ -234,7 +292,14 @@ export function SecurityCoverageCard({
   const coveragePct = totalAssets > 0 ? Math.round((scannedAssets / totalAssets) * 100) : null;
 
   return (
-    <div className={`flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)] ${className ?? ''}`}>
+    <div
+      className={cn(
+        'relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)]',
+        'bg-gradient-to-b from-[color-mix(in_srgb,var(--status-success)_3%,var(--bg-card))] to-[var(--bg-card)]',
+        'before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:bg-gradient-to-r before:from-[var(--status-success)]/40 before:via-[#3B82F6]/70 before:to-transparent',
+        className
+      )}
+    >
       <div>
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2">
@@ -259,8 +324,15 @@ export function SecurityCoverageCard({
 
         <div className="mt-4 flex items-baseline justify-between gap-3">
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)]">
-              {coveragePct !== null ? `${coveragePct}%` : 'N/A'}
+            <span className="font-mono text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)]">
+              {coveragePct !== null ? (
+                <>
+                  <CountUp target={coveragePct} />
+                  <span>%</span>
+                </>
+              ) : (
+                'N/A'
+              )}
             </span>
             <span className="text-xs font-bold text-[var(--text-secondary)]">Assets assessed</span>
           </div>
@@ -270,42 +342,84 @@ export function SecurityCoverageCard({
         </div>
 
         {/* Coverage progress bar */}
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-inner">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--status-success)] transition-all duration-500 ease-out"
+            className="h-full rounded-full bg-gradient-to-r from-[var(--accent-primary)] via-[#3B82F6] to-[var(--status-success)] transition-all duration-500 ease-out shadow-xs"
             style={{ width: `${coveragePct ?? 0}%` }}
           />
         </div>
 
-        {/* Breakdown Pills — 3-tile telemetry grid mirroring ScanHealthCard */}
+        {/* Breakdown Pills — High-contrast 3-tile telemetry grid */}
         <div className="mt-4 grid grid-cols-3 gap-2">
-          {/* 1. Assessed Assets */}
-          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--status-success)] truncate">
-              <CheckCircle2 size={11} strokeWidth={2.2} />
+          {/* Tile 1: Assessed Assets */}
+          <div className="flex flex-col rounded-xl border border-[color-mix(in_srgb,var(--status-success)_25%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--status-success)_8%,var(--bg-card))] px-2.5 py-2 transition-all">
+            <span className="flex items-center gap-1 text-[10.5px] font-bold text-[var(--status-success)] truncate">
+              <CheckCircle2 size={11} strokeWidth={2.4} />
               <span>Assessed</span>
             </span>
-            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{scannedAssets}</span>
+            <span className="mt-1 font-mono text-base font-black text-[var(--text-primary)]">
+              <CountUp target={scannedAssets} />
+            </span>
           </div>
 
-          {/* 2. At Risk Assets */}
-          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
-            <span className={`flex items-center gap-1 text-[10px] font-semibold truncate ${
-              atRiskAssets > 0 ? 'text-[var(--sev-high)]' : 'text-[var(--text-muted)]'
-            }`}>
-              <AlertTriangle size={11} strokeWidth={2.2} />
+          {/* Tile 2: At Risk Assets */}
+          <div
+            className={cn(
+              'flex flex-col rounded-xl px-2.5 py-2 transition-all',
+              atRiskAssets > 0
+                ? 'border border-[color-mix(in_srgb,var(--sev-high)_35%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--sev-high)_10%,var(--bg-card))] shadow-2xs'
+                : 'border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--status-success)_4%,var(--bg-card))]'
+            )}
+          >
+            <span
+              className={cn(
+                'flex items-center gap-1 text-[10.5px] font-bold truncate',
+                atRiskAssets > 0 ? 'text-[var(--sev-high)]' : 'text-[var(--status-success)]'
+              )}
+            >
+              {atRiskAssets > 0 ? (
+                <AlertTriangle size={11} strokeWidth={2.4} />
+              ) : (
+                <CheckCircle2 size={11} strokeWidth={2.4} />
+              )}
               <span>At Risk</span>
             </span>
-            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{atRiskAssets}</span>
+            <span
+              className={cn(
+                'mt-1 font-mono text-base font-black',
+                atRiskAssets > 0 ? 'text-[var(--sev-high)]' : 'text-[var(--status-success)]'
+              )}
+            >
+              <CountUp target={atRiskAssets} />
+            </span>
           </div>
 
-          {/* 3. Pending / Unscanned */}
-          <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-2">
-            <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)] truncate">
-              <Clock3 size={11} strokeWidth={2.2} />
+          {/* Tile 3: Pending / Unscanned */}
+          <div
+            className={cn(
+              'flex flex-col rounded-xl px-2.5 py-2 transition-all',
+              pendingAssets > 0
+                ? 'border border-[color-mix(in_srgb,#F59E0B_25%,var(--border-subtle))] bg-[color-mix(in_srgb,#F59E0B_8%,var(--bg-card))]'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50'
+            )}
+          >
+            <span
+              className={cn(
+                'flex items-center gap-1 text-[10.5px] font-bold truncate',
+                pendingAssets > 0 ? 'text-[#F59E0B]' : 'text-[var(--text-muted)]'
+              )}
+            >
+              <Clock3 size={11} strokeWidth={2.4} />
               <span>Pending</span>
             </span>
-            <span className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">{pendingAssets}</span>
+            <span
+              className={cn(
+                'mt-1 font-mono text-base font-black',
+                pendingAssets > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+              )}
+            >
+              <CountUp target={pendingAssets} />
+            </span>
           </div>
         </div>
       </div>

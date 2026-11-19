@@ -65,8 +65,8 @@ export const PRESETS: Preset[] = [
   {
     id: 'email',
     label: 'Email Security & Spoofing',
-    description: 'Assess DMARC, SPF, DKIM, and email spoofing exposure.',
-    tools: ['dmarc', 'dns'],
+    description: 'Assess DMARC, SPF, DKIM, MTA-STS, TLS-RPT, and email headers security.',
+    tools: ['dmarc', 'email_headers', 'dns'],
     estimated_minutes: 1,
     tool_category: 'fast',
     best_for: 'Email domain authentication, anti-spoofing audits',

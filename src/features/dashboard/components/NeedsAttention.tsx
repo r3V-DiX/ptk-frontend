@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, XCircle, ShieldAlert, CheckCircle2, ChevronRight } from 'lucide-react';
+import { AlertTriangle, XCircle, ShieldAlert, CheckCircle2, ChevronRight, Clock3 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ptkClient } from '@/lib/api/client';
 import { DashCard } from './DashCard';
@@ -66,18 +66,20 @@ function ColumnHead({
   const hot = count > 0;
   const chipCls =
     tone === 'critical' && hot
-      ? 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border-[var(--sev-critical-border)]'
+      ? 'bg-[var(--sev-critical)] text-white shadow-2xs font-bold'
       : tone === 'high' && hot
-        ? 'bg-[var(--sev-high-bg)] text-[var(--sev-high-text)] border-[var(--sev-high-border)]'
-        : 'bg-[var(--bg-elevated)] text-secondary-foreground border-border';
+        ? 'bg-[var(--sev-high)] text-white shadow-2xs font-bold'
+        : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] font-medium';
 
   return (
-    <div className="mb-2 flex items-center justify-between gap-2">
-      <h3 className="dash-kicker inline-flex items-center gap-1.5">
-        {icon}
-        {label}
-      </h3>
-      <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums', chipCls)}>
+    <div className="mb-2.5 flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <span className="shrink-0">{icon}</span>
+        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] truncate">
+          {label}
+        </span>
+      </div>
+      <span className={cn('rounded-full px-2 py-0.5 font-mono text-[10.5px] tabular-nums shrink-0', chipCls)}>
         {count}
       </span>
     </div>
@@ -86,16 +88,16 @@ function ColumnHead({
 
 function ColumnFoot({ href, label }: { href: string; label: string }) {
   return (
-    <div className="mt-auto border-t border-border pt-2.5">
+    <div className="mt-auto border-t border-[var(--border-subtle)] pt-2">
       <Link
         href={href}
-        className="group/foot inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] no-underline transition-opacity hover:underline"
+        className="group/foot inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-primary)] no-underline transition-opacity hover:underline"
       >
-        View all {label}
+        <span>View all {label}</span>
         <ChevronRight
           aria-hidden="true"
-          size={12}
-          strokeWidth={2}
+          size={11.5}
+          strokeWidth={2.2}
           className="transition-transform duration-150 ease-out group-hover/foot:translate-x-0.5"
         />
       </Link>
@@ -184,7 +186,7 @@ function SeverityFeed({ fullWidth = false }: { fullWidth?: boolean }) {
   }
 
   return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
+    <ul className="flex flex-col gap-1.5 overflow-y-auto max-h-[175px] list-none p-0 m-0">
       {findings.map((f) => {
         const critical = f.severity === 'critical';
         return (
@@ -192,20 +194,33 @@ function SeverityFeed({ fullWidth = false }: { fullWidth?: boolean }) {
             <Link
               href={`/dashboard/findings?scan=${f.scan_id}`}
               className={cn(
-                ROW_CLS,
-                'border-l-2',
+                'group flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 no-underline transition-all shadow-2xs',
                 critical
-                  ? 'border-l-[var(--sev-critical)] bg-[color-mix(in_srgb,var(--sev-critical)_5%,transparent)]'
-                  : 'border-l-transparent',
+                  ? 'border-[color-mix(in_srgb,var(--sev-critical)_30%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--sev-critical)_6%,var(--bg-card))] hover:bg-[color-mix(in_srgb,var(--sev-critical)_12%,var(--bg-card))]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
               )}
             >
-              <span aria-hidden="true" className="mt-0.5 size-1.5 shrink-0 rounded-full" style={{ backgroundColor: critical ? 'var(--sev-critical-dot)' : 'var(--sev-high-dot)' }} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-foreground">{f.title}</span>
-                <span className="block truncate font-mono text-xs text-muted-foreground">{f.target}</span>
-              </span>
-              <SevBadge severity={f.severity} className="shrink-0" />
-              <RowChevron />
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    critical ? 'bg-[var(--sev-critical)]' : 'bg-[var(--sev-high)]'
+                  )}
+                />
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="truncate text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                    {f.title}
+                  </span>
+                  <span className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+                    {f.target}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <SevBadge severity={f.severity} className="text-[10px] px-1.5 py-0.2" />
+                <ChevronRight size={12} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all" />
+              </div>
             </Link>
           </li>
         );
@@ -225,15 +240,20 @@ function FailedFeed({ failed }: { failed: RecentScanItem[] }) {
     );
   }
   return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
+    <ul className="flex flex-col gap-1.5 overflow-y-auto max-h-[175px] list-none p-0 m-0">
       {failed.map((s) => (
         <li key={s.id}>
-          <Link href={`/dashboard/scans/${s.id}`} className={ROW_CLS}>
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{s.target}</span>
-            <span className="shrink-0 rounded-md bg-[var(--status-error)] px-2 py-0.5 text-[10.5px] font-mono font-bold uppercase tracking-wider text-white shadow-2xs">
+          <Link
+            href={`/dashboard/scans/${s.id}`}
+            className="group flex w-full items-center justify-between gap-2 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--status-error)_6%,var(--bg-card))] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,var(--bg-card))] px-2.5 py-1.5 no-underline transition-all shadow-2xs"
+          >
+            <span className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+              {s.target}
+            </span>
+            <span className="shrink-0 rounded-md bg-[var(--status-error)] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-2xs">
               {s.status}
             </span>
-            <RowChevron />
+            <ChevronRight size={12} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
           </Link>
         </li>
       ))}
@@ -282,30 +302,36 @@ function AssetFeed() {
   }
 
   return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
+    <ul className="flex flex-col gap-1.5 overflow-y-auto max-h-[175px] list-none p-0 m-0">
       {assets.map((a) => (
         <li key={a.id}>
-          <Link href={`/dashboard/targets/${a.id}`} className={ROW_CLS}>
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{a.host}</span>
+          <Link
+            href={`/dashboard/targets/${a.id}`}
+            className="group flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2.5 py-1.5 no-underline transition-all shadow-2xs"
+          >
+            <span className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+              {a.host}
+            </span>
             {a.neverScanned ? (
-              <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground">
-                Never scanned
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,#F59E0B_30%,transparent)] bg-[color-mix(in_srgb,#F59E0B_12%,transparent)] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F59E0B] shadow-2xs">
+                <Clock3 size={10} strokeWidth={2.4} />
+                <span>Never scanned</span>
               </span>
             ) : (
-              <span className="flex shrink-0 items-center gap-1.5 text-xs font-mono">
+              <span className="flex shrink-0 items-center gap-1.5 font-mono">
                 {a.critical > 0 && (
-                  <span className="rounded-md bg-[var(--sev-critical)] px-1.5 py-0.5 text-[10.5px] font-bold text-white shadow-2xs">
+                  <span className="rounded-md bg-[var(--sev-critical)] px-1.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
                     {a.critical} crit
                   </span>
                 )}
                 {a.high > 0 && (
-                  <span className="rounded-md bg-[var(--sev-high)] px-1.5 py-0.5 text-[10.5px] font-bold text-white shadow-2xs">
+                  <span className="rounded-md bg-[var(--sev-high)] px-1.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
                     {a.high} high
                   </span>
                 )}
               </span>
             )}
-            <RowChevron />
+            <ChevronRight size={12} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
           </Link>
         </li>
       ))}
@@ -381,21 +407,21 @@ export function NeedsAttention({ failedScans, openFindings, atRiskCount, classNa
           </div>
         </div>
       ) : (
-        <div className={`grid h-full divide-y divide-[var(--border-subtle)] md:divide-y-0 ${
+        <div className={`grid h-full gap-3.5 ${
           hasFailed && hasAtRisk ? 'md:grid-cols-3' : 'md:grid-cols-2'
-        } md:divide-x md:divide-border`}>
-          <div className="flex flex-col justify-between min-w-0 pb-5 md:pb-0 md:pr-5">
+        }`}>
+          <div className="flex flex-col justify-between min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 p-3">
             <div className="min-h-0">
-              <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Open findings" count={openFindings} tone="critical" />
+              <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2.2} className="text-[var(--sev-critical)]" />} label="Open findings" count={openFindings} tone="critical" />
               <SeverityFeed />
             </div>
             <ColumnFoot href="/dashboard/findings?severity=critical" label="critical findings" />
           </div>
 
           {hasFailed && (
-            <div className="flex flex-col justify-between min-w-0 py-5 md:py-0 md:px-5">
+            <div className="flex flex-col justify-between min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 p-3">
               <div className="min-h-0">
-                <ColumnHead icon={<XCircle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Failed scans" count={failed.length} tone="critical" />
+                <ColumnHead icon={<XCircle size={13} strokeWidth={2.2} className="text-[var(--status-error)]" />} label="Failed scans" count={failed.length} tone="critical" />
                 <FailedFeed failed={failed} />
               </div>
               <ColumnFoot href="/dashboard/scans" label="scans" />
@@ -403,9 +429,9 @@ export function NeedsAttention({ failedScans, openFindings, atRiskCount, classNa
           )}
 
           {hasAtRisk && (
-            <div className="flex flex-col justify-between min-w-0 pt-5 md:pt-0 md:pl-5">
+            <div className="flex flex-col justify-between min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 p-3">
               <div className="min-h-0">
-                <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2} className="text-[var(--sev-high-text)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
+                <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2.2} className="text-[var(--sev-high)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
                 <AssetFeed />
               </div>
               <ColumnFoot href="/dashboard/targets" label="targets" />

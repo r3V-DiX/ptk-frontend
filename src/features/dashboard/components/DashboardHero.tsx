@@ -12,8 +12,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home, Plus,
-  TrendingUp, TrendingDown, Minus,
+  TrendingUp, TrendingDown, Minus, ShieldCheck,
 } from 'lucide-react';
+import { cn } from '@/lib/cn';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useAuth } from '@/contexts/auth-context';
@@ -323,6 +324,15 @@ function OrgStrip({
 
 // ─── Executive Hero ───────────────────────────────────────────────────────────
 
+function getGrade(score: number | null): { grade: string; label: string } {
+  if (score == null) return { grade: 'N/A', label: 'UNASSESSED' };
+  if (score >= 90) return { grade: 'A', label: 'SECURE' };
+  if (score >= 80) return { grade: 'B', label: 'MODERATE' };
+  if (score >= 70) return { grade: 'C', label: 'ELEVATED' };
+  if (score >= 50) return { grade: 'D', label: 'HIGH RISK' };
+  return { grade: 'F', label: 'CRITICAL' };
+}
+
 export function DashboardHero({
   score, trend, prevScore, critical, high, totalV,
   newThisWeek, fixedTotal, scansThisWeek, activeScans, lastScanAt,
@@ -333,6 +343,7 @@ export function DashboardHero({
   const firstName = fullName.split(' ')[0] || 'there';
 
   const riskClr  = RISK_COLOR(score);
+  const { grade, label: gradeLabel } = getGrade(score);
 
   const headline =
     critical > 0
@@ -362,7 +373,14 @@ export function DashboardHero({
   );
 
   return (
-    <section className={`@container relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] ${className ?? ''}`}>
+    <section
+      className={cn(
+        '@container relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] p-4 sm:p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both]',
+        'bg-gradient-to-b from-[color-mix(in_srgb,var(--status-success)_2.5%,var(--bg-card))] to-[var(--bg-card)]',
+        'before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:bg-gradient-to-r before:from-[var(--status-success)]/40 before:via-[var(--accent-primary)]/60 before:to-transparent',
+        className
+      )}
+    >
       <h2 className="sr-only">Security Posture</h2>
 
       {/* Header — Org Identity & Quick View */}
@@ -381,39 +399,40 @@ export function DashboardHero({
 
           {/* Narrative & Metrics */}
           <div className="flex flex-col min-w-0 flex-1">
-            <div className="flex items-center">
+            <div className="flex items-center gap-2">
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold text-white shadow-xs tracking-wide"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-mono font-bold text-white shadow-xs tracking-wide"
                 style={{ backgroundColor: riskClr }}
               >
-                {RISK_LABEL(score)}
+                <span className="font-black bg-white/20 px-1 py-0.2 rounded text-[9.5px]">GRADE {grade}</span>
+                <span>{gradeLabel}</span>
               </span>
             </div>
 
-            <p className={`mt-1 font-semibold text-xs text-[var(--text-primary)] leading-tight ${critical > 0 ? '!text-[var(--sev-critical-text)]' : ''}`}>
+            <p className={`mt-1.5 font-bold text-xs sm:text-[13px] text-[var(--text-primary)] leading-tight ${critical > 0 ? '!text-[var(--sev-critical-text)]' : ''}`}>
               {headline}
             </p>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {critical > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-critical)] px-2 py-0.5 text-[10.5px] font-bold text-white shadow-xs">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-critical)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-white shadow-xs">
                   {critical} critical
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-muted)]">
                   0 critical
                 </span>
               )}
               {high > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-high)] px-2 py-0.5 text-[10.5px] font-bold text-white shadow-xs">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-high)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-white shadow-xs">
                   {high} high
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-muted)]">
                   0 high
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-secondary)]">
                 <strong className="font-mono text-[var(--text-primary)]">{totalV}</strong> open
               </span>
             </div>
