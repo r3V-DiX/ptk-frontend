@@ -243,4 +243,83 @@ test('Step 2 (Scan Profile) Redesign & Integration Suite', async (t) => {
     assert.match(targetScopeCssSource, /\.adv-scroll\.custom-mode/);
     assert.match(presetPickerSource, /advSubTab === 'custom' && 'custom-mode'/);
   });
+
+  await t.test('14. Profile Intelligence: Display all selected targets (Single & Multi-Target)', () => {
+    // 1. PresetPicker receives targets prop from NewScanForm
+    assert.match(newScanFormSource, /targets=\{targets\}/);
+    assert.match(presetPickerSource, /targets\?: string;/);
+
+    // 2. Extracts all selected targets
+    assert.match(presetPickerSource, /selectedTargetsList/);
+    assert.match(presetPickerSource, /targets\s*\.split\(/);
+
+    // 3. Single target keeps clean single banner layout
+    assert.match(presetPickerSource, /selectedTargetsList\.length === 1/);
+    assert.match(presetPickerSource, /className="ascope"/);
+
+    // 4. Multiple targets renders .ascope-multi with responsive chip layout
+    assert.match(presetPickerSource, /className="ascope ascope-multi"/);
+    assert.match(presetPickerSource, /ascope-header/);
+    assert.match(presetPickerSource, /ascope-chips/);
+    assert.match(presetPickerSource, /ascope-chip/);
+    assert.match(targetScopeCssSource, /\.ascope\.ascope-multi/);
+    assert.match(targetScopeCssSource, /\.ascope-chips/);
+    assert.match(targetScopeCssSource, /\.ascope-chip/);
+
+    // 5. Change Scope action is present and accessible
+    assert.match(presetPickerSource, /Change Scope/);
+  });
+
+  await t.test('15. Advanced Configuration Container: Natural content sizing with no bottom blank space', () => {
+    // 1. .adv-section-card has flex: 1 and min-height: 0 to fill height
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.adv-section-card\s*\{[^}]*flex:\s*1;/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.adv-section-card\s*\{[^}]*min-height:\s*0;/);
+
+    // 2. .preset-step-cols provides 100% height attached to footer
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.cols\.preset-step-cols/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.cols\.preset-step-cols #L,\s*\.ptk-target-scope \.cols\.preset-step-cols #R\s*\{[^}]*height:\s*100%;/);
+    assert.match(presetPickerSource, /preset-step-cols/);
+
+    // 3. .sgrid retains 3-column layout on desktop and fills 4 rows evenly
+    assert.match(targetScopeCssSource, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+    assert.match(targetScopeCssSource, /grid-template-rows:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/);
+
+    // 4. Estimated duration and tool count preserved on every card
+    assert.match(presetPickerSource, /sp\.timeEstimate/);
+    assert.match(presetPickerSource, /sp\.moduleIds\.length/);
+  });
+
+  await t.test('16. Profile Intelligence Overflow & Custom Profile Fullscreen Layout', () => {
+    // 1. Right panel Included Modules has isolated overflow-y scrolling for 8+ tools (Deep profile)
+    assert.match(targetScopeCssSource, /\.ptk-target-scope #R \.sec-included \.mod-list\s*\{[^}]*overflow-y:\s*auto;/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope #R \.sc\s*\{[^}]*flex:\s*none;/);
+
+    // 2. Custom profile split view fills 100% height (fullscreen) without hardcoded height cutoffs
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.cprof-split\s*\{[^}]*height:\s*100%;/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.cprof-split\s*\{[^}]*flex:\s*1;/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.cprof-tools-col\s*\{[^}]*overflow-y:\s*auto;/);
+  });
+
+  await t.test('17. Single Continuous Border (No Double Borders or Outer Spread Rings in Step 2)', () => {
+    const sharedIndexPath = path.join(SRC_DIR, 'components/new-scan/shared/index.tsx');
+    const sharedIndexSource = fs.readFileSync(sharedIndexPath, 'utf8');
+
+    // 1. .pcard.on and hover have no box-shadow spread ring
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.pcard\.on\s*\{[^}]*0\s+0\s+0\s+[1-9]/);
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.pcard:hover\s*\{[^}]*0\s+0\s+0\s+[1-9]/);
+
+    // 2. .scard.on and hover have no box-shadow spread ring
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.scard\.on\s*\{[^}]*0\s+0\s+0\s+[1-9]/);
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.scard:hover\s*\{[^}]*0\s+0\s+0\s+[1-9]/);
+
+    // 3. .cprof-tool-card.focused has no box-shadow spread ring
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.cprof-tool-card\.focused\s*\{[^}]*0\s+0\s+0\s+[1-9]/);
+
+    // 4. shared/index.tsx SelectFieldView has no box-shadow spread ring
+    assert.doesNotMatch(sharedIndexSource, /boxShadow:\s*on\s*\?\s*['"]0\s+0\s+0\s+[1-9]/);
+
+    // 5. ::before top gradient line on .pcard and .scard is disabled
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.pcard::before\s*\{[^}]*display:\s*none;/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.scard::before\s*\{[^}]*display:\s*none;/);
+  });
 });

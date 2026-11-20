@@ -204,6 +204,8 @@ export function TargetWorkspace({
         <textarea
           ref={textareaRef}
           id="ta"
+          data-no-focus-outline
+          className="outline-none"
           aria-label="Scan targets"
           spellCheck={false}
           autoComplete="off"

@@ -695,7 +695,8 @@ export default function NewScanForm() {
             targetCount={targetCount}
             stepLabel={mode === 'schedule' ? 'Step 3' : 'Step 2'}
             targetId={targetId || undefined}
-            target={target || (targets.trim() ? `${targets.split('\n').filter(Boolean).length} targets` : undefined)}
+            target={target}
+            targets={targets}
             onEditTarget={() => setStep(0)}
             presets={presets}
             isPlatformAdmin={isPlatformAdmin}

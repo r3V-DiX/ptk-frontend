@@ -560,6 +560,7 @@ export interface PresetPickerProps {
   stepLabel?: string;
   targetId?: string;
   target?: string;
+  targets?: string;
   onEditTarget?: () => void;
   isPlatformAdmin?: boolean;
   presets?: EnrichedPreset[];
@@ -587,6 +588,7 @@ export function PresetPicker({
   onSelect,
   targetCount = 1,
   target,
+  targets,
   onEditTarget,
   presets,
   toolsState,
@@ -594,6 +596,31 @@ export function PresetPicker({
   activeTools = TOOLS,
   isScheduled = false,
 }: PresetPickerProps) {
+  // ── Parse all selected targets (Step 1 support for single & multiple) ───────
+  const selectedTargetsList = useMemo(() => {
+    const list: string[] = [];
+    if (targets && typeof targets === 'string') {
+      const parsed = targets
+        .split(/[\r\n,;]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      list.push(...parsed);
+    }
+    if (list.length === 0 && target && typeof target === 'string') {
+      const trimmed = target.trim();
+      if (trimmed) {
+        list.push(trimmed);
+      }
+    }
+    const seen = new Set<string>();
+    return list.filter((t) => {
+      const lower = t.toLowerCase();
+      if (seen.has(lower)) return false;
+      seen.add(lower);
+      return true;
+    });
+  }, [targets, target]);
+
   // ── Find selected profile definition ───────────────────────────────────────
   const activeProfileDef = useMemo(() => {
     const core = CORE_PROFILES.find((p) => p.id === selectedPreset);
@@ -820,7 +847,7 @@ export function PresetPicker({
 
   return (
     <div className="ptk-target-scope">
-      <div className="cols">
+      <div className="cols preset-step-cols">
         {/* ══════════════════════════════════════════════════════════════════════ */}
         {/* LEFT COLUMN: Core Profiles & Advanced Configuration Drawer          */}
         {/* ══════════════════════════════════════════════════════════════════════ */}
@@ -833,33 +860,18 @@ export function PresetPicker({
               </span>
               <div>
                 <h2>Scan profile</h2>
-                <p>Select an assessment intensity profile or fine-tune custom tools &amp; parameters.</p>
               </div>
             </div>
-            {target && onEditTarget && (
-              <button
-                type="button"
-                onClick={onEditTarget}
-                className="ed"
-                title="Change target scope in Step 1"
-              >
-                <svg className="ico" viewBox="0 0 24 24">
-                  <path d="M4 20h4L19 9l-4-4L4 16z" />
-                </svg>
-                <span>Change Scope ({target})</span>
-              </button>
-            )}
+            {/* Note: Change Scope button omitted here per Change 1; onEditTarget & target props preserved and rendered in right panel */}
           </div>
 
           <div className="pbody">
             {/* ── Section 1 Header: Core Profiles ── */}
-          <div className="sec-header-row">
-            <div className="sec-header-left">
-              <span className="sec-eyebrow">TIER 1 · PRIMARY INTENSITY</span>
+            <div className="sec-header-row">
               <h3 className="sec-heading">Core Assessment Profiles</h3>
+              <span className="sec-badge">3 Depth Levels</span>
+              {/* sec-eyebrow omitted per header layout specification */}
             </div>
-            <span className="sec-badge">3 Depth Levels</span>
-          </div>
 
           {/* ── 3 Core Assessment Profiles (3-Column Grid) ── */}
           <div className="pgrid">
@@ -878,8 +890,8 @@ export function PresetPicker({
                       <div
                         className="pcard-ico"
                         style={{
-                          width: '32px',
-                          height: '32px',
+                          width: '30px',
+                          height: '30px',
                           borderRadius: '8px',
                           background: p.iconBg,
                           color: p.iconColor,
@@ -888,17 +900,17 @@ export function PresetPicker({
                           flexShrink: 0,
                         }}
                       >
-                        <IconComponent size={16} strokeWidth={2.4} />
+                        <IconComponent size={15} strokeWidth={2.4} />
                       </div>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text)' }}>
+                          <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text)' }}>
                             {p.name}
                           </span>
                           {p.badge && (
                             <span
                               style={{
-                                fontSize: '10px',
+                                fontSize: '9.5px',
                                 fontWeight: 700,
                                 padding: '1px 6px',
                                 borderRadius: '99px',
@@ -911,7 +923,7 @@ export function PresetPicker({
                             </span>
                           )}
                         </div>
-                        <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {p.tagline}
                         </p>
                       </div>
@@ -923,13 +935,13 @@ export function PresetPicker({
                   </div>
 
                   {/* Time & Depth Tag Row */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '8px' }}>
                     <span
                       className="mono"
                       style={{
-                        fontSize: '11.5px',
+                        fontSize: '11px',
                         fontWeight: 600,
-                        padding: '2px 8px',
+                        padding: '2px 7px',
                         borderRadius: '6px',
                         background: 'var(--surface)',
                         border: '1px solid var(--line)',
@@ -951,22 +963,8 @@ export function PresetPicker({
                     </span>
                   </div>
 
-                  {/* Capability Highlights */}
-                  <ul className="pbullets">
-                    {p.capabilities.map((cap) => (
-                      <li key={cap}>
-                        <svg className="ico" viewBox="0 0 24 24">
-                          <path d="M20 6L9 17l-5-5" />
-                        </svg>
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {cap}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
                   {/* Card Footer: Modules Count & Status Pill */}
-                  <div className="pfooter">
+                  <div className="pfooter" style={{ marginTop: 'auto', paddingTop: '6px' }}>
                     <span>{p.moduleIds.length} modules</span>
                     {isSelected && (
                       <span style={{ fontWeight: 700, color: 'var(--brand)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1052,7 +1050,7 @@ export function PresetPicker({
               <div className={cn('adv-scroll', advSubTab === 'custom' && 'custom-mode')}>
                 {advSubTab === 'presets' ? (
                   /* ── Sub-Tab 1: Specialized Presets Grid ── */
-                  <div className="sgrid" style={{ paddingTop: '10px' }}>
+                  <div className="sgrid" style={{ paddingTop: '4px' }}>
                     {SPECIALIZED_PRESETS.map((sp) => {
                       const isSelected = selectedPreset === sp.id;
                       const IconComponent = sp.icon;
@@ -1063,26 +1061,26 @@ export function PresetPicker({
                           onClick={() => handleSelectProfile(sp.id)}
                           className={cn('scard', isSelected && 'on')}
                         >
-                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px' }}>
                             <div className="scard-ico" style={{ background: sp.iconBg, color: sp.iconColor }}>
-                              <IconComponent size={15} strokeWidth={2.4} />
+                              <IconComponent size={14} strokeWidth={2.4} />
                             </div>
 
-                            <div className="prad" style={{ width: '14px', height: '14px' }}>
-                              {isSelected && <i style={{ width: '5px', height: '5px' }} />}
+                            <div className="prad" style={{ width: '13px', height: '13px' }}>
+                              {isSelected && <i style={{ width: '4.5px', height: '4.5px' }} />}
                             </div>
                           </div>
 
-                          <div style={{ marginTop: '8px' }}>
-                            <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text)', display: 'block' }}>
+                          <div style={{ marginTop: '4px' }}>
+                            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text)', display: 'block', lineHeight: 1.25 }}>
                               {sp.name}
                             </span>
-                            <p style={{ margin: '3px 0 0', fontSize: '11px', color: 'var(--mute)', lineHeight: '1.35', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                            <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--mute)', lineHeight: '1.25', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                               {sp.tagline}
                             </p>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid var(--line)', fontSize: '10.5px', color: 'var(--mute)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '5px', borderTop: '1px solid var(--line)', fontSize: '9.5px', color: 'var(--mute)' }}>
                             <span className="mono">{sp.timeEstimate}</span>
                             <span>{sp.moduleIds.length} tools</span>
                           </div>
@@ -1321,26 +1319,63 @@ export function PresetPicker({
             </span>
           </div>
 
-          {/* Active Scope Target Banner */}
-          {target && (
-            <div className="ascope">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ok)', flexShrink: 0 }} />
-                <span className="mono" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {target}
-                </span>
+          {/* Active Scope Target Banner (Single & Multi-Target Support) */}
+          {selectedTargetsList.length > 0 && (
+            selectedTargetsList.length === 1 ? (
+              <div className="ascope">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ok)', flexShrink: 0 }} />
+                  <span
+                    className="mono"
+                    style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    title={selectedTargetsList[0]}
+                  >
+                    {selectedTargetsList[0]}
+                  </span>
+                </div>
+                {onEditTarget && (
+                  <button
+                    type="button"
+                    onClick={onEditTarget}
+                    className="lk"
+                    style={{ height: '24px', padding: '0 8px', fontSize: '11.5px', textDecoration: 'underline', flexShrink: 0 }}
+                  >
+                    Change
+                  </button>
+                )}
               </div>
-              {onEditTarget && (
-                <button
-                  type="button"
-                  onClick={onEditTarget}
-                  className="lk"
-                  style={{ height: '24px', padding: '0 8px', fontSize: '11.5px', textDecoration: 'underline' }}
-                >
-                  Change
-                </button>
-              )}
-            </div>
+            ) : (
+              <div className="ascope ascope-multi">
+                <div className="ascope-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ok)', flexShrink: 0 }} />
+                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text)' }}>
+                      Target Scope ({selectedTargetsList.length})
+                    </span>
+                  </div>
+                  {onEditTarget && (
+                    <button
+                      type="button"
+                      onClick={onEditTarget}
+                      className="lk"
+                      style={{ height: '22px', padding: '0 6px', fontSize: '11px', textDecoration: 'underline', flexShrink: 0 }}
+                    >
+                      Change Scope
+                    </button>
+                  )}
+                </div>
+                <div className="ascope-chips">
+                  {selectedTargetsList.map((t) => (
+                    <span key={t} className="ascope-chip" title={t}>
+                      <span className="ascope-chip-dot" />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '240px' }}>
+                        {t}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )
           )}
 
           {/* Interactive SVG Module Pipeline Map */}
@@ -1387,8 +1422,8 @@ export function PresetPicker({
           </div>
 
           {/* Included Active Modules List */}
-          <div className="sec" style={{ marginTop: '10px', paddingTop: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div className="sec sec-included" style={{ marginTop: '8px', paddingTop: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
               <h4 style={{ margin: 0 }}>Included Detection Modules</h4>
               <span className="mono" style={{ fontSize: '11px', color: 'var(--mute)' }}>
                 {totalActiveModules} tools
@@ -1419,7 +1454,7 @@ export function PresetPicker({
           </div>
 
           {/* Best For Summary Card (.sc) */}
-          <div className="sc" style={{ marginTop: '12px', ['--c' as any]: 'var(--brand)' }}>
+          <div className="sc" style={{ marginTop: 'auto', flexShrink: 0, ['--c' as any]: 'var(--brand)' }}>
             <div className="gi">
               <Clock size={16} strokeWidth={2.4} />
             </div>
@@ -1432,7 +1467,7 @@ export function PresetPicker({
                   </span>
                 )}
               </div>
-              <span style={{ fontSize: '11.5px', color: 'var(--mute)', display: 'block', marginTop: '2px', lineHeight: '1.4' }}>
+              <span style={{ fontSize: '11px', color: 'var(--mute)', display: 'block', marginTop: '2px', lineHeight: '1.35' }}>
                 <strong style={{ color: 'var(--text)' }}>Best for:</strong> {activeProfileDef.bestFor}
               </span>
             </div>

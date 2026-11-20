@@ -107,7 +107,7 @@ export function SpecializedPresetGrid({
             className={cn(
               'group p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer select-none space-y-2.5 shadow-2xs',
               isSelected
-                ? 'border-indigo-500 bg-indigo-500/[0.04] ring-2 ring-indigo-500/15'
+                ? 'border-indigo-500 bg-indigo-500/[0.04]'
                 : 'border-[var(--border-default)] bg-[var(--bg-elevated)]/30 hover:border-indigo-500/30 hover:bg-[var(--bg-elevated)]/60'
             )}
           >
