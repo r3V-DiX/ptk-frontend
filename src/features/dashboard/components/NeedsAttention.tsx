@@ -1,27 +1,50 @@
 'use client';
 // src/features/dashboard/components/NeedsAttention.tsx
-// FI-3.6 Section 6 — Needs Attention. The operational center: three columns
-// (open critical/high findings, failed scans, at-risk assets) with exact
-// count chips, severity rails, and per-column "view all" links. Critical
-// findings carry a red rail + soft tint so they attract the eye first.
-// Findings + targets self-fetch in parallel; failed scans and exact counts
-// come from the shell via props (no duplicate requests). All data is real;
-// typography follows the token-driven .dash-* scale.
+// CHUNK 3 — Vulnerability Action Center.
+// Transforms the legacy NeedsAttention component into an authoritative,
+// enterprise-grade vulnerability triage and action console.
+//
+// Security Verification & Classification Semantics:
+// 1. False Positive: Explicitly classified as false_positive (highest precedence).
+// 2. Verified: Backend-supported, reproducible verification confirms vulnerability
+//    (retest_result === 'FAIL' or meta_info.retest_outcome === 'STILL_VULNERABLE').
+// 3. Evidence Available: Supporting technical evidence or PoC command is attached,
+//    but active verification has not been re-executed.
+// 4. Pending Review: Verification is incomplete, unavailable, or non-reproducible.
+//
+// Operational Separation:
+// Scan pipeline health (failed scans) and coverage status (targets assessed) are
+// surfaced as factual infrastructure telemetry, strictly separate from vulnerability posture.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, XCircle, ShieldAlert, CheckCircle2, ChevronRight, Clock3 } from 'lucide-react';
+import {
+  ShieldAlert,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  ChevronRight,
+  Clock3,
+  Globe,
+  Terminal,
+  FileText,
+  Flag,
+  RotateCcw,
+} from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ptkClient } from '@/lib/api/client';
-import { DashCard } from './DashCard';
-import { MoreLink, SevBadge } from './DashBits';
-import type { DashboardFinding, DashboardTarget, RecentScanItem } from './dashboard-types';
+import { timeAgo } from '@/lib/utils/time';
+import type { DashboardFinding, RecentScanItem } from './dashboard-types';
 
-interface NeedsAttentionProps {
+export interface NeedsAttentionProps {
   /** Failed/timeout scans derived from the dashboard payload (shell-computed). */
   failedScans: RecentScanItem[];
   /** Exact open critical + high findings count from dashboard stats. */
   openFindings: number;
+  /** Exact critical count from dashboard stats. */
+  criticalCount?: number;
+  /** Exact high count from dashboard stats. */
+  highCount?: number;
   /** Exact at-risk / never-scanned asset count from the target list. */
   atRiskCount: number;
   className?: string;
@@ -29,416 +52,541 @@ interface NeedsAttentionProps {
 
 type FetchState = 'loading' | 'error' | 'done';
 
-interface AtRiskAsset {
-  id:       string;
-  host:     string;
-  critical: number;
-  high:     number;
-  total:    number;
-  neverScanned: boolean;
-}
+export type VerificationStatusType =
+  | 'false_positive'
+  | 'verified'
+  | 'evidence_available'
+  | 'pending_review';
 
-const ROW_CLS =
-  'group flex w-full items-center gap-2.5 rounded-md py-2 pl-2.5 pr-1 no-underline transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]';
-
-function RowChevron() {
-  return (
-    <ChevronRight
-      aria-hidden="true"
-      size={13}
-      strokeWidth={2}
-      className="shrink-0 text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
-    />
-  );
-}
-
-// ─── Column chrome — kicker header + count chip + footer link ────────────────
-
-function ColumnHead({
-  icon, label, count, tone,
-}: {
-  icon: React.ReactNode;
+export interface VerificationClassification {
+  status: VerificationStatusType;
   label: string;
-  count: number;
-  /** Colors the count chip when the column is non-empty. */
-  tone: 'critical' | 'high' | 'muted';
-}) {
-  const hot = count > 0;
-  const chipCls =
-    tone === 'critical' && hot
-      ? 'bg-[var(--sev-critical)] text-white shadow-2xs font-bold'
-      : tone === 'high' && hot
-        ? 'bg-[var(--sev-high)] text-white shadow-2xs font-bold'
-        : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] font-medium';
+  badgeClass: string;
+  icon: 'shield-alert' | 'file-text' | 'flag' | 'clock';
+}
 
+/**
+ * Deterministically classifies a finding's verification status
+ * strictly adhering to backend contract semantics:
+ * - False Positive: Explicitly marked as false_positive (highest precedence).
+ * - Verified: Confirmed through backend retest (retest_result === 'FAIL' or meta_info.retest_outcome === 'STILL_VULNERABLE').
+ * - Evidence Available: Technical proof or PoC exists, but verification re-execution is unconfirmed.
+ * - Pending Review: No evidence attached, or retest outcome was NOT_REPRODUCIBLE / PARTIAL.
+ */
+export function getVerificationClassification(
+  finding: DashboardFinding
+): VerificationClassification {
+  // Precedence 1: False Positive
+  if (finding.is_false_positive || finding.status === 'false_positive') {
+    return {
+      status: 'false_positive',
+      label: 'False Positive',
+      badgeClass:
+        'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+      icon: 'flag',
+    };
+  }
+
+  // Precedence 2: Backend-verified vulnerability
+  // In PTK retest semantics:
+  // - FindingRetest: result === 'FAIL' indicates remediation failed (vulnerability reproduced & still present).
+  // - AI Retest: outcome === 'STILL_VULNERABLE' indicates targeted retest reproduced the vulnerability.
+  const metaOutcome =
+    finding.meta_info &&
+    typeof finding.meta_info === 'object' &&
+    'retest_outcome' in finding.meta_info
+      ? (finding.meta_info as Record<string, unknown>).retest_outcome
+      : null;
+
+  const isConfirmedStillVulnerable =
+    finding.retest_result === 'FAIL' || metaOutcome === 'STILL_VULNERABLE';
+
+  if (isConfirmedStillVulnerable) {
+    return {
+      status: 'verified',
+      label: 'Verified',
+      badgeClass:
+        'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+      icon: 'shield-alert',
+    };
+  }
+
+  // Precedence 3: Supporting technical evidence or PoC command exists
+  const hasEvidence = Boolean(finding.evidence && finding.evidence.trim().length > 0);
+  const hasPoc = Boolean(
+    finding.curl_poc ||
+      (finding.meta_info &&
+        typeof finding.meta_info === 'object' &&
+        'curl_poc' in finding.meta_info &&
+        Boolean((finding.meta_info as Record<string, unknown>).curl_poc))
+  );
+
+  if (hasEvidence || hasPoc) {
+    return {
+      status: 'evidence_available',
+      label: 'Evidence Available',
+      badgeClass:
+        'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+      icon: 'file-text',
+    };
+  }
+
+  // Precedence 4: Pending review
+  return {
+    status: 'pending_review',
+    label: 'Pending Review',
+    badgeClass:
+      'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    icon: 'clock',
+  };
+}
+
+// ─── Skeleton Row ────────────────────────────────────────────────────────────
+
+function FindingSkeletonRow() {
   return (
-    <div className="mb-2.5 flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
-      <div className="flex items-center gap-1.5 min-w-0">
-        <span className="shrink-0">{icon}</span>
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] truncate">
-          {label}
-        </span>
+    <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 p-3 sm:px-3.5 sm:py-3 animate-pulse">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="h-4 w-12 rounded bg-[var(--border-subtle)]" />
+          <div className="h-4 w-28 rounded-full bg-[var(--border-subtle)]" />
+        </div>
+        <div className="h-3 w-14 rounded bg-[var(--border-subtle)]" />
       </div>
-      <span className={cn('rounded-full px-2 py-0.5 font-mono text-[10.5px] tabular-nums shrink-0', chipCls)}>
-        {count}
-      </span>
+      <div className="h-4 w-3/4 rounded bg-[var(--border-subtle)] my-0.5" />
+      <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)]/40">
+        <div className="h-3 w-32 rounded bg-[var(--border-subtle)]" />
+        <div className="h-3 w-20 rounded bg-[var(--border-subtle)]" />
+      </div>
     </div>
   );
 }
 
-function ColumnFoot({ href, label }: { href: string; label: string }) {
-  return (
-    <div className="mt-auto border-t border-[var(--border-subtle)] pt-2">
-      <Link
-        href={href}
-        className="group/foot inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-primary)] no-underline transition-opacity hover:underline"
-      >
-        <span>View all {label}</span>
-        <ChevronRight
-          aria-hidden="true"
-          size={11.5}
-          strokeWidth={2.2}
-          className="transition-transform duration-150 ease-out group-hover/foot:translate-x-0.5"
-        />
-      </Link>
-    </div>
-  );
-}
+// ─── Main Component ──────────────────────────────────────────────────────────
 
-// ─── Column 1 — open findings (critical gets a rail + soft tint) ─────────────
-
-function SeverityFeed({ fullWidth = false }: { fullWidth?: boolean }) {
+export function NeedsAttention({
+  failedScans,
+  openFindings,
+  criticalCount,
+  highCount,
+  atRiskCount,
+  className,
+}: NeedsAttentionProps) {
   const [findings, setFindings] = useState<DashboardFinding[]>([]);
   const [state, setState] = useState<FetchState>('loading');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const failed = failedScans.filter((s) => s.status === 'failed' || s.status === 'timeout');
+  const failedCount = failed.length;
 
   useEffect(() => {
-    const fetchSev = (severity: string) =>
-      ptkClient
-        .get('/api/v2/findings', { params: { severity, status: 'open', limit: fullWidth ? 4 : 3, offset: 0 } })
-        .then((res) => {
-          const raw = res.data;
-          return (Array.isArray(raw) ? raw : raw?.items ?? raw?.findings ?? []) as DashboardFinding[];
+    let cancelled = false;
+
+    const fetchBySev = async (severity: string): Promise<DashboardFinding[]> => {
+      try {
+        const res = await ptkClient.get('/api/v2/findings', {
+          params: {
+            severity,
+            status: 'open',
+            limit: 4,
+            offset: 0,
+            sort_by: 'created_at',
+            sort_order: 'desc',
+          },
         });
+        const body = res.data;
+        if (Array.isArray(body)) return body as DashboardFinding[];
+        if (Array.isArray(body?.data)) return body.data as DashboardFinding[];
+        if (Array.isArray(body?.items)) return body.items as DashboardFinding[];
+        return (body?.findings ?? []) as DashboardFinding[];
+      } catch {
+        return [];
+      }
+    };
 
-    Promise.all([fetchSev('critical'), fetchSev('high')])
+    Promise.all([fetchBySev('critical'), fetchBySev('high')])
       .then(([crits, highs]) => {
-        const merged = [...crits, ...highs].sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1));
-        setFindings(merged.slice(0, fullWidth ? 4 : 3));
+        if (cancelled) return;
+        const merged = [...crits, ...highs];
+        setFindings(merged.slice(0, 4));
         setState('done');
       })
-      .catch(() => setState('error'));
-  }, [fullWidth]);
+      .catch(() => {
+        if (!cancelled) setState('error');
+      });
 
-  if (state === 'loading') return <p className="dash-caption px-1 py-2">Loading findings…</p>;
-  if (state === 'error') return <p className="dash-caption px-1 py-2">Could not load findings.</p>;
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
-  if (findings.length === 0) {
-    return (
-      <p className="flex items-center gap-1.5 px-1 py-2 text-xs text-[var(--status-success)]">
-        <CheckCircle2 size={14} strokeWidth={2} /> No open critical or high findings
-      </p>
-    );
-  }
-
-  if (fullWidth) {
-    return (
-      <ul className="flex flex-col gap-2 list-none p-0 m-0">
-        {findings.map((f) => {
-          const critical = f.severity === 'critical';
-          return (
-            <li key={f.id}>
-              <Link
-                href={`/dashboard/findings?scan=${f.scan_id}`}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-3.5 py-2.5 transition-all no-underline shadow-2xs"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: critical ? 'var(--sev-critical)' : 'var(--sev-high)' }}
-                  />
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <span className="truncate text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-                      {f.title}
-                    </span>
-                    <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--text-muted)] font-mono">
-                      <span className="font-semibold text-[var(--text-secondary)] truncate">{f.target}</span>
-                      {f.tool && (
-                        <>
-                          <span>•</span>
-                          <span className="truncate">{f.tool}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <SevBadge severity={f.severity} />
-                  <ChevronRight size={13} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  }
-
-  return (
-    <ul className="flex flex-col gap-1.5 overflow-y-auto max-h-[175px] list-none p-0 m-0">
-      {findings.map((f) => {
-        const critical = f.severity === 'critical';
-        return (
-          <li key={f.id}>
-            <Link
-              href={`/dashboard/findings?scan=${f.scan_id}`}
-              className={cn(
-                'group flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 no-underline transition-all shadow-2xs',
-                critical
-                  ? 'border-[color-mix(in_srgb,var(--sev-critical)_30%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--sev-critical)_6%,var(--bg-card))] hover:bg-[color-mix(in_srgb,var(--sev-critical)_12%,var(--bg-card))]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
-              )}
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    critical ? 'bg-[var(--sev-critical)]' : 'bg-[var(--sev-high)]'
-                  )}
-                />
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="truncate text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-                    {f.title}
-                  </span>
-                  <span className="truncate font-mono text-[10px] text-[var(--text-muted)]">
-                    {f.target}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <SevBadge severity={f.severity} className="text-[10px] px-1.5 py-0.2" />
-                <ChevronRight size={12} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all" />
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// ─── Column 2 — failed scans (pure, from shell props) ─────────────────────────
-
-function FailedFeed({ failed }: { failed: RecentScanItem[] }) {
-  if (failed.length === 0) {
-    return (
-      <p className="flex items-center gap-1.5 px-1 py-2 text-xs text-[var(--status-success)]">
-        <CheckCircle2 size={14} strokeWidth={2} /> No recent failures
-      </p>
-    );
-  }
-  return (
-    <ul className="flex flex-col gap-1.5 overflow-y-auto max-h-[175px] list-none p-0 m-0">
-      {failed.map((s) => (
-        <li key={s.id}>
-          <Link
-            href={`/dashboard/scans/${s.id}`}
-            className="group flex w-full items-center justify-between gap-2 rounded-lg border border-[color-mix(in_srgb,var(--status-error)_30%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--status-error)_6%,var(--bg-card))] hover:bg-[color-mix(in_srgb,var(--status-error)_12%,var(--bg-card))] px-2.5 py-1.5 no-underline transition-all shadow-2xs"
-          >
-            <span className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-              {s.target}
-            </span>
-            <span className="shrink-0 rounded-md bg-[var(--status-error)] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-2xs">
-              {s.status}
-            </span>
-            <ChevronRight size={12} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// ─── Column 3 — at-risk / never-scanned assets ────────────────────────────────
-
-function AssetFeed() {
-  const [assets, setAssets] = useState<AtRiskAsset[]>([]);
-  const [state, setState] = useState<FetchState>('loading');
-
-  useEffect(() => {
-    ptkClient
-      .get('/api/v2/targets', { params: { limit: 200 } })
-      .then((res) => {
-        const raw = res.data;
-        // V2 /targets has no is_group param yet — filter client-side (same
-        // is_group=false behavior as before).
-        const items = (
-          (Array.isArray(raw) ? raw : raw?.items ?? raw?.targets ?? []) as DashboardTarget[]
-        ).filter((t) => !t.is_group);
-        const atRisk: AtRiskAsset[] = items
-          .map((t) => ({
-            id: t.id,
-            host: t.host,
-            critical: t.stats?.open_findings_critical ?? 0,
-            high: t.stats?.open_findings_high ?? 0,
-            total: t.stats?.open_findings ?? 0,
-            neverScanned: (t.stats?.total_scans ?? 0) === 0,
-          }))
-          .filter((a) => a.neverScanned || a.critical > 0 || a.high > 0)
-          .slice(0, 4);
-        setAssets(atRisk);
-        setState('done');
-      })
-      .catch(() => setState('error'));
+  const handleRetry = useCallback(() => {
+    setState('loading');
+    setReloadKey((k) => k + 1);
   }, []);
 
-  if (state === 'loading') return <p className="dash-caption px-1 py-2">Checking assets…</p>;
-  if (state === 'error') return <p className="dash-caption px-1 py-2">Could not load assets.</p>;
+  // Derived priority counts
+  const resolvedCritical = criticalCount ?? findings.filter((f) => f.severity === 'critical').length;
+  const resolvedHigh = highCount ?? (openFindings > 0 ? openFindings - resolvedCritical : 0);
 
-  if (assets.length === 0) {
-    return <p className="px-1 py-2 text-xs text-[var(--status-success)]">All tracked assets are healthy and scanned.</p>;
-  }
+  const verifiedInQueue = findings.filter(
+    (f) => getVerificationClassification(f).status === 'verified'
+  ).length;
 
-  return (
-    <ul className="flex flex-col gap-1.5 overflow-y-auto max-h-[175px] list-none p-0 m-0">
-      {assets.map((a) => (
-        <li key={a.id}>
-          <Link
-            href={`/dashboard/targets/${a.id}`}
-            className="group flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2.5 py-1.5 no-underline transition-all shadow-2xs"
-          >
-            <span className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-              {a.host}
-            </span>
-            {a.neverScanned ? (
-              <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,#F59E0B_30%,transparent)] bg-[color-mix(in_srgb,#F59E0B_12%,transparent)] px-2 py-0.5 font-mono text-[10px] font-bold text-[#F59E0B] shadow-2xs">
-                <Clock3 size={10} strokeWidth={2.4} />
-                <span>Never scanned</span>
-              </span>
-            ) : (
-              <span className="flex shrink-0 items-center gap-1.5 font-mono">
-                {a.critical > 0 && (
-                  <span className="rounded-md bg-[var(--sev-critical)] px-1.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
-                    {a.critical} crit
-                  </span>
-                )}
-                {a.high > 0 && (
-                  <span className="rounded-md bg-[var(--sev-high)] px-1.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
-                    {a.high} high
-                  </span>
-                )}
-              </span>
-            )}
-            <ChevronRight size={12} strokeWidth={2.2} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
+  const evidenceInQueue = findings.filter(
+    (f) => getVerificationClassification(f).status === 'evidence_available'
+  ).length;
 
-// ─── Section ──────────────────────────────────────────────────────────────────
-
-export function NeedsAttention({ failedScans, openFindings, atRiskCount, className }: NeedsAttentionProps) {
-  const failed = failedScans.filter((s) => s.status === 'failed' || s.status === 'timeout').slice(0, 3);
-  const hasFailed = failed.length > 0;
-  const hasAtRisk = atRiskCount > 0;
-  const isDedicatedFindings = !hasFailed && !hasAtRisk;
+  const primaryFilterUrl =
+    resolvedCritical > 0
+      ? '/dashboard/findings?status=open&severity=critical'
+      : '/dashboard/findings?status=open&severity=high';
 
   return (
-    <DashCard
-      title="Needs attention"
-      subtitle={
-        isDedicatedFindings
-          ? `${openFindings} high-priority finding${openFindings !== 1 ? 's' : ''} require immediate triage`
-          : 'What requires action right now'
-      }
-      actions={<MoreLink href="/dashboard/findings?severity=critical" label="Review all" />}
-      className={cn('motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:120ms] flex flex-col h-auto md:h-[340px]', className)}
-      bodyClassName="flex-1 min-h-0 flex flex-col"
+    <section
+      className={cn(
+        'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs transition-all hover:border-[var(--border-strong)]',
+        className
+      )}
+      aria-labelledby="action-center-heading"
     >
-      {isDedicatedFindings ? (
-        <div className="flex flex-col justify-between h-full">
-          {/* Operational Health Quick Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5 mb-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="flex size-2 rounded-full bg-[var(--sev-high)] animate-pulse" />
-              <span className="font-bold text-[var(--text-primary)] text-xs">
-                Active Vulnerability Queue
-              </span>
+      {/* ── 1. Section Header: Title, Kicker & Triage Badge ────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs shrink-0 mt-0.5 sm:mt-0">
+            <ShieldAlert size={15} strokeWidth={2.4} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2
+                id="action-center-heading"
+                className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0 truncate"
+              >
+                Vulnerability Action Center
+              </h2>
+
+              {/* Triage Count Badge */}
+              {openFindings > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold font-mono text-amber-700 dark:text-amber-400">
+                  <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span>{openFindings} to triage</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold font-mono text-emerald-700 dark:text-emerald-400">
+                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                  <span>0 to triage</span>
+                </span>
+              )}
             </div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 truncate">
+              Prioritized vulnerabilities and security issues requiring attention.
+            </p>
+          </div>
+        </div>
+
+        {/* Global Register Link */}
+        <Link
+          href="/dashboard/findings?status=open"
+          className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline shrink-0 self-end sm:self-center"
+        >
+          <span>View register</span>
+          <ChevronRight
+            size={13}
+            strokeWidth={2.2}
+            className="transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+          />
+        </Link>
+      </div>
+
+      {/* ── 2. Priority & Operational Summary Strip ───────────────────────── */}
+      <div className="my-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-2 text-xs">
+        {/* Left: Vulnerability Priority Counters (Direct Filters) */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <Link
+            href="/dashboard/findings?status=open&severity=critical"
+            className="group/crit flex items-center gap-1.5 font-mono text-xs no-underline hover:opacity-85"
+            title="Filter open critical findings"
+          >
+            <span className="size-2 rounded-full bg-[var(--sev-critical)] shrink-0" />
+            <span className="font-bold text-[var(--text-primary)] group-hover/crit:underline">{resolvedCritical}</span>
+            <span className="text-[var(--text-muted)]">Critical</span>
+          </Link>
+
+          <span className="text-[var(--border-subtle)]">|</span>
+
+          <Link
+            href="/dashboard/findings?status=open&severity=high"
+            className="group/high flex items-center gap-1.5 font-mono text-xs no-underline hover:opacity-85"
+            title="Filter open high findings"
+          >
+            <span className="size-2 rounded-full bg-[var(--sev-high)] shrink-0" />
+            <span className="font-bold text-[var(--text-primary)] group-hover/high:underline">{resolvedHigh}</span>
+            <span className="text-[var(--text-muted)]">High</span>
+          </Link>
+
+          {/* Queue Verification/Evidence Telemetry */}
+          {verifiedInQueue > 0 ? (
+            <>
+              <span className="text-[var(--border-subtle)] hidden sm:inline">|</span>
+              <div className="hidden sm:flex items-center gap-1 font-mono text-[11px] text-rose-700 dark:text-rose-400">
+                <ShieldAlert size={12} strokeWidth={2.4} className="shrink-0" />
+                <span>{verifiedInQueue} verified in queue</span>
+              </div>
+            </>
+          ) : evidenceInQueue > 0 ? (
+            <>
+              <span className="text-[var(--border-subtle)] hidden sm:inline">|</span>
+              <div className="hidden sm:flex items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                <FileText size={12} strokeWidth={2.2} className="text-sky-600 dark:text-sky-400 shrink-0" />
+                <span>{evidenceInQueue} with evidence</span>
+              </div>
+            </>
+          ) : null}
+        </div>
+
+        {/* Right: Operational Infrastructure Rail (Factual Separation) */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] hidden md:inline">
+            Pipeline:
+          </span>
+
+          {failedCount > 0 ? (
+            <Link
+              href="/dashboard/scans"
+              className="inline-flex items-center gap-1 rounded-full border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-colors no-underline"
+              title="Click to review failed scans in Scans console"
+            >
+              <XCircle size={10.5} strokeWidth={2.4} />
+              <span>{failedCount} failed</span>
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 size={10.5} strokeWidth={2.2} />
+              <span>Pipeline operational</span>
+            </span>
+          )}
+
+          {atRiskCount > 0 ? (
+            <Link
+              href="/dashboard/targets"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors no-underline"
+              title="Click to review targets with unmitigated risk"
+            >
+              <AlertTriangle size={10.5} strokeWidth={2.4} />
+              <span>{atRiskCount} at-risk</span>
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 size={10.5} strokeWidth={2.2} />
+              <span>All targets assessed</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* ── 3. Prioritized Findings List ──────────────────────────────────── */}
+      <div className="flex-1 min-h-0 flex flex-col justify-start">
+        {state === 'loading' && (
+          <div className="flex flex-col gap-2.5">
+            <FindingSkeletonRow />
+            <FindingSkeletonRow />
+            <FindingSkeletonRow />
+          </div>
+        )}
+
+        {state === 'error' && (
+          <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 my-auto">
+            <AlertTriangle size={24} className="text-amber-500 mb-2" />
+            <p className="text-xs font-medium text-[var(--text-secondary)] m-0">
+              Could not load active vulnerability findings.
+            </p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+            >
+              <RotateCcw size={12} strokeWidth={2.2} />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
+        {state === 'done' && findings.length === 0 && (
+          <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 my-auto">
+            <div className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-3 border border-emerald-500/20">
+              <CheckCircle2 size={20} strokeWidth={2.4} />
+            </div>
+            <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              No Critical or High Vulnerabilities
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm mt-1 mb-4">
+              All monitored assets currently meet security baselines. No unmitigated critical or high findings require triage.
+            </p>
             <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard/findings?status=open"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors no-underline shadow-2xs"
+              >
+                <span>View full register</span>
+              </Link>
               <Link
                 href="/dashboard/scans"
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-success)] hover:bg-[var(--bg-hover)] transition-colors no-underline shadow-2xs"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors no-underline shadow-2xs"
               >
-                <CheckCircle2 size={11} strokeWidth={2.5} />
-                <span>0 Failed Scans</span>
-              </Link>
-              <Link
-                href="/dashboard/targets"
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--status-success)] hover:bg-[var(--bg-hover)] transition-colors no-underline shadow-2xs"
-              >
-                <CheckCircle2 size={11} strokeWidth={2.5} />
-                <span>Assets Healthy</span>
+                <span>Run on-demand scan</span>
               </Link>
             </div>
           </div>
+        )}
 
-          {/* Full-Width Finding Triage Queue */}
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <SeverityFeed fullWidth />
-          </div>
+        {state === 'done' && findings.length > 0 && (
+          <ul className="flex flex-col gap-2.5 list-none p-0 m-0">
+            {findings.map((f) => {
+              const critical = f.severity === 'critical';
+              const verification = getVerificationClassification(f);
+              const hasPoc = Boolean(
+                f.curl_poc ||
+                  (f.meta_info &&
+                    typeof f.meta_info === 'object' &&
+                    'curl_poc' in f.meta_info &&
+                    Boolean((f.meta_info as Record<string, unknown>).curl_poc))
+              );
+              const hasEvidence = Boolean(f.evidence && f.evidence.trim().length > 0);
 
-          {/* Footer */}
-          <div className="mt-auto border-t border-[var(--border-subtle)] pt-2.5 flex items-center justify-between text-xs">
-            <Link
-              href="/dashboard/findings?severity=critical"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
-            >
-              <span>View all {openFindings} open findings</span>
-              <ChevronRight size={13} strokeWidth={2.2} />
-            </Link>
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              Sorted by severity & impact
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className={`grid h-full gap-3.5 ${
-          hasFailed && hasAtRisk ? 'md:grid-cols-3' : 'md:grid-cols-2'
-        }`}>
-          <div className="flex flex-col justify-between min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 p-3">
-            <div className="min-h-0">
-              <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2.2} className="text-[var(--sev-critical)]" />} label="Open findings" count={openFindings} tone="critical" />
-              <SeverityFeed />
-            </div>
-            <ColumnFoot href="/dashboard/findings?severity=critical" label="critical findings" />
-          </div>
+              return (
+                <li key={f.id}>
+                  <Link
+                    href={`/dashboard/findings/${f.id}`}
+                    className="group flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] p-3 sm:px-3.5 sm:py-3 transition-all no-underline shadow-2xs"
+                  >
+                    {/* Row Top: Severity Badge + Verification Chip + Category/CWE + Detection Time */}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        {/* Severity Badge */}
+                        <span
+                          className={cn(
+                            'inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white shadow-2xs shrink-0',
+                            critical ? 'bg-[var(--sev-critical)]' : 'bg-[var(--sev-high)]'
+                          )}
+                        >
+                          {f.severity}
+                        </span>
 
-          {hasFailed && (
-            <div className="flex flex-col justify-between min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 p-3">
-              <div className="min-h-0">
-                <ColumnHead icon={<XCircle size={13} strokeWidth={2.2} className="text-[var(--status-error)]" />} label="Failed scans" count={failed.length} tone="critical" />
-                <FailedFeed failed={failed} />
-              </div>
-              <ColumnFoot href="/dashboard/scans" label="scans" />
-            </div>
-          )}
+                        {/* Verification Status Chip */}
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium font-sans shrink-0',
+                            verification.badgeClass
+                          )}
+                        >
+                          {verification.icon === 'shield-alert' && (
+                            <ShieldAlert size={10.5} strokeWidth={2.4} />
+                          )}
+                          {verification.icon === 'file-text' && (
+                            <FileText size={10.5} strokeWidth={2.4} />
+                          )}
+                          {verification.icon === 'flag' && (
+                            <Flag size={10.5} strokeWidth={2.4} />
+                          )}
+                          {verification.icon === 'clock' && (
+                            <Clock3 size={10.5} strokeWidth={2.4} />
+                          )}
+                          <span>{verification.label}</span>
+                        </span>
 
-          {hasAtRisk && (
-            <div className="flex flex-col justify-between min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 p-3">
-              <div className="min-h-0">
-                <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2.2} className="text-[var(--sev-high)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
-                <AssetFeed />
-              </div>
-              <ColumnFoot href="/dashboard/targets" label="targets" />
-            </div>
-          )}
-        </div>
-      )}
-    </DashCard>
+                        {/* Category / Standard Tag */}
+                        {(f.cwe_id || f.owasp_category) && (
+                          <span className="hidden sm:inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-secondary)]">
+                            {f.cwe_id || f.owasp_category}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Detection Timestamp */}
+                      <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)] flex items-center gap-1">
+                        <Clock3 size={10.5} strokeWidth={2} />
+                        <span>{timeAgo(f.created_at)}</span>
+                      </span>
+                    </div>
+
+                    {/* Row Middle: Title */}
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-1 m-0">
+                        {f.title}
+                      </h3>
+                      <ChevronRight
+                        size={14}
+                        strokeWidth={2.2}
+                        className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5"
+                      />
+                    </div>
+
+                    {/* Row Bottom: Affected Asset + Tool + Evidence/PoC Indicator */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-[var(--border-subtle)]/60 text-[var(--text-muted)]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {/* Affected Asset */}
+                        <span className="flex items-center gap-1 font-mono font-medium text-[var(--text-secondary)] truncate">
+                          <Globe size={11} strokeWidth={2} className="shrink-0 text-[var(--text-muted)]" />
+                          <span className="truncate">{f.target}</span>
+                        </span>
+
+                        {/* Tool */}
+                        {f.tool && (
+                          <>
+                            <span>•</span>
+                            <span className="font-mono text-[10.5px] uppercase tracking-wider truncate">
+                              {f.tool}
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Technical Proof Pill */}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {hasPoc ? (
+                          <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                            <Terminal size={10} strokeWidth={2.2} className="text-[var(--accent-primary)]" />
+                            <span>PoC Command</span>
+                          </span>
+                        ) : hasEvidence ? (
+                          <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-card)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                            <FileText size={10} strokeWidth={2.2} className="text-sky-600 dark:text-sky-400" />
+                            <span>Evidence Attached</span>
+                          </span>
+                        ) : null}
+
+                        {f.cvss_score != null && (
+                          <span className="font-mono text-[10px] font-bold text-[var(--text-secondary)] bg-[var(--bg-card)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded">
+                            CVSS {f.cvss_score.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {/* ── 4. Section Footer: View All & Sorting Note ────────────────────── */}
+      <div className="mt-3.5 pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+        <Link
+          href={primaryFilterUrl}
+          className="group/foot inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+        >
+          <span>View all {openFindings} prioritized vulnerabilities</span>
+          <ChevronRight
+            size={13}
+            strokeWidth={2.2}
+            className="transition-transform duration-150 ease-out group-hover/foot:translate-x-0.5"
+          />
+        </Link>
+        <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          Sorted by severity & detection timestamp
+        </span>
+      </div>
+    </section>
   );
 }

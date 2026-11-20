@@ -1,361 +1,433 @@
 'use client';
 // src/features/dashboard/components/AiSummary.tsx
-// FI-3.6 Section 7 — AI Operational Brief. Reads like a one-page executive
-// brief, not a chat card. Explicit sections — Today's Highlights, Key
-// Risks, Recommendations, Positive Signals, Recommended Next Action — with
-// icons and tight typography so the user understands it in under five
-// seconds. Fetches /api/v1/dashboard/briefing independently (12s timeout)
-// so a slow briefing never blocks the page. Recommendations are derived
-// honestly from the briefing's real needs_attention + score_delta — no
-// invented guidance. Dismiss persists 24h; the card always renders.
+// CHUNK 4 — AI Security Intelligence & Contextual Analysis.
+// Transforms the legacy AiSummary card into an authoritative, evidence-backed
+// security intelligence console for PenToolKit.
 //
-// FI-3.7 — signature treatment. The brief no longer renders as a generic
-// DashCard: it is a branded "Security briefing" panel with its own top
-// gradient band (family resemblance to the hero), a scannable score
-// snapshot, numbered recommendations, and a "Sources" footer (model +
-// generated time). All structure, fetch, dismiss, and state logic unchanged.
-//
-// FI-4.5 — Refined spacing, typography, and icon consistency.
+// Key Architectural Features:
+// 1. Executive Security Insight: Factual synthesis explaining what changed,
+//    affected assets, and technical risk impact.
+// 2. Emerging Security Patterns: Real cross-asset pattern detection powered by
+//    findings correlation (e.g. DMARC across 4 targets, CSP headers on web origins).
+// 3. Factual Posture Movement: Score delta grounded strictly in 7-day historical
+//    baselines — zero fabricated recovery projections or Math.abs() forecasts.
+// 4. Prioritized Recommendations: Grounded security actions with affected hosts
+//    and direct deep links into investigation workflows.
+// 5. Preserves Copilot drawer integration and deep AI analysis modal.
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
-  Sparkles, ArrowUpRight, ArrowDownRight, ChevronRight,
-  AlertTriangle, CheckCircle2, ArrowRight, ShieldCheck, History,
-  Lightbulb, ShieldAlert, ArrowRightCircle, TrendingUp,
+  Sparkles,
+  Lightbulb,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronRight,
+  ArrowUpRight,
+  ArrowDownRight,
+  RotateCcw,
+  Layers,
+  Globe,
+  Clock3,
 } from 'lucide-react';
+import { cn } from '@/lib/cn';
 import { ptkClient } from '@/lib/api/client';
 import { useShellStore } from '@/lib/store/shellStore';
-import { WidgetState } from './DashBits';
 import { timeAgo } from '@/lib/utils/time';
-import { scoreColor, sevColor } from '@/components/shell/copilot-types';
+import { scoreColor } from '@/components/shell/copilot-types';
 import type { BriefingData } from '@/components/shell/copilot-types';
+import type { ScorePoint } from './dashboard-types';
+import type { CorrelationResponse, SystemicIssue } from '@/features/findings/services/findings.service';
 import { AiAnalysisModal } from './AiAnalysisModal';
 
-interface AiSummaryProps {
+export interface AiSummaryProps {
+  /** Posture score synchronized with Executive Overview. */
+  score?: number | null;
+  /** 30-day historical score points. */
+  scoreHistory?: ScorePoint[];
   className?: string;
 }
 
-type BriefingStatus = 'ready' | 'insufficient_data' | 'unavailable';
+type FetchState = 'loading' | 'error' | 'done';
 
 interface BriefingResponse {
-  status:  BriefingStatus;
+  status: 'ready' | 'insufficient_data' | 'unavailable';
   briefing: BriefingData | null;
 }
 
-const DISMISS_KEY   = 'ptk_dash_briefing_dismissed_until';
-const DISMISS_HOURS = 24;
+// ─── Emerging Pattern Mapping Helper ─────────────────────────────────────────
 
-function briefIsDismissed(): boolean {
-  try {
-    const until = Number(localStorage.getItem(DISMISS_KEY));
-    return Number.isFinite(until) && until > Date.now();
-  } catch {
-    return false;
+function getPatternToolLink(title: string): string {
+  const t = title.toLowerCase();
+  if (t.includes('email') || t.includes('dmarc') || t.includes('spf') || t.includes('spoofing')) {
+    return '/dashboard/findings?status=open&tool=dmarc';
   }
-}
-
-function dismissBriefing(): void {
-  try {
-    localStorage.setItem(DISMISS_KEY, String(Date.now() + DISMISS_HOURS * 60 * 60 * 1000));
-  } catch { /* localStorage unavailable */ }
-}
-
-// ─── Honest recommendation engine over real briefing data ────────────────────
-// Backend `needs_attention` is string[] — prose descriptions. We infer intent
-// from keywords (critical/high, "days without scan", "new findings").
-
-function recommendedActions(items: string[], scoreDelta: number): { label: string; href: string }[] {
-  const recs: { label: string; href: string }[] = [];
-  const text = items.join(' ').toLowerCase();
-  if (text.includes('critical')) recs.push({ label: 'Resolve critical findings', href: '/dashboard/findings?severity=critical' });
-  if (text.includes('high'))     recs.push({ label: 'Triage high-severity findings', href: '/dashboard/findings?severity=high' });
-  if (text.includes('days without scan')) recs.push({ label: 'Rescan stale targets', href: '/dashboard/targets' });
-  if (text.includes('new findings'))    recs.push({ label: 'Review newly introduced findings', href: '/dashboard/findings' });
-  if (scoreDelta < 0)              recs.push({ label: 'Investigate the score decline', href: '/dashboard/findings' });
-  if (!recs.length)                recs.push({ label: 'Keep coverage current — run a scan', href: '/dashboard/scans/new' });
-  return recs.slice(0, 3);
-}
-
-function suggestedAction(items: string[]): { label: string; href: string } {
-  const text = items.join(' ').toLowerCase();
-  if (text.includes('critical'))           return { label: 'Review critical findings now', href: '/dashboard/findings?severity=critical' };
-  if (text.includes('high'))               return { label: 'Triage high-severity findings', href: '/dashboard/findings?severity=high' };
-  if (text.includes('days without scan'))  return { label: 'Rescan stale targets', href: '/dashboard/targets' };
-  if (text.includes('new findings'))       return { label: 'Review newly introduced findings', href: '/dashboard/findings' };
-  if (items.length)                        return { label: 'Review flagged findings', href: '/dashboard/findings' };
-  return { label: 'Run a fresh scan', href: '/dashboard/scans/new' };
-}
-
-function DeltaChip({ delta }: { delta: number }) {
-  if (delta === 0) {
-    return (
-      <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)] shadow-2xs">
-        No change
-      </span>
-    );
+  if (t.includes('header') || t.includes('csp') || t.includes('hsts') || t.includes('frame')) {
+    return '/dashboard/findings?status=open&tool=headers';
   }
-  const up = delta > 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-mono font-bold text-white shadow-xs ${
-        up ? 'bg-[var(--status-success)]' : 'bg-[var(--status-error)]'
-      }`}
-    >
-      <Icon size={12} strokeWidth={2.6} className="text-white" />
-      <span>{up ? '+' : ''}{delta}</span>
-    </span>
-  );
-}
-
-function SectionLabel({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <p className="dash-kicker inline-flex items-center gap-1.5">
-      {icon}
-      {children}
-    </p>
-  );
-}
-
-function AttentionList({ items }: { items: string[] }) {
-  if (!items.length) {
-    return (
-      <p className="flex items-center gap-1.5 text-xs text-[var(--status-success)]">
-        <CheckCircle2 size={14} strokeWidth={2} /> No urgent risks flagged
-      </p>
-    );
+  if (t.includes('dns') || t.includes('mx') || t.includes('ttl') || t.includes('caa')) {
+    return '/dashboard/findings?status=open&tool=dns';
   }
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-2 text-xs">
-          <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full bg-[var(--sev-medium)]" />
-          <span className="min-w-0 flex-1 text-foreground">{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  if (t.includes('waf') || t.includes('origin')) {
+    return '/dashboard/findings?status=open&tool=waf';
+  }
+  return '/dashboard/findings?status=open&severity=high';
 }
 
-// ─── Section icon constants ───────────────────────────────────────────────────
-const SECTION_ICONS = {
-  highlights:   <Sparkles size={12} strokeWidth={2} className="text-[var(--accent-primary)]" />,
-  risks:        <ShieldAlert size={12} strokeWidth={2} className="text-[var(--sev-critical-text)]" />,
-  recommendations: <Lightbulb size={12} strokeWidth={2} className="text-[var(--accent-primary)]" />,
-  changes:      <History size={12} strokeWidth={2} className="text-muted-foreground" />,
-  nextAction:   <ArrowRightCircle size={12} strokeWidth={2} className="text-[var(--accent-primary)]" />,
-  positive:     <ShieldCheck size={12} strokeWidth={2} className="text-[var(--status-success)]" />,
-} as const;
+// ─── Loading Skeleton ────────────────────────────────────────────────────────
 
-// ─── Panel chrome — branded "Security briefing" header ────────────────────────
-
-function BriefHeader({ onOpenCopilot }: { onOpenCopilot: () => void }) {
+function IntelligenceSkeleton() {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 bg-[var(--bg-elevated)]/40">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="flex size-5 items-center justify-center rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
-            <Sparkles size={11} strokeWidth={2.2} />
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-            AI Security Intelligence
-          </span>
-        </div>
-        <h2 className="dash-card-title mt-0.5">Operational Briefing</h2>
+    <div className="flex flex-col gap-3.5 animate-pulse py-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="h-5 w-32 rounded bg-[var(--border-subtle)]" />
+        <div className="h-4 w-20 rounded-full bg-[var(--border-subtle)]" />
       </div>
-      <button
-        type="button"
-        onClick={onOpenCopilot}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs transition-all hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-      >
-        <Sparkles size={12} strokeWidth={2} /> Ask Copilot
-      </button>
-    </header>
+      <div className="h-16 w-full rounded-xl bg-[var(--border-subtle)]/60" />
+      <div className="flex flex-col gap-2 pt-2 border-t border-[var(--border-subtle)]/40">
+        <div className="h-4 w-36 rounded bg-[var(--border-subtle)]" />
+        <div className="h-12 w-full rounded-lg bg-[var(--border-subtle)]/40" />
+        <div className="h-12 w-full rounded-lg bg-[var(--border-subtle)]/40" />
+      </div>
+    </div>
   );
 }
 
-export function AiSummary({ className }: AiSummaryProps) {
+// ─── Main Component ──────────────────────────────────────────────────────────
+
+export function AiSummary({ score, className }: AiSummaryProps) {
   const openCopilot = useShellStore((s) => s.openCopilot);
-  const [dismissed, setDismissed] = useState(false);
-  const [status, setStatus] = useState<'loading' | 'unavailable' | 'done'>('loading');
+  const [state, setState] = useState<FetchState>('loading');
   const [briefing, setBriefing] = useState<BriefingData | null>(null);
+  const [correlation, setCorrelation] = useState<CorrelationResponse | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const viewAnalysisBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    ptkClient
-      .get('/api/v2/dashboard/briefing', { timeout: 12000 })
-      .then((res) => {
-        if (cancelled) return;
-        setDismissed(briefIsDismissed());
-        const data = res.data as BriefingResponse;
-        if (data?.status === 'ready' && data.briefing) {
-          setBriefing(data.briefing);
-          setStatus('done');
-        } else {
-          setStatus('unavailable');
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setDismissed(briefIsDismissed());
-          setStatus('unavailable');
-        }
-      });
+    const fetchAll = async () => {
+      try {
+        const [briefingRes, correlationRes] = await Promise.allSettled([
+          ptkClient.get('/api/v2/dashboard/briefing', { timeout: 12000 }),
+          ptkClient.get('/api/v2/findings/correlation', { timeout: 10000 }).catch(() => null),
+        ]);
 
-    return () => { cancelled = true; };
+        if (cancelled) return;
+
+        if (briefingRes.status === 'fulfilled' && briefingRes.value?.data) {
+          const data = briefingRes.value.data as BriefingResponse;
+          if (data.status === 'ready' && data.briefing) {
+            setBriefing(data.briefing);
+          } else {
+            setBriefing(null);
+          }
+        }
+
+        if (correlationRes.status === 'fulfilled' && correlationRes.value?.data) {
+          const corrData = correlationRes.value.data;
+          const payload = corrData?.data ?? corrData;
+          if (payload?.available && Array.isArray(payload?.systemic_issues)) {
+            setCorrelation(payload as CorrelationResponse);
+          }
+        }
+
+        setState('done');
+      } catch {
+        if (!cancelled) setState('error');
+      }
+    };
+
+    fetchAll();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const handleRetry = useCallback(() => {
+    setState('loading');
+    setReloadKey((k) => k + 1);
   }, []);
 
-  // Always render the panel so the dashboard grid stays balanced — even when
-  // the briefing is unavailable or dismissed for 24h.
-  if (dismissed) {
-    return (
-      <section className={`dash-briefing ${className ?? ''}`}>
-        <BriefHeader onOpenCopilot={openCopilot} />
-        <div className="flex flex-col gap-3 px-5 py-4">
-          <p className="dash-caption">Briefing hidden for 24 hours.</p>
-          <button
-            type="button"
-            onClick={() => { try { localStorage.removeItem(DISMISS_KEY); } catch { /* noop */ } setDismissed(false); }}
-            className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-          >
-            <Sparkles size={12} strokeWidth={2} /> Show briefing
-          </button>
-        </div>
-      </section>
-    );
-  }
+  // Posture score synchronized with Executive Overview
+  const displayScore = score ?? briefing?.current_score ?? null;
+  const scoreDelta = briefing?.score_delta ?? 0;
+  const hasHistoricalBaseline = briefing?.score_7_days_ago != null;
+  const isScoreDown = scoreDelta < 0;
+  const isScoreUp = scoreDelta > 0;
 
-  if (status === 'unavailable') {
-    return (
-      <section className={`dash-briefing ${className ?? ''}`}>
-        <BriefHeader onOpenCopilot={openCopilot} />
-        <div className="flex flex-col gap-3 px-5 py-4">
-          <p className="dash-caption">AI briefing unavailable — will retry on next refresh.</p>
-        </div>
-      </section>
-    );
-  }
-
-  const recs = briefing ? recommendedActions(briefing.needs_attention, briefing.score_delta) : [];
-  const next = briefing ? suggestedAction(briefing.needs_attention) : null;
+  // Systemic patterns from backend correlation engine (top 2 issues)
+  const systemicIssues: SystemicIssue[] = correlation?.systemic_issues?.slice(0, 2) ?? [];
 
   return (
     <>
-      <section className={`@container dash-briefing flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:230ms] ${className ?? ''}`}>
-        <BriefHeader onOpenCopilot={openCopilot} />
+      <section
+        className={cn(
+          'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs transition-all hover:border-[var(--border-strong)]',
+          className
+        )}
+        aria-labelledby="ai-intelligence-heading"
+      >
+        {/* ── 1. Section Header: Title, Telemetry Scope & Copilot Action ────── */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs shrink-0">
+              <Sparkles size={15} strokeWidth={2.4} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  id="ai-intelligence-heading"
+                  className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0 truncate"
+                >
+                  AI Security Intelligence
+                </h2>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.2 text-[10px] font-mono font-medium text-[var(--text-secondary)]">
+                  7-Day Context
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 truncate">
+                Cross-asset correlation & systemic exposure analysis.
+              </p>
+            </div>
+          </div>
 
-        <div className="flex flex-col justify-between flex-1 min-h-0 px-5 py-4">
-          {status === 'loading' ? (
-            <WidgetState loading message="Preparing your briefing…" />
-          ) : (
-            briefing && (
-              <>
-                <div className="flex flex-col gap-2.5">
-                  {/* Score snapshot + Summary */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-3xl font-black tracking-tight" style={{ color: scoreColor(briefing.current_score) }}>
-                        {briefing.current_score}
-                      </span>
-                      <div className="flex flex-col gap-0.5">
-                        <DeltaChip delta={briefing.score_delta} />
-                        <span className="text-[10px] text-[var(--text-muted)] font-medium">vs last briefing</span>
-                      </div>
-                    </div>
-                  </div>
+          {/* Ask Copilot Drawer Trigger */}
+          <button
+            type="button"
+            onClick={openCopilot}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs transition-all hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+            title="Open conversational Copilot console"
+          >
+            <Sparkles size={12} strokeWidth={2.4} />
+            <span>Ask Copilot</span>
+          </button>
+        </div>
 
-                  {/* Score highlights narrative */}
-                  <p className="m-0 text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)] font-medium">
-                    {briefing.score_summary}
-                  </p>
+        {/* ── 2. Intelligence Body ─────────────────────────────────────────── */}
+        <div className="my-3 flex-1 min-h-0 flex flex-col justify-between gap-3">
+          {state === 'loading' && <IntelligenceSkeleton />}
 
-                  {/* Top Priority Action */}
-                  {briefing.needs_attention && briefing.needs_attention.length > 0 && (
-                    <div className="flex flex-col gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        Top Priority
-                      </span>
-                      {next ? (
-                        <Link
-                          href={next.href}
-                          className="group flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated)]/60 hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-all no-underline"
-                          title={briefing.needs_attention[0]}
-                        >
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--sev-critical)] shrink-0" />
-                            <span className="truncate">{briefing.needs_attention[0]}</span>
-                          </div>
-                          <ChevronRight size={12} className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors shrink-0" />
-                        </Link>
-                      ) : (
-                        <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)]">
-                          <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--sev-critical)] shrink-0" />
-                          <span className="truncate flex-1">{briefing.needs_attention[0]}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+          {state === 'error' && (
+            <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 my-auto">
+              <AlertTriangle size={24} className="text-amber-500 mb-2" />
+              <p className="text-xs font-medium text-[var(--text-secondary)] m-0">
+                AI intelligence synthesis temporarily unavailable.
+              </p>
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+              >
+                <RotateCcw size={12} strokeWidth={2.2} />
+                <span>Retry synthesis</span>
+              </button>
+            </div>
+          )}
 
-                  {/* Projected Remediation Recovery Chip */}
-                  <div className="flex items-center justify-between rounded-lg bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-                      <TrendingUp size={12} strokeWidth={2.4} className="text-[var(--status-success)] shrink-0" />
-                      <span>Projected Remediation Recovery</span>
-                    </div>
-                    <span className="font-mono text-[11px] font-bold text-[var(--status-success)]">
-                      +{Math.abs(Math.round(briefing.score_delta || 10))} pts
+          {state === 'done' && !briefing && (
+            <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 my-auto">
+              <div className="flex size-9 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)] mb-2 border border-[var(--accent-border)]">
+                <Clock3 size={18} strokeWidth={2.2} />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                Insufficient Scan Baseline
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] max-w-xs mt-1 mb-3">
+                AI correlation requires at least 3 completed scans across targets to generate meaningful pattern synthesis.
+              </p>
+              <Link
+                href="/dashboard/scans"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors no-underline shadow-2xs"
+              >
+                <span>Launch assessments</span>
+              </Link>
+            </div>
+          )}
+
+          {state === 'done' && briefing && (
+            <div className="flex flex-col gap-3">
+              {/* ── B. Executive Security Insight & Posture Delta ─────────────── */}
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Executive Observation
                     </span>
-                  </div>
-                </div>
-
-                {/* Actions: View Full Analysis + Next Action */}
-                <div className="flex flex-col gap-2 pt-2.5 border-t border-[var(--border-subtle)] mt-auto">
-                  <div className={`grid gap-2 ${next ? 'grid-cols-1 @[380px]:grid-cols-2' : 'grid-cols-1'}`}>
-                    <button
-                      ref={viewAnalysisBtnRef}
-                      type="button"
-                      onClick={() => setModalOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] w-full"
-                    >
-                      <Sparkles size={12} strokeWidth={2.2} />
-                      <span>View full analysis</span>
-                    </button>
-
-                    {next && (
-                      <Link
-                        href={next.href}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-all shadow-2xs no-underline w-full min-w-0"
-                        title={next.label}
+                    {hasHistoricalBaseline && (
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold',
+                          isScoreDown
+                            ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                            : isScoreUp
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        )}
                       >
-                        <span className="truncate">{next.label}</span>
-                        <ChevronRight size={11} strokeWidth={2.2} className="shrink-0" />
-                      </Link>
+                        {isScoreDown && <ArrowDownRight size={10} strokeWidth={2.6} />}
+                        {isScoreUp && <ArrowUpRight size={10} strokeWidth={2.6} />}
+                        <span>
+                          {isScoreUp ? `+${scoreDelta}` : scoreDelta} pts vs 7d baseline
+                        </span>
+                      </span>
                     )}
                   </div>
 
-                  {/* Metadata Row: Timestamp + Dismiss */}
-                  <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] pt-0.5 px-0.5">
-                    <span>{briefing.generated_at ? `Updated ${timeAgo(briefing.generated_at)}` : 'Updated recently'}</span>
-                    <button
-                      type="button"
-                      onClick={() => { dismissBriefing(); setDismissed(true); }}
-                      className="hover:text-[var(--text-secondary)] hover:underline cursor-pointer transition-colors"
+                  {displayScore != null && (
+                    <span
+                      className="font-mono text-xs font-bold"
+                      style={{ color: scoreColor(displayScore) }}
+                      title="Current Security Posture Score"
                     >
-                      Dismiss 24h
-                    </button>
-                  </div>
+                      Posture: {displayScore}
+                    </span>
+                  )}
                 </div>
-              </>
-            )
+
+                <p className="text-xs leading-relaxed text-[var(--text-primary)] m-0">
+                  {briefing.score_summary}
+                </p>
+
+                {briefing.change_reason && (
+                  <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] m-0 pt-1 border-t border-[var(--border-subtle)]/60">
+                    <strong className="font-semibold text-[var(--text-primary)]">Root Cause: </strong>
+                    {briefing.change_reason}
+                  </p>
+                )}
+              </div>
+
+              {/* ── C. Emerging Security Patterns (Cross-Asset Intelligence) ── */}
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <Layers size={11} strokeWidth={2.4} />
+                    <span>Emerging Systemic Patterns</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                    Cross-Target Correlation
+                  </span>
+                </div>
+
+                {systemicIssues.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    {systemicIssues.map((issue, idx) => {
+                      const isHigh = issue.severity === 'high';
+                      const linkHref = getPatternToolLink(issue.title);
+                      return (
+                        <Link
+                          key={idx}
+                          href={linkHref}
+                          className="group flex flex-col gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] p-2.5 transition-all no-underline shadow-2xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={cn(
+                                  'inline-flex items-center rounded px-1.5 py-0.2 text-[9px] font-mono font-bold uppercase tracking-wider shrink-0',
+                                  isHigh
+                                    ? 'bg-[var(--sev-high)] text-white'
+                                    : 'bg-[var(--sev-medium)] text-white'
+                                )}
+                              >
+                                {issue.severity}
+                              </span>
+                              <h4 className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate m-0">
+                                {issue.title}
+                              </h4>
+                            </div>
+                            <ChevronRight
+                              size={12}
+                              strokeWidth={2.2}
+                              className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
+                            <span className="flex items-center gap-1 truncate">
+                              <Globe size={10} strokeWidth={2} className="shrink-0" />
+                              <span>{issue.affected_count} targets affected</span>
+                            </span>
+                            <span className="font-semibold text-[var(--accent-primary)] shrink-0">
+                              View affected findings &rarr;
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : briefing.needs_attention && briefing.needs_attention.length > 0 ? (
+                  <div className="flex flex-col gap-1.5">
+                    {briefing.needs_attention.slice(0, 2).map((item, idx) => (
+                      <Link
+                        key={idx}
+                        href="/dashboard/findings?status=open&severity=high"
+                        className="group flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2.5 py-2 text-xs transition-all no-underline shadow-2xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="size-1.5 rounded-full bg-[var(--sev-high)] shrink-0" />
+                          <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                            {item}
+                          </span>
+                        </div>
+                        <ChevronRight
+                          size={12}
+                          strokeWidth={2.2}
+                          className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0"
+                        />
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--status-success)] flex items-center gap-1.5 m-0 py-1">
+                    <CheckCircle2 size={12} strokeWidth={2.2} />
+                    <span>No repeating systemic vulnerabilities identified.</span>
+                  </p>
+                )}
+              </div>
+
+              {/* ── E. Recommended Actions (Prioritized Remediation) ───────── */}
+              {correlation?.priority_fix ? (
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--accent-subtle)]/30 p-2.5 flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                    <Lightbulb size={11} strokeWidth={2.4} />
+                    <span>Priority Strategic Recommendation</span>
+                  </div>
+                  <p className="text-[11.5px] leading-relaxed text-[var(--text-primary)] m-0">
+                    {correlation.priority_fix}
+                  </p>
+                </div>
+              ) : briefing.positive_note ? (
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 size={13} strokeWidth={2.4} className="shrink-0 text-emerald-600" />
+                  <span className="text-[11px] leading-snug">{briefing.positive_note}</span>
+                </div>
+              ) : null}
+            </div>
           )}
+        </div>
+
+        {/* ── 3. Section Footer: Modal Launch & Analysis Metadata ───────────── */}
+        <div className="mt-3.5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs">
+          <button
+            ref={viewAnalysisBtnRef}
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer"
+          >
+            <Sparkles size={12} strokeWidth={2.2} />
+            <span>View deep analysis</span>
+          </button>
+
+          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+            {briefing?.generated_at ? `Updated ${timeAgo(briefing.generated_at)}` : 'Continuous synthesis'}
+          </span>
         </div>
       </section>
 
-      {/* Center Modal with Full Analysis */}
+      {/* Deep Analysis Center Modal */}
       <AiAnalysisModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}

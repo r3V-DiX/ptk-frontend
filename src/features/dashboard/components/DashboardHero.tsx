@@ -1,42 +1,31 @@
 'use client';
 // src/features/dashboard/components/DashboardHero.tsx
-// FI-3.6 Section 1 — Executive Hero. ONE cohesive surface (no internal card
-// borders): a header row carries org identity + workspace + plan + health +
-// last sync on the left and the primary actions on the right; the body flows
-// score → posture → findings → activity → AI recommendation in a single
-// glance. All data is derived from props or existing hooks — no new fetches,
-// no duplicate requests (the briefing itself is fetched once by AiSummary).
-// Typography follows the token-driven .dash-* scale; icons are lucide-only.
+// CHUNK 1 — Executive Security Posture Command Surface.
+// Primary visual centerpiece of the dashboard: communicates overall security
+// posture, deterministic score, grade classification, executive risk narrative,
+// and 30-day historical trajectory. Clean enterprise SaaS styling with zero
+// decorative gradients or oversized workspace onboarding chrome.
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowUpRight, ArrowDownRight, Building2, Globe, ChevronRight, Home, Plus,
-  TrendingUp, TrendingDown, Minus, ShieldCheck,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  ShieldCheck,
+  ChevronRight,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { useOrgs } from '@/features/orgs/hooks/useOrgs';
-import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
-import { useAuth } from '@/contexts/auth-context';
-import { getFullName } from '@/features/auth/services/auth.service';
-import { useShellStore } from '@/lib/store/shellStore';
-import { useWorkspaceStore } from '@/lib/store/workspaceStore';
-import { getWorkspaceMeta } from '@/lib/shell/workspaces';
-import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
-import { RoleBadge } from '@/components/ui/ptk/badges/OrgBadges';
-import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
 import ScoreArc from '@/components/ui/ScoreArc';
 import { timeAgo } from '@/lib/utils/time';
 import {
   POSTURE_COLOR,
-  RISK_LABEL,
-  RISK_COLOR,
   TREND_LABEL,
   TREND_COLOR,
 } from './dashboard-types';
 import type { ScorePoint } from './dashboard-types';
 
-interface DashboardHeroProps {
+export interface DashboardHeroProps {
   score:         number | null;
   trend?:        string;
   /** Previous score point (second-to-last of the 30-day history) — null when <2 points exist. */
@@ -52,46 +41,71 @@ interface DashboardHeroProps {
   /** Coverage = assets that have ever been scanned ÷ total tracked assets. */
   assetsScanned: number;
   assetsTotal:   number;
-  /** 30-day score history — powers the hero sparkline (no new fetch). */
+  /** 30-day score history — powers the hero sparkline. */
   scoreHistory:  ScorePoint[];
+  className?:    string;
 }
 
-// ─── Score delta — "Δ +3 vs previous 79" ─────────────────────────────────────
+// ─── Score Grade & Semantic Classification ──────────────────────────────────
+
+interface GradeInfo {
+  grade: string;
+  label: string;
+  badgeClasses: string;
+}
+
+function getGradeInfo(score: number | null): GradeInfo {
+  if (score == null) {
+    return {
+      grade: 'N/A',
+      label: 'UNASSESSED',
+      badgeClasses: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    };
+  }
+  if (score >= 90) {
+    return {
+      grade: 'A',
+      label: 'EXCELLENT',
+      badgeClasses: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+    };
+  }
+  if (score >= 80) {
+    return {
+      grade: 'B',
+      label: 'MODERATE RISK',
+      badgeClasses: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+    };
+  }
+  if (score >= 70) {
+    return {
+      grade: 'C',
+      label: 'ELEVATED RISK',
+      badgeClasses: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
+    };
+  }
+  if (score >= 50) {
+    return {
+      grade: 'D',
+      label: 'HIGH RISK',
+      badgeClasses: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+    };
+  }
+  return {
+    grade: 'F',
+    label: 'CRITICAL RISK',
+    badgeClasses: 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-800',
+  };
+}
 
 function formatScoreVal(v: number): string {
   const rounded = Math.round(v * 10) / 10;
   return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1);
 }
 
-function ScoreDelta({ score, prevScore }: { score: number | null; prevScore: number | null }) {
-  if (score == null || prevScore == null) return null;
-  const rawDelta = score - prevScore;
-  const roundedDelta = Math.round(rawDelta * 10) / 10;
-  const up = roundedDelta >= 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  const color = up ? 'var(--score-up)' : 'var(--score-down)';
-  const deltaStr = (up ? '+' : '') + (Number.isInteger(roundedDelta) ? roundedDelta.toString() : roundedDelta.toFixed(1));
-
-  return (
-    <div className="flex items-center gap-1">
-      <span
-        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-mono font-bold text-white shadow-2xs ${
-          up ? 'bg-[var(--status-success)]' : 'bg-[var(--status-error)]'
-        }`}
-      >
-        <Icon size={10} strokeWidth={2.8} className="text-white" />
-        {deltaStr}
-      </span>
-      <span className="font-medium text-[var(--text-muted)] text-[10px]">vs {formatScoreVal(prevScore)}</span>
-    </div>
-  );
-}
-
-// ─── Score sparkline — real 30-day history; answers "what changed" at a glance
-//     without any new fetch (the shell already loads score-history). ──────────
+// ─── Score Sparkline (Real 30-day history) ───────────────────────────────────
 
 function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentScore?: number | null }) {
-  const W = 132, H = 28, P = 2.5;
+  const W = 148, H = 28, P = 2;
   const values = data.map((d) => d.score);
   const fallbackScore = currentScore ?? (values[0] ?? 75);
   const color = POSTURE_COLOR(values.length > 0 ? values[values.length - 1] : fallbackScore);
@@ -114,24 +128,22 @@ function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentSco
       polygonPts = `${P},${H - P} ${pts.join(' ')} ${W - P},${H - P}`;
     }
   } else {
-    // Single baseline score or fallback: draw a clean steady line across the sparkline
     const midY = (H / 2).toFixed(1);
     pts = [`${P},${midY}`, `${W - P},${midY}`];
     polygonPts = `${P},${H - P} ${P},${midY} ${W - P},${midY} ${W - P},${H - P}`;
   }
 
+  const gradientId = 'hero-posture-spark-grad';
+
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full max-w-[132px] h-[28px]" aria-hidden="true" focusable="false">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full max-w-[148px] h-[28px]" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="hero-score-spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
           <stop offset="100%" stopColor={color} stopOpacity="0.02" />
         </linearGradient>
       </defs>
-      <polygon
-        points={polygonPts}
-        fill="url(#hero-score-spark)"
-      />
+      <polygon points={polygonPts} fill={`url(#${gradientId})`} />
       <polyline
         points={pts.join(' ')}
         fill="none"
@@ -140,14 +152,11 @@ function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentSco
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {values.length <= 1 && (
-        <circle cx={W - P - 2} cy={H / 2} r="2.5" fill={color} />
-      )}
     </svg>
   );
 }
 
-// ─── Compact Security Score Trend Section ─────────────────────────────────────
+// ─── 30-Day Score Trajectory Section ─────────────────────────────────────────
 
 function ScoreTrendSection({
   score,
@@ -176,279 +185,194 @@ function ScoreTrendSection({
       ? scoreHistory
       : [{ score, recorded_at: new Date().toISOString() }];
 
+  const rawDelta = prevScore != null ? score - prevScore : null;
+  const roundedDelta = rawDelta != null ? Math.round(rawDelta * 10) / 10 : null;
+  const up = roundedDelta != null && roundedDelta >= 0;
+  const deltaStr =
+    roundedDelta != null
+      ? `${up ? '+' : ''}${Number.isInteger(roundedDelta) ? roundedDelta.toString() : roundedDelta.toFixed(1)}`
+      : null;
+
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2 sm:px-2.5 sm:py-2 w-full @[480px]:w-auto min-w-[145px] max-w-full @[480px]:max-w-[165px] shrink-0 shadow-2xs">
-      {/* Header: Label + Trend indicator */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Score Trend</span>
-        <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-          <TrendIcon size={11} strokeWidth={2.4} style={{ color: trendColor }} />
-          <span>{trendLabel}</span>
+    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 sm:px-3.5 sm:py-2.5">
+      <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            30-Day Posture Trajectory
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
+            <TrendIcon size={11} strokeWidth={2.4} style={{ color: trendColor }} />
+            <span>{trendLabel}</span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-xs">
+          {deltaStr != null && prevScore != null ? (
+            <>
+              <span
+                className={cn(
+                  'font-mono font-bold text-[11px] px-1.5 py-0.2 rounded',
+                  up
+                    ? 'text-[var(--status-success)] bg-[var(--status-success-bg)]'
+                    : 'text-[var(--status-error)] bg-[var(--status-error-bg)]'
+                )}
+              >
+                {deltaStr} pts
+              </span>
+              <span className="text-[var(--text-muted)] text-[11px]">
+                vs 30d baseline ({formatScoreVal(prevScore)})
+              </span>
+            </>
+          ) : (
+            <span className="text-[var(--text-muted)] text-[11px]">
+              Baseline established · {formatScoreVal(score)}
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Sparkline visualization */}
-      <div className="my-1 flex items-center justify-center">
+      <div className="flex items-center gap-3 sm:gap-3.5 w-full sm:w-auto justify-between sm:justify-end shrink-0">
         <ScoreSparkline data={historyPoints} currentScore={score} />
-      </div>
-
-      {/* Footer: Delta vs previous or Baseline + Window */}
-      <div className="flex items-center justify-between gap-1 text-[10px]">
-        {prevScore != null ? (
-          <ScoreDelta score={score} prevScore={prevScore} />
-        ) : (
-          <span className="font-medium text-[var(--text-muted)] truncate">
-            Baseline · {formatScoreVal(score)}
-          </span>
-        )}
-        <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">30d window</span>
+        <span className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-wider shrink-0 hidden sm:inline-block">
+          30d
+        </span>
       </div>
     </div>
   );
 }
 
-// ─── Executive Welcome & Organization Strip ──────────────────────────────────
-
-function OrgStrip({
-  lastScanAt,
-  actionLink,
-}: {
-  lastScanAt: string | null;
-  actionLink?: React.ReactNode;
-}) {
-  const { user } = useAuth();
-  const { activeOrg, switchOrg } = useOrgs();
-  const { isPersonalContext } = usePersonalContext();
-  const [showCreateOrg, setShowCreateOrg] = useState(false);
-  const ws = useWorkspaceStore((s) => s.active);
-  const wsLabel = getWorkspaceMeta(ws)?.label;
-  const fullName = getFullName(user);
-  const displayName = fullName || user?.email || 'there';
-  const role = isPersonalContext
-    ? 'personal'
-    : (activeOrg?.my_role ? activeOrg.my_role.replace('role_', '') : 'member');
-  const plan = activeOrg?.plan
-    ? activeOrg.plan.charAt(0).toUpperCase() + activeOrg.plan.slice(1)
-    : null;
-
-  return (
-    <>
-      <div className="flex flex-col gap-2.5 w-full">
-        {/* Row 1: Workspace/Org Identity on left + Action Link on right */}
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {isPersonalContext ? (
-              <div className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center flex-shrink-0 text-[var(--accent-primary)] shadow-2xs">
-                <Home size={16} strokeWidth={2} />
-              </div>
-            ) : (
-              <OrgAvatar
-                name={activeOrg?.name || 'Organization'}
-                logoUrl={activeOrg?.logo_url}
-                size={34}
-                showDot={false}
-                className="rounded-xl shadow-2xs"
-              />
-            )}
-
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-sm sm:text-base font-black text-[var(--text-primary)] tracking-tight m-0 truncate">
-                {isPersonalContext ? 'Personal Workspace' : (activeOrg?.name || 'Security Organization')}
-              </h1>
-              {isPersonalContext ? (
-                <span className="hidden sm:inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-                  Individual Scope
-                </span>
-              ) : (
-                <RoleBadge role={role} />
-              )}
-              {!isPersonalContext && wsLabel && (
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
-                  <Building2 size={10} strokeWidth={2} /> {wsLabel}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {actionLink && <div className="flex-shrink-0">{actionLink}</div>}
-        </div>
-
-        {/* Row 2: Welcome greeting on left + Actions & Status badges on right */}
-        <div className="flex flex-col @[480px]:flex-row @[480px]:items-center justify-between gap-1.5 text-xs">
-          <p className="text-xs text-[var(--text-secondary)] m-0 font-medium whitespace-nowrap truncate min-w-0">
-            <span>Welcome back, <strong className="text-[var(--text-primary)] font-semibold">{displayName}</strong></span>
-          </p>
-
-          <div className="flex items-center flex-wrap gap-1.5 shrink-0">
-            {isPersonalContext && (
-              <button
-                type="button"
-                onClick={() => setShowCreateOrg(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] font-bold text-[11px] shadow-xs cursor-pointer transition-all"
-              >
-                <Plus size={11} strokeWidth={2.5} />
-                <span>Create Organization</span>
-              </button>
-            )}
-
-            {!isPersonalContext && plan && (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-                <Globe size={10} strokeWidth={2} /> {plan}
-              </span>
-            )}
-
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--status-success)] px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-              Operational
-            </span>
-
-            <span className="text-[10px] text-[var(--text-muted)] font-medium">
-              {lastScanAt ? `Synced ${timeAgo(lastScanAt)}` : 'No scans yet'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {showCreateOrg && (
-        <CreateOrgModal
-          onClose={() => setShowCreateOrg(false)}
-          onCreated={async (newOrgId) => {
-            setShowCreateOrg(false);
-            await switchOrg(newOrgId);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-// ─── Executive Hero ───────────────────────────────────────────────────────────
-
-function getGrade(score: number | null): { grade: string; label: string } {
-  if (score == null) return { grade: 'N/A', label: 'UNASSESSED' };
-  if (score >= 90) return { grade: 'A', label: 'SECURE' };
-  if (score >= 80) return { grade: 'B', label: 'MODERATE' };
-  if (score >= 70) return { grade: 'C', label: 'ELEVATED' };
-  if (score >= 50) return { grade: 'D', label: 'HIGH RISK' };
-  return { grade: 'F', label: 'CRITICAL' };
-}
+// ─── Executive Security Posture Component ────────────────────────────────────
 
 export function DashboardHero({
-  score, trend, prevScore, critical, high, totalV,
-  newThisWeek, fixedTotal, scansThisWeek, activeScans, lastScanAt,
-  assetsScanned, assetsTotal, scoreHistory, className,
-}: DashboardHeroProps & { className?: string }) {
-  const { user } = useAuth();
-  const fullName = getFullName(user);
-  const firstName = fullName.split(' ')[0] || 'there';
+  score,
+  trend,
+  prevScore,
+  critical,
+  high,
+  totalV,
+  activeScans,
+  lastScanAt,
+  assetsTotal,
+  scoreHistory,
+  className,
+}: DashboardHeroProps) {
+  const { grade, label: gradeLabel, badgeClasses } = getGradeInfo(score);
 
-  const riskClr  = RISK_COLOR(score);
-  const { grade, label: gradeLabel } = getGrade(score);
-
+  // Executive Risk Headline based on actual severity distribution
   const headline =
     critical > 0
-      ? `${critical} critical issue${critical !== 1 ? 's' : ''} require immediate action`
+      ? `${critical} critical issue${critical !== 1 ? 's' : ''} require${critical === 1 ? 's' : ''} immediate action`
       : high > 0
-      ? `${high} high-priority finding${high !== 1 ? 's' : ''} require triage`
+      ? `${high} high-priority finding${high !== 1 ? 's' : ''} require${high === 1 ? 's' : ''} triage`
       : totalV > 0
-      ? `${totalV} open finding${totalV !== 1 ? 's' : ''} — no critical flaws`
-      : 'No open vulnerabilities detected';
-
-  const actionLink = critical > 0 ? (
-    <Link
-      href="/dashboard/findings?severity=critical"
-      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:underline no-underline"
-    >
-      <span>Critical triage</span>
-      <ChevronRight size={13} strokeWidth={2.2} />
-    </Link>
-  ) : (
-    <Link
-      href="/dashboard/findings"
-      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
-    >
-      <span>All findings</span>
-      <ChevronRight size={13} strokeWidth={2.2} />
-    </Link>
-  );
+      ? `${totalV} open finding${totalV !== 1 ? 's' : ''} — 0 critical vulnerabilities`
+      : 'Perimeter secure — all assessed targets meet baseline standards';
 
   return (
     <section
       className={cn(
-        '@container relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] p-4 sm:p-5 shadow-xs transition-all hover:border-[var(--border-strong)] motion-safe:animate-[ptk-slide-up_350ms_ease-out_both]',
-        'bg-gradient-to-b from-[color-mix(in_srgb,var(--status-success)_2.5%,var(--bg-card))] to-[var(--bg-card)]',
-        'before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:bg-gradient-to-r before:from-[var(--status-success)]/40 before:via-[var(--accent-primary)]/60 before:to-transparent',
+        'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs transition-all hover:border-[var(--border-strong)]',
         className
       )}
+      aria-labelledby="security-posture-heading"
     >
-      <h2 className="sr-only">Security Posture</h2>
+      {/* ── Top Header Row: Section Kicker & Operational Heartbeat ─────────── */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-6 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
+            <ShieldCheck size={13} strokeWidth={2.4} />
+          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Security Posture
+          </span>
 
-      {/* Header — Org Identity & Quick View */}
-      <div className="border-b border-[var(--border-subtle)] pb-3">
-        <OrgStrip lastScanAt={lastScanAt} actionLink={actionLink} />
+          {/* Operational Indicator */}
+          {activeScans > 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold font-mono bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+              <Loader2 size={10} strokeWidth={2.5} className="animate-spin" />
+              <span>{activeScans} active scan{activeScans > 1 ? 's' : ''}</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+              <span className="size-1.5 rounded-full bg-[var(--status-success)]" />
+              <span>Pipeline Operational</span>
+            </span>
+          )}
+        </div>
+
+        {/* Sync Status / Evaluated Timestamp */}
+        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+          {lastScanAt ? `Evaluated ${timeAgo(lastScanAt)}` : 'Awaiting initial scan'}
+        </span>
       </div>
 
-      {/* Body — Score Arc + Posture Summary + Score Trend Section */}
-      <div className="mt-4 flex flex-col @[480px]:flex-row @[480px]:items-center justify-between gap-3 @[480px]:gap-3.5">
-        {/* Left: Score Visual & Narrative */}
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          {/* Score Visual */}
-          <div className="relative flex shrink-0 items-center justify-center">
-            <ScoreArc score={score} radius={38} />
+      {/* ── Main Posture Centerpiece: Score Gauge + Narrative ──────────────── */}
+      <div className="my-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+        {/* Score Arc Gauge */}
+        <div className="relative flex shrink-0 items-center justify-center">
+          <ScoreArc score={score} radius={38} showLabel={false} />
+        </div>
+
+        {/* Posture Classification & Executive Headline */}
+        <div className="flex flex-col min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-mono font-bold tracking-wide border shadow-2xs',
+                badgeClasses
+              )}
+            >
+              <span className="font-black">GRADE {grade}</span>
+              <span className="opacity-75">·</span>
+              <span>{gradeLabel}</span>
+            </span>
           </div>
 
-          {/* Narrative & Metrics */}
-          <div className="flex flex-col min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-mono font-bold text-white shadow-xs tracking-wide"
-                style={{ backgroundColor: riskClr }}
+          <h2
+            id="security-posture-heading"
+            className={cn(
+              'mt-2 text-base sm:text-lg font-bold tracking-tight leading-snug',
+              critical > 0 ? 'text-[var(--sev-critical-text)]' : 'text-[var(--text-primary)]'
+            )}
+          >
+            {headline}
+          </h2>
+
+          <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
+            Overall risk score calculated from verified severity, attack surface exposure, and deterministic exploitability across{' '}
+            <strong className="font-semibold text-[var(--text-primary)]">{assetsTotal}</strong> tracked target{assetsTotal !== 1 ? 's' : ''}.
+          </p>
+
+          {/* Quick jump link to findings */}
+          <div className="mt-2.5">
+            {critical > 0 ? (
+              <Link
+                href="/dashboard/findings?severity=critical"
+                className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:underline no-underline"
               >
-                <span className="font-black bg-white/20 px-1 py-0.2 rounded text-[9.5px]">GRADE {grade}</span>
-                <span>{gradeLabel}</span>
-              </span>
-            </div>
-
-            <p className={`mt-1.5 font-bold text-xs sm:text-[13px] text-[var(--text-primary)] leading-tight ${critical > 0 ? '!text-[var(--sev-critical-text)]' : ''}`}>
-              {headline}
-            </p>
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {critical > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-critical)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-white shadow-xs">
-                  {critical} critical
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-muted)]">
-                  0 critical
-                </span>
-              )}
-              {high > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--sev-high)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-white shadow-xs">
-                  {high} high
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-muted)]">
-                  0 high
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--text-secondary)]">
-                <strong className="font-mono text-[var(--text-primary)]">{totalV}</strong> open
-              </span>
-            </div>
+                <span>Triage {critical} critical vulnerabilities</span>
+                <ChevronRight size={13} strokeWidth={2.2} className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            ) : (
+              <Link
+                href="/dashboard/findings"
+                className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
+              >
+                <span>Explore all security findings</span>
+                <ChevronRight size={13} strokeWidth={2.2} className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            )}
           </div>
         </div>
-
-        {/* Right: Compact Security Score Trend Section */}
-        <div className="w-full @[480px]:w-auto shrink-0 flex justify-center @[480px]:justify-end">
-          <ScoreTrendSection
-            score={score}
-            trend={trend}
-            prevScore={prevScore}
-            scoreHistory={scoreHistory}
-          />
-        </div>
       </div>
+
+      {/* ── Bottom Section: 30-Day Posture Trajectory ──────────────────────── */}
+      <ScoreTrendSection
+        score={score}
+        trend={trend}
+        prevScore={prevScore}
+        scoreHistory={scoreHistory}
+      />
     </section>
   );
 }

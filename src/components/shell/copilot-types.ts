@@ -9,14 +9,15 @@ import type { PageKind } from '@/lib/shell/context-engine';
 // "nginx:latest: 21 critical vulnerabilities require immediate patching or replacement".
 // Frontend consumers (AiSummary, CopilotMessages, CopilotDrawer) parse and display these.
 export interface BriefingData {
-  score_summary:   string;
-  change_reason:   string;
-  needs_attention: string[];
-  positive_note:   string | null;
-  current_score:   number;
-  score_delta:     number;
-  generated_at:    string;
-  model:           string;
+  score_summary:    string;
+  change_reason:    string;
+  needs_attention:  string[];
+  positive_note:    string | null;
+  current_score:    number;
+  score_delta:      number;
+  score_7_days_ago?: number;
+  generated_at:     string;
+  model:            string;
 }
 
 // ─── Message shape ────────────────────────────────────────────────────────────

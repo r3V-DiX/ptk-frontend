@@ -90,13 +90,23 @@ export interface ReportScan {
 // ─── Findings feed (backend /api/v2/findings/) ────────────────────────────────
 
 export interface DashboardFinding {
-  id:       string;
-  title:    string;
-  severity: string;
-  tool:     string;
-  target:   string;
-  scan_id:  string;
-  status:   string;
+  id:                string;
+  title:             string;
+  severity:          string;
+  tool:              string;
+  target:            string;
+  scan_id:           string;
+  status:            string;
+  evidence?:         string | null;
+  meta_info?:        Record<string, unknown> | null;
+  curl_poc?:         string | null;
+  cwe_id?:           string | null;
+  owasp_category?:   string | null;
+  cvss_score?:       number | null;
+  created_at?:       string | null;
+  retest_result?:    string | null;
+  description?:      string | null;
+  is_false_positive?: boolean;
 }
 
 // ─── Severity config — single source for label/dot/color/bar tokens ─────────

@@ -19,7 +19,7 @@ import { DashboardSkeleton, DashboardEmpty, DashboardNoWorkspace } from './Dashb
 import { DashboardHero } from './DashboardHero';
 import { PlanUsageCard } from './PlanUsageCard';
 import { SecurityKpis } from './SecurityKpis';
-import { ScanHealthCard, SecurityCoverageCard } from './DashBits';
+import { SecurityExposureAndCoverage } from './SecurityExposureAndCoverage';
 import { SeverityDistributionCard } from './RiskDistribution';
 import { LiveActivity } from './LiveActivity';
 import { NeedsAttention } from './NeedsAttention';
@@ -108,10 +108,13 @@ export function DashboardShell() {
     setStatus((prev) => (prev === 'loading' ? 'error' : prev));
   }, []);
 
-  // Reload and reset status on workspace or context changes
-  useEffect(() => {
+  // Reset status to loading during render when org or workspace context changes (React 19 pattern)
+  const currentContext = `${activeOrgId ?? ''}:${activeWorkspaceId ?? ''}`;
+  const [prevContext, setPrevContext] = useState(currentContext);
+  if (prevContext !== currentContext) {
+    setPrevContext(currentContext);
     setStatus('loading');
-  }, [activeOrgId, activeWorkspaceId]);
+  }
 
   useEffect(() => {
     if (workspaceContextResolving) return;
@@ -189,8 +192,8 @@ export function DashboardShell() {
     <div className="flex flex-col gap-4 sm:gap-5">
       <h1 className="sr-only">Security Dashboard</h1>
 
-      {/* ── ZONE 1: Executive Command & Posture (6:3:3 on desktop, 12 + 6:6 on tablet) ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
+      {/* ── ZONE 1: Executive Security Overview (7:5 Primary Posture & Supporting Telemetry) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         <DashboardHero
           score={score}
           trend={insights?.trend}
@@ -206,21 +209,18 @@ export function DashboardShell() {
           assetsScanned={assetsScanned}
           assetsTotal={targets.length}
           scoreHistory={scoreHistory}
-          className="md:col-span-2 xl:col-span-6"
+          className="lg:col-span-7 flex flex-col justify-between"
         />
 
-        <ScanHealthCard
-          totalScans={scans?.total_scans ?? 0}
-          completedScans={scans?.completed_scans ?? 0}
-          failedScans={scans?.failed_scans ?? 0}
-          activeScans={activeScans}
-          lastScanAt={lastScanAt}
-          className="md:col-span-1 xl:col-span-3"
-        />
-
-        <SecurityCoverageCard
-          targets={targets}
-          className="md:col-span-1 xl:col-span-3"
+        <SecurityExposureAndCoverage
+          totalV={totalV}
+          critical={critical}
+          high={high}
+          newThisWeek={vuln?.new_this_week ?? 0}
+          assetsTotal={targets.length}
+          assetsScanned={assetsScanned}
+          atRiskAssets={atRiskCount}
+          className="lg:col-span-5 flex flex-col justify-between"
         />
       </div>
 
@@ -241,11 +241,15 @@ export function DashboardShell() {
         <NeedsAttention
           failedScans={failedScans}
           openFindings={critical + high}
+          criticalCount={critical}
+          highCount={high}
           atRiskCount={atRiskCount}
           className="lg:col-span-7 flex flex-col justify-between"
         />
 
         <AiSummary
+          score={score}
+          scoreHistory={scoreHistory}
           className="lg:col-span-5 flex flex-col justify-between"
         />
       </div>

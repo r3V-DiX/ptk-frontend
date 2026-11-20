@@ -11,7 +11,6 @@ import {
   Activity,
   ShieldCheck,
   Clock3,
-  Layers,
   CheckCircle2,
   XCircle,
   Loader2,
@@ -141,9 +140,7 @@ export function ScanHealthCard({
   return (
     <div
       className={cn(
-        'relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)]',
-        'bg-gradient-to-b from-[color-mix(in_srgb,var(--accent-primary)_3%,var(--bg-card))] to-[var(--bg-card)]',
-        'before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:bg-gradient-to-r before:from-[var(--accent-primary)]/40 before:via-[var(--accent-primary)]/80 before:to-transparent',
+        'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)]',
         className
       )}
     >
@@ -294,9 +291,7 @@ export function SecurityCoverageCard({
   return (
     <div
       className={cn(
-        'relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)]',
-        'bg-gradient-to-b from-[color-mix(in_srgb,var(--status-success)_3%,var(--bg-card))] to-[var(--bg-card)]',
-        'before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:bg-gradient-to-r before:from-[var(--status-success)]/40 before:via-[#3B82F6]/70 before:to-transparent',
+        'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs transition-all hover:border-[var(--border-strong)]',
         className
       )}
     >

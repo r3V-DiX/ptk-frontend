@@ -299,7 +299,6 @@ export function ScansMetrics({
 
   // ── Real Security Findings & Velocity Aggregation from DB Scans ─────────────
   const findingsSummary = useMemo(() => {
-    let totalFindings = 0;
     let critical = 0;
     let high = 0;
     let medium = 0;
@@ -314,13 +313,15 @@ export function ScansMetrics({
         const s = h.single;
         const b = h.bulk;
         if (s) {
-          totalFindings += s.findings_count || 0;
           if (s.findings_by_severity) {
             critical += s.findings_by_severity.critical || 0;
             high += s.findings_by_severity.high || 0;
             medium += s.findings_by_severity.medium || 0;
             low += s.findings_by_severity.low || 0;
             info += s.findings_by_severity.info || 0;
+          } else if ((s.findings_count || 0) > 0) {
+            // Attribute unclassified scan findings to info so category sum matches total
+            info += s.findings_count || 0;
           }
           if (s.started_at && s.completed_at) {
             const diff = (new Date(s.completed_at).getTime() - new Date(s.started_at).getTime()) / 1000;
@@ -335,7 +336,16 @@ export function ScansMetrics({
           }
         }
         if (b) {
-          totalFindings += b.total_findings || 0;
+          const bSev = (b as unknown as { findings_by_severity?: Record<string, number> }).findings_by_severity;
+          if (bSev) {
+            critical += bSev.critical || 0;
+            high += bSev.high || 0;
+            medium += bSev.medium || 0;
+            low += bSev.low || 0;
+            info += bSev.info || 0;
+          } else if ((b.total_findings || 0) > 0) {
+            info += b.total_findings || 0;
+          }
           const st = (b.status || '').toLowerCase();
           if (st === 'failed' || st === 'cancelled') {
             failedCount++;
@@ -343,6 +353,9 @@ export function ScansMetrics({
         }
       }
     }
+
+    const lowAndInfo = low + info;
+    const totalFindings = critical + high + medium + lowAndInfo;
 
     const avgDurationSec = durationCount > 0 ? Math.round(totalDurationSec / durationCount) : 0;
     const avgDurationLabel =
@@ -357,7 +370,7 @@ export function ScansMetrics({
       critical,
       high,
       medium,
-      low: low + info,
+      low: lowAndInfo,
       avgDurationLabel,
       failedCount: failedCount > 0 ? failedCount : failed + cancelled,
     };
@@ -540,6 +553,24 @@ export function ScansMetrics({
               })}
             </div>
           </div>
+
+          {/* Operational Execution Telemetry: Avg Duration & Failed Scans Triage */}
+          <div className="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border-subtle)] text-[11px] font-mono">
+            <span className="text-[var(--text-muted)] font-medium">
+              Avg: <strong className="text-[var(--text-primary)]">{findingsSummary.avgDurationLabel}</strong>
+            </span>
+            {findingsSummary.failedCount > 0 ? (
+              <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1.5">
+                <AlertTriangle size={12} strokeWidth={2.4} />
+                {findingsSummary.failedCount} Needs Review
+              </span>
+            ) : (
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
+                <CheckCircle2 size={12} strokeWidth={2.4} />
+                100% Healthy
+              </span>
+            )}
+          </div>
         </div>
 
         {/* ── COL 2: Scan Activity (Continuous Telemetry Wave - Approach A) ──── */}
@@ -709,7 +740,7 @@ export function ScansMetrics({
           </div>
         </div>
 
-        {/* ── COL 3: Security Posture & Vulnerability Exposure ────────────────── */}
+        {/* ── COL 3: Security Posture & Horizontal Severity Distribution ──────── */}
         <div className="p-3.5 sm:p-4.5 flex flex-col justify-between min-w-0">
           {/* Header with Title and Subtitle (Strictly locked to h-5) */}
           <div className="flex items-center justify-between mb-1.5 h-5">
@@ -721,80 +752,150 @@ export function ScansMetrics({
             </span>
           </div>
 
-          {/* Symmetrical Body: Key Stat Counter on Left + 3 Severity Cards on Right */}
-          <div className="flex items-center gap-3.5 sm:gap-4.5 min-w-0 flex-1 my-auto">
-            {/* Total Findings Counter (mirrors the Donut size and weight in Column 1) */}
-            <div className="relative size-[106px] shrink-0 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex flex-col items-center justify-center text-center p-2 shadow-2xs">
-              <span className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] leading-none">
-                {findingsSummary.totalFindings}
-              </span>
-              <span className="text-[10px] font-medium text-[var(--text-muted)] mt-1.5 tracking-tight uppercase">
-                Findings
-              </span>
-              <span className="text-[10.5px] font-mono text-rose-600 dark:text-rose-400 font-bold mt-1">
-                {findingsSummary.high} High
-              </span>
+          {/* Body: Prominent Total + Secondary High Badge + Proportional Segmented Bar + Severity Grid */}
+          <div className="flex-1 flex flex-col justify-center gap-2.5 my-auto min-w-0">
+            {/* Top row: Prominent Findings Count + Secondary Risk Indicator */}
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] leading-none">
+                  {findingsSummary.totalFindings}
+                </span>
+                <span className="text-xs font-semibold text-[var(--text-muted)] tracking-tight uppercase">
+                  Total Findings
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {findingsSummary.critical > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono">
+                    <span className="size-1.5 rounded-full bg-rose-500 shrink-0 animate-pulse" />
+                    {findingsSummary.critical} Critical
+                  </span>
+                )}
+                {findingsSummary.high > 0 && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 font-mono">
+                    <span className="size-1.5 rounded-full bg-orange-500 shrink-0" />
+                    {findingsSummary.high} High Risk
+                  </span>
+                )}
+                {findingsSummary.critical === 0 && findingsSummary.high === 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">
+                    <CheckCircle2 size={12} strokeWidth={2.4} />
+                    Zero High Risk
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* Severity Rows (mirrors Column 1 status card style) */}
-            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-              {/* High Risk Row */}
+            {/* Proportional Segmented Horizontal Distribution Bar */}
+            <div className="py-0.5">
+              <div
+                className="w-full h-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] p-0.5 overflow-hidden flex gap-0.5 shadow-2xs"
+                role="progressbar"
+                aria-label="Vulnerability severity distribution"
+                aria-valuemin={0}
+                aria-valuemax={findingsSummary.totalFindings}
+                aria-valuenow={findingsSummary.totalFindings}
+              >
+                {findingsSummary.totalFindings === 0 ? (
+                  <div className="w-full h-full rounded-full bg-[var(--border-default)]/40" />
+                ) : (
+                  <>
+                    {findingsSummary.critical > 0 && (
+                      <div
+                        style={{
+                          width: `${(findingsSummary.critical / findingsSummary.totalFindings) * 100}%`,
+                        }}
+                        className="h-full bg-rose-500 rounded-xs transition-all duration-300"
+                        title={`Critical: ${findingsSummary.critical} (${Math.round((findingsSummary.critical / findingsSummary.totalFindings) * 100)}%)`}
+                      />
+                    )}
+                    {findingsSummary.high > 0 && (
+                      <div
+                        style={{
+                          width: `${(findingsSummary.high / findingsSummary.totalFindings) * 100}%`,
+                        }}
+                        className="h-full bg-orange-500 rounded-xs transition-all duration-300"
+                        title={`High: ${findingsSummary.high} (${Math.round((findingsSummary.high / findingsSummary.totalFindings) * 100)}%)`}
+                      />
+                    )}
+                    {findingsSummary.medium > 0 && (
+                      <div
+                        style={{
+                          width: `${(findingsSummary.medium / findingsSummary.totalFindings) * 100}%`,
+                        }}
+                        className="h-full bg-amber-400 rounded-xs transition-all duration-300"
+                        title={`Medium: ${findingsSummary.medium} (${Math.round((findingsSummary.medium / findingsSummary.totalFindings) * 100)}%)`}
+                      />
+                    )}
+                    {findingsSummary.low > 0 && (
+                      <div
+                        style={{
+                          width: `${(findingsSummary.low / findingsSummary.totalFindings) * 100}%`,
+                        }}
+                        className="h-full bg-slate-400 dark:bg-slate-500 rounded-xs transition-all duration-300"
+                        title={`Low & Info: ${findingsSummary.low} (${Math.round((findingsSummary.low / findingsSummary.totalFindings) * 100)}%)`}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Severity Breakdown Underneath: 2x2 Grid with Unclipped Full Labels */}
+            <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+              {/* Critical */}
               <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs transition-colors">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span className="size-2 rounded-full bg-rose-500 shrink-0" />
                   <span className="text-[11.5px] font-medium text-[var(--text-primary)] whitespace-nowrap">
-                    High Risk
+                    Critical
                   </span>
                 </div>
-                <span className="font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
+                <span className="font-mono text-xs font-bold text-[var(--text-primary)] ml-2 shrink-0">
+                  {findingsSummary.critical}
+                </span>
+              </div>
+
+              {/* High */}
+              <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs transition-colors">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="size-2 rounded-full bg-orange-500 shrink-0" />
+                  <span className="text-[11.5px] font-medium text-[var(--text-primary)] whitespace-nowrap">
+                    High
+                  </span>
+                </div>
+                <span className="font-mono text-xs font-bold text-orange-600 dark:text-orange-400 ml-2 shrink-0">
                   {findingsSummary.high}
                 </span>
               </div>
 
-              {/* Medium Risk Row */}
+              {/* Medium */}
               <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs transition-colors">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="size-2 rounded-full bg-amber-500 shrink-0" />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="size-2 rounded-full bg-amber-400 shrink-0" />
                   <span className="text-[11.5px] font-medium text-[var(--text-primary)] whitespace-nowrap">
-                    Medium Risk
+                    Medium
                   </span>
                 </div>
-                <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400">
+                <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400 ml-2 shrink-0">
                   {findingsSummary.medium}
                 </span>
               </div>
 
-              {/* Low / Info Row */}
+              {/* Low & Info */}
               <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs transition-colors">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="size-2 rounded-full bg-slate-400 shrink-0" />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="size-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
                   <span className="text-[11.5px] font-medium text-[var(--text-primary)] whitespace-nowrap">
                     Low &amp; Info
                   </span>
                 </div>
-                <span className="font-mono text-xs font-bold text-[var(--text-muted)]">
+                <span className="font-mono text-xs font-bold text-[var(--text-muted)] ml-2 shrink-0">
                   {findingsSummary.low}
                 </span>
               </div>
             </div>
-          </div>
-
-          {/* Footer Bar: Velocity & Triage (Clean, subtle 1-line strip) */}
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[11px] font-mono">
-            <span className="text-[var(--text-muted)] font-medium">
-              Avg: <strong className="text-[var(--text-primary)]">{findingsSummary.avgDurationLabel}</strong>
-            </span>
-            {findingsSummary.failedCount > 0 ? (
-              <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1.5">
-                <AlertTriangle size={12} strokeWidth={2.4} />
-                {findingsSummary.failedCount} Needs Review
-              </span>
-            ) : (
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
-                <CheckCircle2 size={12} strokeWidth={2.4} />
-                100% Healthy
-              </span>
-            )}
           </div>
         </div>
 

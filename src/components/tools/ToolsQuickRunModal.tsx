@@ -161,6 +161,18 @@ const TOOL_GUIDES: Record<string, ToolGuideInfo> = {
     ],
     usageTip: 'Test email authentication records on root domains to prevent spoofing and phishing attacks.',
   },
+  email_headers: {
+    targetTypes: ['Email Domain'],
+    placeholder: 'e.g. company.com',
+    defaultTarget: 'example.com',
+    speed: '~3–10s',
+    checks: [
+      'MTA-STS policy and HTTPS .well-known deployment audit',
+      'SMTP TLS Reporting (TLS-RPT) and BIMI indicator check',
+      'Direct MX probe for STARTTLS encryption & banner disclosure',
+    ],
+    usageTip: 'Inspect transport encryption security and strict transport security policies for email domains.',
+  },
   headers: {
     targetTypes: ['Web URL', 'Domain'],
     placeholder: 'e.g. https://example.com',
