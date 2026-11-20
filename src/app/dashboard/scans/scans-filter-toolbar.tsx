@@ -3,7 +3,7 @@
 // Authoritative Pentoolkit V2 Scans Filter Toolbar
 
 import React from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, X, CheckSquare } from 'lucide-react';
 import type { ScanCategory } from '@/features/scans/components/scans-shared';
 
 interface ScansFilterToolbarProps {
@@ -13,6 +13,8 @@ interface ScansFilterToolbarProps {
   total: number;
   onSearch: (v: string) => void;
   onFilter: (v: 'all' | ScanCategory) => void;
+  isSelectionMode?: boolean;
+  onToggleSelectionMode?: () => void;
 }
 
 type FilterKey = 'all' | ScanCategory;
@@ -24,6 +26,8 @@ export function ScansFilterToolbar({
   total,
   onSearch,
   onFilter,
+  isSelectionMode,
+  onToggleSelectionMode,
 }: ScansFilterToolbarProps) {
   const typeFilters: { key: FilterKey; label: string; count: number }[] = [
     { key: 'all', label: 'All Operations', count: total },
@@ -64,34 +68,55 @@ export function ScansFilterToolbar({
         )}
       </div>
 
-      {/* Segmented Filter Pills */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs self-start md:self-auto overflow-x-auto max-w-full">
-        {typeFilters.map((f) => {
-          const isActive = filter === f.key;
-          return (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => onFilter(f.key)}
-              className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
-              }`}
-            >
-              <span>{f.label}</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+      {/* Segmented Filter Pills & Selection Action */}
+      <div className="flex items-center gap-2.5 self-start md:self-auto flex-wrap">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs overflow-x-auto max-w-full">
+          {typeFilters.map((f) => {
+            const isActive = filter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => onFilter(f.key)}
+                className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-white/25 text-white'
-                    : 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-default)] shadow-2xs'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
                 }`}
               >
-                {f.count}
-              </span>
-            </button>
-          );
-        })}
+                <span>{f.label}</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+                    isActive
+                      ? 'bg-white/25 text-white'
+                      : 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-default)] shadow-2xs'
+                  }`}
+                >
+                  {f.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Select Button above the table */}
+        {onToggleSelectionMode && (
+          <button
+            type="button"
+            onClick={onToggleSelectionMode}
+            disabled={total === 0}
+            className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl border font-bold text-xs sm:text-sm transition-all duration-200 cursor-pointer shadow-2xs whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+              isSelectionMode
+                ? 'bg-indigo-600/15 border-indigo-500/40 text-indigo-400 hover:bg-indigo-600/20'
+                : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border-[var(--border-default)] text-[var(--text-primary)]'
+            }`}
+            aria-label={isSelectionMode ? 'Cancel Selection' : 'Select Scans'}
+            title={isSelectionMode ? 'Cancel Selection' : 'Select Scans'}
+          >
+            <CheckSquare size={16} className={isSelectionMode ? 'text-indigo-400' : 'text-[var(--text-muted)]'} />
+            <span>{isSelectionMode ? 'Cancel' : 'Select'}</span>
+          </button>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,246 @@
+// src/tests/scan-profile-step2.test.mjs
+// Authoritative automated test suite verifying Step 2 (Scan Profile) Redesign
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const SRC_DIR = path.resolve(__dirname, '..');
+
+test('Step 2 (Scan Profile) Redesign & Integration Suite', async (t) => {
+  const presetPickerPath = path.join(SRC_DIR, 'components/new-scan/components/PresetPicker.tsx');
+  const newScanFormPath = path.join(SRC_DIR, 'components/new-scan/NewScanForm.tsx');
+  const targetScopeCssPath = path.join(SRC_DIR, 'components/new-scan/target-scope.css');
+  const profileMapPath = path.join(SRC_DIR, 'components/new-scan/components/ProfileMap.tsx');
+
+  const presetPickerSource = fs.readFileSync(presetPickerPath, 'utf8');
+  const newScanFormSource = fs.readFileSync(newScanFormPath, 'utf8');
+  const targetScopeCssSource = fs.readFileSync(targetScopeCssPath, 'utf8');
+  const profileMapSource = fs.readFileSync(profileMapPath, 'utf8');
+
+  await t.test('1. Core Profiles: Quick, Standard (vuln), and Deep have correct tools and metadata', () => {
+    // Quick
+    assert.match(presetPickerSource, /id:\s*'quick'/);
+    assert.match(presetPickerSource, /'httpx',\s*'headers',\s*'waf',\s*'cors',\s*'dmarc',\s*'dns'/);
+    assert.match(presetPickerSource, /depthTag:\s*'FASTEST'/);
+
+    // Standard (backend vuln)
+    assert.match(presetPickerSource, /id:\s*'vuln'/);
+    assert.match(presetPickerSource, /name:\s*'Standard'/);
+    assert.match(presetPickerSource, /'nuclei',\s*'nikto',\s*'wpscan',\s*'waf'/);
+    assert.match(presetPickerSource, /depthTag:\s*'BALANCED'/);
+    assert.match(presetPickerSource, /badge:\s*'Recommended'/);
+
+    // Deep
+    assert.match(presetPickerSource, /id:\s*'deep'/);
+    assert.match(presetPickerSource, /'nmap',\s*'nuclei',\s*'nikto',\s*'tlsinfo',\s*'headers',\s*'cors',\s*'waf',\s*'js_hunter'/);
+    assert.match(presetPickerSource, /depthTag:\s*'DEEP'/);
+  });
+
+  await t.test('2. Specialized Presets: All 11 suites exist with valid IDs', () => {
+    const expectedSpecialized = [
+      'ssl_cert',
+      'email',
+      'recon',
+      'api',
+      'recon_v2',
+      'network',
+      'injection',
+      'owasp',
+      'cloud',
+      'container',
+      'adaptive',
+    ];
+
+    for (const sp of expectedSpecialized) {
+      assert.ok(
+        presetPickerSource.includes(`id: '${sp}'`),
+        `Specialized preset ${sp} must be defined in PresetPicker.tsx`
+      );
+    }
+  });
+
+  await t.test('3. Advanced Configuration: isAdvOpen is TRUE by default', () => {
+    assert.match(
+      presetPickerSource,
+      /const\s*\[isAdvOpen,\s*setIsAdvOpen\]\s*=\s*useState\(true\);/,
+      'Advanced configuration must be open by default (useState(true))'
+    );
+  });
+
+  await t.test('4. Modules & Behavior tab is completely removed', () => {
+    assert.ok(
+      !presetPickerSource.includes('Modules & Behavior'),
+      'PresetPicker must NOT contain "Modules & Behavior" tab'
+    );
+    assert.ok(
+      !presetPickerSource.includes('Non-destructive mode'),
+      'PresetPicker must NOT contain hardcoded Non-destructive mode toggle'
+    );
+    assert.ok(
+      !presetPickerSource.includes('Respect robots.txt'),
+      'PresetPicker must NOT contain hardcoded Respect robots.txt toggle'
+    );
+    assert.ok(
+      !presetPickerSource.includes('ScanBehaviorState'),
+      'PresetPicker must NOT contain ScanBehaviorState interface'
+    );
+    assert.ok(
+      !newScanFormSource.includes('ScanBehaviorState'),
+      'NewScanForm must NOT import or use ScanBehaviorState'
+    );
+  });
+
+  await t.test('5. Custom Profile: Sub-tab and Granular Options are fully implemented', () => {
+    // Custom Profile tab in header
+    assert.match(presetPickerSource, /Custom Profile/);
+    assert.match(presetPickerSource, /Specialized Presets/);
+    assert.match(presetPickerSource, /advSubTab === 'custom'/);
+
+    // Category filters
+    assert.match(presetPickerSource, /'all',\s*'Recon',\s*'Web App',\s*'Network',\s*'Crypto & Email'/);
+
+    // Bulk selection controls
+    assert.match(presetPickerSource, /Select All/);
+    assert.match(presetPickerSource, /handleSelectAllCategory/);
+    assert.match(presetPickerSource, /handleClearAllTools/);
+
+    // Parameter configuration inspector
+    assert.match(presetPickerSource, /cprof-cfg-col/);
+    assert.match(presetPickerSource, /FieldView/);
+    assert.match(presetPickerSource, /Reset Defaults/i);
+    assert.match(presetPickerSource, /Optimal Built-in Defaults/);
+  });
+
+  await t.test('6. Custom Profile is available for all users (No admin block)', () => {
+    assert.ok(
+      !newScanFormSource.includes("!isPlatformAdmin && scanPreset === 'custom'"),
+      'NewScanForm must NOT kick non-admins out of custom preset'
+    );
+    assert.ok(
+      !newScanFormSource.includes("!isPlatformAdmin && rawInitPreset === 'custom'"),
+      'NewScanForm must allow custom preset initialization for any user'
+    );
+  });
+
+  await t.test('7. NewScanForm: Step pipeline directly advances to Review without ToolsStep detour', () => {
+    // getSteps returns 3 steps (or 4 for schedule)
+    assert.match(newScanFormSource, /function getSteps\(m:\s*ScanMode\):\s*string\[\]/);
+    assert.match(newScanFormSource, /\['Target',\s*'Scan Profile',\s*'Review & Launch'\]/);
+
+    // Step 2 Next advances straight to launchStepIdx
+    assert.match(newScanFormSource, /if\s*\(isPresetStep\)\s*\{\s*setStep\(launchStepIdx\);\s*return;\s*\}/);
+
+    // ToolsStep component is removed from the active wizard render
+    assert.ok(
+      !newScanFormSource.includes('<ToolsStep'),
+      'NewScanForm must not render legacy standalone ToolsStep because Custom Profile is embedded in Step 2'
+    );
+  });
+
+  await t.test('8. Floating Bottom Action Bar: Readiness pill & CTA disabled when 0 tools', () => {
+    // Step 2 readiness calculation based on active tool count
+    assert.match(newScanFormSource, /const selectedToolsCount\s*=\s*toolsState\.selectedTools\.length;/);
+    assert.match(newScanFormSource, /if\s*\(selectedToolsCount === 0\)\s*return 'error';/);
+    assert.match(newScanFormSource, /if\s*\(selectedToolsCount === 0\)\s*return 'Select at least 1 tool';/);
+
+    // CTA disabled condition
+    assert.match(newScanFormSource, /isPresetStep\s*&&\s*selectedToolsCount\s*===\s*0/);
+
+    // Bottom action bar uses exact .ptk-target-scope-bar
+    assert.match(newScanFormSource, /isPresetStep\s*\?\s*\(\s*<div className="ptk-target-scope ptk-target-scope-bar">/);
+  });
+
+  await t.test('9. ProfileMap: SVG Module Pipeline Map physics and orbit structure', () => {
+    assert.match(profileMapSource, /export function ProfileMap/);
+    assert.match(profileMapSource, /ProfileMapModule/);
+    assert.match(profileMapSource, /requestAnimationFrame/);
+    assert.match(profileMapSource, /isCustomized/);
+  });
+
+  await t.test('10. CSS Theme: Target scope CSS has all Custom Profile classes', () => {
+    const requiredClasses = [
+      '.cprof-wrap',
+      '.cprof-toolbar',
+      '.cprof-cats',
+      '.cprof-cat-btn',
+      '.cprof-actions',
+      '.cprof-split',
+      '.cprof-tools-col',
+      '.cprof-tool-card',
+      '.cprof-cfg-col',
+      '.cprof-cfg-header',
+      '.cprof-cfg-body',
+    ];
+
+    for (const cls of requiredClasses) {
+      assert.ok(
+        targetScopeCssSource.includes(cls),
+        `target-scope.css must define class ${cls}`
+      );
+    }
+  });
+
+  await t.test('11. Backward Compatible Exports in PresetPicker', () => {
+    assert.match(presetPickerSource, /export const PRIMARY_PROFILES = CORE_PROFILES;/);
+    assert.match(presetPickerSource, /export function getPreset\(/);
+    assert.match(presetPickerSource, /export function toolLabel\(/);
+    assert.match(presetPickerSource, /export function AIPresetSuggestion\(/);
+    assert.match(presetPickerSource, /export const PRESETS/);
+  });
+
+  await t.test('12. Premium Section Highlighting, Focus & Animation Effects', () => {
+    // Section headers and eyebrows
+    assert.match(presetPickerSource, /sec-header-row/);
+    assert.match(presetPickerSource, /sec-eyebrow/);
+    assert.match(presetPickerSource, /adv-section-card/);
+    assert.match(presetPickerSource, /adv-icon-badge/);
+    assert.match(presetPickerSource, /adv-tabs-segmented/);
+    assert.match(presetPickerSource, /adv-tab-btn/);
+    assert.match(presetPickerSource, /adv-collapse-btn/);
+    assert.match(presetPickerSource, /scard-ico/);
+
+    // CSS contains hover animations and focus glow effects
+    assert.match(targetScopeCssSource, /\.adv-section-card/);
+    assert.match(targetScopeCssSource, /\.adv-icon-badge/);
+    assert.match(targetScopeCssSource, /\.adv-tabs-segmented/);
+    assert.match(targetScopeCssSource, /\.scard-ico/);
+    assert.match(targetScopeCssSource, /\.pcard::before/);
+    assert.match(targetScopeCssSource, /\.scard::before/);
+  });
+
+  await t.test('13. Advanced Configuration: Single-click tool selection, GlowToggle, & layout integrity', () => {
+    const sharedIndexPath = path.join(SRC_DIR, 'components/new-scan/shared/index.tsx');
+    const sharedIndexSource = fs.readFileSync(sharedIndexPath, 'utf8');
+
+    // 1. Single click on tool card immediately toggles tool & focuses
+    assert.match(
+      presetPickerSource,
+      /onClick=\{\(\)\s*=>\s*handleToggleTool\(tool\.id\)\}/,
+      'Tool card click must immediately invoke handleToggleTool(tool.id) for single-click selection'
+    );
+
+    // 2. Options button opens configuration without deselecting
+    assert.match(
+      presetPickerSource,
+      /onClick=\{\(e\)\s*=>\s*\{\s*e\.stopPropagation\(\);\s*setFocusedToolId\(tool\.id\);\s*\}\}/,
+      'Options button must stop propagation and only focus tool without deselecting'
+    );
+
+    // 3. Pre-tuned badge shown for tools without configurable options
+    assert.match(presetPickerSource, /Pre-tuned/);
+
+    // 4. GlowToggle uses primary brand color when active and smooth transitions
+    assert.match(sharedIndexSource, /var\(--brand,\s*#4f46e5\)/);
+    assert.match(sharedIndexSource, /translateX\(16px\)/);
+    assert.match(sharedIndexSource, /ptk-glow-toggle/);
+
+    // 5. Overflow isolation eliminates double scrollbars
+    assert.match(targetScopeCssSource, /\.adv-scroll\.custom-mode/);
+    assert.match(presetPickerSource, /advSubTab === 'custom' && 'custom-mode'/);
+  });
+});

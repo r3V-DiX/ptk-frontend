@@ -1,9 +1,10 @@
 // Path: src/components/new-scan/components/PresetPicker.tsx
-// Authoritative Pentoolkit V2 Scan Profile Step with 2-Column Architecture
+// Authoritative Step 2 (Scan Profile) Redesign matching Step 1 (Target Scope) Design Language
+// Features: Core Profiles, Specialized Presets, and Integrated Custom Profile with Granular Parameter Configuration
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Zap,
   Shield,
@@ -12,21 +13,49 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  Lock,
+  Mail,
+  Search,
+  Code2,
+  Server,
+  Bug,
+  ShieldCheck,
+  Cloud,
+  Box,
+  Sparkles,
+  Settings2,
+  Clock,
+  Wrench,
+  RotateCcw,
+  CheckCircle2,
 } from 'lucide-react';
-import { PresetSummaryCard } from './PresetSummaryCard';
-import { SpecializedPresetGrid } from './SpecializedPresetGrid';
 import { cn } from '@/lib/cn';
-import { getToolDisplayName } from '@/lib/config/tools';
-import { useScanPresets, FALLBACK_PRESETS, type EnrichedPreset } from '@/features/scans/hooks/use-scan-presets';
+import {
+  TOOLS,
+  getTool,
+  getToolDefaults,
+  getToolDisplayName,
+  type ToolDefinition,
+  type ToolOptionField,
+} from '@/lib/config/tools';
+import { FieldView } from '../shared';
+import { type EnrichedPreset } from '@/features/scans/hooks/use-scan-presets';
+import { ProfileMap, type ProfileMapModule } from './ProfileMap';
+import '../target-scope.css';
 
+// ── Backward Compatible Stubs for Legacy Modals ──────────────────────────────
 export function AIPresetSuggestion({
-  targetId,
-  onAccept,
+  targetId: _targetId,
+  onAccept: _onAccept,
 }: {
   targetId: string;
   onAccept: (preset: string) => void;
 }) {
   return null;
+}
+
+export function toolLabel(toolId: string): string {
+  return getToolDisplayName(toolId);
 }
 
 export interface Preset {
@@ -55,7 +84,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'ssl_cert',
     label: 'SSL/TLS & Certificate',
-    description: 'Dedicated cryptographic & certificate inspection: X.509 chain of trust, expiry, SAN matching, deprecated protocols (TLS 1.0/1.1), weak ciphers, HSTS, and CAA defense.',
+    description: 'Dedicated cryptographic & certificate inspection: X.509 chain of trust, expiry, SAN matching, deprecated protocols, weak ciphers, and CAA defense.',
     tools: ['tlsinfo'],
     estimated_minutes: 1,
     tool_category: 'fast',
@@ -76,11 +105,11 @@ export const PRESETS: Preset[] = [
     id: 'recon',
     label: 'Reconnaissance',
     description: 'Discover subdomains, DNS records, and attack surface.',
-    tools: ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
+    tools: ['httpx', 'waf', 'headers', 'whatweb', 'dns', 'takeover', 'subfinder'],
     estimated_minutes: 8,
     tool_category: 'medium',
     best_for: 'Mapping unknown scope and subdomain exposure',
-    max_targets: 100,
+    max_targets: 200,
   },
   {
     id: 'network',
@@ -116,127 +145,415 @@ export const PRESETS: Preset[] = [
     id: 'deep',
     label: 'Deep Assessment',
     description: 'Full assessment across open ports, services, vulns, TLS & headers.',
-    tools: ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf'],
+    tools: ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf', 'js_hunter'],
     estimated_minutes: 45,
     tool_category: 'slow',
-    best_for: 'Comprehensive client engagements and audits',
+    best_for: 'Comprehensive penetration tests and pre-audit readiness',
     max_targets: 10,
   },
   {
     id: 'container',
-    label: 'Container & Repo Scan',
-    description: 'Assess repository and dependency security issues.',
+    label: 'Container Scan',
+    description: 'Vulnerability scanning for container images and repositories.',
     tools: ['trivy'],
     estimated_minutes: 3,
     tool_category: 'fast',
-    best_for: 'Docker images, CI/CD pipelines, package audits',
+    best_for: 'Docker images and container repositories',
     max_targets: 50,
   },
   {
     id: 'adaptive',
-    label: 'Adaptive AI Assessment',
-    description: 'Use AI-assisted routing to choose relevant scan paths.',
-    tools: [],
-    estimated_minutes: 25,
-    tool_category: 'slow',
-    best_for: 'Unknown architectures — AI picks precision tools for you',
+    label: 'Adaptive Scan (AI)',
+    description: 'AI-guided scanning: probes the target, analyzes technologies, and runs targeted tools.',
+    tools: ['httpx', 'headers', 'dns', 'waf'],
+    estimated_minutes: null,
+    tool_category: null,
+    best_for: 'Automated intelligence-led scanning with dynamic tool selection',
     max_targets: 5,
   },
   {
     id: 'custom',
-    label: 'Custom Profile',
-    description: 'Choose individual tools and configure execution manually.',
+    label: 'Custom Tools',
+    description: 'Select individual security tools manually. Tailored parameters.',
     tools: [],
     estimated_minutes: null,
     tool_category: null,
-    best_for: 'Tailored assessments with custom parameters',
+    best_for: 'Specific security assessments requiring exact tool selection',
     max_targets: null,
   },
 ];
 
-export function toolLabel(toolId: string): string {
-  return getToolDisplayName(toolId);
-}
+// ── Tool Category Mapping ────────────────────────────────────────────────────
+export const TOOL_CATEGORY_MAP: Record<
+  string,
+  { category: 'Recon' | 'Web App' | 'Network' | 'Crypto & Email'; code: string; color: string }
+> = {
+  httpx: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  subfinder: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  theharvester: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  whatweb: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  dns: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  takeover: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  gau: { category: 'Recon', code: 'R', color: '#4f46e5' },
+  s3scanner: { category: 'Recon', code: 'R', color: '#4f46e5' },
 
-export function getPresetStyle(id: string) {
-  return {
-    iconColor: 'text-indigo-400',
-    iconBg: 'bg-indigo-500/10',
-    iconBorder: 'border-indigo-500/20',
-    activeBg: 'bg-indigo-600 text-white',
-    weight: 'bold' as const,
-  };
-}
+  headers: { category: 'Web App', code: 'W', color: '#0284c7' },
+  waf: { category: 'Web App', code: 'W', color: '#0284c7' },
+  cors: { category: 'Web App', code: 'W', color: '#0284c7' },
+  nuclei: { category: 'Web App', code: 'W', color: '#0284c7' },
+  nikto: { category: 'Web App', code: 'W', color: '#0284c7' },
+  wpscan: { category: 'Web App', code: 'W', color: '#0284c7' },
+  arjun: { category: 'Web App', code: 'W', color: '#0284c7' },
+  sqlmap: { category: 'Web App', code: 'W', color: '#0284c7' },
+  dalfox: { category: 'Web App', code: 'W', color: '#0284c7' },
+  commix: { category: 'Web App', code: 'W', color: '#0284c7' },
+  ffuf: { category: 'Web App', code: 'W', color: '#0284c7' },
+  js_hunter: { category: 'Web App', code: 'W', color: '#0284c7' },
+  trivy: { category: 'Web App', code: 'W', color: '#0284c7' },
 
-export interface PrimaryProfile {
+  nmap: { category: 'Network', code: 'N', color: '#7c3aed' },
+
+  tlsinfo: { category: 'Crypto & Email', code: 'C', color: '#0f9d6b' },
+  dmarc: { category: 'Crypto & Email', code: 'C', color: '#0f9d6b' },
+};
+
+export interface ModuleItem {
   id: string;
   name: string;
-  badge?: string;
-  tagline: string;
-  timeEstimate: string;
-  depthTag: string;
-  icon: React.ElementType;
-  iconColor: string;
-  capabilities: string[];
-  moduleCount: string;
+  desc: string;
+  category: 'Recon' | 'Web App' | 'Network' | 'Crypto & Email';
+  code: string;
+  color: string;
 }
 
-export const PRIMARY_PROFILES: PrimaryProfile[] = [
+export const ALL_MODULES: ModuleItem[] = TOOLS.map((t) => {
+  const catInfo = TOOL_CATEGORY_MAP[t.id] ?? {
+    category: 'Web App',
+    code: 'W',
+    color: '#0284c7',
+  };
+  return {
+    id: t.id,
+    name: t.displayName || t.label,
+    desc: t.desc,
+    category: catInfo.category,
+    code: catInfo.code,
+    color: catInfo.color,
+  };
+});
+
+export const MODULE_MAP = new Map<string, ModuleItem>(ALL_MODULES.map((m) => [m.id, m]));
+
+// ── Profile Definitions ──────────────────────────────────────────────────────
+export interface ProfileDefinition {
+  id: string;
+  name: string;
+  tagline: string;
+  badge?: string;
+  depthTag: string;
+  timeEstimate: string;
+  baseMinutes: number;
+  icon: React.ElementType;
+  iconBg: string;
+  iconColor: string;
+  capabilities: string[];
+  moduleIds: string[];
+  bestFor: string;
+  maxTargets?: number;
+}
+
+export const CORE_PROFILES: ProfileDefinition[] = [
   {
     id: 'quick',
     name: 'Quick',
     tagline: 'Fast surface & perimeter assessment',
-    timeEstimate: '~1–2 sec',
     depthTag: 'FASTEST',
+    timeEstimate: '~1 min',
+    baseMinutes: 1,
     icon: Zap,
-    iconColor: 'text-sky-500 bg-sky-500/10 border-sky-500/20',
+    iconBg: 'var(--soft)',
+    iconColor: 'var(--brand)',
     capabilities: [
-      'Reachability & protocols',
-      'Web headers & WAF defense',
-      'CORS, email & DNS/CAA checks',
+      'Reachability & ingress protocols',
+      'Web defense headers & WAF check',
+      'CORS, email & DNS hygiene',
     ],
-    moduleCount: '6 capabilities',
+    moduleIds: ['httpx', 'headers', 'waf', 'cors', 'dmarc', 'dns'],
+    bestFor: 'Daily monitoring, perimeter health checks, and instant first look at any target',
+    maxTargets: 500,
   },
   {
     id: 'vuln',
     name: 'Standard',
-    badge: 'Recommended',
     tagline: 'Balanced security assessment',
-    timeEstimate: '~15–25 min',
+    badge: 'Recommended',
     depthTag: 'BALANCED',
+    timeEstimate: '~20 min',
+    baseMinutes: 20,
     icon: Shield,
-    iconColor: 'text-indigo-500 bg-indigo-500/10 border-indigo-500/20',
+    iconBg: 'color-mix(in srgb, var(--brand) 15%, transparent)',
+    iconColor: 'var(--brand)',
     capabilities: [
-      'CVE & vulnerability scanning',
-      'Web misconfiguration checks',
-      'CMS & WAF detection',
+      'Community CVE & vulnerability scan',
+      'Web server & CMS flaw inspection',
+      'Misconfigurations & exposed panels',
     ],
-    moduleCount: '4 modules',
+    moduleIds: ['nuclei', 'nikto', 'wpscan', 'waf'],
+    bestFor: 'Finding exploitable vulnerabilities, unpatched CVEs, and web weaknesses',
+    maxTargets: 20,
   },
   {
     id: 'deep',
     name: 'Deep',
-    tagline: 'Comprehensive assessment',
-    timeEstimate: '~45–60 min',
+    tagline: 'Exhaustive infrastructure audit',
     depthTag: 'DEEP',
+    timeEstimate: '~45 min',
+    baseMinutes: 45,
     icon: Target,
-    iconColor: 'text-rose-500 bg-rose-500/10 border-rose-500/20',
+    iconBg: 'color-mix(in srgb, #e11d48 12%, transparent)',
+    iconColor: '#e11d48',
     capabilities: [
-      'Full port & service discovery',
-      'Extended vulnerability checks',
-      'TLS/SSL & application analysis',
+      'Full port scan & daemon detection',
+      'Deep vulnerability & exploit checks',
+      'Client JavaScript & shadow APIs',
     ],
-    moduleCount: '7 modules',
+    moduleIds: ['nmap', 'nuclei', 'nikto', 'tlsinfo', 'headers', 'cors', 'waf', 'js_hunter'],
+    bestFor: 'Comprehensive penetration tests, full client audits, and deep surface reviews',
+    maxTargets: 10,
   },
 ];
 
-export function getPreset(id: string): Preset | undefined {
-  const fb = FALLBACK_PRESETS.find((p) => p.id === id);
-  if (fb) return fb as Preset;
-  return PRESETS.find((p) => p.id === id);
+export interface SpecializedPresetDef {
+  id: string;
+  name: string;
+  tagline: string;
+  timeEstimate: string;
+  baseMinutes: number;
+  icon: React.ElementType;
+  iconColor: string;
+  iconBg: string;
+  moduleIds: string[];
+  bestFor: string;
+  maxTargets?: number;
 }
 
-interface PresetPickerProps {
+export const SPECIALIZED_PRESETS: SpecializedPresetDef[] = [
+  {
+    id: 'ssl_cert',
+    name: 'SSL/TLS & Certificate',
+    tagline: 'Dedicated cryptographic & certificate inspection',
+    timeEstimate: '~1 min',
+    baseMinutes: 1,
+    icon: Lock,
+    iconColor: 'var(--ok)',
+    iconBg: 'color-mix(in srgb, var(--ok) 12%, transparent)',
+    moduleIds: ['tlsinfo'],
+    bestFor: 'Certificate lifecycle tracking, cryptographic compliance, and transport security audits',
+    maxTargets: 500,
+  },
+  {
+    id: 'email',
+    name: 'Email Security & Spoofing',
+    tagline: 'Assess DMARC, SPF, DKIM, and spoofing exposure',
+    timeEstimate: '~1 min',
+    baseMinutes: 1,
+    icon: Mail,
+    iconColor: '#0284c7',
+    iconBg: 'color-mix(in srgb, #0284c7 12%, transparent)',
+    moduleIds: ['dmarc', 'dns'],
+    bestFor: 'Email domain authentication, anti-spoofing, phishing protection audits',
+    maxTargets: 500,
+  },
+  {
+    id: 'recon',
+    name: 'Reconnaissance',
+    tagline: 'Perimeter mapping, DNS, subdomains, WAF',
+    timeEstimate: '~1 min',
+    baseMinutes: 1,
+    icon: Search,
+    iconColor: 'var(--brand)',
+    iconBg: 'var(--soft)',
+    moduleIds: ['httpx', 'waf', 'headers', 'whatweb', 'dns', 'takeover', 'subfinder'],
+    bestFor: 'New targets, mapping perimeter technologies and attack surface quickly',
+    maxTargets: 200,
+  },
+  {
+    id: 'api',
+    name: 'API & Client Security',
+    tagline: 'Discover shadow APIs, client secrets, and CORS flaws',
+    timeEstimate: '~3 min',
+    baseMinutes: 3,
+    icon: Code2,
+    iconColor: '#0d9488',
+    iconBg: 'color-mix(in srgb, #0d9488 12%, transparent)',
+    moduleIds: ['httpx', 'js_hunter', 'cors', 'headers', 'arjun'],
+    bestFor: 'Single-page apps, REST/GraphQL APIs, modern frontend security auditing',
+    maxTargets: 50,
+  },
+  {
+    id: 'recon_v2',
+    name: 'Recon (Beta · Native)',
+    tagline: 'Experimental native-pipeline reconnaissance',
+    timeEstimate: '~2 min',
+    baseMinutes: 2,
+    icon: Sparkles,
+    iconColor: '#8b5cf6',
+    iconBg: 'color-mix(in srgb, #8b5cf6 12%, transparent)',
+    moduleIds: ['httpx', 'dns', 'takeover', 'headers', 'subfinder'],
+    bestFor: 'Early testing of the high-speed native reconnaissance pipeline',
+    maxTargets: 50,
+  },
+  {
+    id: 'network',
+    name: 'Network & Port Recon',
+    tagline: 'Port discovery, running services, and TLS daemons',
+    timeEstimate: '~5 min',
+    baseMinutes: 5,
+    icon: Server,
+    iconColor: '#7c3aed',
+    iconBg: 'color-mix(in srgb, #7c3aed 12%, transparent)',
+    moduleIds: ['nmap', 'tlsinfo'],
+    bestFor: 'Port scanning, service enumeration, and network infrastructure audits',
+    maxTargets: 50,
+  },
+  {
+    id: 'injection',
+    name: 'Web Injection Suite',
+    tagline: 'Automated testing for SQLi, XSS, and command injection',
+    timeEstimate: '~15 min',
+    baseMinutes: 15,
+    icon: Bug,
+    iconColor: '#d97706',
+    iconBg: 'color-mix(in srgb, #d97706 12%, transparent)',
+    moduleIds: ['arjun', 'sqlmap', 'dalfox', 'commix', 'cors'],
+    bestFor: 'Dynamic web application security testing and input fuzzing',
+    maxTargets: 10,
+  },
+  {
+    id: 'owasp',
+    name: 'OWASP Top 10 Audit',
+    tagline: 'Comprehensive web app audit mapped to OWASP Top 10',
+    timeEstimate: '~18 min',
+    baseMinutes: 18,
+    icon: ShieldCheck,
+    iconColor: '#059669',
+    iconBg: 'color-mix(in srgb, #059669 12%, transparent)',
+    moduleIds: [
+      'httpx',
+      'whatweb',
+      'headers',
+      'cors',
+      'tlsinfo',
+      'nuclei',
+      'dalfox',
+      'nikto',
+      'arjun',
+      'js_hunter',
+    ],
+    bestFor: 'OWASP compliance audits, web application security baselines',
+    maxTargets: 20,
+  },
+  {
+    id: 'cloud',
+    name: 'Cloud Storage & Container',
+    tagline: 'Security audit for S3 buckets and container images',
+    timeEstimate: '~3 min',
+    baseMinutes: 3,
+    icon: Cloud,
+    iconColor: '#0284c7',
+    iconBg: 'color-mix(in srgb, #0284c7 12%, transparent)',
+    moduleIds: ['trivy', 's3scanner'],
+    bestFor: 'Docker images, AWS S3 storage buckets, cloud misconfigurations',
+    maxTargets: 50,
+  },
+  {
+    id: 'container',
+    name: 'Container Scan',
+    tagline: 'CVE scan for Docker images and repo dependencies',
+    timeEstimate: '~3 min',
+    baseMinutes: 3,
+    icon: Box,
+    iconColor: '#0891b2',
+    iconBg: 'color-mix(in srgb, #0891b2 12%, transparent)',
+    moduleIds: ['trivy'],
+    bestFor: 'Docker images, CI/CD pipelines, dependency audits',
+    maxTargets: 50,
+  },
+  {
+    id: 'adaptive',
+    name: 'Adaptive AI Assessment',
+    tagline: 'AI-guided two-phase scan routing precision tools',
+    timeEstimate: '~25 min',
+    baseMinutes: 25,
+    icon: Sparkles,
+    iconColor: '#9333ea',
+    iconBg: 'color-mix(in srgb, #9333ea 12%, transparent)',
+    moduleIds: ['httpx', 'headers', 'dns', 'waf'],
+    bestFor: 'Unknown targets — AI runs reconnaissance then picks precision exploit tools',
+    maxTargets: 5,
+  },
+];
+
+export const PRIMARY_PROFILES = CORE_PROFILES;
+
+export function getPreset(
+  id: string
+):
+  | (ProfileDefinition & {
+      label: string;
+      max_targets?: number | null;
+      tools: string[];
+      estimated_minutes?: number | null;
+    })
+  | undefined {
+  const p = PRESETS.find((preset) => preset.id === id);
+  const core = CORE_PROFILES.find((c) => c.id === id);
+  const spec = SPECIALIZED_PRESETS.find((s) => s.id === id);
+  if (p) {
+    return {
+      id: p.id,
+      name: p.label,
+      label: p.label,
+      tagline: p.description,
+      depthTag: p.tool_category?.toUpperCase() || 'CUSTOM',
+      timeEstimate: p.estimated_minutes ? `~${p.estimated_minutes} min` : 'Custom',
+      baseMinutes: p.estimated_minutes || 1,
+      icon: core?.icon || spec?.icon || Zap,
+      iconBg: core?.iconBg || spec?.iconBg || 'var(--soft)',
+      iconColor: core?.iconColor || spec?.iconColor || 'var(--brand)',
+      capabilities: [p.description],
+      moduleIds: p.tools,
+      tools: p.tools,
+      bestFor: p.best_for,
+      maxTargets: p.max_targets ?? undefined,
+      max_targets: p.max_targets,
+      estimated_minutes: p.estimated_minutes,
+    };
+  }
+  if (core) {
+    return {
+      ...core,
+      label: core.name,
+      tools: core.moduleIds,
+      estimated_minutes: core.baseMinutes,
+      max_targets: core.maxTargets ?? null,
+    };
+  }
+  if (spec) {
+    return {
+      ...spec,
+      label: spec.name,
+      depthTag: 'SPECIALIZED',
+      capabilities: [spec.tagline],
+      tools: spec.moduleIds,
+      estimated_minutes: spec.baseMinutes,
+      max_targets: spec.maxTargets ?? null,
+    };
+  }
+  return undefined;
+}
+
+export interface PresetPickerProps {
   selectedPreset: string;
   onSelect: (presetId: string) => void;
   targetCount?: number;
@@ -244,202 +561,883 @@ interface PresetPickerProps {
   targetId?: string;
   target?: string;
   onEditTarget?: () => void;
-  presets?: EnrichedPreset[];
   isPlatformAdmin?: boolean;
+  presets?: EnrichedPreset[];
+  // Tools and options state for Custom Profile
+  toolsState?: {
+    selectedTools: string[];
+    options: Record<string, Record<string, any>>;
+    activeTab?: string | null;
+  };
+  toolsHandlers?: {
+    onCheck: (id: string) => void;
+    onSelectAll?: (tools: ToolDefinition[]) => void;
+    onClearAll: () => void;
+    onFieldChange: (toolId: string, key: string, val: any) => void;
+    getNonDefaults: (toolId: string) => number;
+    onResetDefaults?: (toolId: string) => void;
+    onOpen?: (id: string) => void;
+  };
+  activeTools?: ToolDefinition[];
+  isScheduled?: boolean;
 }
 
 export function PresetPicker({
   selectedPreset,
   onSelect,
+  targetCount = 1,
   target,
   onEditTarget,
-  presets: propsPresets,
-  isPlatformAdmin = false,
+  presets,
+  toolsState,
+  toolsHandlers,
+  activeTools = TOOLS,
+  isScheduled = false,
 }: PresetPickerProps) {
-  const { presets: hookPresets } = useScanPresets();
-  const presets = propsPresets && propsPresets.length > 0 ? propsPresets : hookPresets;
-  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
-
-  const primaryProfiles = React.useMemo(() => {
-    return PRIMARY_PROFILES.map((p) => {
-      const live = presets.find((sp) => sp.id === p.id);
+  // ── Find selected profile definition ───────────────────────────────────────
+  const activeProfileDef = useMemo(() => {
+    const core = CORE_PROFILES.find((p) => p.id === selectedPreset);
+    if (core) {
+      const live = presets?.find((pr) => pr.id === core.id);
       return {
-        ...p,
-        moduleCount: live ? `${live.tools.length} modules` : p.moduleCount,
-        timeEstimate: live && live.estimated_minutes ? `~${live.estimated_minutes} min` : p.timeEstimate,
+        ...core,
+        moduleIds: live?.tools?.length ? live.tools : core.moduleIds,
+        baseMinutes: live?.estimated_minutes ?? core.baseMinutes,
+        timeEstimate: live?.estimated_minutes ? `~${live.estimated_minutes} min` : core.timeEstimate,
+        maxTargets: live?.max_targets ?? core.maxTargets,
+      };
+    }
+    const spec = SPECIALIZED_PRESETS.find((p) => p.id === selectedPreset);
+    if (spec) {
+      const live = presets?.find((pr) => pr.id === spec.id);
+      return {
+        ...spec,
+        depthTag: 'SPECIALIZED',
+        capabilities: [spec.tagline],
+        moduleIds: live?.tools?.length ? live.tools : spec.moduleIds,
+        baseMinutes: live?.estimated_minutes ?? spec.baseMinutes,
+        timeEstimate: live?.estimated_minutes ? `~${live.estimated_minutes} min` : spec.timeEstimate,
+        maxTargets: live?.max_targets ?? spec.maxTargets,
+      };
+    }
+    if (selectedPreset === 'custom') {
+      return {
+        id: 'custom',
+        name: 'Custom Profile',
+        tagline: 'Tailored tool pipeline and custom scan parameters',
+        depthTag: 'CUSTOM',
+        timeEstimate: 'Custom',
+        baseMinutes: 10,
+        icon: Settings2,
+        iconBg: 'var(--soft)',
+        iconColor: 'var(--brand)',
+        capabilities: ['Custom selected tools', 'Granular parameter configuration'],
+        moduleIds: toolsState?.selectedTools ?? [],
+        bestFor: 'Tailored security assessments and manual tool pipelines',
+        maxTargets: undefined as number | undefined,
+      };
+    }
+    return CORE_PROFILES[0];
+  }, [selectedPreset, presets, toolsState?.selectedTools]);
+
+  // ── Advanced Drawer state & sub-tab (Specialized vs Custom Profile) ─────────
+  // Default to OPEN as requested
+  const [isAdvOpen, setIsAdvOpen] = useState(true);
+  const [advSubTab, setAdvSubTab] = useState<'presets' | 'custom'>(() =>
+    selectedPreset === 'custom' ? 'custom' : 'presets'
+  );
+
+  // ── Custom Profile Category Filter & Focused Tool State ─────────────────────
+  const [catFilter, setCatFilter] = useState<'all' | 'Recon' | 'Web App' | 'Network' | 'Crypto & Email'>('all');
+  const [focusedToolId, setFocusedToolId] = useState<string>('nmap');
+  const cfgBodyRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (cfgBodyRef.current) {
+      cfgBodyRef.current.scrollTop = 0;
+    }
+  }, [focusedToolId]);
+
+  // Currently selected tool IDs
+  const effectiveSelectedTools = useMemo(() => {
+    if (selectedPreset === 'custom') {
+      return toolsState?.selectedTools ?? [];
+    }
+    return activeProfileDef.moduleIds;
+  }, [selectedPreset, toolsState?.selectedTools, activeProfileDef.moduleIds]);
+
+  // ── Profile Selection Handler ─────────────────────────────────────────────
+  const handleSelectProfile = (presetId: string) => {
+    onSelect(presetId);
+    if (presetId === 'custom') {
+      setAdvSubTab('custom');
+    }
+  };
+
+  // ── Tool Toggle Handler in Custom Profile ──────────────────────────────────
+  const handleToggleTool = (toolId: string) => {
+    if (selectedPreset !== 'custom') {
+      onSelect('custom');
+      setAdvSubTab('custom');
+    }
+    if (toolsHandlers) {
+      toolsHandlers.onCheck(toolId);
+    }
+    setFocusedToolId(toolId);
+  };
+
+  // ── Bulk Tools Selection in Custom Profile ─────────────────────────────────
+  const handleSelectAllCategory = (toolsToSelect: ToolDefinition[]) => {
+    if (selectedPreset !== 'custom') {
+      onSelect('custom');
+      setAdvSubTab('custom');
+    }
+    if (toolsHandlers?.onSelectAll) {
+      toolsHandlers.onSelectAll(toolsToSelect);
+    } else if (toolsHandlers?.onCheck) {
+      toolsToSelect.forEach((t) => {
+        if (!effectiveSelectedTools.includes(t.id)) {
+          toolsHandlers.onCheck(t.id);
+        }
+      });
+    }
+  };
+
+  const handleClearAllTools = () => {
+    if (selectedPreset !== 'custom') {
+      onSelect('custom');
+      setAdvSubTab('custom');
+    }
+    if (toolsHandlers?.onClearAll) {
+      toolsHandlers.onClearAll();
+    }
+  };
+
+  // ── Filtered Tools for Custom Profile ──────────────────────────────────────
+  const displayTools = useMemo(() => {
+    return activeTools.map((t) => {
+      const catInfo = TOOL_CATEGORY_MAP[t.id] ?? {
+        category: 'Web App' as const,
+        code: 'W',
+        color: '#0284c7',
+      };
+      return {
+        ...t,
+        categoryName: catInfo.category,
+        code: catInfo.code,
+        catColor: catInfo.color,
       };
     });
-  }, [presets]);
+  }, [activeTools]);
+
+  const filteredTools = useMemo(() => {
+    if (catFilter === 'all') return displayTools;
+    return displayTools.filter((t) => t.categoryName === catFilter);
+  }, [displayTools, catFilter]);
+
+  // Focused tool definition for option inspector
+  const focusedToolDef = useMemo(() => {
+    return activeTools.find((t) => t.id === focusedToolId) ?? activeTools[0] ?? TOOLS[0];
+  }, [activeTools, focusedToolId]);
+
+  // Options for focused tool
+  const focusedToolOptions = useMemo(() => {
+    return toolsState?.options?.[focusedToolDef.id] ?? getToolDefaults(focusedToolDef.id, activeTools);
+  }, [toolsState?.options, focusedToolDef.id, activeTools]);
+
+  const focusedToolNonDefaults = useMemo(() => {
+    if (!toolsHandlers?.getNonDefaults) return 0;
+    return toolsHandlers.getNonDefaults(focusedToolDef.id);
+  }, [toolsHandlers, focusedToolDef.id]);
+
+  // Category counts
+  const catCounts = useMemo(() => {
+    const counts = { all: displayTools.length, Recon: 0, 'Web App': 0, Network: 0, 'Crypto & Email': 0 };
+    displayTools.forEach((t) => {
+      if (counts[t.categoryName] !== undefined) {
+        counts[t.categoryName]++;
+      }
+    });
+    return counts;
+  }, [displayTools]);
+
+  // ── Active Modules List for Profile Intelligence ───────────────────────────
+  const activeModulesList = useMemo(() => {
+    return effectiveSelectedTools
+      .map((id) => {
+        const item = MODULE_MAP.get(id);
+        if (item) return item;
+        const tool = getTool(id, activeTools);
+        const catInfo = TOOL_CATEGORY_MAP[id] ?? { category: 'Web App' as const, code: 'W', color: '#0284c7' };
+        return {
+          id,
+          name: tool?.displayName || tool?.label || id,
+          desc: tool?.desc || 'Detection module',
+          category: catInfo.category,
+          code: catInfo.code,
+          color: catInfo.color,
+        };
+      })
+      .filter(Boolean);
+  }, [effectiveSelectedTools, activeTools]);
+
+  const totalActiveModules = activeModulesList.length;
+
+  // ── ProfileMap orbiting node data ──────────────────────────────────────────
+  const profileMapModules: ProfileMapModule[] = useMemo(() => {
+    return activeModulesList.map((m) => ({
+      id: m.id,
+      label: m.name,
+      code: m.code,
+      cat: m.category,
+      color: m.color,
+    }));
+  }, [activeModulesList]);
+
+  // ── Module Coverage category counts for stacked bar ────────────────────────
+  const categoryCounts = useMemo(() => {
+    const counts = { Recon: 0, 'Web App': 0, Network: 0, 'Crypto & Email': 0 };
+    activeModulesList.forEach((m) => {
+      if (counts[m.category] !== undefined) {
+        counts[m.category]++;
+      }
+    });
+    return counts;
+  }, [activeModulesList]);
+
+  // ── Dynamic Estimated Duration ─────────────────────────────────────────────
+  const targetMultiplier = targetCount > 1 ? 1 + (targetCount - 1) * 0.25 : 1;
+  const estimatedMinutes = useMemo(() => {
+    if (selectedPreset === 'custom') {
+      const base = Math.max(1, Math.round(totalActiveModules * 1.5));
+      return Math.round(base * targetMultiplier);
+    }
+    return Math.max(
+      totalActiveModules > 0 ? 1 : 0,
+      Math.round(activeProfileDef.baseMinutes * targetMultiplier)
+    );
+  }, [selectedPreset, totalActiveModules, activeProfileDef.baseMinutes, targetMultiplier]);
 
   return (
-    <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      {/* ── LEFT COLUMN: Primary Cards + Advanced Configuration (8 Cols) ── */}
-      <div className="lg:col-span-8 space-y-4">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
-              Scan Profile
-            </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0">
-              Choose how thoroughly Pentoolkit should assess this target.
-            </p>
+    <div className="ptk-target-scope">
+      <div className="cols">
+        {/* ══════════════════════════════════════════════════════════════════════ */}
+        {/* LEFT COLUMN: Core Profiles & Advanced Configuration Drawer          */}
+        {/* ══════════════════════════════════════════════════════════════════════ */}
+        <section className="card rv" id="L">
+          {/* Card Header matching Unified Pentoolkit Design */}
+          <div className="ch">
+            <div className="ttl">
+              <span className="gi">
+                <Zap className="ico" />
+              </span>
+              <div>
+                <h2>Scan profile</h2>
+                <p>Select an assessment intensity profile or fine-tune custom tools &amp; parameters.</p>
+              </div>
+            </div>
+            {target && onEditTarget && (
+              <button
+                type="button"
+                onClick={onEditTarget}
+                className="ed"
+                title="Change target scope in Step 1"
+              >
+                <svg className="ico" viewBox="0 0 24 24">
+                  <path d="M4 20h4L19 9l-4-4L4 16z" />
+                </svg>
+                <span>Change Scope ({target})</span>
+              </button>
+            )}
           </div>
 
+          <div className="pbody">
+            {/* ── Section 1 Header: Core Profiles ── */}
+          <div className="sec-header-row">
+            <div className="sec-header-left">
+              <span className="sec-eyebrow">TIER 1 · PRIMARY INTENSITY</span>
+              <h3 className="sec-heading">Core Assessment Profiles</h3>
+            </div>
+            <span className="sec-badge">3 Depth Levels</span>
+          </div>
+
+          {/* ── 3 Core Assessment Profiles (3-Column Grid) ── */}
+          <div className="pgrid">
+            {CORE_PROFILES.map((p) => {
+              const isSelected = selectedPreset === p.id;
+              const IconComponent = p.icon;
+
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => handleSelectProfile(p.id)}
+                  className={cn('pcard', isSelected && 'on')}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div
+                        className="pcard-ico"
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '8px',
+                          background: p.iconBg,
+                          color: p.iconColor,
+                          display: 'grid',
+                          placeItems: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <IconComponent size={16} strokeWidth={2.4} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text)' }}>
+                            {p.name}
+                          </span>
+                          {p.badge && (
+                            <span
+                              style={{
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                padding: '1px 6px',
+                                borderRadius: '99px',
+                                background: 'color-mix(in srgb, var(--brand) 15%, transparent)',
+                                color: 'var(--brand)',
+                                border: '1px solid color-mix(in srgb, var(--brand) 30%, transparent)',
+                              }}
+                            >
+                              {p.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {p.tagline}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="prad">
+                      {isSelected && <i />}
+                    </div>
+                  </div>
+
+                  {/* Time & Depth Tag Row */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px' }}>
+                    <span
+                      className="mono"
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        padding: '2px 8px',
+                        borderRadius: '6px',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--line)',
+                        color: 'var(--text)',
+                      }}
+                    >
+                      {p.timeEstimate}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '9.5px',
+                        fontWeight: 700,
+                        letterSpacing: '.05em',
+                        color: 'var(--mute)',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {p.depthTag}
+                    </span>
+                  </div>
+
+                  {/* Capability Highlights */}
+                  <ul className="pbullets">
+                    {p.capabilities.map((cap) => (
+                      <li key={cap}>
+                        <svg className="ico" viewBox="0 0 24 24">
+                          <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {cap}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Card Footer: Modules Count & Status Pill */}
+                  <div className="pfooter">
+                    <span>{p.moduleIds.length} modules</span>
+                    {isSelected && (
+                      <span style={{ fontWeight: 700, color: 'var(--brand)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--brand)' }} />
+                        Selected
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ── Section 2: Dedicated Advanced Configuration Container (DEFAULT OPEN) ── */}
+          <div className="adv-section-card">
+            {/* Header with Hide / Show Button & Segmented Tabs */}
+            <div className="adv-header">
+              <div
+                onClick={() => setIsAdvOpen((prev) => !prev)}
+                className="adv-header-left"
+              >
+                <div className="adv-icon-badge">
+                  <Sliders size={16} strokeWidth={2.4} />
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <h3 className="adv-title">
+                      Advanced configuration
+                    </h3>
+                    <span className="adv-pill-tag">EXTENDED</span>
+                  </div>
+                  <p className="adv-subtitle">
+                    {advSubTab === 'custom'
+                      ? 'Select custom tools and configure execution parameters'
+                      : 'Specialized security presets and audit suites'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="adv-header-right">
+                {isAdvOpen && (
+                  <div className="adv-tabs-segmented" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={advSubTab === 'presets'}
+                      aria-pressed={advSubTab === 'presets'}
+                      className={cn('adv-tab-btn', advSubTab === 'presets' && 'active')}
+                      onClick={() => setAdvSubTab('presets')}
+                    >
+                      Specialized Presets ({SPECIALIZED_PRESETS.length})
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={advSubTab === 'custom'}
+                      aria-pressed={advSubTab === 'custom'}
+                      className={cn('adv-tab-btn', advSubTab === 'custom' && 'active')}
+                      onClick={() => {
+                        setAdvSubTab('custom');
+                        handleSelectProfile('custom');
+                      }}
+                    >
+                      Custom Profile {selectedPreset === 'custom' && `(${effectiveSelectedTools.length})`}
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsAdvOpen((prev) => !prev)}
+                  className="adv-collapse-btn"
+                  aria-expanded={isAdvOpen}
+                >
+                  <span>{isAdvOpen ? 'Hide' : 'Show'}</span>
+                  {isAdvOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </button>
+              </div>
+            </div>
+
+            {/* Collapsible Content Drawer (Default Open) */}
+            <div className={cn('adv-wrap', isAdvOpen && 'on')}>
+              <div className={cn('adv-scroll', advSubTab === 'custom' && 'custom-mode')}>
+                {advSubTab === 'presets' ? (
+                  /* ── Sub-Tab 1: Specialized Presets Grid ── */
+                  <div className="sgrid" style={{ paddingTop: '10px' }}>
+                    {SPECIALIZED_PRESETS.map((sp) => {
+                      const isSelected = selectedPreset === sp.id;
+                      const IconComponent = sp.icon;
+
+                      return (
+                        <div
+                          key={sp.id}
+                          onClick={() => handleSelectProfile(sp.id)}
+                          className={cn('scard', isSelected && 'on')}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+                            <div className="scard-ico" style={{ background: sp.iconBg, color: sp.iconColor }}>
+                              <IconComponent size={15} strokeWidth={2.4} />
+                            </div>
+
+                            <div className="prad" style={{ width: '14px', height: '14px' }}>
+                              {isSelected && <i style={{ width: '5px', height: '5px' }} />}
+                            </div>
+                          </div>
+
+                          <div style={{ marginTop: '8px' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text)', display: 'block' }}>
+                              {sp.name}
+                            </span>
+                            <p style={{ margin: '3px 0 0', fontSize: '11px', color: 'var(--mute)', lineHeight: '1.35', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                              {sp.tagline}
+                            </p>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid var(--line)', fontSize: '10.5px', color: 'var(--mute)' }}>
+                            <span className="mono">{sp.timeEstimate}</span>
+                            <span>{sp.moduleIds.length} tools</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  /* ── Sub-Tab 2: Custom Profile (Tools Selection + Parameter Config Panel) ── */
+                  <div className="cprof-wrap" style={{ paddingTop: '10px' }}>
+                    {/* Toolbar: Category Filters + Actions */}
+                    <div className="cprof-toolbar">
+                      <div className="cprof-cats">
+                        {(['all', 'Recon', 'Web App', 'Network', 'Crypto & Email'] as const).map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            className={cn('cprof-cat-btn', catFilter === cat && 'active')}
+                            onClick={() => setCatFilter(cat)}
+                          >
+                            {cat === 'all' ? 'All' : cat} ({catCounts[cat as keyof typeof catCounts] ?? 0})
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="cprof-actions">
+                        <span className="mono" style={{ fontSize: '11px', color: 'var(--mute)', marginRight: '4px' }}>
+                          {effectiveSelectedTools.length} of {activeTools.length} enabled
+                        </span>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
+                          onClick={() => handleSelectAllCategory(filteredTools)}
+                        >
+                          Select All
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ height: '26px', padding: '0 8px', fontSize: '11px' }}
+                          onClick={handleClearAllTools}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Split View: Tool Cards Grid on Left, Parameter Inspector on Right */}
+                    <div className="cprof-split">
+                      {/* Left: Tools List */}
+                      <div className="cprof-tools-col">
+                        {filteredTools.map((tool) => {
+                          const isChecked = effectiveSelectedTools.includes(tool.id);
+                          const isFocused = focusedToolId === tool.id;
+                          const hasOptions = tool.fields && tool.fields.length > 0;
+                          const modCount = toolsHandlers?.getNonDefaults ? toolsHandlers.getNonDefaults(tool.id) : 0;
+
+                          return (
+                            <div
+                              key={tool.id}
+                              onClick={() => handleToggleTool(tool.id)}
+                              className={cn(
+                                'cprof-tool-card',
+                                isChecked && 'selected',
+                                isFocused && 'focused'
+                              )}
+                            >
+                              {/* Checkbox */}
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleTool(tool.id);
+                                }}
+                                className="mcb"
+                                style={{
+                                  background: isChecked ? 'var(--brand)' : 'var(--surface)',
+                                  borderColor: isChecked ? 'var(--brand)' : 'var(--line)',
+                                }}
+                              >
+                                {isChecked && (
+                                  <svg viewBox="0 0 24 24" style={{ strokeDashoffset: 0 }}>
+                                    <path d="M20 6L9 17l-5-5" />
+                                  </svg>
+                                )}
+                              </div>
+
+                              {/* Tool Info */}
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: tool.catColor, flexShrink: 0 }} />
+                                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {tool.displayName || tool.label}
+                                  </span>
+                                  <span className="mono" style={{ fontSize: '10px', color: 'var(--mute)' }}>
+                                    {tool.id}
+                                  </span>
+                                </div>
+                                <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {tool.desc}
+                                </p>
+                              </div>
+
+                              {/* Options Button / Pre-tuned Badge */}
+                              {hasOptions ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setFocusedToolId(tool.id);
+                                  }}
+                                  className={cn('cprof-opt-btn', isFocused && 'active')}
+                                  title={`Configure ${tool.displayName || tool.label} parameters`}
+                                >
+                                  <Settings2 size={11} strokeWidth={2.2} />
+                                  <span>{modCount > 0 ? `${modCount} mod` : 'Options'}</span>
+                                </button>
+                              ) : (
+                                <span
+                                  className="mono"
+                                  style={{
+                                    fontSize: '10px',
+                                    color: 'var(--mute)',
+                                    background: 'var(--s2)',
+                                    border: '1px solid var(--line)',
+                                    padding: '2px 6px',
+                                    borderRadius: '6px',
+                                    fontWeight: 500,
+                                    flexShrink: 0,
+                                  }}
+                                  title="Pre-tuned with optimal security defaults"
+                                >
+                                  Pre-tuned
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Right: Parameter Config Inspector */}
+                      <div className="cprof-cfg-col">
+                        <div className="cprof-cfg-header">
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <h4 style={{ margin: 0, fontSize: '12.5px', fontWeight: 700, color: 'var(--text)' }}>
+                                {focusedToolDef.displayName || focusedToolDef.label}
+                              </h4>
+                              {focusedToolNonDefaults > 0 && (
+                                <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '99px', background: 'var(--soft)', color: 'var(--brand)', border: '1px solid var(--line)' }}>
+                                  {focusedToolNonDefaults} customized
+                                </span>
+                              )}
+                            </div>
+                            <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {focusedToolDef.desc}
+                            </p>
+                          </div>
+
+                          {focusedToolNonDefaults > 0 && toolsHandlers?.onResetDefaults && (
+                            <button
+                              type="button"
+                              onClick={() => toolsHandlers.onResetDefaults?.(focusedToolDef.id)}
+                              className="btn"
+                              style={{ height: '24px', padding: '0 6px', fontSize: '10.5px' }}
+                              title="Reset tool options to defaults"
+                            >
+                              <RotateCcw size={10} />
+                              <span>Reset Defaults</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div ref={cfgBodyRef} className="cprof-cfg-body">
+                          {focusedToolDef.fields && focusedToolDef.fields.length > 0 ? (
+                            focusedToolDef.fields.map((field: ToolOptionField) => {
+                              const val =
+                                focusedToolOptions[field.key] !== undefined
+                                  ? focusedToolOptions[field.key]
+                                  : field.default;
+
+                              return (
+                                <FieldView
+                                  key={field.key}
+                                  field={field}
+                                  value={val}
+                                  onChange={(k, v) => {
+                                    if (toolsHandlers?.onFieldChange) {
+                                      toolsHandlers.onFieldChange(focusedToolDef.id, k, v);
+                                    }
+                                  }}
+                                />
+                              );
+                            })
+                          ) : (
+                            <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--mute)' }}>
+                              <CheckCircle2 size={24} style={{ color: 'var(--ok)', margin: '0 auto 8px', display: 'block' }} />
+                              <b style={{ fontSize: '12px', color: 'var(--text)', display: 'block' }}>Optimal Built-in Defaults</b>
+                              <span style={{ fontSize: '11px', lineHeight: '1.4', display: 'block', marginTop: '4px' }}>
+                                {focusedToolDef.displayName || focusedToolDef.label} requires no manual parameters and will run with pre-tuned production flags.
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════════════════════════════════════ */}
+        {/* RIGHT COLUMN: Profile Intelligence                                  */}
+        {/* ══════════════════════════════════════════════════════════════════════ */}
+        <aside className="card rv" id="R" data-s={totalActiveModules > 0 ? 'ready' : 'error'}>
+          <div className="ch">
+            <div className="ttl">
+              <span className="gi">
+                <Shield className="ico" />
+              </span>
+              <div>
+                <h2>Profile Intelligence</h2>
+                <p>
+                  {selectedPreset === 'custom'
+                    ? 'Custom Profile'
+                    : `${activeProfileDef.name} profile`}
+                </p>
+              </div>
+            </div>
+            <span className="rp" id="pill" data-s={totalActiveModules > 0 ? 'ready' : 'error'}>
+              <i />
+              <span>{totalActiveModules > 0 ? 'Ready' : 'No tools selected'}</span>
+            </span>
+          </div>
+
+          {/* Active Scope Target Banner */}
           {target && (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] text-xs shadow-2xs self-start sm:self-auto">
-              <span className="text-[10px] font-mono font-bold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">TARGET</span>
-              <span className="font-mono font-bold text-[var(--text-primary)] truncate max-w-[200px]" title={target}>{target}</span>
+            <div className="ascope">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ok)', flexShrink: 0 }} />
+                <span className="mono" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {target}
+                </span>
+              </div>
               {onEditTarget && (
                 <button
                   type="button"
                   onClick={onEditTarget}
-                  className="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 hover:underline cursor-pointer ml-1"
+                  className="lk"
+                  style={{ height: '24px', padding: '0 8px', fontSize: '11.5px', textDecoration: 'underline' }}
                 >
-                  Edit
+                  Change
                 </button>
               )}
             </div>
           )}
-        </div>
 
-        {/* 3 Primary Profile Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {primaryProfiles.map((p) => {
-            const isSelected = selectedPreset === p.id;
-            const IconComponent = p.icon;
+          {/* Interactive SVG Module Pipeline Map */}
+          <ProfileMap
+            modules={profileMapModules}
+            status={totalActiveModules > 0 ? 'ready' : 'empty'}
+            isScheduled={isScheduled}
+            isCustomized={selectedPreset === 'custom'}
+            profileName={selectedPreset === 'custom' ? 'Custom' : activeProfileDef.name}
+          />
 
-            return (
-              <div
-                key={p.id}
-                onClick={() => onSelect(p.id)}
-                className={cn(
-                  'group p-4 sm:p-4.5 rounded-3xl border transition-all cursor-pointer select-none space-y-3.5 shadow-xs relative',
-                  isSelected
-                    ? 'border-indigo-500 bg-indigo-500/[0.04] ring-2 ring-indigo-500/15'
-                    : 'border-[var(--border-default)] bg-[var(--bg-card)] hover:border-indigo-500/30 hover:bg-[var(--bg-card)]/80'
-                )}
-              >
-                {/* Top Row: Icon + Title + Radio Circle */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={cn('size-9 rounded-2xl flex items-center justify-center shrink-0 border shadow-2xs', p.iconColor)}>
-                      <IconComponent size={18} strokeWidth={2.4} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0 truncate">
-                          {p.name}
-                        </h3>
-                        {p.badge && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-400 font-bold text-[9px] shrink-0">
-                            {p.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0 truncate">
-                        {p.tagline}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Radio Button */}
-                  <div
-                    className={cn(
-                      'size-4 rounded-full flex items-center justify-center shrink-0 transition-all mt-0.5',
-                      isSelected
-                        ? 'border-2 border-indigo-500 bg-indigo-500'
-                        : 'border border-[var(--border-default)] bg-[var(--bg-elevated)] group-hover:border-[var(--border-strong)]'
-                    )}
-                  >
-                    {isSelected && <span className="size-1.5 rounded-full bg-white" />}
-                  </div>
-                </div>
-
-                {/* Time & Depth Tag Row */}
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-bold">
-                    {p.timeEstimate}
-                  </span>
-                  <span className="font-bold text-[9px] text-[var(--text-muted)] uppercase tracking-wider">
-                    {p.depthTag}
-                  </span>
-                </div>
-
-                {/* Capabilities Check List */}
-                <div className="space-y-1 pt-0.5 text-[11px] text-[var(--text-secondary)]">
-                  {p.capabilities.map((cap) => (
-                    <div key={cap} className="flex items-center gap-1.5">
-                      <Check size={12} className={isSelected ? 'text-indigo-400 font-bold' : 'text-emerald-500'} strokeWidth={2.6} />
-                      <span className="truncate">{cap}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Card Footer: Modules + Selected indicator */}
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] font-medium">
-                  <span>{p.moduleCount}</span>
-                  {isSelected && (
-                    <span className="font-bold text-indigo-400">
-                      Selected
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Collapsible Advanced Configuration Section */}
-        <div className="p-4 sm:p-4.5 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3">
-          <div
-            onClick={() => setIsAdvancedOpen((prev) => !prev)}
-            className="flex items-center justify-between cursor-pointer select-none"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="size-7 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                <Sliders size={14} strokeWidth={2.2} />
-              </div>
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                  Advanced configuration
-                </h3>
-                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 m-0">
-                  Fine-tune tools, specialized presets, and scan behavior.
-                </p>
-              </div>
+          {/* Module Coverage Bar & 2x2 Legend */}
+          <div className="sec">
+            <h4>Module Coverage ({totalActiveModules} active)</h4>
+            <div className="tb">
+              <i style={{ flexGrow: categoryCounts.Recon, background: '#4f46e5' }} />
+              <i style={{ flexGrow: categoryCounts['Web App'], background: '#0284c7' }} />
+              <i style={{ flexGrow: categoryCounts.Network, background: '#7c3aed' }} />
+              <i style={{ flexGrow: categoryCounts['Crypto & Email'], background: '#0f9d6b' }} />
             </div>
 
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
-            >
-              <span>{isAdvancedOpen ? 'Hide' : 'Show specialized presets'}</span>
-              {isAdvancedOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            </button>
+            <div className="lg">
+              <div className={cn(categoryCounts.Recon === 0 && 'z')}>
+                <i style={{ background: '#4f46e5' }} />
+                <span>Recon</span>
+                <b>{categoryCounts.Recon}</b>
+              </div>
+              <div className={cn(categoryCounts['Web App'] === 0 && 'z')}>
+                <i style={{ background: '#0284c7' }} />
+                <span>Web App</span>
+                <b>{categoryCounts['Web App']}</b>
+              </div>
+              <div className={cn(categoryCounts.Network === 0 && 'z')}>
+                <i style={{ background: '#7c3aed' }} />
+                <span>Network</span>
+                <b>{categoryCounts.Network}</b>
+              </div>
+              <div className={cn(categoryCounts['Crypto & Email'] === 0 && 'z')}>
+                <i style={{ background: '#0f9d6b' }} />
+                <span>Crypto & Email</span>
+                <b>{categoryCounts['Crypto & Email']}</b>
+              </div>
+            </div>
           </div>
 
-          {/* Specialized Presets Grid */}
-          {isAdvancedOpen && (
-            <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5 animate-in fade-in duration-150">
-              <SpecializedPresetGrid
-                selectedPreset={selectedPreset}
-                onSelect={onSelect}
-                presets={presets}
-                isPlatformAdmin={isPlatformAdmin}
-              />
+          {/* Included Active Modules List */}
+          <div className="sec" style={{ marginTop: '10px', paddingTop: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <h4 style={{ margin: 0 }}>Included Detection Modules</h4>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--mute)' }}>
+                {totalActiveModules} tools
+              </span>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* ── RIGHT COLUMN: Selected Configuration Live Inspector (4 Cols) ── */}
-      <div className="lg:col-span-4">
-        <PresetSummaryCard
-          selectedPreset={selectedPreset}
-          target={target}
-          onEditTarget={onEditTarget}
-        />
+            <div className="mod-list">
+              {activeModulesList.length > 0 ? (
+                activeModulesList.map((m) => (
+                  <div key={m.id} className="mod-item">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: m.color, flexShrink: 0 }} />
+                      <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {m.name}
+                      </span>
+                    </div>
+                    <span className="mono" style={{ fontSize: '10px', color: 'var(--mute)', flexShrink: 0 }}>
+                      {m.id}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ padding: '12px', textAlign: 'center', color: 'var(--faint)', fontSize: '12px' }}>
+                  No tools enabled. Please select at least one tool.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Best For Summary Card (.sc) */}
+          <div className="sc" style={{ marginTop: '12px', ['--c' as any]: 'var(--brand)' }}>
+            <div className="gi">
+              <Clock size={16} strokeWidth={2.4} />
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <b>Est. Duration: ~{estimatedMinutes} min</b>
+                {activeProfileDef.maxTargets && (
+                  <span className="mono" style={{ fontSize: '10.5px', color: 'var(--brand)', fontWeight: 600 }}>
+                    Max {activeProfileDef.maxTargets} targets
+                  </span>
+                )}
+              </div>
+              <span style={{ fontSize: '11.5px', color: 'var(--mute)', display: 'block', marginTop: '2px', lineHeight: '1.4' }}>
+                <strong style={{ color: 'var(--text)' }}>Best for:</strong> {activeProfileDef.bestFor}
+              </span>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );
