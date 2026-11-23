@@ -80,7 +80,7 @@ export function SchedulePanel({
   return (
     <div className="ptk-target-scope">
       <div className="cols-host">
-      <div className="cols">
+      <div className="cols sched-step-cols">
         {/* ══════════════════════════════════════════════════════════════════════ */}
         {/* LEFT COLUMN: Recurrence Presets & Configuration                      */}
         {/* ══════════════════════════════════════════════════════════════════════ */}

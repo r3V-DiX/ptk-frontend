@@ -131,21 +131,7 @@ export function TargetWorkspace({
 
   return (
     <section className={cn('card rv', isMulti ? 'multi' : 'single')} id="L">
-      <div className="ch">
-        <div className="ttl">
-          <span className="gi">
-            <svg className="ico" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <circle cx="12" cy="12" r="3" />
-              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-            </svg>
-          </span>
-          <div>
-            <h2>Target workspace</h2>
-            <p>Scan one target or many from this page.</p>
-          </div>
-        </div>
-
+      <div className="ch" style={{ justifyContent: 'flex-end' }}>
         <div className="act">
           <div className="seg" id="tmode" role="group" aria-label="Target mode">
             <span

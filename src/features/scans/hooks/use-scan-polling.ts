@@ -182,6 +182,9 @@ export function useScanPolling({
             }
         } catch (err: unknown) {
             setError(extractApiError(err, 'Failed to fetch scan status'));
+            // Scan is gone or inaccessible — retrying can never succeed, so stop instead of spinning forever.
+            const code = (err as any)?.error?.status_code ?? (err as any)?.response?.status ?? 0;
+            if (code === 404 || code === 403) stopPolling();
         }
     }, [scanId, stopPolling]);
 
@@ -269,9 +272,9 @@ export function useScanPolling({
 
         // When WebSocket is connected, live progress is streamed over WS (scan:${scanId}).
         // Only run the recurring polling timer if WebSocket is offline/disconnected.
-        if (!isConnected) {
-            intervalRef.current = setInterval(fetchStatus, intervalMs);
-        }
+        // While connected, keep a slow safety-net poll so a missed terminal WS event
+        // (dropped message, reconnect gap) can never leave the UI loading forever.
+        intervalRef.current = setInterval(fetchStatus, isConnected ? Math.max(intervalMs * 4, 12000) : intervalMs);
     }, [scanId, intervalMs, isConnected, fetchStatus]);
 
     useEffect(() => {

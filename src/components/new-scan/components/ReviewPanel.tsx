@@ -535,23 +535,6 @@ export function ReviewPanel({
         submitError.includes('invalid targets'))
   );
 
-  // Status computation matching reference HTML
-  const reviewStatus = loading
-    ? 'launching'
-    : isQuotaExceeded
-    ? 'quota'
-    : submitError
-    ? 'error'
-    : 'ready';
-
-  const headerStatusLabel = loading
-    ? 'Launching'
-    : isQuotaExceeded
-    ? 'Quota reached'
-    : submitError
-    ? 'Needs attention'
-    : 'All checks passed';
-
   // Animated Launch sequence progression on loading
   const [activeSeqIndex, setActiveSeqIndex] = useState<number>(-1);
   useEffect(() => {
@@ -667,21 +650,6 @@ export function ReviewPanel({
       <div className="cols" style={{ position: 'relative', zIndex: 1 }}>
         {/* ── LEFT COLUMN: Review & Launch Sections ── */}
         <section className="card rv in" id="L">
-          {/* Card Header matching reference .hd with clean Lucide icon */}
-          <div className="hd">
-            <div className="ic">
-              <ShieldCheck className="w-5 h-5 text-[var(--brand)]" strokeWidth={1.8} />
-            </div>
-            <div>
-              <h2>Review &amp; Launch</h2>
-              <p>Check everything before the scan starts.</p>
-            </div>
-            <span className={cn('pass', reviewStatus !== 'ready' && reviewStatus)} id="lp">
-              <i />
-              <span>{headerStatusLabel}</span>
-            </span>
-          </div>
-
           {/* Animated Error / Quota Alert Banner */}
           {Boolean(submitError || isQuotaExceeded) && (
             <div className="bn on" id="bn">
@@ -1220,25 +1188,6 @@ export function ReviewPanel({
       </div>
       </div>
 
-      {/* ── Launch Successful / Submitting Modal Overlay matching .done ── */}
-      <div className={cn('ptk-done-overlay', (loading || activeSeqIndex >= 3) && 'on')} id="done">
-        <div>
-          <div className="big">
-            <Check className="w-8 h-8 text-[var(--ok)]" strokeWidth={3} />
-          </div>
-          <h2 id="dT">
-            {mode === 'schedule'
-              ? 'Schedule created'
-              : isMulti
-              ? 'Bulk scan started'
-              : 'Scan started'}
-          </h2>
-          <p id="dP">Opening your scan…</p>
-          <div className="pb">
-            <i />
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

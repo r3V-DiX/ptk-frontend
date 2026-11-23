@@ -7,6 +7,7 @@ import { orgService, type Org } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
 import { sessionStore } from '@/lib/store/sessionStore';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
+import { startContextSwitch } from '@/components/shell/ContextSwitchOverlay';
 
 interface UseOrgsResult {
   orgs:          Org[];
@@ -43,8 +44,21 @@ export function useOrgs(): UseOrgsResult {
     fetchOrgs();
   }, [fetchOrgs]);
 
+  const activeOrg = orgs.find(o => o.id === activeOrgId) ?? null;
+
   const switchOrg = useCallback(async (orgId: string | null) => {
     const identityId = sessionStore.getIdentityId();
+    // Start the visual transition immediately; it runs in parallel with the
+    // API call below and resolves once the overlay is fully visible.
+    const target = orgId === null ? null : orgs.find((o) => o.id === orgId);
+    const transition = startContextSwitch({
+      name: orgId === null ? 'Personal Workspace' : (target?.name ?? 'Organization'),
+      logoUrl: target?.logo_url,
+      kind: orgId === null ? 'personal' : 'org',
+      from: activeOrg
+        ? { name: activeOrg.name, logoUrl: activeOrg.logo_url, kind: 'org' }
+        : { name: 'Personal Workspace', kind: 'personal' },
+    });
     if (orgId === null) {
       // Switch back to Personal Workspace context
       sessionStore.applyContext({
@@ -73,6 +87,7 @@ export function useOrgs(): UseOrgsResult {
       orgStore.setOrgId(orgId);
     }
     setActiveOrgId(orgId);
+    await transition;
     if (typeof window !== 'undefined') {
       if (orgId === null && window.location.pathname.startsWith('/dashboard/org-settings')) {
         window.location.href = '/dashboard';
@@ -80,9 +95,7 @@ export function useOrgs(): UseOrgsResult {
         window.location.reload();
       }
     }
-  }, []);
-
-  const activeOrg = orgs.find(o => o.id === activeOrgId) ?? null;
+  }, [orgs, activeOrg]);
 
   return {
     orgs,

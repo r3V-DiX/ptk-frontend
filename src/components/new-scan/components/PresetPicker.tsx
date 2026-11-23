@@ -7,6 +7,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import {
   Zap,
+  Rocket,
   Shield,
   Target,
   Sliders,
@@ -28,6 +29,7 @@ import {
   Wrench,
   RotateCcw,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import {
@@ -267,10 +269,11 @@ export const CORE_PROFILES: ProfileDefinition[] = [
     id: 'quick',
     name: 'Quick',
     tagline: 'Fast surface & perimeter assessment',
+    badge: 'Recommended',
     depthTag: 'FASTEST',
     timeEstimate: '~1 min',
     baseMinutes: 1,
-    icon: Zap,
+    icon: Rocket,
     iconBg: 'var(--soft)',
     iconColor: 'var(--brand)',
     capabilities: [
@@ -286,7 +289,6 @@ export const CORE_PROFILES: ProfileDefinition[] = [
     id: 'vuln',
     name: 'Standard',
     tagline: 'Balanced security assessment',
-    badge: 'Recommended',
     depthTag: 'BALANCED',
     timeEstimate: '~20 min',
     baseMinutes: 20,
@@ -496,6 +498,24 @@ export const SPECIALIZED_PRESETS: SpecializedPresetDef[] = [
 
 export const PRIMARY_PROFILES = CORE_PROFILES;
 
+// ── Step 2 display layout ────────────────────────────────────────────────────
+// Which cards sit in the top row vs. the Specialized Presets grid is purely a
+// presentation concern; the underlying profile/preset definitions are unchanged.
+const TOP_CARD_IDS = ['quick', 'email', 'network'] as const;
+const MOVED_TO_SPECIALIZED_IDS = ['vuln', 'deep'] as const;
+
+type TopCard = SpecializedPresetDef & Partial<Pick<ProfileDefinition, 'depthTag' | 'badge'>>;
+const ALL_PROFILE_CARDS: TopCard[] = [...CORE_PROFILES, ...SPECIALIZED_PRESETS];
+
+export const STEP2_TOP_CARDS: TopCard[] = TOP_CARD_IDS.map(
+  (id) => ALL_PROFILE_CARDS.find((c) => c.id === id)!
+);
+
+export const STEP2_SPECIALIZED_CARDS: TopCard[] = [
+  ...MOVED_TO_SPECIALIZED_IDS.map((id) => ALL_PROFILE_CARDS.find((c) => c.id === id)!),
+  ...SPECIALIZED_PRESETS.filter((sp) => !(TOP_CARD_IDS as readonly string[]).includes(sp.id)),
+];
+
 export function getPreset(
   id: string
 ):
@@ -677,6 +697,7 @@ export function PresetPicker({
   // ── Custom Profile Category Filter & Focused Tool State ─────────────────────
   const [catFilter, setCatFilter] = useState<'all' | 'Recon' | 'Web App' | 'Network' | 'Crypto & Email'>('all');
   const [focusedToolId, setFocusedToolId] = useState<string>('nmap');
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const cfgBodyRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -853,30 +874,10 @@ export function PresetPicker({
         {/* LEFT COLUMN: Core Profiles & Advanced Configuration Drawer          */}
         {/* ══════════════════════════════════════════════════════════════════════ */}
         <section className="card rv" id="L">
-          {/* Card Header matching Unified Pentoolkit Design */}
-          <div className="ch">
-            <div className="ttl">
-              <span className="gi">
-                <Zap className="ico" />
-              </span>
-              <div>
-                <h2>Scan profile</h2>
-              </div>
-            </div>
-            {/* Note: Change Scope button omitted here per Change 1; onEditTarget & target props preserved and rendered in right panel */}
-          </div>
-
           <div className="pbody">
-            {/* ── Section 1 Header: Core Profiles ── */}
-            <div className="sec-header-row">
-              <h3 className="sec-heading">Core Assessment Profiles</h3>
-              <span className="sec-badge">3 Depth Levels</span>
-              {/* sec-eyebrow omitted per header layout specification */}
-            </div>
-
           {/* ── 3 Core Assessment Profiles (3-Column Grid) ── */}
           <div className="pgrid">
-            {CORE_PROFILES.map((p) => {
+            {STEP2_TOP_CARDS.map((p) => {
               const isSelected = selectedPreset === p.id;
               const IconComponent = p.icon;
 
@@ -905,7 +906,7 @@ export function PresetPicker({
                       </div>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 6px' }}>
-                          <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text)' }}>
+                          <span className="pcard-name">
                             {p.name}
                           </span>
                           {p.badge && (
@@ -960,7 +961,7 @@ export function PresetPicker({
                         textTransform: 'uppercase',
                       }}
                     >
-                      {p.depthTag}
+                      {p.depthTag ?? 'SPECIALIZED'}
                     </span>
                   </div>
 
@@ -1014,9 +1015,12 @@ export function PresetPicker({
                       aria-selected={advSubTab === 'presets'}
                       aria-pressed={advSubTab === 'presets'}
                       className={cn('adv-tab-btn', advSubTab === 'presets' && 'active')}
-                      onClick={() => setAdvSubTab('presets')}
+                      onClick={() => {
+                        setAdvSubTab('presets');
+                        setIsInspectorOpen(false);
+                      }}
                     >
-                      Specialized Presets ({SPECIALIZED_PRESETS.length})
+                      Specialized Presets ({STEP2_SPECIALIZED_CARDS.length})
                     </button>
                     <button
                       type="button"
@@ -1051,47 +1055,39 @@ export function PresetPicker({
               <div className={cn('adv-scroll', advSubTab === 'custom' && 'custom-mode')}>
                 {advSubTab === 'presets' ? (
                   /* ── Sub-Tab 1: Specialized Presets Grid ── */
-                  <div className="sgrid" style={{ paddingTop: '4px' }}>
-                    {SPECIALIZED_PRESETS.map((sp) => {
+                  <div className="sgrid">
+                    {STEP2_SPECIALIZED_CARDS.map((sp) => {
                       const isSelected = selectedPreset === sp.id;
                       const IconComponent = sp.icon;
 
                       return (
-                        <div
+                        <button
                           key={sp.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          title={`${sp.name} — ${sp.tagline}`}
                           onClick={() => handleSelectProfile(sp.id)}
                           className={cn('scard', isSelected && 'on')}
                         >
-                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px' }}>
-                            <div className="scard-ico" style={{ background: sp.iconBg, color: sp.iconColor }}>
-                              <IconComponent size={14} strokeWidth={2.4} />
-                            </div>
-
-                            <div className="prad" style={{ width: '13px', height: '13px' }}>
-                              {isSelected && <i style={{ width: '4.5px', height: '4.5px' }} />}
-                            </div>
-                          </div>
-
-                          <div style={{ marginTop: '4px' }}>
-                            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text)', display: 'block', lineHeight: 1.25 }}>
-                              {sp.name}
-                            </span>
-                            <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--mute)', lineHeight: '1.25' }}>
-                              {sp.tagline}
-                            </p>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '5px', borderTop: '1px solid var(--line)', fontSize: '9.5px', color: 'var(--mute)' }}>
+                          <span className="scard-ico" style={{ background: sp.iconBg, color: sp.iconColor }}>
+                            <IconComponent size={15} strokeWidth={2.4} />
+                          </span>
+                          <span className="scard-body">
+                            <b className="scard-name">{sp.name}</b>
+                            <span className="scard-tag">{sp.tagline}</span>
+                          </span>
+                          <span className="prad scard-radio">{isSelected && <i />}</span>
+                          <span className="scard-meta">
                             <span className="mono">{sp.timeEstimate}</span>
-                            <span>{sp.moduleIds.length} tools</span>
-                          </div>
-                        </div>
+                            <span>{sp.moduleIds.length} {sp.moduleIds.length === 1 ? 'tool' : 'tools'}</span>
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
                 ) : (
                   /* ── Sub-Tab 2: Custom Profile (Tools Selection + Parameter Config Panel) ── */
-                  <div className="cprof-wrap" style={{ paddingTop: '10px' }}>
+                  <div className="cprof-wrap">
                     {/* Toolbar: Category Filters + Actions */}
                     <div className="cprof-toolbar">
                       <div className="cprof-cats">
@@ -1109,7 +1105,7 @@ export function PresetPicker({
 
                       <div className="cprof-actions">
                         <span className="mono" style={{ fontSize: '11px', color: 'var(--mute)', marginRight: '4px' }}>
-                          {effectiveSelectedTools.length} of {activeTools.length} enabled
+                          <b key={effectiveSelectedTools.length} className="cprof-count">{effectiveSelectedTools.length}</b> of {activeTools.length} enabled
                         </span>
                         <button
                           type="button"
@@ -1130,163 +1126,126 @@ export function PresetPicker({
                       </div>
                     </div>
 
-                    {/* Split View: Tool Cards Grid on Left, Parameter Inspector on Right */}
-                    <div className="cprof-split">
-                      {/* Left: Tools List */}
+                    {/* Dense tool grid (all tools visible at once) + slide-in options inspector */}
+                    <div
+                      className="cprof-split"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape' && isInspectorOpen) {
+                          e.stopPropagation();
+                          setIsInspectorOpen(false);
+                        }
+                      }}
+                    >
                       <div className="cprof-tools-col">
-                        {filteredTools.map((tool) => {
+                        {filteredTools.map((tool, idx) => {
                           const isChecked = effectiveSelectedTools.includes(tool.id);
-                          const isFocused = focusedToolId === tool.id;
-                          const hasOptions = tool.fields && tool.fields.length > 0;
+                          const isFocused = isInspectorOpen && focusedToolId === tool.id;
+                          const hasOptions = !!tool.fields && tool.fields.length > 0;
                           const modCount = toolsHandlers?.getNonDefaults ? toolsHandlers.getNonDefaults(tool.id) : 0;
+                          const name = tool.displayName || tool.label;
 
                           return (
                             <div
                               key={tool.id}
+                              role="checkbox"
+                              aria-checked={isChecked}
+                              tabIndex={0}
+                              title={`${name} (${tool.id}) — ${tool.desc}`}
+                              style={{ '--i': idx } as React.CSSProperties}
                               onClick={() => handleToggleTool(tool.id)}
-                              className={cn(
-                                'cprof-tool-card',
-                                isChecked && 'selected',
-                                isFocused && 'focused'
-                              )}
-                            >
-                              {/* Checkbox */}
-                              <div
-                                onClick={(e) => {
-                                  e.stopPropagation();
+                              onKeyDown={(e) => {
+                                if (e.key === ' ' || e.key === 'Enter') {
+                                  e.preventDefault();
                                   handleToggleTool(tool.id);
-                                }}
-                                className="mcb"
-                                style={{
-                                  background: isChecked ? 'var(--brand)' : 'var(--surface)',
-                                  borderColor: isChecked ? 'var(--brand)' : 'var(--line)',
-                                }}
-                              >
-                                {isChecked && (
-                                  <svg viewBox="0 0 24 24" style={{ strokeDashoffset: 0 }}>
-                                    <path d="M20 6L9 17l-5-5" />
-                                  </svg>
-                                )}
-                              </div>
-
-                              {/* Tool Info */}
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: tool.catColor, flexShrink: 0 }} />
-                                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {tool.displayName || tool.label}
-                                  </span>
-                                  <span className="mono" style={{ fontSize: '10px', color: 'var(--mute)' }}>
-                                    {tool.id}
-                                  </span>
-                                </div>
-                                <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--mute)' }}>
-                                  {tool.desc}
-                                </p>
-                              </div>
-
-                              {/* Options Button / Pre-tuned Badge */}
-                              {hasOptions ? (
+                                }
+                              }}
+                              className={cn('cprof-tool-card', isChecked && 'selected', isFocused && 'focused')}
+                            >
+                              <span className="mcb" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                  <path pathLength="1" d="M5.5 12.5l4.3 4.3L18.5 8" />
+                                </svg>
+                              </span>
+                              <i className="cprof-tool-dot" aria-hidden="true" style={{ background: tool.catColor }} />
+                              <span className="cprof-tool-name">{name}</span>
+                              {hasOptions && (
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setFocusedToolId(tool.id);
+                                    setIsInspectorOpen(true);
                                   }}
-                                  className={cn('cprof-opt-btn', isFocused && 'active')}
-                                  title={`Configure ${tool.displayName || tool.label} parameters`}
+                                  className={cn('cprof-opt-btn', isFocused && 'active', modCount > 0 && 'mod')}
+                                  aria-label={`Configure ${name} options${modCount > 0 ? `, ${modCount} customized` : ''}`}
+                                  title={`Configure ${name} options`}
                                 >
-                                  <Settings2 size={11} strokeWidth={2.2} />
-                                  <span>{modCount > 0 ? `${modCount} mod` : 'Options'}</span>
+                                  <Settings2 size={12} strokeWidth={2.2} aria-hidden="true" />
+                                  {modCount > 0 && <b>{modCount}</b>}
                                 </button>
-                              ) : (
-                                <span
-                                  className="mono"
-                                  style={{
-                                    fontSize: '10px',
-                                    color: 'var(--mute)',
-                                    background: 'var(--s2)',
-                                    border: '1px solid var(--line)',
-                                    padding: '2px 6px',
-                                    borderRadius: '6px',
-                                    fontWeight: 500,
-                                    flexShrink: 0,
-                                  }}
-                                  title="Pre-tuned with optimal security defaults"
-                                >
-                                  Pre-tuned
-                                </span>
                               )}
                             </div>
                           );
                         })}
                       </div>
 
-                      {/* Right: Parameter Config Inspector */}
-                      <div className="cprof-cfg-col">
-                        <div className="cprof-cfg-header">
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <h4 style={{ margin: 0, fontSize: '12.5px', fontWeight: 700, color: 'var(--text)' }}>
-                                {focusedToolDef.displayName || focusedToolDef.label}
-                              </h4>
-                              {focusedToolNonDefaults > 0 && (
-                                <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '99px', background: 'var(--soft)', color: 'var(--brand)', border: '1px solid var(--line)' }}>
-                                  {focusedToolNonDefaults} customized
-                                </span>
-                              )}
+                      {isInspectorOpen && (
+                        <aside className="cprof-cfg-col" aria-label={`${focusedToolDef.displayName || focusedToolDef.label} options`}>
+                          <div className="cprof-cfg-header">
+                            <div className="cprof-cfg-title">
+                              <b>{focusedToolDef.displayName || focusedToolDef.label}</b>
+                              <span className="mono">{focusedToolDef.id}</span>
+                              {focusedToolNonDefaults > 0 && <em>{focusedToolNonDefaults} customized</em>}
                             </div>
-                            <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--mute)' }}>
-                              {focusedToolDef.desc}
-                            </p>
+                            <div className="cprof-cfg-actions">
+                              {focusedToolNonDefaults > 0 && toolsHandlers?.onResetDefaults && (
+                                <button
+                                  type="button"
+                                  onClick={() => toolsHandlers.onResetDefaults?.(focusedToolDef.id)}
+                                  className="btn"
+                                  title="Reset tool options to defaults"
+                                >
+                                  <RotateCcw size={11} aria-hidden="true" />
+                                  <span>Reset</span>
+                                </button>
+                              )}
+                              <button type="button" className="cprof-cfg-close" onClick={() => setIsInspectorOpen(false)} aria-label="Close options">
+                                <X size={14} strokeWidth={2.4} aria-hidden="true" />
+                              </button>
+                            </div>
                           </div>
 
-                          {focusedToolNonDefaults > 0 && toolsHandlers?.onResetDefaults && (
-                            <button
-                              type="button"
-                              onClick={() => toolsHandlers.onResetDefaults?.(focusedToolDef.id)}
-                              className="btn"
-                              style={{ height: '24px', padding: '0 6px', fontSize: '10.5px' }}
-                              title="Reset tool options to defaults"
-                            >
-                              <RotateCcw size={10} />
-                              <span>Reset Defaults</span>
-                            </button>
-                          )}
-                        </div>
+                          <div ref={cfgBodyRef} className="cprof-cfg-body">
+                            {focusedToolDef.fields && focusedToolDef.fields.length > 0 ? (
+                              focusedToolDef.fields.map((field: ToolOptionField) => {
+                                const val =
+                                  focusedToolOptions[field.key] !== undefined
+                                    ? focusedToolOptions[field.key]
+                                    : field.default;
 
-                        <div ref={cfgBodyRef} className="cprof-cfg-body">
-                          {focusedToolDef.fields && focusedToolDef.fields.length > 0 ? (
-                            focusedToolDef.fields.map((field: ToolOptionField) => {
-                              const val =
-                                focusedToolOptions[field.key] !== undefined
-                                  ? focusedToolOptions[field.key]
-                                  : field.default;
-
-                              return (
-                                <FieldView
-                                  key={field.key}
-                                  field={field}
-                                  value={val}
-                                  onChange={(k, v) => {
-                                    if (toolsHandlers?.onFieldChange) {
-                                      toolsHandlers.onFieldChange(focusedToolDef.id, k, v);
-                                    }
-                                  }}
-                                />
-                              );
-                            })
-                          ) : (
-                            <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--mute)' }}>
-                              <CheckCircle2 size={24} style={{ color: 'var(--ok)', margin: '0 auto 8px', display: 'block' }} />
-                              <b style={{ fontSize: '12px', color: 'var(--text)', display: 'block' }}>Optimal Built-in Defaults</b>
-                              <span style={{ fontSize: '11px', lineHeight: '1.4', display: 'block', marginTop: '4px' }}>
-                                {focusedToolDef.displayName || focusedToolDef.label} requires no manual parameters and will run with pre-tuned production flags.
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                                return (
+                                  <FieldView
+                                    key={field.key}
+                                    field={field}
+                                    value={val}
+                                    onChange={(k, v) => {
+                                      if (toolsHandlers?.onFieldChange) {
+                                        toolsHandlers.onFieldChange(focusedToolDef.id, k, v);
+                                      }
+                                    }}
+                                  />
+                                );
+                              })
+                            ) : (
+                              <div className="cprof-cfg-empty">
+                                <CheckCircle2 size={22} aria-hidden="true" />
+                                <b>Optimal built-in defaults</b>
+                                <span>Runs with pre-tuned production flags. No manual parameters needed.</span>
+                              </div>
+                            )}
+                          </div>
+                        </aside>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1434,7 +1393,7 @@ export function PresetPicker({
             <div className="mod-list">
               {activeModulesList.length > 0 ? (
                 activeModulesList.map((m) => (
-                  <div key={m.id} className="mod-item">
+                  <div key={m.id} className="mod-item" title={`${m.name} (${m.id})`}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: m.color, flexShrink: 0 }} />
                       <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

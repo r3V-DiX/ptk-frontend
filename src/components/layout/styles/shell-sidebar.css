@@ -36,7 +36,9 @@
   flex-shrink:     0;
   width:           var(--sidebar-width);
   min-width:       var(--sidebar-width);
-  border-right:    1px solid var(--border-default);
+  border:          1px solid var(--border-default);
+  border-left:     none;
+  border-radius:   0 var(--radius-lg, 12px) var(--radius-lg, 12px) 0;
   background:      color-mix(in srgb, var(--bg-secondary) 88%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -787,7 +789,9 @@
   background:      color-mix(in srgb, var(--bg-secondary) 90%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-right:    1px solid var(--border-default);
+  border:          1px solid var(--border-default);
+  border-left:     none;
+  border-radius:   0 var(--radius-lg, 12px) var(--radius-lg, 12px) 0;
   box-shadow:      var(--shadow-md);
   display:         flex;
   flex-direction:  column;

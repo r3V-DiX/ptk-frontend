@@ -285,7 +285,34 @@
 .db-dot {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 0.5s var(--db-spring);
+  transition: transform 0.5s var(--db-spring), opacity 0.3s;
+}
+
+/* Legend-chip highlight: the chart carries data-hl="rec|live|gap"; the matching parts stay lit. */
+.db-hl:not(.db-dot) {
+  transition: opacity 0.3s;
+}
+
+.db-chart[data-hl] .db-hl {
+  opacity: 0.18;
+}
+
+.db-chart[data-hl='rec'] .db-hl-rec,
+.db-chart[data-hl='live'] .db-hl-live,
+.db-chart[data-hl='gap'] .db-hl-gap {
+  opacity: 1;
+}
+
+.db-glow {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-primary) 45%, transparent));
+}
+
+/* Ring that pulses around today's live dot (visible only when motion is allowed). */
+.db-live-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .db-dot.is-hv {
@@ -307,6 +334,10 @@
   opacity: 0;
   transform: translate3d(var(--x, 0), var(--y, 0), 0) translate(-50%, -135%);
   transition: opacity 0.25s, transform 0.45s var(--db-ease);
+}
+
+.db-tip.is-below {
+  transform: translate3d(var(--x, 0), var(--y, 0), 0) translate(-50%, 45%);
 }
 
 .db-chart:hover .db-tip {
@@ -382,6 +413,42 @@
 
 .db-donut.is-dim .db-donut-seg.is-on {
   opacity: 1;
+}
+
+/* Severity ring (SeverityDistributionCard): glow, hover grow, dim the rest. */
+.db-sev-seg {
+  cursor: pointer;
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--seg) 55%, transparent));
+  transition: opacity 0.35s var(--db-ease), stroke-width 0.35s var(--db-ease);
+}
+
+.db-sev-ring.is-dim .db-sev-seg {
+  opacity: 0.22;
+}
+
+.db-sev-seg.is-on {
+  stroke-width: 11.5;
+}
+
+.db-sev-ring.is-dim .db-sev-seg.is-on {
+  opacity: 1;
+}
+
+.db-sev-row {
+  border-radius: 8px;
+  transition: opacity 0.3s;
+}
+
+.db-sev-row.is-none:not(.is-on) {
+  opacity: 0.62;
+}
+
+.db-sev-list.is-dim .db-sev-row:not(.is-on) {
+  opacity: 0.45;
+}
+
+.db-sev-fill {
+  transform-origin: left;
 }
 
 /* ── Magnetic buttons ─────────────────────────────────────────────────────── */
@@ -774,6 +841,38 @@
   .db-ai-pri:hover .db-arr { transform: translateX(3px); }
   .db-ai-sev { transition: transform 0.5s var(--db-spring); }
   .db-row:hover .db-ai-sev { transform: scale(1.08); }
+
+  /* Severity ring + rows: segments sweep in one after another (--s start, --l length), bars fill in a stagger. */
+  @keyframes db-sev-sweep {
+    from { stroke-dasharray: 0 100; opacity: 0; }
+    12% { opacity: 1; }
+  }
+  .db-sev-seg {
+    animation: db-sev-sweep calc(0.3s + var(--l, 0) * 1.3s) var(--db-ease) backwards;
+    animation-delay: calc(0.35s + var(--s, 0) * 1.1s);
+  }
+  .db-sev-fill {
+    animation: db-grow 1.2s var(--db-ease) backwards;
+    animation-delay: calc(0.45s + var(--i, 0) * 90ms);
+  }
+
+  /* Posture trend: grid fades in, area fades up, dots pop, live dot pulses gently. */
+  @keyframes db-fade-up { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+  @keyframes db-pop { from { transform: scale(0); } }
+  @keyframes db-live-ring {
+    0% { transform: scale(1); opacity: 0.5; }
+    70%, 100% { transform: scale(2.8); opacity: 0; }
+  }
+  .db-fade-in { animation: db-fade 0.9s var(--db-ease) 0.2s backwards; }
+  .db-area { animation: db-fade-up 1.2s var(--db-ease) 1.2s backwards; }
+  .db-pop {
+    animation: db-pop 0.7s var(--db-spring) backwards;
+    animation-delay: calc(1.2s + var(--i, 0) * 50ms);
+  }
+  .db-live-ring { animation: db-live-ring 3.2s ease-out 2.2s infinite; }
+
+  /* AI briefing header label: slow sheen across the gradient text. */
+  .db-ai-label { animation: db-ai-shimmer 6s ease-in-out infinite; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -814,7 +913,7 @@
 .db-ai-aura::after { right: -110px; top: -160px; background: color-mix(in srgb, var(--accent-primary-hover) 20%, transparent); }
 
 /* Score gauge: --db-ai-score (set on the score block) colours ticks, arc and comparison line. */
-.db-ai-ring { position: relative; width: 104px; height: 104px; flex: none; }
+.db-ai-ring { position: relative; width: 120px; height: 120px; flex: none; }
 .db-ai-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .db-ai-tick { stroke: var(--border-strong); stroke-width: 1.6; stroke-linecap: round; }
 .db-ai-tick.is-lit { stroke: var(--db-ai-score); }
@@ -856,4 +955,30 @@
   display: block;
   background: linear-gradient(100deg, var(--border-default) 30%, color-mix(in srgb, var(--border-default) 40%, var(--bg-card)) 50%, var(--border-default) 70%);
   background-size: 220% 100%;
+}
+
+/* Header: gradient sparkle badge and gradient label. */
+.db-ai-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--text-inverse);
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+  box-shadow: 0 4px 14px -4px var(--accent-primary);
+}
+.db-ai-label {
+  color: var(--accent-primary);
+  background: linear-gradient(100deg, var(--accent-primary) 40%, color-mix(in srgb, var(--accent-primary) 50%, white) 50%, var(--accent-primary) 60%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Plan & Usage: limit-reached indicator ping */
+@media (prefers-reduced-motion: no-preference) {
+  .plan-ping { animation: db-ping 1.8s var(--db-ease) infinite; opacity: 0.6; }
 }

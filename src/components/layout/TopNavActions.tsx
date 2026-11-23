@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Search, Plus } from 'lucide-react';
 
@@ -44,7 +44,7 @@ function SessionStatus() {
     : 'Realtime telemetry offline (REST polling active)';
 
   const dotColor = isConnected
-    ? 'bg-[var(--status-success)] animate-pulse'
+    ? 'bg-[var(--status-success)] tn-live__dot--on'
     : isReconnecting
     ? 'bg-amber-400 animate-pulse'
     : isAuthError
@@ -52,12 +52,52 @@ function SessionStatus() {
     : 'bg-[var(--text-muted)]';
 
   return (
+    <div className="tn-live" title={title}>
+      <span className={`tn-live__dot ${dotColor}`} aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+// Entrance stagger index consumed by .tn-in (shell-topnav.css).
+const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
+
+const menuItems = (root: HTMLElement | null) =>
+  Array.from(root?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+
+// ─── ActionCluster ────────────────────────────────────────────────────────────
+// Shared surface for the icon buttons. A single highlight pill glides to the
+// hovered / focused `.sh-icon-btn`.
+
+function ActionCluster({ children }: { children: ReactNode }) {
+  const clusterRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState({ x: 0, visible: false });
+
+  const moveTo = (target: EventTarget) => {
+    const btn = (target as HTMLElement).closest('.sh-icon-btn');
+    if (!btn || !clusterRef.current) return;
+    setPill({ x: btn.getBoundingClientRect().left - clusterRef.current.getBoundingClientRect().left, visible: true });
+  };
+  const hide = () => setPill((p) => ({ ...p, visible: false }));
+
+  return (
     <div
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-mono text-[var(--text-secondary)] shadow-2xs cursor-default select-none transition-colors"
-      title={title}
+      ref={clusterRef}
+      role="group"
+      aria-label="Quick tools"
+      className="tn-cluster tn-in"
+      style={stagger(3)}
+      onMouseOver={(e) => moveTo(e.target)}
+      onFocus={(e) => moveTo(e.target)}
+      onMouseLeave={hide}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(); }}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
-      <span className="font-bold text-[10px] uppercase tracking-wider">{label}</span>
+      <span
+        className="tn-hl"
+        aria-hidden="true"
+        style={{ transform: `translate3d(${pill.x}px,0,0)`, opacity: pill.visible ? 1 : 0 }}
+      />
+      {children}
     </div>
   );
 }
@@ -67,29 +107,48 @@ function SessionStatus() {
 function QuickActions() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     const onMouse = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      triggerRef.current?.focus();
     };
-    if (open) {
-      document.addEventListener('mousedown', onMouse);
-      document.addEventListener('keydown', onKey);
-    }
+    document.addEventListener('mousedown', onMouse);
+    document.addEventListener('keydown', onKey);
+    menuItems(menuRef.current)[0]?.focus();
     return () => {
       document.removeEventListener('mousedown', onMouse);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
+  const onMenuKeyDown = (e: ReactKeyboardEvent) => {
+    const items = menuItems(menuRef.current);
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    let next: number | null = null;
+    if (e.key === 'ArrowDown') next = (index + 1) % items.length;
+    else if (e.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if (e.key === 'Tab') { setOpen(false); return; }
+    if (next === null) return;
+    e.preventDefault();
+    items[next]?.focus();
+  };
+
   return (
     <div ref={wrapRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
-        className="w-8.5 h-8.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-all shadow-2xs"
+        className={open ? 'sh-icon-btn sh-icon-btn--active' : 'sh-icon-btn'}
         onClick={() => setOpen((v) => !v)}
         aria-label="Quick creation actions"
         aria-haspopup="menu"
@@ -101,9 +160,11 @@ function QuickActions() {
 
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xl p-1.5 z-50 animate-fadeUp space-y-0.5"
+          ref={menuRef}
+          className="tn-menu tn-menu--sm tn-anim space-y-0.5"
           role="menu"
           aria-label="Quick actions"
+          onKeyDown={onMenuKeyDown}
         >
           <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
             Quick Actions
@@ -113,7 +174,8 @@ function QuickActions() {
               key={item.id}
               href={item.href ?? '#'}
               role="menuitem"
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors no-underline"
+              tabIndex={-1}
+              className="tn-menu-item flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors no-underline"
               onClick={() => setOpen(false)}
             >
               <span className="text-[var(--accent-primary)]">{item.icon}</span>
@@ -168,58 +230,57 @@ export function TopNavActions() {
     <>
       <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 flex-1 justify-end min-w-0">
         {/* ── 1. Global Command & Search Trigger ── */}
-        <div className="flex-1 min-w-[120px] max-w-[180px] lg:max-w-xs xl:max-w-md ml-2 lg:ml-4 mr-1 hidden md:block">
+        <div className="tn-search-wrap tn-in hidden md:block" style={stagger(1)}>
           <button
             type="button"
             onClick={openCommandPalette}
             title="Global search — Ctrl K or ⌘K"
             aria-label="Open global search command palette"
-            className="w-full flex items-center justify-between gap-2 h-8.5 px-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-card)] text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-all cursor-pointer shadow-2xs group"
+            className="tn-search"
           >
-            <span className="flex items-center gap-2 truncate min-w-0">
-              <Search size={14} className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary-text)] transition-colors flex-shrink-0" />
-              <span className="truncate font-normal hidden xl:inline">Search assets, CVEs, tools...</span>
-              <span className="truncate font-normal inline xl:hidden">Search...</span>
+            <span className="tn-search__label">
+              <Search size={14} />
+              <span className="truncate hidden xl:inline">Search assets, CVEs, tools...</span>
+              <span className="truncate inline xl:hidden">Search...</span>
             </span>
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-default)] font-mono text-[10px] font-bold text-[var(--text-muted)] flex-shrink-0 shadow-2xs">
+            <span className="tn-kbd" aria-hidden="true">
               <kbd>⌘</kbd><kbd>K</kbd>
             </span>
           </button>
         </div>
 
         {/* ── 2. Context Switcher (Org) & Ask Copilot ── */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <div className="tn-in flex items-center gap-1.5 sm:gap-2 flex-shrink-0" style={stagger(2)}>
           <OrgSwitcher />
           <AskCopilotNav />
         </div>
 
-        <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden lg:block" />
-
-        {/* ── 3. Utility Group (Add, Theme, Notification, Live Badge) ── */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        {/* ── 3. Utility Group (Add, Theme, Notification) ── */}
+        <ActionCluster>
           <div className="hidden sm:block">
             <QuickActions />
           </div>
           <ThemeToggle />
           <NotificationBell />
-          <div className="hidden xl:block">
-            <SessionStatus />
-          </div>
+        </ActionCluster>
+
+        <div className="tn-in hidden xl:block" style={stagger(4)}>
+          <SessionStatus />
         </div>
 
-        <div className="h-4 w-px bg-[var(--border-default)] flex-shrink-0 hidden lg:block" />
-
         {/* ── 4. User Profile Menu ── */}
-        <ProfileMenu
-          fullName={fullName}
-          initials={initials}
-          email={email}
-          roleLabel={role}
-          orgBadge={!isPersonalContext && activeOrg ? { role: formattedOrgRole, name: activeOrg.name } : null}
-          isPlatformAdmin={isPlatformAdmin}
-          onCreateOrg={() => setCreateOrgOpen(true)}
-          onSignOut={() => setLogoutModalOpen(true)}
-        />
+        <div className="tn-in flex-shrink-0" style={stagger(5)}>
+          <ProfileMenu
+            fullName={fullName}
+            initials={initials}
+            email={email}
+            roleLabel={role}
+            orgBadge={!isPersonalContext && activeOrg ? { role: formattedOrgRole, name: activeOrg.name } : null}
+            isPlatformAdmin={isPlatformAdmin}
+            onCreateOrg={() => setCreateOrgOpen(true)}
+            onSignOut={() => setLogoutModalOpen(true)}
+          />
+        </div>
       </div>
 
       {createOrgOpen && (

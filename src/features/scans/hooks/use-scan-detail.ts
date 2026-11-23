@@ -168,6 +168,9 @@ export function useScanDetail(scanId: string) {
         scanId:     isActive ? scanId : null,
         intervalMs: 3000,
         onComplete: () => { fetchScan(); fetchFindings(); },
+        // Failed / cancelled / timed-out: refresh the persisted scan so `scan.status`
+        // leaves the active set, otherwise loaders and the cancel button stay stuck.
+        onFailed:   () => { fetchScan(); fetchFindings(); },
     });
 
     // Auto-refresh findings if new findings are discovered mid-scan

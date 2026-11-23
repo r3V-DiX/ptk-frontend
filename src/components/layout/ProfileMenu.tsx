@@ -128,12 +128,12 @@ export function ProfileMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        className="flex items-center gap-1.5 sm:gap-2.5 p-1 sm:pr-2.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors duration-150 cursor-pointer shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+        className="tn-me tn-chip"
       >
-        <div className="w-7.5 h-7.5 rounded-lg bg-[var(--accent-primary)] text-[var(--text-inverse)] flex items-center justify-center font-bold text-xs shadow-2xs">
+        <div className="tn-me__av" aria-hidden="true">
           {initials}
         </div>
-        <div className="hidden xl:flex flex-col text-left">
+        <div className="hidden xl:flex flex-col text-left min-w-0">
           <span className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate max-w-[130px]">
             {fullName || 'Operator'}
           </span>
@@ -141,11 +141,11 @@ export function ProfileMenu({
             {roleLabel}
           </span>
         </div>
-        <ChevronDown size={12} className="text-[var(--text-muted)]" aria-hidden="true" />
+        <ChevronDown size={12} className="tn-me__chev text-[var(--text-muted)] hidden sm:block" aria-hidden="true" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl p-2 z-50 space-y-1">
+        <div className="tn-menu tn-menu--md tn-anim space-y-1">
           {/* Identity header — informational, outside the menu role */}
           <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-xl flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-[var(--accent-primary)] text-[var(--text-inverse)] flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs mt-0.5">

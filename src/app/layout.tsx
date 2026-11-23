@@ -53,6 +53,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             __html: `(function(){try{var t=localStorage.getItem('ptk-theme');if(t==='system'||!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}var r=document.documentElement;if(t==='light'){r.setAttribute('data-theme','light');r.classList.remove('dark');}else{r.removeAttribute('data-theme');r.classList.add('dark');}}catch(e){}})();`,
           }}
         />
+        {/* Context-switch bridge — if a Personal/Org switch just reloaded the page,
+            flag <html> before first paint so globals.css can paint a themed cover
+            (no white flash) until ContextSwitchOverlay mounts and takes over. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var r=sessionStorage.getItem('ptk_ctx_switch');if(!r)return;var h=JSON.parse(r);if(h&&h.ts&&Date.now()-h.ts<15000)document.documentElement.setAttribute('data-ctxsw','1');}catch(e){}})();`,
+          }}
+        />
       </head>
       <body>
         <QueryProvider>

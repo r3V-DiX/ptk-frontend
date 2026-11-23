@@ -13,3 +13,13 @@
 @import "../styles/ui-utilities.css";
 @import "../styles/motion.css";
 @import "../styles/admin-theme.css";
+
+/* Context-switch bridge cover — see ContextSwitchOverlay.tsx / app/layout.tsx.
+   Paints the themed background over the app between reload and overlay mount. */
+html[data-ctxsw]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg-base);
+}

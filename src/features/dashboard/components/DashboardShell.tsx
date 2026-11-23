@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
@@ -51,6 +52,7 @@ export function DashboardShell() {
 function DashboardContent() {
   const { user, activeOrgId, activeWorkspaceId, orgRole, isPlatformAdmin } = useAuth();
   const { data: policy } = useOrganizationPolicy();
+  const { activeOrg } = useOrgs();
   const fullName = getFullName(user);
 
   const [data, setData] = useState<ExtendedDashboardData | null>(null);
@@ -207,7 +209,21 @@ function DashboardContent() {
   const atRiskTargets = targets.filter(
     (t) => (t.stats?.open_findings_critical ?? 0) > 0 || (t.stats?.open_findings_high ?? 0) > 0 || (t.stats?.total_scans ?? 0) === 0,
   );
-  const roleLabel = (orgRole && ROLE_LABEL[orgRole]) || (isPlatformAdmin ? 'Platform Admin' : null);
+  // Hero identity must follow the ACTIVE context, never a stale/default session org:
+  //  - org context      -> the active org's name + the caller's role in that org
+  //  - personal context -> "Personal Workspace"
+  const normalizeRole = (r?: string | null) => r?.replace(/^role_/, '').toLowerCase() ?? '';
+  const sessionOrg = sessionQuery.data?.organization;
+  const heroOrgName = activeOrgId
+    ? (activeOrg?.id === activeOrgId ? activeOrg.name : null)
+        ?? (sessionOrg?.id === activeOrgId ? sessionOrg.name : null)
+    : 'Personal Workspace';
+  const heroRole = activeOrgId
+    ? normalizeRole(activeOrg?.id === activeOrgId ? activeOrg.my_role : null)
+        || normalizeRole(sessionOrg?.id === activeOrgId ? sessionOrg.my_role : null)
+        || normalizeRole(orgRole)
+    : normalizeRole(orgRole);
+  const roleLabel = (heroRole && ROLE_LABEL[heroRole]) || (isPlatformAdmin ? 'Platform Admin' : null);
 
   return (
     <CursorGlowGrid className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
@@ -215,7 +231,7 @@ function DashboardContent() {
 
       <DashboardHero
         fullName={fullName}
-        orgName={sessionQuery.data?.organization?.name ?? null}
+        orgName={heroOrgName}
         roleLabel={roleLabel}
         planName={policy?.plan?.name ?? null}
         score={score}
@@ -261,11 +277,11 @@ function DashboardContent() {
       />
       <LiveActivity recentScans={recentScans} className="md:col-span-2 xl:col-span-4" />
 
-      <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-8">
+      <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-6">
         <SeverityDistributionCard bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY} />
         <PostureTrendCard series={series} className="flex-1" />
       </div>
-      <AiSummary score={score} className="md:col-span-2 xl:col-span-4" />
+      <AiSummary score={score} className="md:col-span-2 xl:col-span-6" />
 
       <RecentReports className="md:col-span-2 xl:col-span-8" />
       <QuickActions className="md:col-span-2 xl:col-span-4" />

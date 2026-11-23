@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Building2, Check, ChevronDown, Plus, Loader2, Crown, Shield, Eye, Home } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { orgService } from '@/features/orgs/services/org.service';
@@ -25,6 +25,10 @@ function RoleIcon({ role }: { role?: string }) {
   return                        <Eye   size={10} color="var(--text-muted)"                strokeWidth={1.5} />;
 }
 
+// Focusable rows inside the switcher panel (orgs, personal workspace, create button).
+const listItems = (root: HTMLElement | null) =>
+  Array.from(root?.querySelectorAll<HTMLElement>('[role="option"], .sh-org-create') ?? []);
+
 // ─── OrgSwitcher ─────────────────────────────────────────────────────────────
  
 export function OrgSwitcher() {
@@ -33,6 +37,8 @@ export function OrgSwitcher() {
   const [open,       setOpen]       = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const {
     isPersonalIdentity,
     isBusinessIdentity,
@@ -53,10 +59,37 @@ export function OrgSwitcher() {
   }, [open]);
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
     if (open) document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [open]);
+
+  // Move focus into the panel (active row first) once it has content.
+  useEffect(() => {
+    if (!open || loading) return;
+    const items = listItems(panelRef.current);
+    (items.find((el) => el.getAttribute('aria-selected') === 'true') ?? items[0])?.focus();
+  }, [open, loading]);
+
+  const onPanelKeyDown = (e: ReactKeyboardEvent) => {
+    const items = listItems(panelRef.current);
+    const active = document.activeElement as HTMLElement;
+    const index = items.indexOf(active);
+    let next: number | null = null;
+    if (e.key === 'ArrowDown') next = (index + 1) % items.length;
+    else if (e.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if ((e.key === 'Enter' || e.key === ' ') && active.getAttribute('role') === 'option') { e.preventDefault(); active.click(); return; }
+    else if (e.key === 'Tab') { setOpen(false); return; }
+    if (next === null || items.length === 0) return;
+    e.preventDefault();
+    items[next]?.focus();
+  };
 
   const handleCreate = useCallback(() => {
     setOpen(false);
@@ -74,10 +107,17 @@ export function OrgSwitcher() {
   // Only corporate email accounts or platform admins can create business organizations
   const canCreateOrg = !isPublicEmail || !!isPlatformAdmin;
 
+  // Hide the switcher entirely when the user has only a personal workspace
+  // (no organization memberships). Show it only when there is something to switch between.
+  if (!loading && !hasOrgMemberships && orgs.length === 0) {
+    return null;
+  }
+
   return (
     <>
       <div ref={wrapRef} style={{ position: 'relative' }}>
         <button
+          ref={triggerRef}
           onClick={() => setOpen(v => !v)}
           aria-label="Organization switcher"
           aria-expanded={open}
@@ -104,15 +144,11 @@ export function OrgSwitcher() {
 
         {open && (
           <div
+            ref={panelRef}
             role="listbox"
             aria-label="Switch organization"
-            style={{
-              position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 'var(--z-popover)',
-              minWidth: 260, background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)',
-              boxShadow: 'var(--shadow-dropdown)', overflow: 'hidden',
-              animation: 'sh-drop-in var(--duration-150) var(--ease-standard)',
-            }}
+            onKeyDown={onPanelKeyDown}
+            className="tn-menu tn-menu--org tn-anim"
           >
             {/* Header */}
             <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border-default)' }}>
@@ -133,6 +169,7 @@ export function OrgSwitcher() {
               {!loading && isPersonalIdentity && (
                 <div
                   role="option"
+                  tabIndex={-1}
                   aria-selected={isPersonalActive}
                   onClick={() => {
                     if (!isPersonalActive) {
@@ -168,6 +205,7 @@ export function OrgSwitcher() {
                   <div
                     key={org.id}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={isActive}
                     onClick={() => { if (!isActive) { switchOrg(org.id); setOpen(false); } }}
                     className={`sh-org-item${isActive ? ' sh-org-item--active' : ''}`}

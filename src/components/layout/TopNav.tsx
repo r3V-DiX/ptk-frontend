@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -63,6 +64,17 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   const { overrides, trail } = useBreadcrumb();
   const collapsed     = useSidebarStore(s => s.collapsed);
   const toggleSidebar = useSidebarStore(s => s.toggle);
+  const [scrolled, setScrolled] = useState(false);
+
+  // <main> is the shell's scroll container; scroll events don't bubble, so listen in capture.
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const el = e.target as HTMLElement;
+      if (el.id === 'main-content') setScrolled(el.scrollTop > 8);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
 
   const allSegments     = pathname.split('/').filter(Boolean);
   const isSubRoute      = allSegments.length > 1 && (allSegments[0] === 'dashboard' || allSegments[0] === 'admin');
@@ -87,14 +99,14 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
       }));
 
   return (
-    <header role="banner" className="sh-topnav">
+    <header role="banner" className="sh-topnav" data-scrolled={scrolled || undefined}>
       {/* ── Left: brand + hamburger + sidebar-toggle + breadcrumb ── */}
-      <div className="sh-topnav__left">
+      <div className="sh-topnav__left tn-in">
         {/* Mobile Brand & Navigation Drawer Trigger — unified interactive pill */}
         <button
           type="button"
           onClick={onMenuClick}
-          className="flex md:hidden items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-2xs group flex-shrink-0"
+          className="tn-chip flex md:hidden items-center gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer group flex-shrink-0"
           aria-label="Open navigation menu"
           title="Open navigation menu"
         >

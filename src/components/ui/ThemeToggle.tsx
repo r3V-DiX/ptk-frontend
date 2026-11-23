@@ -39,7 +39,7 @@ export default function ThemeToggle() {
       onClick={onToggle}
       title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-all shadow-2xs flex-shrink-0"
+      className="sh-icon-btn"
     >
       {isDark ? (
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">

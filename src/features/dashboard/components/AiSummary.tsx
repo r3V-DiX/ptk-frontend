@@ -19,6 +19,7 @@ import {
 import { cn } from '@/lib/cn';
 import { ptkClient } from '@/lib/api/client';
 import { useShellStore } from '@/lib/store/shellStore';
+import { useAuth } from '@/contexts/auth-context';
 import { timeAgo } from '@/lib/utils/time';
 import { scoreColor } from '@/components/shell/copilot-types';
 import type { BriefingData } from '@/components/shell/copilot-types';
@@ -131,19 +132,19 @@ function ScoreGauge({ score }: { score: number }) {
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center" aria-hidden="true">
         <b
-          className="text-[34px] font-semibold leading-none tracking-[-0.045em] tabular-nums"
+          className="text-[40px] font-semibold leading-none tracking-[-0.045em] tabular-nums"
           style={{ color: scoreColor(score) }}
         >
           <Odometer value={score} />
         </b>
-        <small className="mt-px text-[10.5px] text-[var(--text-muted)]">/100</small>
+        <small className="mt-px text-xs text-[var(--text-muted)]">/100</small>
       </div>
     </div>
   );
 }
 
 function DeltaPill({ delta }: { delta: number }) {
-  const base = 'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold tabular-nums';
+  const base = 'inline-flex h-7 items-center gap-1 rounded-full px-3 text-[13px] font-semibold tabular-nums';
   if (delta === 0) {
     return <span className={cn(base, 'bg-[var(--bg-elevated)] text-[var(--text-muted)]')}>No change</span>;
   }
@@ -189,7 +190,7 @@ function TypedSummary({ text }: { text: string }) {
     <p
       ref={ref}
       style={stagger(ORDER.summary)}
-      className="db-ai-rv relative m-0 text-sm leading-[1.62] text-[var(--text-primary)]"
+      className="db-ai-rv relative m-0 text-[15px] leading-[1.65] text-[var(--text-primary)]"
     >
       <span className="sr-only">{text}</span>
       <span aria-hidden="true" className="invisible">{highlightNumbers(text)}</span>
@@ -237,7 +238,7 @@ function IntelligenceSkeleton() {
   return (
     <div className="flex flex-1 flex-col gap-4" aria-hidden="true">
       <div className="flex items-center gap-5">
-        <span className="db-ai-sk size-[104px] shrink-0 rounded-full" />
+        <span className="db-ai-sk size-[120px] shrink-0 rounded-full" />
         <div className="grid flex-1 gap-2.5">
           <span className="db-ai-sk h-6 w-3/5 rounded-lg" />
           <span className="db-ai-sk h-3 w-[90%] rounded-lg" />
@@ -262,6 +263,7 @@ function IntelligenceSkeleton() {
 
 export function AiSummary({ score, className }: AiSummaryProps) {
   const openCopilot = useShellStore((s) => s.openCopilot);
+  const { isPlatformAdmin } = useAuth();
   const [state, setState] = useState<FetchState>('loading');
   const [briefing, setBriefing] = useState<BriefingData | null>(null);
   const [correlation, setCorrelation] = useState<CorrelationResponse | null>(null);
@@ -328,23 +330,27 @@ export function AiSummary({ score, className }: AiSummaryProps) {
       <DashCard className={className}>
         <div className="db-ai-aura" aria-hidden="true" />
         <div className="@container relative z-[1] flex min-w-0 flex-1 flex-col">
-          <header style={stagger(ORDER.header)} className="db-ai-rv mb-4 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <span className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-primary)]">
-                <Sparkles size={13} strokeWidth={2.2} className="db-ai-spark shrink-0" aria-hidden="true" />
-                <span className="truncate">AI security intelligence</span>
-              </span>
-              <h2 className="m-0 mt-1 truncate text-base font-semibold tracking-tight text-[var(--text-primary)]">Operational briefing</h2>
-              <p className="m-0 text-xs text-[var(--text-muted)]">7-day context</p>
+          <header style={stagger(ORDER.header)} className="db-ai-rv mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <div className="min-w-0 flex-1 basis-48">
+              <div className="flex items-center gap-2">
+                <span className="db-ai-badge" aria-hidden="true">
+                  <Sparkles size={15} strokeWidth={2.2} className="db-ai-spark" />
+                </span>
+                <span className="db-ai-label text-[12.5px] font-semibold tracking-[0.03em]">AI Security Intelligence</span>
+              </div>
+              <h2 className="m-0 mt-2.5 text-[19px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">Operational briefing</h2>
+              <p className="m-0 mt-1 text-xs text-[var(--text-muted)]">
+                7-day context{briefing && ` · generated ${timeAgo(briefing.generated_at)}`}
+              </p>
             </div>
             <button
               type="button"
               onClick={openCopilot}
               title="Ask Copilot"
-              className="db-btn db-mag group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-2 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+              className="db-btn db-mag group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 py-2 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
             >
               <Sparkles size={14} strokeWidth={2.2} className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:rotate-[20deg] motion-safe:group-hover:scale-110" aria-hidden="true" />
-              <span className="@max-[19.5rem]:sr-only">Ask Copilot</span>
+              Ask Copilot
             </button>
           </header>
 
@@ -398,11 +404,17 @@ export function AiSummary({ score, className }: AiSummaryProps) {
                         <DeltaPill delta={comparison.delta} />
                         <small className="text-xs text-[var(--text-muted)]">vs 7 days ago</small>
                       </div>
-                      <div className="flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
-                        <span className="sr-only">Score was {comparison.prev.toFixed(1)}, now {comparison.cur.toFixed(1)}</span>
-                        <b aria-hidden="true" className="font-semibold tabular-nums text-[var(--text-primary)]">{comparison.prev.toFixed(1)}</b>
-                        <span className="db-ai-cmp-line" aria-hidden="true" />
-                        <b aria-hidden="true" className="font-semibold tabular-nums text-[var(--text-primary)]">{comparison.cur.toFixed(1)}</b>
+                      <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+                        <span className="sr-only">Score was {comparison.prev.toFixed(1)} seven days ago, now {comparison.cur.toFixed(1)}</span>
+                        <span aria-hidden="true" className="grid gap-0.5">
+                          <small className="text-[11px]">7 days ago</small>
+                          <b className="text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">{comparison.prev.toFixed(1)}</b>
+                        </span>
+                        <span className="db-ai-cmp-line mt-4" aria-hidden="true" />
+                        <span aria-hidden="true" className="grid gap-0.5 text-right">
+                          <small className="text-[11px]">Now</small>
+                          <b className="text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">{comparison.cur.toFixed(1)}</b>
+                        </span>
                       </div>
                     </div>
                   )}
@@ -489,6 +501,7 @@ export function AiSummary({ score, className }: AiSummaryProps) {
               >
                 <i aria-hidden="true" className="db-ai-dot mr-0.5 bg-[var(--status-success)]" />
                 <span>Updated {timeAgo(briefing.generated_at)}</span>
+                {isPlatformAdmin && <span className="ml-auto truncate" title={briefing.model}>{briefing.model}</span>}
               </footer>
             </div>
           )}
