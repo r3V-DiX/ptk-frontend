@@ -79,6 +79,7 @@ export function SchedulePanel({
 
   return (
     <div className="ptk-target-scope">
+      <div className="cols-host">
       <div className="cols">
         {/* ══════════════════════════════════════════════════════════════════════ */}
         {/* LEFT COLUMN: Recurrence Presets & Configuration                      */}
@@ -470,6 +471,7 @@ export function SchedulePanel({
             </span>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

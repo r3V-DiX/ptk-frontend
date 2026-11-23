@@ -103,6 +103,7 @@ function SelectFieldView({ field, value, onChange }: {
             >
               {/* Radio indicator */}
               <div
+                className="cprof-radio"
                 style={{
                   width: '16px',
                   height: '16px',

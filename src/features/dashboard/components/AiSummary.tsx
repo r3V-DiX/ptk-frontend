@@ -1,34 +1,20 @@
 'use client';
 // src/features/dashboard/components/AiSummary.tsx
-// CHUNK 4 — AI Security Intelligence & Contextual Analysis.
-// Transforms the legacy AiSummary card into an authoritative, evidence-backed
-// security intelligence console for PenToolKit.
-//
-// Key Architectural Features:
-// 1. Executive Security Insight: Factual synthesis explaining what changed,
-//    affected assets, and technical risk impact.
-// 2. Emerging Security Patterns: Real cross-asset pattern detection powered by
-//    findings correlation (e.g. DMARC across 4 targets, CSP headers on web origins).
-// 3. Factual Posture Movement: Score delta grounded strictly in 7-day historical
-//    baselines — zero fabricated recovery projections or Math.abs() forecasts.
-// 4. Prioritized Recommendations: Grounded security actions with affected hosts
-//    and direct deep links into investigation workflows.
-// 5. Preserves Copilot drawer integration and deep AI analysis modal.
+// AI operational briefing: posture score + 7-day movement, a typed summary,
+// the root cause, the top priority and cross-asset systemic patterns. Data
+// comes from GET /api/v2/dashboard/briefing and GET /api/v2/findings/correlation.
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useId, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
-  Lightbulb,
   CheckCircle2,
   AlertTriangle,
-  ChevronRight,
+  ArrowRight,
   ArrowUpRight,
   ArrowDownRight,
+  ChevronDown,
   RotateCcw,
-  Layers,
-  Globe,
-  Clock3,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ptkClient } from '@/lib/api/client';
@@ -36,15 +22,15 @@ import { useShellStore } from '@/lib/store/shellStore';
 import { timeAgo } from '@/lib/utils/time';
 import { scoreColor } from '@/components/shell/copilot-types';
 import type { BriefingData } from '@/components/shell/copilot-types';
-import type { ScorePoint } from './dashboard-types';
+import { DashCard } from './DashCard';
+import { Odometer } from './Odometer';
+import { useTypewriter, stagger } from './dashboard-motion';
 import type { CorrelationResponse, SystemicIssue } from '@/features/findings/services/findings.service';
 import { AiAnalysisModal } from './AiAnalysisModal';
 
 export interface AiSummaryProps {
   /** Posture score synchronized with Executive Overview. */
   score?: number | null;
-  /** 30-day historical score points. */
-  scoreHistory?: ScorePoint[];
   className?: string;
 }
 
@@ -54,6 +40,17 @@ interface BriefingResponse {
   status: 'ready' | 'insufficient_data' | 'unavailable';
   briefing: BriefingData | null;
 }
+
+/** At most this many highlighted findings in total (the top priority counts as one). */
+const MAX_HIGHLIGHTS = 2;
+const HIGH_SEVERITY_FINDINGS_HREF = '/dashboard/findings?status=open&severity=high';
+
+/** Reveal order of the card's blocks (feeds the CSS stagger delay). */
+const ORDER = { header: 0, score: 1, summary: 2, rootCause: 3, priority: 4, attention: 5, list: 6, actions: 8, footer: 9 } as const;
+
+const CAPTION = 'text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]';
+const GHOST_BTN =
+  'db-btn inline-flex items-center justify-center gap-1.5 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] no-underline hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]';
 
 // ─── Emerging Pattern Mapping Helper ─────────────────────────────────────────
 
@@ -71,23 +68,191 @@ function getPatternToolLink(title: string): string {
   if (t.includes('waf') || t.includes('origin')) {
     return '/dashboard/findings?status=open&tool=waf';
   }
-  return '/dashboard/findings?status=open&severity=high';
+  return HIGH_SEVERITY_FINDINGS_HREF;
+}
+
+// ─── Score maths ─────────────────────────────────────────────────────────────
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * Seven-day comparison from the two real scores, rounded to the one decimal
+ * that is displayed so the pill always equals `current - previous` as shown.
+ * Null unless both scores exist.
+ */
+function weekComparison(b: BriefingData): { prev: number; cur: number; delta: number } | null {
+  if (b.score_7_days_ago == null || b.current_score == null) return null;
+  const prev = round1(b.score_7_days_ago);
+  const cur = round1(b.current_score);
+  return { prev, cur, delta: round1(cur - prev) };
+}
+
+// ─── Score gauge ─────────────────────────────────────────────────────────────
+
+const RING_SIZE = 104;
+const RING_MID = RING_SIZE / 2;
+const RING_RADIUS = 34;
+const RING_TICKS = 48;
+const TICK_INNER = 44;
+const TICK_OUTER = 49;
+
+const TICKS = Array.from({ length: RING_TICKS }, (_, i) => {
+  const a = ((i * (360 / RING_TICKS) - 90) * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return {
+    x1: (RING_MID + TICK_INNER * c).toFixed(2),
+    y1: (RING_MID + TICK_INNER * s).toFixed(2),
+    x2: (RING_MID + TICK_OUTER * c).toFixed(2),
+    y2: (RING_MID + TICK_OUTER * s).toFixed(2),
+  };
+});
+
+function ScoreGauge({ score }: { score: number }) {
+  const pct = Math.min(100, Math.max(0, score));
+  const lit = Math.round((RING_TICKS * pct) / 100);
+
+  return (
+    <div className="db-ai-ring" role="img" aria-label={`Security score ${Math.round(pct)} out of 100`}>
+      <svg viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} aria-hidden="true">
+        {TICKS.map((t, i) => (
+          <line key={i} className={cn('db-ai-tick', i < lit && 'is-lit')} style={stagger(i)} {...t} />
+        ))}
+        <circle className="db-ai-track" cx={RING_MID} cy={RING_MID} r={RING_RADIUS} />
+        <circle
+          className="db-ai-arc"
+          cx={RING_MID}
+          cy={RING_MID}
+          r={RING_RADIUS}
+          pathLength={100}
+          transform={`rotate(-90 ${RING_MID} ${RING_MID})`}
+          style={{ strokeDashoffset: 100 - pct }}
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center" aria-hidden="true">
+        <b
+          className="text-[34px] font-semibold leading-none tracking-[-0.045em] tabular-nums"
+          style={{ color: scoreColor(score) }}
+        >
+          <Odometer value={score} />
+        </b>
+        <small className="mt-px text-[10.5px] text-[var(--text-muted)]">/100</small>
+      </div>
+    </div>
+  );
+}
+
+function DeltaPill({ delta }: { delta: number }) {
+  const base = 'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold tabular-nums';
+  if (delta === 0) {
+    return <span className={cn(base, 'bg-[var(--bg-elevated)] text-[var(--text-muted)]')}>No change</span>;
+  }
+  const up = delta > 0;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span
+      className={cn(
+        base,
+        up
+          ? 'bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]'
+          : 'bg-[color-mix(in_srgb,var(--sev-critical)_12%,transparent)] text-[var(--sev-critical)]',
+      )}
+    >
+      <Icon size={12} strokeWidth={2.6} aria-hidden="true" />
+      {up ? '+' : ''}{delta.toFixed(1)}
+    </span>
+  );
+}
+
+// ─── Summary text ────────────────────────────────────────────────────────────
+
+const NUMBER_SPLIT = /(\d+(?:\.\d+)?)/;
+
+/** Splits text on numbers (odd indexes) and wraps them in <mark>; never touches the DOM as HTML. */
+function highlightNumbers(text: string): ReactNode[] {
+  return text.split(NUMBER_SPLIT).map((part, i) =>
+    i % 2 ? (
+      <mark key={i} className="bg-transparent font-semibold tabular-nums text-[var(--text-primary)]">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** Typed briefing paragraph. The full text is laid out invisibly so the card never changes height while typing. */
+function TypedSummary({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const { shown, typing } = useTypewriter(text, ref);
+  return (
+    <p
+      ref={ref}
+      style={stagger(ORDER.summary)}
+      className="db-ai-rv relative m-0 text-sm leading-[1.62] text-[var(--text-primary)]"
+    >
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true" className="invisible">{highlightNumbers(text)}</span>
+      <span aria-hidden="true" className="absolute inset-0">
+        {highlightNumbers(shown)}
+        {typing && <span className="db-caret" />}
+      </span>
+    </p>
+  );
+}
+
+function RootCause({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div
+      style={stagger(ORDER.rootCause)}
+      className={cn(
+        'db-ai-rc db-ai-rv rounded-xl bg-[var(--bg-elevated)] ring-1 ring-inset ring-[var(--border-subtle)]',
+        open && 'is-open',
+      )}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+      >
+        Root cause
+        <ChevronDown size={15} strokeWidth={1.8} className="db-ai-chev shrink-0" aria-hidden="true" />
+      </button>
+      <div id={panelId} className="db-ai-rcb">
+        <div>
+          <p className="m-0 px-3 pb-3 text-[12.5px] leading-relaxed text-[var(--text-muted)]">{text}</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ─── Loading Skeleton ────────────────────────────────────────────────────────
 
 function IntelligenceSkeleton() {
   return (
-    <div className="flex flex-col gap-3.5 animate-pulse py-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="h-5 w-32 rounded bg-[var(--border-subtle)]" />
-        <div className="h-4 w-20 rounded-full bg-[var(--border-subtle)]" />
+    <div className="flex flex-1 flex-col gap-4" aria-hidden="true">
+      <div className="flex items-center gap-5">
+        <span className="db-ai-sk size-[104px] shrink-0 rounded-full" />
+        <div className="grid flex-1 gap-2.5">
+          <span className="db-ai-sk h-6 w-3/5 rounded-lg" />
+          <span className="db-ai-sk h-3 w-[90%] rounded-lg" />
+        </div>
       </div>
-      <div className="h-16 w-full rounded-xl bg-[var(--border-subtle)]/60" />
-      <div className="flex flex-col gap-2 pt-2 border-t border-[var(--border-subtle)]/40">
-        <div className="h-4 w-36 rounded bg-[var(--border-subtle)]" />
-        <div className="h-12 w-full rounded-lg bg-[var(--border-subtle)]/40" />
-        <div className="h-12 w-full rounded-lg bg-[var(--border-subtle)]/40" />
+      <div className="grid gap-2">
+        <span className="db-ai-sk h-3.5 rounded-lg" />
+        <span className="db-ai-sk h-3.5 w-[94%] rounded-lg" />
+        <span className="db-ai-sk h-3.5 w-[70%] rounded-lg" />
+      </div>
+      <span className="db-ai-sk h-11 rounded-lg" />
+      <span className="db-ai-sk h-[58px] rounded-lg" />
+      <div className="mt-auto grid grid-cols-2 gap-2">
+        <span className="db-ai-sk h-[38px] rounded-lg" />
+        <span className="db-ai-sk h-[38px] rounded-lg" />
       </div>
     </div>
   );
@@ -153,279 +318,182 @@ export function AiSummary({ score, className }: AiSummaryProps) {
 
   // Posture score synchronized with Executive Overview
   const displayScore = score ?? briefing?.current_score ?? null;
-  const scoreDelta = briefing?.score_delta ?? 0;
-  const hasHistoricalBaseline = briefing?.score_7_days_ago != null;
-  const isScoreDown = scoreDelta < 0;
-  const isScoreUp = scoreDelta > 0;
-
-  // Systemic patterns from backend correlation engine (top 2 issues)
-  const systemicIssues: SystemicIssue[] = correlation?.systemic_issues?.slice(0, 2) ?? [];
+  const comparison = briefing ? weekComparison(briefing) : null;
+  const rootCause = briefing?.change_reason?.trim() ?? '';
+  const topPriority = correlation?.priority_fix ?? briefing?.needs_attention?.[0] ?? null;
+  const systemicIssues: SystemicIssue[] = correlation?.systemic_issues?.slice(0, topPriority ? MAX_HIGHLIGHTS - 1 : MAX_HIGHLIGHTS) ?? [];
 
   return (
     <>
-      <section
-        className={cn(
-          'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs transition-all hover:border-[var(--border-strong)]',
-          className
-        )}
-        aria-labelledby="ai-intelligence-heading"
-      >
-        {/* ── 1. Section Header: Title, Telemetry Scope & Copilot Action ────── */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs shrink-0">
-              <Sparkles size={15} strokeWidth={2.4} />
-            </span>
+      <DashCard className={className}>
+        <div className="db-ai-aura" aria-hidden="true" />
+        <div className="@container relative z-[1] flex min-w-0 flex-1 flex-col">
+          <header style={stagger(ORDER.header)} className="db-ai-rv mb-4 flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2
-                  id="ai-intelligence-heading"
-                  className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0 truncate"
-                >
-                  AI Security Intelligence
-                </h2>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.2 text-[10px] font-mono font-medium text-[var(--text-secondary)]">
-                  7-Day Context
-                </span>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 truncate">
-                Cross-asset correlation & systemic exposure analysis.
-              </p>
+              <span className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-primary)]">
+                <Sparkles size={13} strokeWidth={2.2} className="db-ai-spark shrink-0" aria-hidden="true" />
+                <span className="truncate">AI security intelligence</span>
+              </span>
+              <h2 className="m-0 mt-1 truncate text-base font-semibold tracking-tight text-[var(--text-primary)]">Operational briefing</h2>
+              <p className="m-0 text-xs text-[var(--text-muted)]">7-day context</p>
             </div>
-          </div>
+            <button
+              type="button"
+              onClick={openCopilot}
+              title="Ask Copilot"
+              className="db-btn db-mag group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-2 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+            >
+              <Sparkles size={14} strokeWidth={2.2} className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:rotate-[20deg] motion-safe:group-hover:scale-110" aria-hidden="true" />
+              <span className="@max-[19.5rem]:sr-only">Ask Copilot</span>
+            </button>
+          </header>
 
-          {/* Ask Copilot Drawer Trigger */}
-          <button
-            type="button"
-            onClick={openCopilot}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-inverse)] shadow-2xs transition-all hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
-            title="Open conversational Copilot console"
-          >
-            <Sparkles size={12} strokeWidth={2.4} />
-            <span>Ask Copilot</span>
-          </button>
-        </div>
-
-        {/* ── 2. Intelligence Body ─────────────────────────────────────────── */}
-        <div className="my-3 flex-1 min-h-0 flex flex-col justify-between gap-3">
           {state === 'loading' && <IntelligenceSkeleton />}
 
           {state === 'error' && (
-            <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 my-auto">
-              <AlertTriangle size={24} className="text-amber-500 mb-2" />
-              <p className="text-xs font-medium text-[var(--text-secondary)] m-0">
-                AI intelligence synthesis temporarily unavailable.
-              </p>
+            <div className="my-auto flex flex-col items-center justify-center py-6 text-center">
+              <AlertTriangle size={22} className="mb-2 text-[var(--status-warning)]" aria-hidden="true" />
+              <p className="m-0 text-xs font-medium text-[var(--text-secondary)]">AI briefing temporarily unavailable.</p>
               <button
                 type="button"
                 onClick={handleRetry}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+                className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
               >
-                <RotateCcw size={12} strokeWidth={2.2} />
-                <span>Retry synthesis</span>
+                <RotateCcw size={12} strokeWidth={2.2} aria-hidden="true" />
+                Retry
               </button>
             </div>
           )}
 
           {state === 'done' && !briefing && (
-            <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/20 my-auto">
-              <div className="flex size-9 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)] mb-2 border border-[var(--accent-border)]">
-                <Clock3 size={18} strokeWidth={2.2} />
-              </div>
-              <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                Insufficient Scan Baseline
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] max-w-xs mt-1 mb-3">
-                AI correlation requires at least 3 completed scans across targets to generate meaningful pattern synthesis.
+            <div className="my-auto flex flex-col items-center justify-center gap-1.5 py-6 text-center">
+              <span className="db-ai-float mb-1.5 grid size-[52px] place-items-center rounded-2xl bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                <Sparkles size={22} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">No briefing yet</h3>
+              <p className="mb-2.5 mt-0 max-w-[260px] text-xs text-[var(--text-muted)]">
+                The briefing needs a few completed scans before it can summarise your posture.
               </p>
               <Link
                 href="/dashboard/scans"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors no-underline shadow-2xs"
+                className="db-btn inline-flex h-[34px] items-center gap-1.5 rounded-[9px] bg-[var(--accent-primary)] px-3.5 text-[12.5px] font-semibold text-[var(--text-inverse)] no-underline"
               >
-                <span>Launch assessments</span>
+                Launch assessments
               </Link>
             </div>
           )}
 
+          {/* Keyed on generated_at: the opening animations replay only for a genuinely new briefing, never on a re-render. */}
           {state === 'done' && briefing && (
-            <div className="flex flex-col gap-3">
-              {/* ── B. Executive Security Insight & Posture Delta ─────────────── */}
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      Executive Observation
-                    </span>
-                    {hasHistoricalBaseline && (
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold',
-                          isScoreDown
-                            ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
-                            : isScoreUp
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                        )}
-                      >
-                        {isScoreDown && <ArrowDownRight size={10} strokeWidth={2.6} />}
-                        {isScoreUp && <ArrowUpRight size={10} strokeWidth={2.6} />}
-                        <span>
-                          {isScoreUp ? `+${scoreDelta}` : scoreDelta} pts vs 7d baseline
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  {displayScore != null && (
-                    <span
-                      className="font-mono text-xs font-bold"
-                      style={{ color: scoreColor(displayScore) }}
-                      title="Current Security Posture Score"
-                    >
-                      Posture: {displayScore}
-                    </span>
+            <div key={briefing.generated_at} className="flex flex-1 flex-col gap-3.5">
+              {(displayScore != null || comparison) && (
+                <section
+                  style={{ ...stagger(ORDER.score), '--db-ai-score': scoreColor(displayScore ?? briefing.current_score) } as CSSProperties}
+                  className={cn('db-ai-rv flex items-center gap-5', !comparison && 'justify-center')}
+                >
+                  {displayScore != null && <ScoreGauge score={displayScore} />}
+                  {comparison && (
+                    <div className="grid min-w-0 flex-1 gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <DeltaPill delta={comparison.delta} />
+                        <small className="text-xs text-[var(--text-muted)]">vs 7 days ago</small>
+                      </div>
+                      <div className="flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+                        <span className="sr-only">Score was {comparison.prev.toFixed(1)}, now {comparison.cur.toFixed(1)}</span>
+                        <b aria-hidden="true" className="font-semibold tabular-nums text-[var(--text-primary)]">{comparison.prev.toFixed(1)}</b>
+                        <span className="db-ai-cmp-line" aria-hidden="true" />
+                        <b aria-hidden="true" className="font-semibold tabular-nums text-[var(--text-primary)]">{comparison.cur.toFixed(1)}</b>
+                      </div>
+                    </div>
                   )}
-                </div>
+                </section>
+              )}
 
-                <p className="text-xs leading-relaxed text-[var(--text-primary)] m-0">
-                  {briefing.score_summary}
-                </p>
+              {briefing.score_summary && <TypedSummary text={briefing.score_summary} />}
 
-                {briefing.change_reason && (
-                  <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] m-0 pt-1 border-t border-[var(--border-subtle)]/60">
-                    <strong className="font-semibold text-[var(--text-primary)]">Root Cause: </strong>
-                    {briefing.change_reason}
-                  </p>
-                )}
-              </div>
+              {rootCause && <RootCause text={rootCause} />}
 
-              {/* ── C. Emerging Security Patterns (Cross-Asset Intelligence) ── */}
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    <Layers size={11} strokeWidth={2.4} />
-                    <span>Emerging Systemic Patterns</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                    Cross-Target Correlation
-                  </span>
-                </div>
-
-                {systemicIssues.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    {systemicIssues.map((issue, idx) => {
-                      const isHigh = issue.severity === 'high';
-                      const linkHref = getPatternToolLink(issue.title);
-                      return (
-                        <Link
-                          key={idx}
-                          href={linkHref}
-                          className="group flex flex-col gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] p-2.5 transition-all no-underline shadow-2xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span
-                                className={cn(
-                                  'inline-flex items-center rounded px-1.5 py-0.2 text-[9px] font-mono font-bold uppercase tracking-wider shrink-0',
-                                  isHigh
-                                    ? 'bg-[var(--sev-high)] text-white'
-                                    : 'bg-[var(--sev-medium)] text-white'
-                                )}
-                              >
-                                {issue.severity}
-                              </span>
-                              <h4 className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate m-0">
-                                {issue.title}
-                              </h4>
-                            </div>
-                            <ChevronRight
-                              size={12}
-                              strokeWidth={2.2}
-                              className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0"
-                            />
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
-                            <span className="flex items-center gap-1 truncate">
-                              <Globe size={10} strokeWidth={2} className="shrink-0" />
-                              <span>{issue.affected_count} targets affected</span>
-                            </span>
-                            <span className="font-semibold text-[var(--accent-primary)] shrink-0">
-                              View affected findings &rarr;
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : briefing.needs_attention && briefing.needs_attention.length > 0 ? (
-                  <div className="flex flex-col gap-1.5">
-                    {briefing.needs_attention.slice(0, 2).map((item, idx) => (
-                      <Link
-                        key={idx}
-                        href="/dashboard/findings?status=open&severity=high"
-                        className="group flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/25 hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2.5 py-2 text-xs transition-all no-underline shadow-2xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="size-1.5 rounded-full bg-[var(--sev-high)] shrink-0" />
-                          <span className="truncate text-xs font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-                            {item}
-                          </span>
-                        </div>
-                        <ChevronRight
-                          size={12}
-                          strokeWidth={2.2}
-                          className="text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0"
-                        />
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[var(--status-success)] flex items-center gap-1.5 m-0 py-1">
-                    <CheckCircle2 size={12} strokeWidth={2.2} />
-                    <span>No repeating systemic vulnerabilities identified.</span>
-                  </p>
-                )}
-              </div>
-
-              {/* ── E. Recommended Actions (Prioritized Remediation) ───────── */}
-              {correlation?.priority_fix ? (
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--accent-subtle)]/30 p-2.5 flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                    <Lightbulb size={11} strokeWidth={2.4} />
-                    <span>Priority Strategic Recommendation</span>
-                  </div>
-                  <p className="text-[11.5px] leading-relaxed text-[var(--text-primary)] m-0">
-                    {correlation.priority_fix}
-                  </p>
+              {topPriority ? (
+                <div style={stagger(ORDER.priority)} className="db-ai-rv grid gap-1.5">
+                  <div className={CAPTION}>Top priority</div>
+                  <Link
+                    href={HIGH_SEVERITY_FINDINGS_HREF}
+                    className="db-ai-pri relative flex items-start gap-2.5 overflow-hidden rounded-xl bg-[var(--bg-card)] py-3 pl-4 pr-3 text-[13px] font-medium leading-normal text-[var(--text-primary)] no-underline"
+                  >
+                    <span aria-hidden="true" className="db-acc absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-r-[3px] bg-[var(--sev-critical)]" />
+                    <i aria-hidden="true" className="db-ai-dot mt-[7px] bg-[var(--sev-critical)]" />
+                    <span className="line-clamp-3 min-w-0 flex-1" title={topPriority}>{topPriority}</span>
+                    <ArrowRight size={15} strokeWidth={1.8} className="db-arr mt-[3px] shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                  </Link>
                 </div>
               ) : briefing.positive_note ? (
-                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300">
-                  <CheckCircle2 size={13} strokeWidth={2.4} className="shrink-0 text-emerald-600" />
-                  <span className="text-[11px] leading-snug">{briefing.positive_note}</span>
-                </div>
+                <p style={stagger(ORDER.priority)} className="db-ai-rv m-0 flex items-start gap-2 text-xs text-[var(--status-success)]">
+                  <CheckCircle2 size={13} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  {briefing.positive_note}
+                </p>
               ) : null}
+
+              {systemicIssues.length > 0 && (
+                <div className="grid gap-1">
+                  <div style={stagger(ORDER.attention)} className={cn('db-ai-rv', CAPTION)}>Needs attention · {systemicIssues.length}</div>
+                  <ul className="m-0 flex list-none flex-col p-0">
+                    {systemicIssues.map((issue, i) => (
+                      <li key={`${issue.title}-${i}`} style={stagger(ORDER.list + i)} className="db-ai-rv">
+                        <Link
+                          href={getPatternToolLink(issue.title)}
+                          className="db-row -mx-2.5 flex items-center justify-between gap-3 px-2.5 py-2.5 no-underline"
+                        >
+                          <span className="min-w-0">
+                            <b className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)]" title={issue.title}>{issue.title}</b>
+                            <small className="block truncate text-[11.5px] text-[var(--text-muted)]">
+                              {issue.affected_count} target{issue.affected_count === 1 ? '' : 's'} affected
+                            </small>
+                          </span>
+                          <span
+                            className="db-ai-sev inline-flex h-[22px] shrink-0 items-center rounded-md px-2 text-[10.5px] font-bold uppercase tracking-wide"
+                            style={{
+                              color: issue.severity === 'high' ? 'var(--sev-high-text)' : 'var(--sev-medium-text)',
+                              background: issue.severity === 'high' ? 'var(--sev-high-bg)' : 'var(--sev-medium-bg)',
+                            }}
+                          >
+                            {issue.severity}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div
+                style={stagger(ORDER.actions)}
+                className="db-ai-rv mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-2 pt-1 @max-[19rem]:grid-cols-1"
+              >
+                <button
+                  ref={viewAnalysisBtnRef}
+                  type="button"
+                  onClick={() => setModalOpen(true)}
+                  className="db-btn db-mag min-h-[38px] cursor-pointer rounded-[9px] bg-[var(--accent-primary)] px-3.5 text-[12.5px] font-semibold text-[var(--text-inverse)] hover:bg-[var(--accent-primary-hover)]"
+                >
+                  View full analysis
+                </button>
+                <Link href={HIGH_SEVERITY_FINDINGS_HREF} className={cn(GHOST_BTN, 'min-h-[38px] py-1.5 text-center leading-tight')}>
+                  Triage high-severity findings
+                  <ArrowRight size={14} strokeWidth={2} className="db-arr shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <footer
+                style={stagger(ORDER.footer)}
+                className="db-ai-rv flex items-center gap-2 border-t border-[var(--border-subtle)] pt-3 text-[11.5px] text-[var(--text-muted)]"
+              >
+                <i aria-hidden="true" className="db-ai-dot mr-0.5 bg-[var(--status-success)]" />
+                <span>Updated {timeAgo(briefing.generated_at)}</span>
+              </footer>
             </div>
           )}
         </div>
-
-        {/* ── 3. Section Footer: Modal Launch & Analysis Metadata ───────────── */}
-        <div className="mt-3.5 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs">
-          <button
-            ref={viewAnalysisBtnRef}
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer"
-          >
-            <Sparkles size={12} strokeWidth={2.2} />
-            <span>View deep analysis</span>
-          </button>
-
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
-            {briefing?.generated_at ? `Updated ${timeAgo(briefing.generated_at)}` : 'Continuous synthesis'}
-          </span>
-        </div>
-      </section>
+      </DashCard>
 
       {/* Deep Analysis Center Modal */}
       <AiAnalysisModal

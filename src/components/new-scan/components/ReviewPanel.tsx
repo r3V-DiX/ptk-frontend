@@ -663,6 +663,7 @@ export function ReviewPanel({
   return (
     <div className="ptk-target-scope">
       <div className="blobs" aria-hidden="true"><i /><i /><i /></div>
+      <div className="cols-host">
       <div className="cols" style={{ position: 'relative', zIndex: 1 }}>
         {/* ── LEFT COLUMN: Review & Launch Sections ── */}
         <section className="card rv in" id="L">
@@ -1216,6 +1217,7 @@ export function ReviewPanel({
             </span>
           </div>
         </aside>
+      </div>
       </div>
 
       {/* ── Launch Successful / Submitting Modal Overlay matching .done ── */}

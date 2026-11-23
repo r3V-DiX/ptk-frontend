@@ -566,3 +566,9 @@
     transition: none !important;
   }
 }
+
+/* Theme switch: ThemeToggle drives the circular reveal on the new snapshot, so
+   the default cross-fade is disabled. Only active during a view transition. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 9; }

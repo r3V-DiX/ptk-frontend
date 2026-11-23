@@ -1,14 +1,14 @@
 'use client';
 // src/features/dashboard/components/DashboardShell.tsx
-// FI-3 orchestrator — fetches the dashboard payload, score history, and
-// targets in parallel, polls while scans are running, and composes the
-// eight FI-3 sections into the executive layout. Handles loading / error /
-// empty states. Pure data wiring — no business logic lives here.
+// Orchestrator — fetches the dashboard payload, score history, and targets in
+// parallel, polls while scans are running, and composes the dashboard
+// sections. Handles loading / error / empty states. Pure data wiring.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
+import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { dashboardService } from '@/features/dashboard/services/dashboard.service';
 import { ONBOARDING_SESSION_KEY } from '@/features/onboarding/onboardingTypes';
@@ -19,20 +19,38 @@ import { DashboardSkeleton, DashboardEmpty, DashboardNoWorkspace } from './Dashb
 import { DashboardHero } from './DashboardHero';
 import { PlanUsageCard } from './PlanUsageCard';
 import { SecurityKpis } from './SecurityKpis';
-import { SecurityExposureAndCoverage } from './SecurityExposureAndCoverage';
-import { SeverityDistributionCard } from './RiskDistribution';
+import { ScanHealth } from './ScanHealth';
+import { SecurityCoverage } from './SecurityCoverage';
+import { SeverityDistributionCard, PostureTrendCard } from './RiskDistribution';
 import { LiveActivity } from './LiveActivity';
 import { NeedsAttention } from './NeedsAttention';
 import { AiSummary } from './AiSummary';
 import { RecentReports } from './RecentReports';
+import { QuickActions } from './QuickActions';
+import { CursorGlowGrid } from './CursorGlowGrid';
+import { DashboardIntro } from './DashboardIntro';
+import './dashboard.css';
+import { buildScoreSeries } from './dashboard-types';
 import type { ExtendedDashboardData, DashboardTarget, ScorePoint, RecentScanItem } from './dashboard-types';
+
+const ROLE_LABEL: Record<string, string> = { owner: 'Owner', admin: 'Admin', analyst: 'Analyst', member: 'Analyst', viewer: 'Viewer' };
 
 type FetchStatus = 'loading' | 'error' | 'done';
 
 const EMPTY_SEVERITY = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
 
 export function DashboardShell() {
-  const { user, activeOrgId, activeWorkspaceId } = useAuth();
+  return (
+    <>
+      <DashboardIntro />
+      <DashboardContent />
+    </>
+  );
+}
+
+function DashboardContent() {
+  const { user, activeOrgId, activeWorkspaceId, orgRole, isPlatformAdmin } = useAuth();
+  const { data: policy } = useOrganizationPolicy();
   const fullName = getFullName(user);
 
   const [data, setData] = useState<ExtendedDashboardData | null>(null);
@@ -158,13 +176,16 @@ export function DashboardShell() {
   const vuln = data?.vulnerability_stats;
   const scans = data?.scan_stats;
   const insights = data?.quick_insights;
-  const totalV = vuln?.total_vulnerabilities ?? 0;
   const critical = vuln?.by_severity?.critical ?? 0;
   const high = vuln?.by_severity?.high ?? 0;
+  // One definition of "open" for every card: the sum of by_severity (status open + accepted_risk on
+  // completed scans). vulnerability_stats.total_vulnerabilities also counts fixed findings, so it is not used.
+  const totalV = Object.values(vuln?.by_severity ?? EMPTY_SEVERITY).reduce((sum, n) => sum + n, 0);
   const hasCompletedScans = (scans?.completed_scans ?? 0) > 0;
   const score = hasCompletedScans && insights?.security_score != null
     ? Math.round(insights.security_score)
     : null;
+  const series = buildScoreSeries(scoreHistory, score);
 
   if ((scans?.total_scans ?? 0) === 0 && targets.length === 0) {
     return (
@@ -182,49 +203,40 @@ export function DashboardShell() {
   const failedScans = recentScans.filter((s) => s.status === 'failed' || s.status === 'timeout');
   const lastScanAt = data?.last_scan_at ?? recentScans.find((s) => s.completed_at)?.completed_at ?? null;
 
-  const prevScore = scoreHistory.length >= 2 ? scoreHistory[scoreHistory.length - 2].score : null;
   const assetsScanned = targets.filter((t) => (t.stats?.total_scans ?? 0) > 0).length;
-  const atRiskCount = targets.filter(
+  const atRiskTargets = targets.filter(
     (t) => (t.stats?.open_findings_critical ?? 0) > 0 || (t.stats?.open_findings_high ?? 0) > 0 || (t.stats?.total_scans ?? 0) === 0,
-  ).length;
+  );
+  const roleLabel = (orgRole && ROLE_LABEL[orgRole]) || (isPlatformAdmin ? 'Platform Admin' : null);
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
+    <CursorGlowGrid className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
       <h1 className="sr-only">Security Dashboard</h1>
 
-      {/* ── ZONE 1: Executive Security Overview (7:5 Primary Posture & Supporting Telemetry) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-        <DashboardHero
-          score={score}
-          trend={insights?.trend}
-          prevScore={prevScore}
-          critical={critical}
-          high={high}
-          totalV={totalV}
-          newThisWeek={vuln?.new_this_week ?? 0}
-          fixedTotal={vuln?.fixed_vulnerabilities ?? 0}
-          scansThisWeek={scans?.this_week ?? 0}
-          activeScans={activeScans}
+      <DashboardHero
+        fullName={fullName}
+        orgName={sessionQuery.data?.organization?.name ?? null}
+        roleLabel={roleLabel}
+        planName={policy?.plan?.name ?? null}
+        score={score}
+        critical={critical}
+        high={high}
+        totalV={totalV}
+        activeScans={activeScans}
+        lastScanAt={lastScanAt}
+        series={series}
+        className="md:col-span-2 xl:col-span-6"
+      />
+      <div className="grid gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-6 xl:grid-cols-1">
+        <ScanHealth
+          completed={scans?.completed_scans ?? 0}
+          failed={scans?.failed_scans ?? 0}
+          active={activeScans}
           lastScanAt={lastScanAt}
-          assetsScanned={assetsScanned}
-          assetsTotal={targets.length}
-          scoreHistory={scoreHistory}
-          className="lg:col-span-7 flex flex-col justify-between"
         />
-
-        <SecurityExposureAndCoverage
-          totalV={totalV}
-          critical={critical}
-          high={high}
-          newThisWeek={vuln?.new_this_week ?? 0}
-          assetsTotal={targets.length}
-          assetsScanned={assetsScanned}
-          atRiskAssets={atRiskCount}
-          className="lg:col-span-5 flex flex-col justify-between"
-        />
+        <SecurityCoverage scanned={assetsScanned} total={targets.length} />
       </div>
 
-      {/* ── Executive Security KPI Strip (6-col interactive drilldowns) ── */}
       <SecurityKpis
         assets={targets.length}
         scans={scans?.total_scans ?? 0}
@@ -234,43 +246,33 @@ export function DashboardShell() {
         resolved={vuln?.fixed_vulnerabilities ?? 0}
         newThisWeek={vuln?.new_this_week ?? 0}
         scansThisWeek={scans?.this_week ?? 0}
+        className="md:col-span-2 xl:col-span-12"
       />
 
-      {/* ── ZONE 2: Operational Action & AI Triage Center (7:5 layout) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <NeedsAttention
-          failedScans={failedScans}
-          openFindings={critical + high}
-          criticalCount={critical}
-          highCount={high}
-          atRiskCount={atRiskCount}
-          className="lg:col-span-7 flex flex-col justify-between"
-        />
+      <NeedsAttention
+        failedScans={failedScans}
+        atRiskTargets={atRiskTargets}
+        critical={critical}
+        high={high}
+        completedScans={scans?.completed_scans ?? 0}
+        failedScanCount={scans?.failed_scans ?? 0}
+        lastScanAt={lastScanAt}
+        className="md:col-span-2 xl:col-span-8"
+      />
+      <LiveActivity recentScans={recentScans} className="md:col-span-2 xl:col-span-4" />
 
-        <AiSummary
-          score={score}
-          scoreHistory={scoreHistory}
-          className="lg:col-span-5 flex flex-col justify-between"
-        />
+      <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-8">
+        <SeverityDistributionCard bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY} />
+        <PostureTrendCard series={series} className="flex-1" />
       </div>
+      <AiSummary score={score} className="md:col-span-2 xl:col-span-4" />
 
-      {/* ── ZONE 3: Deep Telemetry & Live Activity Stream (5:7 layout) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <SeverityDistributionCard
-          bySeverity={vuln?.by_severity ?? EMPTY_SEVERITY}
-          className="lg:col-span-5 flex flex-col justify-between"
-        />
+      <RecentReports className="md:col-span-2 xl:col-span-8" />
+      <QuickActions className="md:col-span-2 xl:col-span-4" />
 
-        <LiveActivity
-          recentScans={recentScans}
-          className="lg:col-span-7"
-        />
+      <div className="md:col-span-2 xl:col-span-12">
+        <PlanUsageCard />
       </div>
-
-      {/* ── ZONE 4: Deliverables & Supporting Capacity ── */}
-      <RecentReports className="w-full" />
-
-      <PlanUsageCard />
-    </div>
+    </CursorGlowGrid>
   );
 }

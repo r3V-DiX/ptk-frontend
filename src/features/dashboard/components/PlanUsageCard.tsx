@@ -9,7 +9,6 @@ import {
   Target,
   Clock,
   ArrowUpRight,
-  Sparkles,
   AlertTriangle,
 } from 'lucide-react';
 
@@ -49,7 +48,7 @@ export function PlanUsageCard() {
 
   if (isPlatformAdmin) {
     return (
-      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-2.5 sm:py-3 shadow-xs">
+      <section className="db-card db-rv px-4 py-3 sm:px-[22px]">
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           {/* Identity & Scope Info */}
           <div className="flex items-center gap-2.5 min-w-0">
@@ -94,7 +93,7 @@ export function PlanUsageCard() {
 
   return (
     <>
-      <section aria-labelledby="plan-usage-title" className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+      <section aria-labelledby="plan-usage-title" className="db-card db-rv overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-2.5 bg-[var(--bg-elevated)]/40">
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">

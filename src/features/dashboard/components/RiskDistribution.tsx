@@ -1,17 +1,21 @@
 'use client';
 // src/features/dashboard/components/RiskDistribution.tsx
-// FI-3 Section 4 — Risk Distribution. Three cards: severity breakdown
-// (animated token-colored bars), assets by type, and the 30-day posture
-// trend (ScoreHistoryChart). All colors/spacing via FI-1 tokens.
+// Severity distribution (ring + legend rows) and the 30-day posture trend
+// card. Counts come from vulnerability_stats.by_severity; the trend from
+// the real score series (score-history + live score). Percentages use largest-remainder rounding so they always
+// add up to 100.
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Radar, TrendingUp, ShieldAlert, ArrowRight, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { Minus, Radar, TrendingDown, TrendingUp } from 'lucide-react';
 import { DashCard } from './DashCard';
-import { EmptyState } from './DashBits';
+import { Donut } from './Donut';
+import { EmptyState, MoreLink } from './DashBits';
+import { Odometer } from './Odometer';
 import { ScoreHistoryChart } from './ScoreHistoryChart';
-import { SEVERITY_CFG } from './dashboard-types';
-import type { ScorePoint } from './dashboard-types';
+import { stagger } from './dashboard-motion';
+import { DELTA_LABEL, SEVERITY_CFG, fmtDelta, trendDelta } from './dashboard-types';
+import type { SeriesPoint } from './dashboard-types';
 
 interface SeverityCounts {
   critical: number;
@@ -21,251 +25,103 @@ interface SeverityCounts {
   info:     number;
 }
 
-interface AssetTypeCount {
-  type:  string;
-  count: number;
+/** Whole-number percentages that sum to exactly 100 (empty input → zeros). */
+function allocatePercents(counts: number[]): number[] {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (total === 0) return counts.map(() => 0);
+  const raw = counts.map((c) => (c / total) * 100);
+  const floors = raw.map(Math.floor);
+  let remainder = 100 - floors.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => ({ i, frac: r - floors[i] })).sort((a, b) => b.frac - a.frac);
+  for (const { i } of order) {
+    if (remainder <= 0) break;
+    floors[i] += 1;
+    remainder -= 1;
+  }
+  return floors;
 }
 
-interface RiskDistributionProps {
-  bySeverity:   SeverityCounts;
-  assetTypes:   AssetTypeCount[];
-  scoreHistory: ScorePoint[];
-}
+export function SeverityDistributionCard({ bySeverity, className }: { bySeverity: SeverityCounts; className?: string }) {
+  const [active, setActive] = useState<string | null>(null);
 
-export function SeverityDistributionCard({
-  bySeverity,
-  className,
-}: {
-  bySeverity: SeverityCounts;
-  className?: string;
-}) {
-  const severityRows = SEVERITY_CFG.map((cfg) => ({
-    cfg,
-    count: bySeverity[cfg.key] ?? 0,
-  }));
-  const total = severityRows.reduce((sum, row) => sum + row.count, 0);
-
-  const urgentCount = (bySeverity.critical ?? 0) + (bySeverity.high ?? 0);
-  const hygieneCount = (bySeverity.low ?? 0) + (bySeverity.info ?? 0);
-  const hygienePct = total > 0 ? Math.round((hygieneCount / total) * 100) : 0;
-  const criticalCount = bySeverity.critical ?? 0;
-  const highCount = bySeverity.high ?? 0;
+  const rows = SEVERITY_CFG.map((cfg) => ({ cfg, count: bySeverity[cfg.key] ?? 0 }));
+  const total = rows.reduce((sum, r) => sum + r.count, 0);
+  const pcts = allocatePercents(rows.map((r) => r.count));
 
   return (
     <DashCard
       title="Severity distribution"
-      subtitle={`${total} active finding${total !== 1 ? 's' : ''} by risk`}
-      actions={
-        <Link
-          href="/dashboard/findings"
-          className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
-        >
-          <span>All findings</span>
-          <ArrowRight size={12} strokeWidth={2.2} />
-        </Link>
-      }
-      className={cn('motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:150ms] flex flex-col justify-between', className)}
-      bodyClassName="flex-1 flex flex-col justify-between min-h-0"
+      subtitle={`${total} active finding${total === 1 ? '' : 's'} by risk`}
+      actions={<MoreLink href="/dashboard/findings" label="All findings" />}
+      className={className}
+      bodyClassName="justify-center"
     >
       {total === 0 ? (
         <EmptyState
           icon={<Radar size={18} />}
           title="No findings detected"
           description="Run a security scan across targets to discover vulnerabilities."
+          className="py-4"
         />
       ) : (
-        <div className="flex flex-col justify-between h-full gap-3.5">
-          {/* 1. Progress Bar List */}
-          <ul className="flex flex-col gap-2.5 list-none m-0 p-0">
-            {severityRows.map(({ cfg, count }) => {
-              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-              const isUrgent = (cfg.key === 'critical' || cfg.key === 'high') && count > 0;
-              return (
-                <li key={cfg.key}>
-                  <Link
-                    href={`/dashboard/findings?severity=${cfg.key}`}
-                    className="group flex flex-col gap-1 no-underline"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className="size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: cfg.color }}
-                        />
-                        <span className={`font-bold text-[11px] sm:text-xs transition-colors ${
-                          isUrgent ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
-                        } group-hover:text-[var(--accent-primary)]`}>
-                          {cfg.label}
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-1.5 tabular-nums">
-                        <span className={`font-mono font-bold ${
-                          isUrgent ? 'text-[var(--text-primary)] text-xs' : 'text-[var(--text-secondary)] text-xs'
-                        }`}>
-                          {count}
-                        </span>
-                        <span className="font-mono text-[10px] text-[var(--text-muted)] font-medium">
-                          ({pct}%)
-                        </span>
-                      </div>
-                    </div>
+        <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-4">
+          <Donut
+            segments={rows.map(({ cfg, count }) => ({ key: cfg.key, value: count, color: cfg.color }))}
+            active={active}
+            size={132}
+            label={`${total} findings by severity`}
+            className="mx-auto sm:mx-0"
+          >
+            <b className="text-2xl font-semibold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
+              <Odometer value={total} />
+            </b>
+            <small className="mt-0.5 text-[10px] text-[var(--text-muted)]">findings</small>
+          </Donut>
 
-                    <div
-                      className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-                      role="progressbar"
-                      aria-valuenow={count}
-                      aria-valuemin={0}
-                      aria-valuemax={total}
-                      aria-label={`${cfg.label} findings`}
-                    >
-                      <div
-                        className="h-full rounded-full transition-all duration-500 ease-out group-hover:brightness-110"
-                        style={{ width: `${pct}%`, backgroundColor: cfg.color }}
-                      />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* 2. Executive Composition & SLA Telemetry Dock */}
-          <div className="border-t border-[var(--border-subtle)] pt-3 flex flex-col gap-2.5">
-            <div className="grid grid-cols-2 gap-2">
-              {/* Urgent Flaws */}
-              <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2.5 shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Urgent Remediation
-                </span>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className={`font-mono text-base font-bold ${
-                    urgentCount > 0 ? 'text-[var(--sev-high)]' : 'text-[var(--status-success)]'
-                  }`}>
-                    {urgentCount}
-                  </span>
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    {urgentCount === 0 ? 'All clear' : `${criticalCount} crit · ${highCount} high`}
-                  </span>
-                </div>
-              </div>
-
-              {/* Security Hygiene Ratio */}
-              <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 p-2.5 shadow-2xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Security Hygiene
-                </span>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="font-mono text-base font-bold text-[var(--text-primary)]">
-                    {hygienePct}%
-                  </span>
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    {hygieneCount} low & info
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* SLA / Operational Triage Shortcut */}
-            <div className="flex items-center justify-between text-xs pt-0.5">
-              <span className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
-                {criticalCount === 0 ? (
-                  <>
-                    <CheckCircle2 size={12} strokeWidth={2.4} className="text-[var(--status-success)] shrink-0" />
-                    <span>0 Critical flaws blocking release</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle size={12} strokeWidth={2.4} className="text-[var(--sev-critical)] shrink-0" />
-                    <span>{criticalCount} Critical flaw{criticalCount !== 1 ? 's' : ''} require immediate SLA fix</span>
-                  </>
-                )}
-              </span>
-
-              {urgentCount > 0 && (
+          <ul className="m-0 flex w-full min-w-[220px] max-w-sm flex-1 list-none flex-col p-0">
+            {rows.map(({ cfg, count }, i) => (
+              <li key={cfg.key} style={stagger(i)} className="db-in">
                 <Link
-                  href={criticalCount > 0 ? '/dashboard/findings?severity=critical' : '/dashboard/findings?severity=high'}
-                  className="font-bold text-[11px] text-[var(--accent-primary)] hover:underline no-underline shrink-0"
+                  href={`/dashboard/findings?severity=${cfg.key}`}
+                  onMouseEnter={() => setActive(cfg.key)}
+                  onMouseLeave={() => setActive(null)}
+                  onFocus={() => setActive(cfg.key)}
+                  onBlur={() => setActive(null)}
+                  className="db-row db-row-static -mx-2.5 flex items-center gap-2.5 px-2.5 py-1.5 text-[13px] no-underline"
                 >
-                  Triage {urgentCount} urgent &rarr;
+                  <i aria-hidden="true" className="size-2 shrink-0 rounded-[3px]" style={{ background: cfg.color }} />
+                  <span className="min-w-0 flex-1 truncate text-[var(--text-muted)]">{cfg.label}</span>
+                  <b className="font-semibold tabular-nums text-[var(--text-primary)]"><Odometer value={count} /></b>
+                  <em className="w-11 text-right text-xs not-italic tabular-nums text-[var(--text-muted)]">({pcts[i]}%)</em>
                 </Link>
-              )}
-            </div>
-          </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </DashCard>
   );
 }
 
-export function PostureTrendCard({
-  scoreHistory,
-  className,
-}: {
-  scoreHistory: ScorePoint[];
-  className?: string;
-}) {
-  const hasHistory = scoreHistory.length >= 2;
-  const currentScore = hasHistory ? scoreHistory[scoreHistory.length - 1].score : null;
-  const initialScore = hasHistory ? scoreHistory[0].score : null;
-  const rawDiff = currentScore !== null && initialScore !== null ? currentScore - initialScore : null;
-  const roundedDiff = rawDiff !== null ? Math.round(rawDiff * 10) / 10 : null;
-  const diffStr = roundedDiff !== null
-    ? (roundedDiff >= 0 ? `+${Number.isInteger(roundedDiff) ? roundedDiff : roundedDiff.toFixed(1)}` : `${Number.isInteger(roundedDiff) ? roundedDiff : roundedDiff.toFixed(1)}`)
-    : null;
-
-  const formattedCurrentScore = currentScore !== null
-    ? (Number.isInteger(currentScore) ? currentScore.toString() : (Math.round(currentScore * 10) / 10).toFixed(1))
-    : null;
+export function PostureTrendCard({ series, className }: { series: SeriesPoint[]; className?: string }) {
+  const movement = trendDelta(series);
+  const Icon = movement == null || movement.delta === 0 ? Minus : movement.delta > 0 ? TrendingUp : TrendingDown;
 
   return (
     <DashCard
       title="Security posture trend"
       subtitle="30-day recorded security score trajectory"
       actions={
-        roundedDiff !== null && diffStr !== null && (
-          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-            roundedDiff >= 0
-              ? 'bg-[var(--status-success)]/10 text-[var(--status-success)]'
-              : 'bg-[var(--status-error)]/10 text-[var(--status-error)]'
-          }`}>
-            <TrendingUp size={12} strokeWidth={2.2} className={roundedDiff < 0 ? 'rotate-180' : ''} />
-            <span>{diffStr} pts (30d)</span>
+        movement && (
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: movement.delta < 0 ? 'var(--sev-critical)' : 'var(--status-success)' }}>
+            <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
+            {DELTA_LABEL(movement.delta)} {fmtDelta(movement.delta)} pts
           </span>
         )
       }
-      className={`motion-safe:animate-[ptk-fade-in_300ms_ease-out_both] [animation-delay:190ms] ${className ?? ''}`}
+      className={className}
     >
-      {scoreHistory.length < 2 ? (
-        <EmptyState
-          icon={<Radar size={18} />}
-          title="Insufficient trend data"
-          description="Security score trajectory builds automatically as periodic scans are executed."
-        />
-      ) : (
-        <div className="w-full flex flex-col justify-between h-full">
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span className="font-medium">Score Trajectory</span>
-            {formattedCurrentScore !== null && (
-              <span className="font-mono font-bold text-[var(--text-primary)]">
-                {formattedCurrentScore}/100
-              </span>
-            )}
-          </div>
-          <div className="w-full pt-2">
-            <ScoreHistoryChart data={scoreHistory} />
-          </div>
-        </div>
-      )}
+      <ScoreHistoryChart points={series} />
     </DashCard>
-  );
-}
-
-export function RiskDistribution({ bySeverity, assetTypes, scoreHistory }: RiskDistributionProps) {
-  return (
-    <section aria-label="Security Telemetry" className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <SeverityDistributionCard bySeverity={bySeverity} />
-      <PostureTrendCard scoreHistory={scoreHistory} />
-    </section>
   );
 }

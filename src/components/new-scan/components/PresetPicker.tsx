@@ -847,6 +847,7 @@ export function PresetPicker({
 
   return (
     <div className="ptk-target-scope">
+      <div className="cols-host">
       <div className="cols preset-step-cols">
         {/* ══════════════════════════════════════════════════════════════════════ */}
         {/* LEFT COLUMN: Core Profiles & Advanced Configuration Drawer          */}
@@ -886,7 +887,7 @@ export function PresetPicker({
                   className={cn('pcard', isSelected && 'on')}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
                       <div
                         className="pcard-ico"
                         style={{
@@ -903,7 +904,7 @@ export function PresetPicker({
                         <IconComponent size={15} strokeWidth={2.4} />
                       </div>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 6px' }}>
                           <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text)' }}>
                             {p.name}
                           </span>
@@ -923,7 +924,7 @@ export function PresetPicker({
                             </span>
                           )}
                         </div>
-                        <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <p style={{ margin: '1px 0 0', fontSize: '11px', lineHeight: 1.3, color: 'var(--mute)' }}>
                           {p.tagline}
                         </p>
                       </div>
@@ -1075,7 +1076,7 @@ export function PresetPicker({
                             <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text)', display: 'block', lineHeight: 1.25 }}>
                               {sp.name}
                             </span>
-                            <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--mute)', lineHeight: '1.25', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                            <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--mute)', lineHeight: '1.25' }}>
                               {sp.tagline}
                             </p>
                           </div>
@@ -1179,7 +1180,7 @@ export function PresetPicker({
                                     {tool.id}
                                   </span>
                                 </div>
-                                <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--mute)' }}>
                                   {tool.desc}
                                 </p>
                               </div>
@@ -1235,7 +1236,7 @@ export function PresetPicker({
                                 </span>
                               )}
                             </div>
-                            <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--mute)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--mute)' }}>
                               {focusedToolDef.desc}
                             </p>
                           </div>
@@ -1473,6 +1474,7 @@ export function PresetPicker({
             </div>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

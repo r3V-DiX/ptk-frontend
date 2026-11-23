@@ -414,6 +414,7 @@ export default function TargetStep({
 
   return (
     <div className="ptk-target-scope">
+      <div className="cols-host">
       <div className="cols">
         <TargetWorkspace
           scopeMode={scopeMode}
@@ -445,6 +446,7 @@ export default function TargetStep({
           isScheduled={mode === 'schedule'}
           typeCounts={typeCounts}
         />
+      </div>
       </div>
     </div>
   );

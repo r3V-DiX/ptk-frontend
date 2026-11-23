@@ -322,4 +322,25 @@ test('Step 2 (Scan Profile) Redesign & Integration Suite', async (t) => {
     assert.match(targetScopeCssSource, /\.ptk-target-scope \.pcard::before\s*\{[^}]*display:\s*none;/);
     assert.match(targetScopeCssSource, /\.ptk-target-scope \.scard::before\s*\{[^}]*display:\s*none;/);
   });
+
+  await t.test('18. Preset and Profile Card Hover Stability (Zero Flickering, Fixed Geometry, Independent Selected/Hover States)', () => {
+    // 1. .scard:hover does NOT use transform: translateY or scale (prevents boundary flickering)
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.scard:hover\s*\{[^}]*translateY/);
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.scard:hover\s*\{[^}]*scale\(/);
+
+    // 2. .pcard:hover does NOT use transform: translateY or scale
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.pcard:hover\s*\{[^}]*translateY/);
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.pcard:hover\s*\{[^}]*scale\(/);
+
+    // 3. .cprof-tool-card:hover does NOT translateY
+    assert.doesNotMatch(targetScopeCssSource, /\.ptk-target-scope \.cprof-tool-card:hover\s*\{[^}]*translateY/);
+
+    // 4. Pointer-events are disabled on direct child elements to eliminate child element hover churning
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.scard\s*>\s*\*\s*\{[^}]*pointer-events:\s*none;/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.pcard\s*>\s*\*\s*\{[^}]*pointer-events:\s*none;/);
+
+    // 5. Selected states (.scard.on and .pcard.on) maintain brand border independently even when hovered
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.scard\.on:hover\s*\{[^}]*border-color:\s*var\(--brand\);/);
+    assert.match(targetScopeCssSource, /\.ptk-target-scope \.pcard\.on:hover\s*\{[^}]*border-color:\s*var\(--brand\);/);
+  });
 });

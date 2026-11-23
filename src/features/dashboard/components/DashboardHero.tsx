@@ -1,378 +1,284 @@
 'use client';
 // src/features/dashboard/components/DashboardHero.tsx
-// CHUNK 1 — Executive Security Posture Command Surface.
-// Primary visual centerpiece of the dashboard: communicates overall security
-// posture, deterministic score, grade classification, executive risk narrative,
-// and 30-day historical trajectory. Clean enterprise SaaS styling with zero
-// decorative gradients or oversized workspace onboarding chrome.
+// Executive posture hero: score ring, risk read-out, severity strip and the
+// score-trend sparkline. Every value comes from the dashboard payload,
+// the real score series and session context — nothing is hard-coded.
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import {
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  ShieldCheck,
-  ChevronRight,
-  Loader2,
-} from 'lucide-react';
+import { ArrowRight, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import ScoreArc from '@/components/ui/ScoreArc';
 import { timeAgo } from '@/lib/utils/time';
+import { useDecode, useReducedMotion, stagger } from './dashboard-motion';
+import { Odometer } from './Odometer';
+import { ScoreHistoryChart } from './ScoreHistoryChart';
 import {
-  POSTURE_COLOR,
-  TREND_LABEL,
-  TREND_COLOR,
+  DELTA_LABEL,
+  RISK_COLOR,
+  RISK_LABEL,
+  fmtDelta,
+  fmtScore,
+  trendDelta,
 } from './dashboard-types';
-import type { ScorePoint } from './dashboard-types';
+import type { SeriesPoint } from './dashboard-types';
 
 export interface DashboardHeroProps {
-  score:         number | null;
-  trend?:        string;
-  /** Previous score point (second-to-last of the 30-day history) — null when <2 points exist. */
-  prevScore:     number | null;
-  critical:      number;
-  high:          number;
-  totalV:        number;
-  newThisWeek:   number;
-  fixedTotal:    number;
-  scansThisWeek: number;
-  activeScans:   number;
-  lastScanAt:    string | null;
-  /** Coverage = assets that have ever been scanned ÷ total tracked assets. */
-  assetsScanned: number;
-  assetsTotal:   number;
-  /** 30-day score history — powers the hero sparkline. */
-  scoreHistory:  ScorePoint[];
-  className?:    string;
+  fullName:     string;
+  /** Active organization name from the V2 session (null in personal context). */
+  orgName:      string | null;
+  /** Display role for the active organization (null when unknown). */
+  roleLabel:    string | null;
+  /** Subscription plan name from the organization policy (null until loaded). */
+  planName:     string | null;
+  score:        number | null;
+  critical:     number;
+  high:         number;
+  totalV:       number;
+  activeScans:  number;
+  lastScanAt:   string | null;
+  /** Real score series (recorded snapshots + live today point). */
+  series:       SeriesPoint[];
+  className?:   string;
 }
 
-// ─── Score Grade & Semantic Classification ──────────────────────────────────
+// ─── Score ring: 60 gauge ticks + animated arc ───────────────────────────────
 
-interface GradeInfo {
-  grade: string;
-  label: string;
-  badgeClasses: string;
-}
-
-function getGradeInfo(score: number | null): GradeInfo {
-  if (score == null) {
-    return {
-      grade: 'N/A',
-      label: 'UNASSESSED',
-      badgeClasses: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-    };
-  }
-  if (score >= 90) {
-    return {
-      grade: 'A',
-      label: 'EXCELLENT',
-      badgeClasses: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-    };
-  }
-  if (score >= 80) {
-    return {
-      grade: 'B',
-      label: 'MODERATE RISK',
-      badgeClasses: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-    };
-  }
-  if (score >= 70) {
-    return {
-      grade: 'C',
-      label: 'ELEVATED RISK',
-      badgeClasses: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
-    };
-  }
-  if (score >= 50) {
-    return {
-      grade: 'D',
-      label: 'HIGH RISK',
-      badgeClasses: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
-    };
-  }
+const TICKS = Array.from({ length: 60 }, (_, i) => {
+  const a = ((i * 6 - 90) * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
   return {
-    grade: 'F',
-    label: 'CRITICAL RISK',
-    badgeClasses: 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-800',
+    x1: (70 + 56 * c).toFixed(2),
+    y1: (70 + 56 * s).toFixed(2),
+    x2: (70 + 63 * c).toFixed(2),
+    y2: (70 + 63 * s).toFixed(2),
   };
-}
+});
 
-function formatScoreVal(v: number): string {
-  const rounded = Math.round(v * 10) / 10;
-  return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1);
-}
-
-// ─── Score Sparkline (Real 30-day history) ───────────────────────────────────
-
-function ScoreSparkline({ data, currentScore }: { data: ScorePoint[]; currentScore?: number | null }) {
-  const W = 148, H = 28, P = 2;
-  const values = data.map((d) => d.score);
-  const fallbackScore = currentScore ?? (values[0] ?? 75);
-  const color = POSTURE_COLOR(values.length > 0 ? values[values.length - 1] : fallbackScore);
-
-  let pts: string[];
-  let polygonPts: string;
-
-  if (values.length >= 2) {
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    if (min === max) {
-      const midY = (H / 2).toFixed(1);
-      pts = data.map((_, i) => `${(P + (i / (data.length - 1)) * (W - P * 2)).toFixed(1)},${midY}`);
-      polygonPts = `${P},${H - P} ${pts.join(' ')} ${W - P},${H - P}`;
-    } else {
-      const span = max - min;
-      const x = (i: number) => P + (i / (data.length - 1)) * (W - P * 2);
-      const y = (v: number) => H - P - ((v - min) / span) * (H - P * 2);
-      pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.score).toFixed(1)}`);
-      polygonPts = `${P},${H - P} ${pts.join(' ')} ${W - P},${H - P}`;
-    }
-  } else {
-    const midY = (H / 2).toFixed(1);
-    pts = [`${P},${midY}`, `${W - P},${midY}`];
-    polygonPts = `${P},${H - P} ${P},${midY} ${W - P},${midY} ${W - P},${H - P}`;
-  }
-
-  const gradientId = 'hero-posture-spark-grad';
+function ScoreRing({ score }: { score: number | null }) {
+  const pct = score == null ? 0 : Math.min(100, Math.max(0, score));
+  const lit = Math.round(pct * 0.6);
 
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block w-full max-w-[148px] h-[28px]" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
-        </linearGradient>
-      </defs>
-      <polygon points={polygonPts} fill={`url(#${gradientId})`} />
-      <polyline
-        points={pts.join(' ')}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-// ─── 30-Day Score Trajectory Section ─────────────────────────────────────────
-
-function ScoreTrendSection({
-  score,
-  trend,
-  prevScore,
-  scoreHistory,
-}: {
-  score: number | null;
-  trend?: string;
-  prevScore: number | null;
-  scoreHistory: ScorePoint[];
-}) {
-  if (score == null) return null;
-
-  const trendLabel = TREND_LABEL(trend);
-  const trendColor = TREND_COLOR(trend);
-  const TrendIcon =
-    trend === 'improving'
-      ? TrendingUp
-      : trend === 'declining' || trend === 'worsening'
-      ? TrendingDown
-      : Minus;
-
-  const historyPoints =
-    scoreHistory && scoreHistory.length > 0
-      ? scoreHistory
-      : [{ score, recorded_at: new Date().toISOString() }];
-
-  const rawDelta = prevScore != null ? score - prevScore : null;
-  const roundedDelta = rawDelta != null ? Math.round(rawDelta * 10) / 10 : null;
-  const up = roundedDelta != null && roundedDelta >= 0;
-  const deltaStr =
-    roundedDelta != null
-      ? `${up ? '+' : ''}${Number.isInteger(roundedDelta) ? roundedDelta.toString() : roundedDelta.toFixed(1)}`
-      : null;
-
-  return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3 sm:px-3.5 sm:py-2.5">
-      <div className="flex flex-col gap-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            30-Day Posture Trajectory
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-2xs">
-            <TrendIcon size={11} strokeWidth={2.4} style={{ color: trendColor }} />
-            <span>{trendLabel}</span>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs">
-          {deltaStr != null && prevScore != null ? (
-            <>
-              <span
-                className={cn(
-                  'font-mono font-bold text-[11px] px-1.5 py-0.2 rounded',
-                  up
-                    ? 'text-[var(--status-success)] bg-[var(--status-success-bg)]'
-                    : 'text-[var(--status-error)] bg-[var(--status-error-bg)]'
-                )}
-              >
-                {deltaStr} pts
-              </span>
-              <span className="text-[var(--text-muted)] text-[11px]">
-                vs 30d baseline ({formatScoreVal(prevScore)})
-              </span>
-            </>
-          ) : (
-            <span className="text-[var(--text-muted)] text-[11px]">
-              Baseline established · {formatScoreVal(score)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 sm:gap-3.5 w-full sm:w-auto justify-between sm:justify-end shrink-0">
-        <ScoreSparkline data={historyPoints} currentScore={score} />
-        <span className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-wider shrink-0 hidden sm:inline-block">
-          30d
-        </span>
+    <div
+      className="db-ring"
+      role="img"
+      aria-label={score == null ? 'Security score not assessed' : `Security score ${fmtScore(score)} out of 100`}
+    >
+      <i className="db-ring-sweep" />
+      <i className="db-ring-pulse" />
+      <i className="db-ring-pulse is-b" />
+      <svg viewBox="0 0 140 140" aria-hidden="true">
+        {TICKS.map((t, i) => (
+          <line key={i} className={cn('db-tick', i < lit && 'is-lit')} style={stagger(i)} {...t} />
+        ))}
+        <circle className="db-arc-track" cx="70" cy="70" r="46" />
+        {score != null && (
+          <circle
+            className="db-arc"
+            cx="70"
+            cy="70"
+            r="46"
+            pathLength={100}
+            transform="rotate(-90 70 70)"
+            style={{ strokeDashoffset: 100 - pct }}
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">
+        <b className="text-[38px] font-semibold leading-[1.1] tracking-[-0.045em] tabular-nums">
+          {score == null ? '—' : <Odometer value={score} />}
+        </b>
+        <small className="db-hero-muted mt-0.5 text-[11px]">{score == null ? 'Not assessed' : '/100'}</small>
       </div>
     </div>
   );
 }
 
-// ─── Executive Security Posture Component ────────────────────────────────────
+// ─── Pointer parallax + soft spotlight (desktop pointers only) ───────────────
+
+function useHeroPointer(
+  heroRef: React.RefObject<HTMLElement | null>,
+  gridRef: React.RefObject<HTMLElement | null>,
+  spotRef: React.RefObject<HTMLElement | null>,
+) {
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    const grid = gridRef.current;
+    const spot = spotRef.current;
+    if (!hero || !grid || !spot || reduced) return;
+    if (!window.matchMedia('(hover: hover)').matches) return;
+
+    let tx = 0, ty = 0, cx = 0, cy = 0, mx = 160, my = 160, sx = 160, sy = 160, raf = 0;
+
+    const loop = () => {
+      cx += (tx - cx) * 0.07;
+      cy += (ty - cy) * 0.07;
+      sx += (mx - sx) * 0.12;
+      sy += (my - sy) * 0.12;
+      grid.style.transform = `translate3d(${cx * -18}px,${cy * -12}px,0)`;
+      spot.style.transform = `translate3d(${sx - 160}px,${sy - 160}px,0)`;
+      const moving = Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001 || Math.abs(mx - sx) > 0.4 || Math.abs(my - sy) > 0.4;
+      raf = moving ? requestAnimationFrame(loop) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+    const onMove = (e: PointerEvent) => {
+      const r = hero.getBoundingClientRect();
+      tx = (e.clientX - r.left) / r.width - 0.5;
+      ty = (e.clientY - r.top) / r.height - 0.5;
+      mx = e.clientX - r.left;
+      my = e.clientY - r.top;
+      spot.style.opacity = '1';
+      kick();
+    };
+    const onLeave = () => {
+      tx = 0;
+      ty = 0;
+      spot.style.opacity = '0';
+      kick();
+    };
+
+    hero.addEventListener('pointermove', onMove);
+    hero.addEventListener('pointerleave', onLeave);
+    return () => {
+      hero.removeEventListener('pointermove', onMove);
+      hero.removeEventListener('pointerleave', onLeave);
+      cancelAnimationFrame(raf);
+    };
+  }, [heroRef, gridRef, spotRef, reduced]);
+}
+
+// ─── Hero ────────────────────────────────────────────────────────────────────
 
 export function DashboardHero({
+  fullName,
+  orgName,
+  roleLabel,
+  planName,
   score,
-  trend,
-  prevScore,
   critical,
   high,
   totalV,
   activeScans,
   lastScanAt,
-  assetsTotal,
-  scoreHistory,
+  series,
   className,
 }: DashboardHeroProps) {
-  const { grade, label: gradeLabel, badgeClasses } = getGradeInfo(score);
+  const heroRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const spotRef = useRef<HTMLDivElement>(null);
+  useHeroPointer(heroRef, gridRef, spotRef);
 
-  // Executive Risk Headline based on actual severity distribution
-  const headline =
-    critical > 0
-      ? `${critical} critical issue${critical !== 1 ? 's' : ''} require${critical === 1 ? 's' : ''} immediate action`
-      : high > 0
-      ? `${high} high-priority finding${high !== 1 ? 's' : ''} require${high === 1 ? 's' : ''} triage`
-      : totalV > 0
-      ? `${totalV} open finding${totalV !== 1 ? 's' : ''} — 0 critical vulnerabilities`
-      : 'Perimeter secure — all assessed targets meet baseline standards';
+  const displayName = useDecode(fullName || 'Operator');
+  const movement = trendDelta(series);
+  const TrendIcon = movement == null || movement.delta === 0 ? Minus : movement.delta > 0 ? TrendingUp : TrendingDown;
+  const riskColor = RISK_COLOR(score);
 
   return (
     <section
-      className={cn(
-        'relative flex flex-col justify-between rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs transition-all hover:border-[var(--border-strong)]',
-        className
-      )}
+      ref={heroRef}
+      className={cn('db-card db-hero db-rv flex flex-col p-5 sm:p-[22px]', className)}
       aria-labelledby="security-posture-heading"
     >
-      {/* ── Top Header Row: Section Kicker & Operational Heartbeat ─────────── */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-        <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-2xs">
-            <ShieldCheck size={13} strokeWidth={2.4} />
-          </span>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Security Posture
-          </span>
+      <div ref={gridRef} className="db-hero-grid" aria-hidden="true" />
+      <div ref={spotRef} className="db-hero-spot" aria-hidden="true" />
 
-          {/* Operational Indicator */}
-          {activeScans > 0 ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold font-mono bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
-              <Loader2 size={10} strokeWidth={2.5} className="animate-spin" />
-              <span>{activeScans} active scan{activeScans > 1 ? 's' : ''}</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-              <span className="size-1.5 rounded-full bg-[var(--status-success)]" />
-              <span>Pipeline Operational</span>
-            </span>
-          )}
-        </div>
-
-        {/* Sync Status / Evaluated Timestamp */}
-        <span className="text-[11px] font-medium text-[var(--text-muted)]">
-          {lastScanAt ? `Evaluated ${timeAgo(lastScanAt)}` : 'Awaiting initial scan'}
-        </span>
-      </div>
-
-      {/* ── Main Posture Centerpiece: Score Gauge + Narrative ──────────────── */}
-      <div className="my-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-        {/* Score Arc Gauge */}
-        <div className="relative flex shrink-0 items-center justify-center">
-          <ScoreArc score={score} radius={38} showLabel={false} />
-        </div>
-
-        {/* Posture Classification & Executive Headline */}
-        <div className="flex flex-col min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+      {/* Header: workspace identity + jump link */}
+      <div className="relative mb-5 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        {orgName && (
+          <>
             <span
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-mono font-bold tracking-wide border shadow-2xs',
-                badgeClasses
-              )}
+              aria-hidden="true"
+              className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/15 text-xs font-bold ring-1 ring-inset ring-white/20"
             >
-              <span className="font-black">GRADE {grade}</span>
-              <span className="opacity-75">·</span>
-              <span>{gradeLabel}</span>
+              {orgName.charAt(0).toUpperCase()}
             </span>
-          </div>
+            <b className="min-w-0 max-w-[40%] truncate text-sm font-semibold">{orgName}</b>
+          </>
+        )}
+        {roleLabel && <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80">{roleLabel}</span>}
+        <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80">Overview</span>
+        <Link href="/dashboard/findings" className="db-lnk ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-white/70 no-underline hover:text-white">
+          All findings
+          <ArrowRight size={13} strokeWidth={2} className="db-arr" aria-hidden="true" />
+        </Link>
+      </div>
 
-          <h2
-            id="security-posture-heading"
-            className={cn(
-              'mt-2 text-base sm:text-lg font-bold tracking-tight leading-snug',
-              critical > 0 ? 'text-[var(--sev-critical-text)]' : 'text-[var(--text-primary)]'
-            )}
-          >
-            {headline}
+      {/* Score ring + identity */}
+      <div className="relative my-auto flex flex-wrap items-center gap-x-6 gap-y-4 py-5">
+        <ScoreRing score={score} />
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="db-hero-muted m-0 text-[13px]">Welcome back,</p>
+          <h2 id="security-posture-heading" className="m-0 mb-2.5 mt-0.5 truncate text-[clamp(1.25rem,2.2vw,1.625rem)] font-semibold leading-tight tracking-[-0.03em]">
+            {displayName}
           </h2>
-
-          <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
-            Overall risk score calculated from verified severity, attack surface exposure, and deterministic exploitability across{' '}
-            <strong className="font-semibold text-[var(--text-primary)]">{assetsTotal}</strong> tracked target{assetsTotal !== 1 ? 's' : ''}.
-          </p>
-
-          {/* Quick jump link to findings */}
-          <div className="mt-2.5">
-            {critical > 0 ? (
-              <Link
-                href="/dashboard/findings?severity=critical"
-                className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:underline no-underline"
-              >
-                <span>Triage {critical} critical vulnerabilities</span>
-                <ChevronRight size={13} strokeWidth={2.2} className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-white/70">
+            {activeScans > 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--db-hero-accent)]">
+                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                {activeScans} active scan{activeScans === 1 ? '' : 's'}
+              </span>
             ) : (
-              <Link
-                href="/dashboard/findings"
-                className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline no-underline"
-              >
-                <span>Explore all security findings</span>
-                <ChevronRight size={13} strokeWidth={2.2} className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--db-hero-ok)]">
+                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                Operational
+              </span>
             )}
+            <span>{lastScanAt ? `Last scan ${timeAgo(lastScanAt)}` : 'Awaiting first scan'}</span>
+            {planName && <span className="max-w-full truncate font-mono text-[11.5px]">{planName}</span>}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex h-[26px] items-center rounded-[7px] bg-white/10 px-2.5 text-[11.5px] font-semibold"
+              style={{ color: score == null ? 'rgba(255,255,255,0.75)' : riskColor }}
+            >
+              {RISK_LABEL(score)}
+            </span>
+            <span className="inline-flex h-[26px] items-center rounded-[7px] bg-white/[0.08] px-2.5 text-[11.5px] font-medium text-white/75">
+              {totalV} open finding{totalV === 1 ? '' : 's'}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* ── Bottom Section: 30-Day Posture Trajectory ──────────────────────── */}
-      <ScoreTrendSection
-        score={score}
-        trend={trend}
-        prevScore={prevScore}
-        scoreHistory={scoreHistory}
-      />
+      {/* Severity strip + 30-day trend */}
+      <div className="relative mt-auto grid grid-cols-3 gap-y-4 border-t border-white/10 pt-4 sm:grid-cols-[repeat(3,auto)_minmax(0,1fr)]">
+        {[
+          { label: 'Critical', value: critical },
+          { label: 'High', value: high },
+          { label: 'Open', value: totalV },
+        ].map((s, i) => (
+          <div key={s.label} className={cn('min-w-0 sm:px-6', i === 0 ? 'sm:pl-0' : 'border-l border-white/10 pl-4 sm:pl-6')}>
+            <small className="db-hero-muted mb-0.5 block text-[11.5px]">{s.label}</small>
+            <b className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">
+              <Odometer value={s.value} />
+            </b>
+          </div>
+        ))}
+
+        <div className="col-span-3 flex min-w-0 flex-col gap-1.5 sm:col-span-1 sm:border-l sm:border-white/10 sm:pl-6">
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span className="flex items-center gap-2">
+              <small className="db-hero-muted">Score trend</small>
+              {movement && (
+                <span className="inline-flex h-[18px] items-center gap-1 rounded-[5px] bg-white/10 px-1.5 text-[10.5px] font-semibold text-white/75">
+                  <TrendIcon size={10} strokeWidth={2.4} aria-hidden="true" />
+                  {DELTA_LABEL(movement.delta)}
+                </span>
+              )}
+            </span>
+            {movement && (
+              <em className="font-semibold not-italic" style={{ color: movement.delta < 0 ? 'var(--db-hero-bad)' : 'var(--db-hero-ok)' }}>
+                {fmtDelta(movement.delta)} vs {fmtScore(movement.first)}
+              </em>
+            )}
+          </div>
+          <ScoreHistoryChart points={series} compact />
+        </div>
+      </div>
     </section>
   );
 }

@@ -306,10 +306,30 @@ body.dark .ptk-target-scope,
   transition: transform .45s var(--ease), width .45s var(--ease);
 }
 
+/* Query container for the two-column layout: sizes against real content width (after sidebar/padding), not the viewport */
+.ptk-target-scope .cols-host {
+  container-type: inline-size;
+  container-name: cols;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ptk-target-scope .cols-host > .cols {
+  min-width: 0;
+}
+
+/* Left column is a query container for its own inner grids (pairs, module grids, table columns) */
+.ptk-target-scope .cols #L {
+  container-type: inline-size;
+  container-name: scope-left;
+}
+
 .ptk-target-scope .cols,
 .ptk-target-scope .main {
   display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(320px, 0.92fr);
+  grid-template-columns: minmax(0, 1.48fr) minmax(280px, 0.92fr);
   gap: clamp(12px, 1.4vw, 18px);
   height: 100%;
   min-height: 0;
@@ -329,7 +349,9 @@ body.dark .ptk-target-scope,
 .ptk-target-scope .cols.preset-step-cols .pbody {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
 }
@@ -1772,12 +1794,16 @@ body.dark .ptk-target-scope,
   border-radius: 12px;
   border: 1.5px solid var(--line);
   background: var(--s2);
-  transition: border-color .25s, background .25s, transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s cubic-bezier(.16, 1, .3, 1);
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
   cursor: pointer;
   position: relative;
   overflow: hidden;
   user-select: none;
   outline: none;
+  transform: none;
+}
+.ptk-target-scope .pcard > * {
+  pointer-events: none;
 }
 .ptk-target-scope .pcard::before {
   content: "";
@@ -1786,8 +1812,8 @@ body.dark .ptk-target-scope,
 .ptk-target-scope .pcard:hover {
   border-color: color-mix(in srgb, var(--brand) 65%, var(--line));
   background: var(--surface);
-  transform: translateY(-4px) scale(1.008);
-  box-shadow: 0 10px 24px -4px rgba(79, 70, 229, 0.12);
+  transform: none;
+  box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.12);
   outline: none;
 }
 .ptk-target-scope .pcard:hover::before {
@@ -1798,6 +1824,14 @@ body.dark .ptk-target-scope,
   background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 10%, var(--surface)) 0%, var(--surface) 100%);
   box-shadow: 0 8px 24px -4px rgba(79, 70, 229, 0.16);
   outline: none;
+  transform: none;
+}
+.ptk-target-scope .pcard.on:hover {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 10%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: 0 8px 24px -4px rgba(79, 70, 229, 0.2);
+  outline: none;
+  transform: none;
 }
 .ptk-target-scope .pcard.on::before {
   display: none;
@@ -2049,11 +2083,11 @@ body.dark .ptk-target-scope,
 .ptk-target-scope .sgrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
   gap: clamp(5px, 0.75vh, 7px);
   height: 100%;
   flex: 1;
-  min-height: 0;
+  min-height: min-content;
 }
 .ptk-target-scope .scard {
   display: flex;
@@ -2062,7 +2096,7 @@ body.dark .ptk-target-scope,
   border-radius: 10px;
   border: 1.5px solid var(--line);
   background: var(--surface);
-  transition: transform .25s cubic-bezier(.16, 1, .3, 1), border-color .25s, box-shadow .25s, background .25s;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
   cursor: pointer;
   text-align: left;
   user-select: none;
@@ -2070,6 +2104,10 @@ body.dark .ptk-target-scope,
   overflow: hidden;
   height: 100%;
   outline: none;
+  transform: none;
+}
+.ptk-target-scope .scard > * {
+  pointer-events: none;
 }
 .ptk-target-scope .scard::before {
   content: "";
@@ -2078,8 +2116,8 @@ body.dark .ptk-target-scope,
 .ptk-target-scope .scard:hover {
   border-color: color-mix(in srgb, var(--brand) 65%, var(--line));
   background: var(--surface);
-  transform: translateY(-3px) scale(1.01);
-  box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.12);
+  transform: none;
+  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.12);
   outline: none;
 }
 .ptk-target-scope .scard:hover::before {
@@ -2090,6 +2128,14 @@ body.dark .ptk-target-scope,
   background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 8%, var(--surface)) 0%, var(--surface) 100%);
   box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.15);
   outline: none;
+  transform: none;
+}
+.ptk-target-scope .scard.on:hover {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 8%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.18);
+  outline: none;
+  transform: none;
 }
 .ptk-target-scope .scard.on::before {
   display: none;
@@ -2442,14 +2488,16 @@ body.dark .ptk-target-scope,
   border: 1.5px solid var(--line);
   background: var(--surface);
   cursor: pointer;
-  transition: transform .2s cubic-bezier(.16, 1, .3, 1), border-color .2s, background .2s, box-shadow .2s;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
   user-select: none;
   text-align: left;
+  outline: none;
+  transform: none;
 }
 .ptk-target-scope .cprof-tool-card:hover {
   background: var(--surface);
   border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
-  transform: translateY(-1px);
+  transform: none;
   box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.1);
   outline: none;
 }
@@ -2525,38 +2573,17 @@ body.dark .ptk-target-scope,
 
 .ptk-target-scope .cprof-opt-card {
   outline: none;
-  transition: transform .2s cubic-bezier(.16, 1, .3, 1), border-color .2s, box-shadow .2s;
+  transform: none;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
 .ptk-target-scope .cprof-opt-card:hover:not(.on) {
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line)) !important;
-  transform: translateY(-1px);
+  transform: none !important;
 }
 .ptk-target-scope .cprof-opt-card.on {
   border-color: var(--brand) !important;
   box-shadow: 0 4px 12px -2px rgba(79, 70, 229, 0.14) !important;
   outline: none;
-}
-
-@media (max-width: 980px) {
-  .ptk-target-scope .cprof-split {
-    grid-template-columns: 1fr;
-    max-height: none;
-  }
-}
-
-@media (max-width: 980px) {
-  .ptk-target-scope .pgrid,
-  .ptk-target-scope .sgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .ptk-target-scope .pgrid,
-  .ptk-target-scope .sgrid,
-  .ptk-target-scope .mgrid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ── Step 3: Review & Launch UI (Matching Reference Design) ── */
@@ -3663,23 +3690,9 @@ body.dark .ptk-target-scope,
   }
 }
 
-@media (max-width: 1020px) {
-  .ptk-target-scope .pair,
-  .ptk-target-scope .opts {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 700px) {
-  .ptk-target-scope .mods {
-    grid-template-columns: 1fr 1fr;
-  }
   .ptk-target-scope .pass {
     display: none;
-  }
-}
-@media (max-width: 480px) {
-  .ptk-target-scope .mods {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -3830,9 +3843,6 @@ body.dark .ptk-target-scope,
   .ptk-target-scope .rb {
     padding-left: 0;
   }
-  .ptk-target-scope .g2 {
-    grid-template-columns: 1fr;
-  }
   .ptk-target-scope .rh .ed span.ed-label {
     display: none;
   }
@@ -3911,4 +3921,197 @@ body.dark .ptk-target-scope,
     animation-delay: 0ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* Stack the two columns when the real content width is narrow, regardless of viewport/sidebar/OS scaling */
+@container cols (max-width: 759px) {
+  .ptk-target-scope .cols {
+    grid-template-columns: minmax(0, 1fr);
+    height: 100%;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    align-content: start;
+  }
+  .ptk-target-scope .card {
+    height: auto;
+    overflow: visible;
+  }
+  .ptk-target-scope #R {
+    overflow: visible;
+  }
+  .ptk-target-scope .map {
+    flex: none;
+    height: 270px;
+  }
+  .ptk-target-scope .inv,
+  .ptk-target-scope .tbl {
+    flex: none;
+  }
+  .ptk-target-scope .rows {
+    flex: none;
+    max-height: 240px;
+  }
+  .ptk-target-scope .rev {
+    overflow: visible;
+  }
+  .ptk-target-scope .seqw {
+    flex: none;
+  }
+  .ptk-target-scope .pgrid,
+  .ptk-target-scope .sgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ptk-target-scope .cprof-split {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+}
+
+/* Left-column inner grids adapt to the column's own width */
+@container scope-left (max-width: 559px) {
+  .ptk-target-scope .pair,
+  .ptk-target-scope .opts,
+  .ptk-target-scope .g2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ptk-target-scope .mods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ptk-target-scope .th,
+  .ptk-target-scope .ar,
+  .ptk-target-scope .sk {
+    grid-template-columns: 34px minmax(0, 1fr) 98px;
+  }
+  .ptk-target-scope .hty,
+  .ptk-target-scope .hls,
+  .ptk-target-scope .ty,
+  .ptk-target-scope .ls,
+  .ptk-target-scope .sk i:nth-child(3),
+  .ptk-target-scope .sk i:nth-child(5) {
+    display: none;
+  }
+}
+@container scope-left (max-width: 379px) {
+  .ptk-target-scope .pgrid,
+  .ptk-target-scope .sgrid,
+  .ptk-target-scope .mgrid,
+  .ptk-target-scope .mods {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Header mode toggle: keep both labels on one row without overflowing narrow screens */
+@media (max-width: 520px) {
+  .ptk-target-scope .seg {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+  }
+  .ptk-target-scope .seg button {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+
+/* Keep the expanded Advanced configuration drawer usable on short viewports; the left pane scrolls instead of clipping */
+.ptk-target-scope .adv-section-card:has(.adv-wrap.on) {
+  min-height: 260px;
+}
+
+/* Review cards: let long module names and option values wrap instead of being clipped by overflow:hidden */
+.ptk-target-scope .mod > div {
+  min-width: 0;
+}
+.ptk-target-scope .mod b,
+.ptk-target-scope .opt b {
+  overflow-wrap: anywhere;
+}
+.ptk-target-scope .opt {
+  min-width: 0;
+}
+
+/* Step 2 right panel: show every included module in full; the panel scrolls as a whole and the duration card stays pinned */
+.ptk-target-scope .cols.preset-step-cols #R > * {
+  flex-shrink: 0;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list {
+  flex: 1 0 auto;
+  overflow: visible;
+  padding-right: 0;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sc {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+/* Custom Profile: keep at least three tool cards and the config pane fully readable */
+.ptk-target-scope .cprof-split {
+  min-height: 250px;
+}
+.ptk-target-scope .adv-section-card:has(.cprof-split) {
+  min-height: 0;
+}
+/* Custom mode: drop secondary headings so the tool workspace fits the column without outer scrolling */
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) .sec-header-row,
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) .adv-subtitle {
+  display: none;
+}
+/* While building a custom profile, the Core Assessment cards shrink to a compact row so the tool workspace gets the height */
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) .pcard > :nth-child(n + 2) {
+  display: none;
+}
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) .pcard p {
+  display: none;
+}
+
+/* Custom Profile config pane: compact option cards so several choices are visible at once */
+.ptk-target-scope .cprof-cfg-header {
+  padding: 9px 12px;
+}
+.ptk-target-scope .cprof-cfg-body {
+  padding: 10px 12px;
+  gap: 8px;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card {
+  padding: 7px 10px !important;
+  gap: 9px !important;
+  border-radius: 10px !important;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card > .cprof-radio {
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: 1px !important;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card p:first-child {
+  font-size: 12px !important;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card p + p {
+  margin-top: 1px !important;
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+}
+
+/* Core profile cards: keep the selection circle pinned top-right so a long title/badge can never crowd it */
+.ptk-target-scope .pcard > div:first-child {
+  align-items: flex-start;
+}
+.ptk-target-scope .pcard > div:first-child > .prad {
+  margin-top: 1px;
+}
+
+/* Config rows must keep their natural height; the pane scrolls instead of squeezing rows together */
+.ptk-target-scope .cprof-cfg-body > *,
+.ptk-target-scope .cprof-tools-col > * {
+  flex-shrink: 0;
 }
