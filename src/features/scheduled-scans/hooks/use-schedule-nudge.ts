@@ -127,6 +127,15 @@ export function useScheduleNudge(scope: NudgeScope, opts: Options = {}): boolean
   const reduceMotion = useReducedMotion();
   const [pulse, setPulse] = useState(false);
 
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   const scopeRef = useRef(scope);
   useEffect(() => { scopeRef.current = scope; }); // declared before the evaluate effect, so it runs first
   const key = nudgeScopeKey(scope, workspaceId);
@@ -152,15 +161,20 @@ export function useScheduleNudge(scope: NudgeScope, opts: Options = {}): boolean
       if (count < NUDGE_MIN_COMPLETED_SCANS) return 'wait';
       if (hasBlockingSchedule(sc, await activeSchedules(sc))) return 'final';
 
+      // Atomically claim server-side before animating. If another session or device already won,
+      // claim() resolves to false, preventing cross-device duplicate nudges.
+      const won = await claim(sc, key).catch(() => false);
+
       // Save animation state in localStorage so it never repeats on refresh, revisit or re-render
       markNudgeSeen(key);
 
-      // Attempt backend claim in the background (fire-and-forget)
-      void claim(sc, key).catch(() => {});
+      if (!won || !isMountedRef.current) return 'final';
 
       // Blink ONCE for approximately 3–4 seconds (~3600ms), then stop completely
       setPulse(true);
-      timerRef.current = setTimeout(() => setPulse(false), NUDGE_ANIMATION_MS);
+      timerRef.current = setTimeout(() => {
+        if (isMountedRef.current) setPulse(false);
+      }, NUDGE_ANIMATION_MS);
     } catch {
       // Unauthorized / forbidden / rate-limited / offline: no animation, never surface an error.
     }

@@ -17,6 +17,7 @@ import { useScansSelection } from './use-scans-selection';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useScheduleNudge } from '@/features/scheduled-scans/hooks/use-schedule-nudge';
+import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 
 export default function ScansPage() {
   const {
@@ -55,8 +56,13 @@ export default function ScansPage() {
     setSingles,
   } = useScansData();
 
+  const { activeOrgId } = useOrgs();
+
   // One-time Add Schedule highlight; `completedCount` only triggers a re-check when a scan finishes.
-  const schedulePulse = useScheduleNudge({ kind: 'global' }, { refreshKey: completedCount });
+  const schedulePulse = useScheduleNudge(
+    { kind: 'global' },
+    { refreshKey: completedCount, workspaceId: activeOrgId ?? undefined },
+  );
 
   const selection = useScansSelection({
     filtered,
