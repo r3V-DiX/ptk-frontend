@@ -151,8 +151,8 @@ export function TargetHeader({
             ? { kind: 'group', id: target.id, childHosts }
             : { kind: 'target', id: target.id, host: target.host },
         {
-            requireVerified: false,
-            isVerified: target.is_verified ?? true,
+            requireVerified: !isGroup,
+            isVerified: target.is_verified ?? false,
             completedCount: completedLoaded,
             refreshKey: completedLoaded,
         },

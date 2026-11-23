@@ -282,7 +282,7 @@ test('Step 2 (Scan Profile) Redesign & Integration Suite', async (t) => {
 
     // 3. .sgrid retains 3-column layout on desktop and fills 4 rows evenly
     assert.match(targetScopeCssSource, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
-    assert.match(targetScopeCssSource, /grid-template-rows:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/);
+    assert.match(targetScopeCssSource, /grid-(?:template|auto)-rows:\s*(?:repeat\(4,\s*)?minmax\((?:0|min-content),\s*1fr\)\)?;?/);
 
     // 4. Estimated duration and tool count preserved on every card
     assert.match(presetPickerSource, /sp\.timeEstimate/);

@@ -176,10 +176,12 @@ function TechMetadata({ finding }: { finding: Finding }) {
     }
 
     if (finding.cwe_id) {
+        const cweNum = finding.cwe_id.replace(/\D/g, '');
+        const cweUrl = cweNum ? `https://cwe.mitre.org/data/definitions/${cweNum}.html` : 'https://cwe.mitre.org';
         rows.push({
             label: 'CWE',
             value: (
-                <a href={`https://cwe.mitre.org/data/definitions/${finding.cwe_id.replace(/\D/g, '')}.html`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-mono)', padding: '2px 7px', borderRadius: 'var(--radius-sm)', background: 'var(--status-info-bg)', color: 'var(--status-info)', border: '1px solid var(--status-info-bg)', textDecoration: 'none' }}>
+                <a href={cweUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-mono)', padding: '2px 7px', borderRadius: 'var(--radius-sm)', background: 'var(--status-info-bg)', color: 'var(--status-info)', border: '1px solid var(--status-info-bg)', textDecoration: 'none' }}>
                     {finding.cwe_id} <ExternalLink size={9} />
                 </a>
             ),

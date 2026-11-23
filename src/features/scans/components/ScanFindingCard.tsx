@@ -45,11 +45,18 @@ const SEV_COLORS: Record<string, { bar: string; text: string; bg: string; dot: s
     },
 };
 
-// Format OWASP category code (e.g., "A03:2021-Injection" -> "A03")
+// Format OWASP category code (e.g., "A03:2021-Injection" -> "A03:2021", "API1:2023" -> "API1:2023")
 function formatOwaspTag(owasp?: string | null): string | null {
     if (!owasp || typeof owasp !== 'string') return null;
-    const match = owasp.match(/A0?\d+/i);
-    return match ? match[0].toUpperCase() : owasp.trim().substring(0, 5);
+    const trimmed = owasp.trim();
+    if (!trimmed) return null;
+    // OWASP API Security standard (e.g. "API1:2023", "API8:2023", "API1")
+    const apiMatch = trimmed.match(/^API\d{1,2}(?::\d{4})?/i);
+    if (apiMatch) return apiMatch[0].toUpperCase();
+    // OWASP Web Top 10 standard (e.g. "A03:2021-Injection" -> "A03:2021", "A01" -> "A01")
+    const webMatch = trimmed.match(/^A\d{1,2}(?::\d{4})?/i);
+    if (webMatch) return webMatch[0].toUpperCase();
+    return trimmed.split(/[-–:]/)[0].trim().toUpperCase();
 }
 
 // Clean raw markdown, bold symbols, backticks, bullet prefixes, HTML entities, and special characters for plain preview text
