@@ -3,7 +3,7 @@
 // Orchestrator: state machine, API calls, challenge lifecycle, method switching.
 // All view logic is delegated to sub-components.
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useReducer, useEffect, useCallback, useRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import { targetsService } from '../services/targets.service';
 import type { OwnershipChallenge, ChallengeType, VerificationStatusResponse } from '../services/targets.service';
@@ -20,6 +20,7 @@ import { OwnershipErrorDialog } from './OwnershipErrorDialog';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { safeText } from '../intelligence/safe-text';
 import { useButtonFx } from './useOwnershipMotion';
+import { ownershipReducer, createInitialOwnershipState, translateError } from './useOwnershipReducer';
 import './ownership-panel.css';
 
 interface Props {
@@ -27,38 +28,29 @@ interface Props {
   targetHost: string;
   initialStatus?: VerificationStatusResponse | null;
   onVerified?: () => void;
+  onRevoked?: () => void;
 }
 
-function translateDnsError(raw: string): string {
-  const m = raw.toLowerCase();
-  if (m.includes('expired')) return 'This challenge has expired. Create a new one below.';
-  if (m.includes('maximum') || m.includes('exhausted')) return 'Maximum verification attempts reached. Create a new challenge.';
-  if (m.includes('revoked') || m.includes('not in pending')) return 'This challenge is no longer active. Create a new one.';
-  if (m.includes('no matching') || m.includes('no matching txt'))
-    return 'No matching DNS TXT record was found. Check that the record is correctly configured and allow a few minutes for DNS propagation.';
-  if (m.includes('dns') && m.includes('failed'))
-    return 'DNS TXT lookup failed. The record may not have propagated yet — DNS changes can take up to 10 minutes.';
-  if (!m.includes('traceback') && !m.includes('at line') && raw.length < 200) return raw;
-  return 'DNS verification failed. Check that the TXT record is correctly configured and try again.';
-}
+export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus, onVerified, onRevoked }: Props) {
+  const [state, dispatch] = useReducer(ownershipReducer, initialStatus, createInitialOwnershipState);
 
-function translateError(msg: string, type: ChallengeType): string {
-  return type === 'HTTP_WELL_KNOWN' ? translateHttpError(msg) : translateDnsError(msg);
-}
+  const {
+    status, loading, working, error, message, showErrorDialog,
+    showRevokeConfirm, revoking, switchPendingTo, history, historyLoading, lastCheckedAt,
+  } = state;
 
-export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus, onVerified }: Props) {
-  const [status, setStatus]       = useState<VerificationStatusResponse | null>(initialStatus ?? null);
-  const [loading, setLoading]     = useState(!initialStatus);
-  const [working, setWorking]     = useState(false);
-  const [error, setError]         = useState<string | null>(null);
-  const [message, setMessage]     = useState<string | null>(null);
-  const [showErrorDialog,   setShowErrorDialog]   = useState(false);
-  const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
-  const [revoking,          setRevoking]          = useState(false);
-  const [switchPendingTo, setSwitchPendingTo] = useState<ChallengeType | null>(null);
-  const [history, setHistory]     = useState<ChallengeHistoryItem[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+  const setStatus = useCallback((s: VerificationStatusResponse | null) => dispatch({ type: 'SET_STATUS', payload: s }), []);
+  const setLoading = useCallback((l: boolean) => dispatch({ type: 'SET_LOADING', payload: l }), []);
+  const setWorking = useCallback((w: boolean) => dispatch({ type: 'SET_WORKING', payload: w }), []);
+  const setError = useCallback((e: string | null) => dispatch({ type: 'SET_ERROR', payload: e }), []);
+  const setMessage = useCallback((m: string | null) => dispatch({ type: 'SET_MESSAGE', payload: m }), []);
+  const setShowErrorDialog = useCallback((v: boolean) => dispatch({ type: 'SET_SHOW_ERROR_DIALOG', payload: v }), []);
+  const setShowRevokeConfirm = useCallback((v: boolean) => dispatch({ type: 'SET_SHOW_REVOKE_CONFIRM', payload: v }), []);
+  const setRevoking = useCallback((r: boolean) => dispatch({ type: 'SET_REVOKING', payload: r }), []);
+  const setSwitchPendingTo = useCallback((t: ChallengeType | null) => dispatch({ type: 'SET_SWITCH_PENDING_TO', payload: t }), []);
+  const setHistory = useCallback((h: ChallengeHistoryItem[]) => dispatch({ type: 'SET_HISTORY', payload: h }), []);
+  const setHistoryLoading = useCallback((l: boolean) => dispatch({ type: 'SET_HISTORY_LOADING', payload: l }), []);
+  const setLastCheckedAt = useCallback((d: Date | null) => dispatch({ type: 'SET_LAST_CHECKED_AT', payload: d }), []);
 
   const confirmFx = useButtonFx<HTMLButtonElement>();
 
@@ -164,6 +156,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
       const msg = extractApiError(e, 'Verification failed.');
       setError(msg);
       setShowErrorDialog(true);
+      await fetchStatus();
     }
     finally { setWorking(false); }
   };
@@ -199,6 +192,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
       await fetchStatus();
       setMessage('Verification revoked.');
       setShowRevokeConfirm(false);
+      if (onRevoked) onRevoked();
     } catch { setError('Failed to revoke verification.'); }
     finally { setRevoking(false); }
   };
@@ -294,6 +288,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
             created_by={undefined}
             onSwitchMethod={() => setSwitchPendingTo(isDns ? 'HTTP_WELL_KNOWN' : 'DNS_TXT')}
             switchDisabled={working}
+            onExpired={() => { fetchStatus(); }}
           />
           <div className="ovp-grid">
             {isDns

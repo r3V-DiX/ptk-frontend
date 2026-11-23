@@ -143,6 +143,7 @@ export interface DiscoveredAsset {
 export interface AsmSummary {
     target_id:         string;
     root_domain:       string;
+    is_verified?:      boolean;
     asm_enabled:       boolean;
     asm_last_run_at:   string | null;
     total_assets:      number;

@@ -125,7 +125,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     const isActive =
       bulk.status === 'running' ||
       bulk.status === 'queued' ||
-      (bulk.child_scans ?? bulk.scans ?? []).some((s) => s.status === 'running' || s.status === 'queued');
+      (bulk.child_scans ?? bulk.scans ?? []).some((s) => s.status === 'running' || s.status === 'queued' || s.status === 'merging');
 
     if (!isActive) return;
 
@@ -327,7 +327,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         totalTargets={bulk.total_targets}
         completedTargets={bulk.completed_targets}
         failedTargets={bulk.failed_targets}
-        runningCount={childScans.filter((s) => s.status === 'running').length}
+        runningCount={childScans.filter((s) => s.status === 'running' || s.status === 'merging').length}
         findingsCount={findings.length}
         tools={bulk.tools || []}
         isActive={isActive}
@@ -349,7 +349,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         totalTargets={bulk.total_targets}
         completedTargets={bulk.completed_targets}
         failedTargets={bulk.failed_targets}
-        runningCount={childScans.filter((s) => s.status === 'running').length}
+        runningCount={childScans.filter((s) => s.status === 'running' || s.status === 'merging').length}
         findingsCount={findings.length}
         isActive={isActive}
         completedPct={completedPct}

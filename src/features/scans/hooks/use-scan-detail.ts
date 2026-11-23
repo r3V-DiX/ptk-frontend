@@ -163,7 +163,7 @@ export function useScanDetail(scanId: string) {
     }, [fetchScan, fetchFindings]);
 
     const isActive = scan?.status === 'running' || scan?.status === 'queued' ||
-                     scan?.status === 'initializing' || scan?.status === 'cancelling';
+                     scan?.status === 'initializing' || scan?.status === 'cancelling' || scan?.status === 'merging';
     const { status: liveStatus, scanData } = useScanPolling({
         scanId:     isActive ? scanId : null,
         intervalMs: 3000,

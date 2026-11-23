@@ -70,7 +70,7 @@ export function getScanCategory(s: SingleScan): ScanCategory {
 }
 
 export function isActiveStatus(status: string) {
-    return status === 'running' || status === 'queued' || status === 'initializing' || status === 'cancelling';
+    return status === 'running' || status === 'queued' || status === 'initializing' || status === 'cancelling' || status === 'merging';
 }
 
 export { relativeTime } from '@/lib/utils/time';
@@ -123,6 +123,7 @@ export const STATUS_CFG: Record<string, { color: string; bg: string; border: str
     completed:   { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
     running:     { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
     initializing:{ color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
+    merging:     { color: '#c084fc',                bg: 'rgba(147, 51, 234, 0.12)',  border: 'rgba(147, 51, 234, 0.3)',dot: '#a855f7'               },
     queued:      { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-default)',  dot: 'var(--text-muted)'      },
     cancelling:  { color: 'var(--warn)',             bg: 'var(--warn-dim)',           border: 'var(--warn-border)',     dot: 'var(--warn)'            },
     failed:      { color: 'var(--status-error)',     bg: 'var(--status-error-bg)',    border: 'var(--danger-border)',   dot: 'var(--status-error)'    },

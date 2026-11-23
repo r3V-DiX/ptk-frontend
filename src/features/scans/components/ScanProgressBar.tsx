@@ -40,10 +40,10 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
         return () => clearInterval(id);
     }, [currentProgress, currentTool]);
 
-    // Live scan progress states (running, queued, initializing, cancelling)
-    if (currentStatus !== 'running' && currentStatus !== 'queued' && currentStatus !== 'initializing' && currentStatus !== 'cancelling') return null;
+    // Live scan progress states (running, queued, initializing, cancelling, merging)
+    if (currentStatus !== 'running' && currentStatus !== 'queued' && currentStatus !== 'initializing' && currentStatus !== 'cancelling' && currentStatus !== 'merging') return null;
 
-    const isRunning  = currentStatus === 'running' || currentStatus === 'initializing';
+    const isRunning  = currentStatus === 'running' || currentStatus === 'initializing' || currentStatus === 'merging';
     const isQueued   = currentStatus === 'queued';
     const isCancelling = currentStatus === 'cancelling';
     const isAdaptive = scanMode === 'adaptive';
@@ -66,7 +66,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
 
     const currentToolIdx = currentTool ? tools.indexOf(currentTool) : -1;
 
-    const isAIMerging = currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings';
+    const isAIMerging = currentStatus === 'merging' || currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings';
 
     return (
         <div>
@@ -180,7 +180,7 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
             {/* Running Status, Current Step, and Real Progress Percentage */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 9 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                    {isRunning && (
+                    {isRunning && !isAIMerging && (
                         <span style={{
                             display: 'inline-flex', alignItems: 'center', gap: 5,
                             padding: '2px 8px', borderRadius: 'var(--radius-pill)',
@@ -202,6 +202,30 @@ export function ScanProgressBar({ currentStatus, currentProgress, currentTool, t
                                 }} />
                             </span>
                             Running
+                        </span>
+                    )}
+                    {isAIMerging && (
+                        <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            padding: '2px 8px', borderRadius: 'var(--radius-pill)',
+                            backgroundColor: 'rgba(147, 51, 234, 0.12)',
+                            border: '1px solid rgba(147, 51, 234, 0.3)',
+                            color: '#c084fc',
+                            fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+                            textTransform: 'uppercase', flexShrink: 0,
+                        }}>
+                            <span style={{ position: 'relative', display: 'inline-flex', width: 6, height: 6, flexShrink: 0 }}>
+                                <span style={{
+                                    position: 'absolute', inset: 0, borderRadius: '50%',
+                                    backgroundColor: '#a855f7',
+                                    animation: 'spb-ping 1.4s ease-out infinite', opacity: 0.6,
+                                }} />
+                                <span style={{
+                                    position: 'relative', width: 6, height: 6, borderRadius: '50%',
+                                    backgroundColor: '#a855f7', display: 'block',
+                                }} />
+                            </span>
+                            Consolidating
                         </span>
                     )}
                     {isQueued && (

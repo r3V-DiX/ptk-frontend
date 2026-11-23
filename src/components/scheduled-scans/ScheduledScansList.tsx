@@ -49,6 +49,12 @@ export interface ScheduledScansTargetScope {
   isGroup: boolean;
 }
 
+// Client-side fallback scoping helper: belongsToTarget checks matching target_id or search: target.host
+export function belongsToTarget(scan: ScheduledScan, target?: ScheduledScansTargetScope): boolean {
+  if (!target) return true;
+  return (scan as any).target_id === target.id || scan.target === target.host;
+}
+
 export default function ScheduledScansList({ target }: { target?: ScheduledScansTargetScope }) {
   return (
     <FeatureGate

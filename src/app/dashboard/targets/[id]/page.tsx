@@ -273,6 +273,7 @@ function TargetDetailPageContent() {
                             view={accessView}
                             onViewChange={v => navigate('access', v)}
                             onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
+                            onRevoked={() => setTarget(prev => prev ? { ...prev, is_verified: false, verified_at: null } : prev)}
                             onCredentialsCountChange={setCredsCount}
                         />
                     )}

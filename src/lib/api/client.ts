@@ -36,6 +36,7 @@ const AUTH_BASE_URL = PTK_BASE_URL;
 // ============================================
 
 export const SESSION_CLEARED_EVENT  = "auth:session_cleared";
+export const SESSION_ROTATED_EVENT  = "auth:session_rotated";
 export const CONSENT_REQUIRED_EVENT = "consent:required";
 export const CONSENT_OUTDATED_EVENT = "consent:outdated";
 export const QUOTA_UPDATED_EVENT    = "ptk:quota_updated";
@@ -103,6 +104,14 @@ function createClient(baseURL: string) {
 
   client.interceptors.response.use(
     (response: AxiosResponse) => {
+      // Check for session rotation header and dispatch event if rotated
+      const rotatedToken =
+        (response.headers?.['x-session-rotate'] as string | undefined) ||
+        (response.headers?.['X-Session-Rotate'] as string | undefined);
+      if (rotatedToken && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(SESSION_ROTATED_EVENT, { detail: { token: rotatedToken } }));
+      }
+
       // Preserve x-request-id from successful responses for traceability
       const reqId = response.headers?.['x-request-id'] as string | undefined;
       if (reqId) {

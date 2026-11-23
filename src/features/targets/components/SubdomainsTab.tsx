@@ -60,18 +60,30 @@ export function SubdomainsTab({ target }: SubdomainsTabProps) {
                 No subdomains yet
             </p>
             <p style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 20, fontFamily: 'var(--font-sans)' }}>
-                Run subfinder on {target.host} to discover and add subdomains
+                Discover subdomains via Attack Surface Management or run a manual Subfinder enumeration.
             </p>
-            <button
-                onClick={() => router.push(`/dashboard/scans/new?target=${encodeURIComponent(target.host)}&tools=subfinder`)}
-                style={{
-                    padding: '8px 16px', fontSize: 12, fontWeight: 600,
-                    color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
-                    border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
-                    cursor: 'pointer', fontFamily: 'var(--font-sans)',
-                }}>
-                Run Subfinder
-            </button>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                    onClick={() => router.push(`/dashboard/targets/${target.id}?tab=surface`)}
+                    style={{
+                        padding: '8px 16px', fontSize: 12, fontWeight: 600,
+                        color: 'var(--text-inverse)', backgroundColor: 'var(--accent-primary)',
+                        border: '1px solid var(--accent-primary)', borderRadius: 'var(--radius-sm)',
+                        cursor: 'pointer', fontFamily: 'var(--font-sans)',
+                    }}>
+                    Review Attack Surface Inbox →
+                </button>
+                <button
+                    onClick={() => router.push(`/dashboard/scans/new?target=${encodeURIComponent(target.host)}&tools=subfinder`)}
+                    style={{
+                        padding: '8px 16px', fontSize: 12, fontWeight: 600,
+                        color: 'var(--text-primary)', backgroundColor: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)',
+                        cursor: 'pointer', fontFamily: 'var(--font-sans)',
+                    }}>
+                    Run Subfinder Scan
+                </button>
+            </div>
         </div>
     );
 

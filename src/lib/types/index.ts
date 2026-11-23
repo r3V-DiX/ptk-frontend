@@ -5,12 +5,13 @@
 export type ScanOrigin = 'manual' | 'bulk' | 'scheduled';
 
 // ── Scan Status ───────────────────────────────────────────────────────────────
-// All 8 states the backend can return (see app/models/scan.py ScanStatus enum).
+// All states the backend can return (see app/models/scan.py ScanStatus enum).
 // Backend returns UPPERCASE — use-scan-polling normalises to lowercase via .toLowerCase().
 export type ScanStatus =
   | 'queued'
   | 'initializing'
   | 'running'
+  | 'merging'
   | 'cancelling'
   | 'completed'
   | 'failed'

@@ -11,6 +11,7 @@ export type ScanStatus =
     | 'queued'
     | 'initializing'
     | 'running'
+    | 'merging'
     | 'cancelling'
     | 'completed'
     | 'failed'
@@ -105,7 +106,7 @@ export function getToolStatuses(
 }
 
 /** States where polling should continue — scan is not yet terminal. */
-const ACTIVE_STATUSES = new Set<ScanStatus>(['queued', 'initializing', 'running', 'cancelling']);
+const ACTIVE_STATUSES = new Set<ScanStatus>(['queued', 'initializing', 'running', 'merging', 'cancelling']);
 /** States that terminate polling as successful completion. */
 const COMPLETE_STATUSES = new Set<ScanStatus>(['completed']);
 /** States that terminate polling as non-success. */

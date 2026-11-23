@@ -8,6 +8,7 @@ export type ScanStatus =
   | "queued"
   | "initializing"
   | "running"
+  | "merging"
   | "cancelling"
   | "completed"
   | "done"
@@ -50,6 +51,14 @@ const STATUS_CONFIG: Record<
     border: "var(--success-border)",
     text:   "var(--status-success)",
     dot:    "var(--status-success)",
+    pulse:  true,
+  },
+  merging: {
+    label:  "Consolidating",
+    bg:     "rgba(147, 51, 234, 0.12)",
+    border: "rgba(147, 51, 234, 0.3)",
+    text:   "#c084fc",
+    dot:    "#a855f7",
     pulse:  true,
   },
   cancelling: {
