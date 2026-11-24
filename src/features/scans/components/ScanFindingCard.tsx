@@ -5,6 +5,7 @@ import React, { useState, useMemo } from 'react';
 import { ChevronRight, Terminal, Copy, Check, AlignLeft, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { getEffectiveCvss } from '@/lib/utils/severity';
 
 interface Props {
     finding: Finding;
@@ -187,9 +188,8 @@ export default function ScanFindingCard({ finding, onSelectFinding }: Props) {
 
     const isVerifiedOrFixed = finding.status === 'fixed' || (sevKey === 'info' && (!finding.status || finding.status === 'open'));
     
-    const cvssScore = typeof finding.cvss_score === 'number' && !isNaN(finding.cvss_score) && finding.cvss_score > 0
-        ? finding.cvss_score
-        : null;
+    // Server-authoritative score if provided, with deterministic fallback to FIRST.org severity baseline
+    const cvssScore = getEffectiveCvss(finding.cvss_score, finding.effective_severity || finding.severity);
 
     const rawEvidence = typeof finding.evidence === 'string' ? finding.evidence.trim() : '';
     const hasEvidence = Boolean(rawEvidence);

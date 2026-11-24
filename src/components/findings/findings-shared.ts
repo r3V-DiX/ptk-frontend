@@ -13,6 +13,8 @@ export {
     cvssLabel,
     riskScore,
     riskLabel,
+    DEFAULT_SEVERITY_CVSS,
+    getEffectiveCvss,
 } from '@/lib/utils/severity';
 
 export type { SevKey, SeverityConfig } from '@/lib/utils/severity';

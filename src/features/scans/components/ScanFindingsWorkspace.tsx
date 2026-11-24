@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { getEffectiveCvss } from '@/lib/utils/severity';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import ScanPriorityGroup from './ScanPriorityGroup';
 import ScanFindingCard from './ScanFindingCard';
@@ -172,7 +173,7 @@ export default function ScanFindingsWorkspace({
             escapeCsv(f.effective_severity || f.severity),
             escapeCsv(f.status),
             escapeCsv(getToolDisplayName(f.tool)),
-            escapeCsv(f.cvss_score ?? '–'),
+            escapeCsv(getEffectiveCvss(f.cvss_score, f.effective_severity || f.severity).toFixed(1)),
             escapeCsv(Array.isArray(f.cve_ids) ? f.cve_ids.join('; ') : '–'),
             escapeCsv(f.owasp_category ?? '–'),
         ]);
