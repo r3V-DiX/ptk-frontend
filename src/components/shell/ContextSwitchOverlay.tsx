@@ -19,7 +19,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Home } from 'lucide-react';
-import { OrgAvatar } from '@/components/ui/ptk/OrgAvatar';
 import './context-switch.css';
 
 const STORAGE_KEY = 'ptk_ctx_switch';
@@ -32,24 +31,87 @@ const ENTER_MS = 800;
 const ARRIVE_HOLD_MS = 800;
 const EXIT_MS = 600;
 
-export interface ContextSwitchTarget {
-  /** Display name of the destination context. */
+interface ContextIdentity {
+  /** Display name of the context. */
   name: string;
+  /** Org logo (orgs) or profile photo (personal). */
   logoUrl?: string | null;
-  /** 'personal' renders the home glyph instead of an org avatar. */
+  /** 'personal' falls back to the home glyph unless `avatarName` is given. */
   kind: 'personal' | 'org';
+  /** Personal only: the user's full name, used for the initial. */
+  avatarName?: string;
+}
+
+export interface ContextSwitchTarget extends ContextIdentity {
   /** The context being left — rendered as the dimmed start of the handoff. */
-  from?: { name: string; logoUrl?: string | null; kind: 'personal' | 'org' } | null;
+  from?: ContextIdentity | null;
 }
 
 type Phase = 'idle' | 'leaving' | 'arriving' | 'exiting';
 
 const LEAVING_STEPS = ['Securing session', 'Loading workspace', 'Syncing your data'];
 
-function Glyph({ ctx, size }: { ctx: { name: string; logoUrl?: string | null; kind: 'personal' | 'org' }; size: number }) {
-  return ctx.kind === 'personal'
-    ? <Home size={Math.round(size * 0.46)} strokeWidth={1.5} />
-    : <OrgAvatar name={ctx.name} logoUrl={ctx.logoUrl} size={size} showDot={false} />;
+/** Wait this long for a logo before showing the initial instead. */
+const LOGO_PATIENCE_MS = 1200;
+
+/** Logo / photo with a graceful initial fallback. The initial and the image
+ *  cross-fade (opacity only) inside a fixed circle, so nothing shifts or
+ *  flashes. While a logo is still loading nothing is drawn, avoiding an
+ *  initial → logo flicker; a slow or failed load settles on the initial. */
+function IdentityMark({ name, logoUrl, size, photo }: { name: string; logoUrl?: string | null; size: number; photo: boolean }) {
+  const src = logoUrl?.trim() || '';
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [waited, setWaited] = useState(false);
+
+  useEffect(() => {
+    if (!src) return;
+    const t = setTimeout(() => setWaited(true), LOGO_PATIENCE_MS);
+    return () => clearTimeout(t);
+  }, [src]);
+
+  const showImg = Boolean(src) && !failed;
+  const showInitial = !showImg || (!loaded && waited);
+  const initial = (name.trim()[0] || '?').toUpperCase();
+
+  return (
+    <span className="ctxsw__mark" style={{ width: size, height: size }}>
+      <span
+        className={`ctxsw__initial${showInitial ? ' is-on' : ''}`}
+        style={{ fontSize: Math.round(size * 0.44) }}
+        aria-hidden="true"
+      >
+        {initial}
+      </span>
+      {showImg && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          decoding="async"
+          draggable={false}
+          className={`ctxsw__logo${photo ? ' ctxsw__logo--photo' : ''}${loaded ? ' is-on' : ''}`}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+}
+
+function Glyph({ ctx, size }: { ctx: ContextIdentity; size: number }) {
+  if (ctx.kind === 'personal' && !ctx.avatarName) {
+    return <Home size={Math.round(size * 0.46)} strokeWidth={1.5} />;
+  }
+  return (
+    <IdentityMark
+      key={`${ctx.kind}|${ctx.logoUrl ?? ''}|${ctx.avatarName ?? ctx.name}`}
+      name={ctx.avatarName ?? ctx.name}
+      logoUrl={ctx.logoUrl}
+      size={size}
+      photo={ctx.kind === 'personal'}
+    />
+  );
 }
 
 const subscribeNoop = () => () => {};
@@ -96,7 +158,7 @@ function readHint(): ContextSwitchTarget | null {
       clearCover();
       return null;
     }
-    return { name: parsed.name, logoUrl: parsed.logoUrl, kind: parsed.kind, from: parsed.from ?? null };
+    return { name: parsed.name, logoUrl: parsed.logoUrl, kind: parsed.kind, avatarName: parsed.avatarName, from: parsed.from ?? null };
   } catch {
     clearCover();
     return null;
@@ -189,7 +251,7 @@ export function ContextSwitchOverlay() {
           {target.from && (
             <>
               <div className="ctxsw__from" title={target.from.name}>
-                <div className="ctxsw__tile ctxsw__tile--sm"><Glyph ctx={target.from} size={28} /></div>
+                <div className="ctxsw__tile ctxsw__tile--sm"><Glyph ctx={target.from} size={44} /></div>
               </div>
               <div className="ctxsw__track" aria-hidden="true"><i /></div>
             </>
@@ -200,7 +262,7 @@ export function ContextSwitchOverlay() {
               <circle className="ctxsw__ring-track" cx="40" cy="40" r="37" />
               <circle className="ctxsw__ring-arc" cx="40" cy="40" r="37" />
             </svg>
-            <div className="ctxsw__tile"><Glyph ctx={target} size={52} /></div>
+            <div className="ctxsw__tile"><Glyph ctx={target} size={58} /></div>
             <span className="ctxsw__check" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>
           </div>
         </div>

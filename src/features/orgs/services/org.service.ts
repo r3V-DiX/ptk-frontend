@@ -173,6 +173,9 @@ function mapV2OrgItemToOrg(item: V2OrganizationListItem): Org {
     version: (org as any).version,
     owner_id: org.owner_id,
     description: org.description ?? undefined,
+    logo_url: org.logo_url ?? undefined,
+    website: org.website ?? undefined,
+    industry: org.industry ?? undefined,
     my_role: membership.role_id,
   };
 }

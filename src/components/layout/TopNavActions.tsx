@@ -286,9 +286,9 @@ export function TopNavActions() {
       {createOrgOpen && (
         <CreateOrgModal
           onClose={() => setCreateOrgOpen(false)}
-          onCreated={async (newOrgId) => {
+          onCreated={async (newOrgId, newOrg) => {
             setCreateOrgOpen(false);
-            await switchOrg(newOrgId);
+            await switchOrg(newOrgId, newOrg);
           }}
         />
       )}

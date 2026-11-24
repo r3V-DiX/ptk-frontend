@@ -96,9 +96,9 @@ export function OrgSwitcher() {
     setShowCreate(true);
   }, []);
 
-  const handleCreated = useCallback(async (orgId: string) => {
+  const handleCreated = useCallback(async (orgId: string, newOrg: { name: string; logoUrl: string | null }) => {
     setShowCreate(false);
-    await switchOrg(orgId);
+    await switchOrg(orgId, newOrg);
   }, [switchOrg]);
 
   const isPersonalActive = isPersonalContext || !activeOrg;

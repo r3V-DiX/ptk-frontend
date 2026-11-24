@@ -640,16 +640,10 @@
     animation-delay: calc(0.25s + var(--i, 0) * 75ms);
   }
 
-  .db-card:hover {
-    transform: translate3d(0, -3px, 0);
-  }
-
+  /* No transform on hovered cards/rows/buttons: moving the hovered element changes
+     its own hit area and makes :hover flicker when the cursor sits on an edge. */
   .db-hero:hover {
     transform: none;
-  }
-
-  .db-row:hover {
-    transform: translate3d(3px, 0, 0);
   }
 
   .db-row.db-row-static:hover {
@@ -709,10 +703,6 @@
 
   .db-ring-pulse.is-b {
     animation-delay: 2.25s;
-  }
-
-  .db-btn:hover {
-    transform: translate3d(0, -2px, 0);
   }
 
   @keyframes db-intro-pop {

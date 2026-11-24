@@ -107,7 +107,7 @@
 .ctxsw__tile {
   width: 58px;
   height: 58px;
-  border-radius: 17px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -120,7 +120,7 @@
 .ctxsw__tile--sm {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
+  border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   animation: none;
 }
@@ -218,6 +218,50 @@
 .ctxsw__avatar--ready .ctxsw__check {
   animation: ctxsw-check-pop 0.55s var(--ctxsw-spring) 0.1s forwards;
 }
+
+/* ── Identity mark: logo / photo / initial, cross-faded inside the circle ── */
+.ctxsw__mark {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+}
+
+.ctxsw__initial,
+.ctxsw__logo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s var(--ctxsw-ease);
+}
+
+.ctxsw__initial {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  user-select: none;
+}
+
+/* Org logos: fully visible on a soft light disc so dark marks stay legible. */
+.ctxsw__logo {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 14%;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.95);
+  transform: scale(0.94);
+  transition: opacity 0.35s var(--ctxsw-ease), transform 0.45s var(--ctxsw-ease);
+}
+
+/* Profile photos fill the circle. */
+.ctxsw__logo--photo { padding: 0; object-fit: cover; }
+
+.ctxsw__initial.is-on { opacity: 1; }
+.ctxsw__logo.is-on { opacity: 1; transform: scale(1); }
 
 /* ── Copy ── */
 .ctxsw__eyebrow {
