@@ -24,6 +24,15 @@ const ago = (dateStr?: string | null) => {
   return relativeTime(dateStr);
 };
 
+// Opens the existing Ownership Verification view in a new tab so New Scan progress is preserved.
+const openVerification = (assetId: string) => {
+  window.open(
+    `/dashboard/targets/${encodeURIComponent(assetId)}?tab=access&view=ownership`,
+    '_blank',
+    'noopener,noreferrer',
+  );
+};
+
 export function TargetInventory({
   selectedHosts,
   onToggleAsset,
@@ -410,6 +419,7 @@ export function TargetInventory({
             sortedAssets.map((asset) => {
               const isChecked = selectedHosts.has(asset.host.trim().toLowerCase());
               const classified = classifyTarget(asset.host);
+              const canVerify = !asset.is_verified && !asset.is_group;
               const assetType =
                 classified?.type === 'domain'
                   ? 'Domain'
@@ -444,7 +454,28 @@ export function TargetInventory({
                     <small>{asset.name || ''}</small>
                   </span>
                   <span className="ty">{assetType}</span>
-                  <span className={`vs ${asset.is_verified ? '' : 'no'}`}>
+                  <span
+                    className={`vs ${asset.is_verified ? '' : 'no'}${canVerify ? ' is-link' : ''}`}
+                    {...(canVerify
+                      ? {
+                          role: 'link',
+                          tabIndex: 0,
+                          title: 'Verify ownership (opens in a new tab)',
+                          'aria-label': `Verify ownership of ${asset.host} (opens in a new tab)`,
+                          onClick: (e: React.MouseEvent) => {
+                            e.stopPropagation();
+                            openVerification(asset.id);
+                          },
+                          onKeyDown: (e: React.KeyboardEvent) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openVerification(asset.id);
+                            }
+                          },
+                        }
+                      : {})}
+                  >
                     {asset.is_verified ? (
                       <svg className="ico" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="9" />

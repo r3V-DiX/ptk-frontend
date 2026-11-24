@@ -131,7 +131,24 @@ export function TargetWorkspace({
 
   return (
     <section className={cn('card rv', isMulti ? 'multi' : 'single')} id="L">
-      <div className="ch" style={{ justifyContent: 'flex-end' }}>
+      <div className="ch" style={{ justifyContent: 'space-between' }}>
+        <div className="ttl">
+          <span className="gi" aria-hidden="true">
+            <svg className="ico" viewBox="0 0 24 24" width="18" height="18">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+            </svg>
+          </span>
+          <div>
+            <h2>Select targets</h2>
+            <p>
+              {isMulti
+                ? 'Paste or import several targets, or pick from your inventory.'
+                : 'Enter one target, or pick it from your inventory.'}
+            </p>
+          </div>
+        </div>
         <div className="act">
           <div className="seg" id="tmode" role="group" aria-label="Target mode">
             <span

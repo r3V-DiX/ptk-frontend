@@ -112,6 +112,33 @@ const COMPLETE_STATUSES = new Set<ScanStatus>(['completed']);
 /** States that terminate polling as non-success. */
 const FAILED_STATUSES = new Set<ScanStatus>(['failed', 'cancelled', 'timeout']);
 
+/** True only while a scan is genuinely in progress — drives every loader/animation. */
+export function isLiveScanStatus(status: string | null | undefined): boolean {
+    return !!status && ACTIVE_STATUSES.has(status as ScanStatus);
+}
+
+/** Lifecycle order. A response that would move a scan backwards is stale and must be ignored. */
+const STATUS_RANK: Record<ScanStatus, number> = {
+    queued: 0,
+    initializing: 1,
+    running: 2,
+    merging: 3,
+    cancelling: 4,
+    completed: 5,
+    failed: 5,
+    cancelled: 5,
+    timeout: 5,
+};
+
+/** Returns true when `next` may replace `current` (same stage or forward). */
+export function isForwardStatus(current: ScanStatus | null, next: ScanStatus): boolean {
+    if (current === null) return true;
+    const cur = STATUS_RANK[current];
+    const nxt = STATUS_RANK[next];
+    if (cur === undefined || nxt === undefined) return true;
+    return nxt >= cur;
+}
+
 interface UseScanPollingOptions {
     scanId: string | null;
     intervalMs?: number;
@@ -136,10 +163,13 @@ export function useScanPolling({
     const onCompleteRef = useRef(onComplete);
     const onFailedRef = useRef(onFailed);
     const terminalFiredRef = useRef(false);
+    // Highest lifecycle status accepted so far — stale poll/WS responses are dropped.
+    const lastStatusRef = useRef<ScanStatus | null>(null);
 
     useEffect(() => {
         // Reset terminal callback guard when tracking a new scan
         terminalFiredRef.current = false;
+        lastStatusRef.current = null;
     }, [scanId]);
 
     useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
@@ -163,6 +193,8 @@ export function useScanPolling({
                 ...raw,
                 status: (raw.status as string).toLowerCase() as ScanStatus,
             };
+            if (!isForwardStatus(lastStatusRef.current, data.status)) return;
+            lastStatusRef.current = data.status;
             setStatus(data.status);
             setScanData(data);
             setError(null);
@@ -199,6 +231,8 @@ export function useScanPolling({
             if (!rawStatus) return;
 
             const normalizedStatus = (rawStatus as string).toLowerCase() as ScanStatus;
+            if (!isForwardStatus(lastStatusRef.current, normalizedStatus)) return;
+            lastStatusRef.current = normalizedStatus;
 
             setScanData((prev) => {
                 const next: ScanStatusResponse = {

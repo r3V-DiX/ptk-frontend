@@ -83,7 +83,7 @@ export default function ScanDetailPage() {
     const {
         scan, scanLoading, scanFetchError, findings, findingsLoading, findingsError, currentStatus,
         currentProgress, currentTool, toolStatuses, tools, preset,
-        isCompleted, scanData, findingsByTool, filteredFindings,
+        isCompleted, isLive, scanData, findingsByTool, filteredFindings,
         severityFilter, setSeverityFilter, showNmapBanner,
         setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
     } = detail;
@@ -289,7 +289,7 @@ export default function ScanDetailPage() {
                     actionError={actionError}
                     onDismissActionError={dismissActionError}
                 />
-                {currentStatus === 'running' && (
+                {(currentStatus === 'running' || currentStatus === 'merging') && (
                     <ScanProgressBar
                         currentStatus={currentStatus}
                         currentProgress={currentProgress}
@@ -318,6 +318,7 @@ export default function ScanDetailPage() {
                 severityFilter={severityFilter}
                 onSeverityFilter={setSeverityFilter}
                 isCompleted={isCompleted}
+                isLive={isLive}
                 onViewFindings={() => {
                     handleTabChange('findings');
                     const el = document.getElementById('findings-workspace');

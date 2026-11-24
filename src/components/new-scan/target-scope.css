@@ -1125,6 +1125,23 @@ body.dark .ptk-target-scope,
 .ptk-target-scope .vs.no {
   color: var(--warn);
 }
+.ptk-target-scope .vs.is-link {
+  cursor: pointer;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, text-decoration-color 0.15s ease;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+}
+.ptk-target-scope .vs.is-link:hover {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  text-decoration-color: currentColor;
+}
+.ptk-target-scope .vs.is-link:focus-visible {
+  outline: 2px solid var(--warn);
+  outline-offset: 1px;
+}
 .ptk-target-scope .vs .ico {
   width: 14px;
   height: 14px;

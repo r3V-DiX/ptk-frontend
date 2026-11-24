@@ -11,6 +11,7 @@ import {
     resolveProgress,
     getCurrentTool,
     getToolStatuses,
+    isLiveScanStatus,
 } from '@/features/scans/hooks/use-scan-polling';
 import type { ScanCapabilities, ScanLinks, ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import type { Finding } from '@/features/findings/services/findings.service';
@@ -184,7 +185,17 @@ export function useScanDetail(scanId: string) {
     }, [scanData?.findings_count, findings.length, fetchFindings]);
 
     const currentStatus   = liveStatus ?? scan?.status ?? 'queued';
-    const currentProgress = resolveProgress(scanData?.progress ?? scan?.progress);
+    // Progress never moves backwards while the scan is live (poll/WS sources report different values
+    // during AI merging). Terminal states report the server value as-is.
+    const rawProgress     = resolveProgress(scanData?.progress ?? scan?.progress);
+    const [maxProgress, setMaxProgress] = useState<{ id: string; value: number }>({ id: scanId, value: 0 });
+    const maxSoFar        = maxProgress.id === scanId ? maxProgress.value : 0;
+    const isLiveNow       = isLiveScanStatus(currentStatus);
+    if (isLiveNow && rawProgress !== undefined && rawProgress > maxSoFar) {
+        setMaxProgress({ id: scanId, value: rawProgress });
+    }
+    // 100% is reserved for a backend-confirmed COMPLETED scan; live scans never display more than 99%.
+    const currentProgress = isLiveNow && rawProgress !== undefined ? Math.min(99, Math.max(rawProgress, maxSoFar)) : rawProgress;
     const currentTool     = getCurrentTool(scanData?.progress ?? scan?.progress) ?? null;
     // Prefer top-level tool_statuses (Sprint 4.6B contract), fall back to progress.tool_statuses
     const toolStatuses    = getToolStatuses(
@@ -242,7 +253,7 @@ export function useScanDetail(scanId: string) {
         scan, scanLoading, scanFetchError, fetchScan, findings, setFindings,
         findingsLoading, findingsError, fetchFindings,
         currentStatus, currentProgress, currentTool, toolStatuses,
-        tools, preset, isCompleted, scanData,
+        tools, preset, isCompleted, isLive: isLiveScanStatus(currentStatus), scanData,
         resolvedScanId, capabilities,
         severityCounts, findingsByTool, filteredFindings, severityFilter, setSeverityFilter,
         showNmapBanner, setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,

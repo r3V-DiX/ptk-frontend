@@ -30,6 +30,8 @@ interface Props {
     severityFilter?: string;
     onSeverityFilter?: (sev: string) => void;
     isCompleted?: boolean;
+    /** True only while the scan is genuinely in progress. Defaults to !isCompleted. */
+    isLive?: boolean;
     onViewFindings?: () => void;
 }
 
@@ -97,8 +99,11 @@ export default function ScanRiskOverviewCard({
     severityFilter = 'all',
     onSeverityFilter,
     isCompleted = true,
+    isLive,
     onViewFindings,
 }: Props) {
+    // Animate only for genuinely live scans; failed/cancelled/timeout scans must not show loaders.
+    const showLoaders = isLive ?? !isCompleted;
     // 1. Calculate severity counts
     const counts = useMemo(() => {
         let crit = 0;
@@ -394,7 +399,7 @@ export default function ScanRiskOverviewCard({
                     <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
                         <div className="flex items-center gap-2.5">
                             <div className="relative size-8 shrink-0 flex items-center justify-center">
-                                {!isCompleted || score == null ? (
+                                {showLoaders ? (
                                     <svg className="size-8 animate-spin" viewBox="0 0 88 88" style={{ animationDuration: '2s' }}>
                                         <circle
                                             cx="44"
@@ -440,11 +445,11 @@ export default function ScanRiskOverviewCard({
                                     </svg>
                                 )}
                                 <div className="absolute inset-0 flex items-center justify-center">
-                                    {!isCompleted || score == null ? (
+                                    {showLoaders ? (
                                         <Loader2 className="size-3.5 text-[var(--accent-primary)] animate-spin" />
                                     ) : (
                                         <span className="font-mono text-[10px] font-black leading-none text-[var(--text-primary)]">
-                                            {score}
+                                            {score ?? '–'}
                                         </span>
                                     )}
                                 </div>
@@ -463,12 +468,12 @@ export default function ScanRiskOverviewCard({
                         </div>
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shadow-2xs transition-all cursor-default">
                             <span className="relative flex size-1.5 shrink-0">
-                                {!isCompleted && (
+                                {showLoaders && (
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-75" />
                                 )}
                                 <span
                                     className="relative inline-flex size-1.5 rounded-full"
-                                    style={{ backgroundColor: !isCompleted ? 'var(--accent-primary)' : scoreGrade.color }}
+                                    style={{ backgroundColor: showLoaders ? 'var(--accent-primary)' : scoreGrade.color }}
                                 />
                             </span>
                             <span>{scoreGrade.status}</span>
@@ -747,7 +752,7 @@ export default function ScanRiskOverviewCard({
 
                 {/* Severity Proportional Bar / Scanning Activity Bar */}
                 <div className="relative h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden flex shadow-inner">
-                    {!isCompleted ? (
+                    {showLoaders ? (
                         <div className="relative h-full w-full overflow-hidden bg-[var(--bg-elevated)]">
                             {/* Scanning wave gradient track */}
                             <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-[var(--accent-primary)]/40 to-indigo-500/20" />
@@ -768,7 +773,7 @@ export default function ScanRiskOverviewCard({
                                 }}
                             />
                         </div>
-                    ) : counts.total === 0 ? (
+                    ) : counts.total === 0 && isCompleted ? (
                         <div className="h-full w-full bg-[var(--status-success)] opacity-70" />
                     ) : (
                         <>
