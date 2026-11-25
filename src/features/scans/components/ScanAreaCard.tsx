@@ -12,6 +12,24 @@ interface Props {
     findings: Finding[];
 }
 
+const OWASP_2025_NAMES: Record<string, string> = {
+    'A01:2025': 'Broken Access Control',
+    'A02:2025': 'Security Misconfiguration',
+    'A03:2025': 'Software Supply Chain Failures',
+    'A04:2025': 'Cryptographic Failures',
+    'A05:2025': 'Injection',
+    'A06:2025': 'Insecure Design',
+    'A07:2025': 'Authentication Failures',
+    'A08:2025': 'Software or Data Integrity Failures',
+    'A09:2025': 'Security Logging and Alerting Failures',
+    'A10:2025': 'Mishandling of Exceptional Conditions',
+};
+
+function formatAreaLabel(code: string): string {
+    const name = OWASP_2025_NAMES[code];
+    return name ? `${code} · ${name}` : code;
+}
+
 export default function ScanAreaCard({ findings }: Props) {
     const [open, setOpen] = useState(false);
     const bodyId = useId();
@@ -30,9 +48,9 @@ export default function ScanAreaCard({ findings }: Props) {
                 aria-controls={bodyId}
                 className="group relative z-[1] flex w-full cursor-pointer items-center gap-2.5 px-5 py-3.5 text-left"
             >
-                <span className="text-sm font-semibold text-[var(--text-primary)]">Results by area</span>
+                <span className="text-sm font-semibold text-[var(--text-primary)]">Results by OWASP Top 10 (2025)</span>
                 <small className="text-[12.5px] text-[var(--text-muted)] max-sm:hidden">
-                    {pluralise(areas.length, 'area')}, coloured by highest risk
+                    {pluralise(areas.length, 'category', 'categories')}, coloured by highest risk
                 </small>
                 <ChevronDown
                     size={16}
@@ -50,7 +68,7 @@ export default function ScanAreaCard({ findings }: Props) {
                             areas.map(area => (
                                 <div key={area.name} className="group/bar">
                                     <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px] font-medium text-[var(--text-primary)]">
-                                        <span className="truncate">{area.name}</span>
+                                        <span className="truncate" title={formatAreaLabel(area.name)}>{formatAreaLabel(area.name)}</span>
                                         <small className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
                                             {pluralise(area.count, 'result')}
                                         </small>

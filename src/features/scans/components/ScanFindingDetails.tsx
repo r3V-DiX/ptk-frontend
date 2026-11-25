@@ -102,7 +102,26 @@ function FactsStrip({ finding, cycle }: { finding: Finding; cycle: number }) {
             <RiskCell key={cycle} score={readScore(finding)} />
             <div className={CELL} style={cssVars({ '--n': 1 })}>
                 <dt className={LABEL}>Weakness (CWE)</dt>
-                <dd className={`${VALUE} font-mono`}>{formatCweTag(finding.cwe_id) ?? '—'}</dd>
+                <dd className={`${VALUE} font-mono`}>
+                    {(() => {
+                        const cweTag = formatCweTag(finding.cwe_id);
+                        if (!cweTag) return '—';
+                        const cweNum = cweTag.replace(/^CWE-/i, '');
+                        return /^\d+$/.test(cweNum) ? (
+                            <a
+                                href={`https://cwe.mitre.org/data/definitions/${cweNum}.html`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[var(--accent-primary)] hover:underline"
+                                title={`View ${cweTag} on MITRE`}
+                            >
+                                {cweTag}
+                            </a>
+                        ) : (
+                            cweTag
+                        );
+                    })()}
+                </dd>
             </div>
             <div className={CELL} style={cssVars({ '--n': 2 })}>
                 <dt className={LABEL}>OWASP category</dt>
