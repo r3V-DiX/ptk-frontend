@@ -833,7 +833,7 @@ html[data-db-intro] .tn-in {
   color:           var(--text-primary);
   cursor:          pointer;
   flex-shrink:     0;
-  max-width:       min(240px, 30vw);
+  max-width:       min(260px, 32vw);
   overflow:        hidden;
   transition:      box-shadow 0.4s var(--tn-ease), transform 0.5s var(--tn-ease);
 }
@@ -1166,16 +1166,16 @@ html[data-db-intro] .tn-in {
   to   { transform: scale(3); opacity: 0; }
 }
 
-/* ── Menus: soft fade + blur + spring open ── */
+/* ── Menus: crisp fade + slide open ── */
 .tn-anim {
   transform-origin: top right;
   animation:
-    tn-fade 0.35s var(--tn-ease) backwards,
-    tn-rise 0.6s var(--tn-spring) backwards;
+    tn-fade 0.16s ease-out backwards,
+    tn-rise 0.18s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-@keyframes tn-fade { from { opacity: 0; filter: blur(4px); } }
-@keyframes tn-rise { from { transform: translate3d(0, -8px, 0) scale(0.96); } }
+@keyframes tn-fade { from { opacity: 0; } }
+@keyframes tn-rise { from { transform: translate3d(0, -4px, 0); } }
 
 .tn-menu {
   position:      absolute;

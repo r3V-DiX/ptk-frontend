@@ -240,8 +240,7 @@ export function TopNavActions() {
           >
             <span className="tn-search__label">
               <Search size={14} />
-              <span className="truncate hidden xl:inline">Search assets, CVEs, tools...</span>
-              <span className="truncate inline xl:hidden">Search...</span>
+              <span className="truncate">Search…</span>
             </span>
             <span className="tn-kbd" aria-hidden="true">
               <kbd>⌘</kbd><kbd>K</kbd>

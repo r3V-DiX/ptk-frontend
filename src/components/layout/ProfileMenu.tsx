@@ -137,7 +137,7 @@ export function ProfileMenu({
           <span className="text-xs font-bold text-[var(--text-primary)] leading-tight truncate max-w-[130px]">
             {fullName || 'Operator'}
           </span>
-          <span className="text-[10px] font-medium text-[var(--text-muted)] leading-tight">
+          <span className="hidden 2xl:block text-[10px] font-medium text-[var(--text-muted)] leading-tight">
             {roleLabel}
           </span>
         </div>

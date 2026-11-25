@@ -26,6 +26,7 @@ import { TargetAiPentestTab } from '@/features/targets/components/TargetAiPentes
 import { TargetReportsTab } from '@/features/targets/components/TargetReportsTab';
 import { TargetAccessTab } from '@/features/targets/components/TargetAccessTab';
 import { AttackSurfaceTab } from '@/features/targets/components/AttackSurfaceTab';
+import { targetsAPI } from '@/features/targets/services/targets.service';
 import { AssetIntelligenceTab, AssetIntelligenceProvider } from '@/features/targets/intelligence';
 import { getTabKeys, resolveTab } from '@/features/targets/components/target-tabs';
 import type { AccessView, ScansView, TabView } from '@/features/targets/components/target-tabs';
@@ -102,6 +103,7 @@ function TargetDetailPageContent() {
     // Severity to pre-select when the Findings tab is opened from an Intelligence severity pill.
     const [findingsSeverity, setFindingsSeverity] = useState('');
     const [credsCount,   setCredsCount]   = useState<number | undefined>(undefined);
+    const [asmStagedCount, setAsmStagedCount] = useState<number | undefined>(undefined);
 
     useSetBreadcrumb(targetId, target?.host);
 
@@ -129,6 +131,14 @@ function TargetDetailPageContent() {
             .finally(() => { if (!cancelled) setScansLoading(false); });
         ptkClient.get(`/api/v2/targets/${targetId}/credentials`)
             .then(r => { if (!cancelled) setCredsCount(r.data?.total ?? r.data?.items?.length ?? 0); })
+            .catch(() => { /* silent fallback */ });
+        targetsAPI.getAsmSummary(targetId)
+            .then(data => {
+                if (!cancelled) {
+                    const count = data?.staged_count ?? data?.staged_for_review;
+                    if (count !== undefined) setAsmStagedCount(count);
+                }
+            })
             .catch(() => { /* silent fallback */ });
         return () => { cancelled = true; };
     }, [targetId]);
@@ -200,7 +210,7 @@ function TargetDetailPageContent() {
         scans:        { label: 'Scans',           badge: stats?.total_scans },
         'ai-pentest': { label: 'AI Pentest',      badgeText: aiEnabled ? undefined : 'Soon' },
         findings:     { label: 'Findings',        badge: stats?.open_findings },
-        surface:      { label: 'Attack Surface' },
+        surface:      { label: 'Attack Surface',  badge: asmStagedCount },
         intelligence: { label: 'Intelligence' },
         access:       { label: 'Access',          badge: credsCount },
         reports:      { label: 'Reports' },
@@ -254,7 +264,7 @@ function TargetDetailPageContent() {
                             onRetry={refreshScans}
                         />
                     )}
-                    {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} isGroup={isGroup} />}
+                    {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} isGroup={isGroup} onStagedCountChange={setAsmStagedCount} />}
                     {tab === 'ai-pentest'  && (
                         <TargetAiPentestTab target={{ id: targetId, host: target.host, name: target.name, is_verified: target.is_verified }} />
                     )}

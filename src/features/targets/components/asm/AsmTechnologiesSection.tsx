@@ -6,7 +6,7 @@ import { safeText } from '@/features/targets/intelligence/safe-text';
 import type { Technology } from '../attack-surface-data';
 import { Code2 } from 'lucide-react';
 
-const CARD = 'w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+const CARD = 'w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
 
 const fadeIn = (i: number): React.CSSProperties => ({
     animation: 'ptk-fade-in 300ms ease-out both',
