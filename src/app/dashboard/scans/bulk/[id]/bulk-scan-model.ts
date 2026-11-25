@@ -8,6 +8,35 @@ import { extractCVE } from '@/features/findings/services/findings.service';
 import { computeScore, countBySeverity, findingSeverity, type SeverityCounts } from '@/features/scans/lib/scan-metrics';
 import { SEV_ORDER, type SevKey } from '@/lib/utils/severity';
 import type { ToolStatusMap } from './use-child-tool-statuses';
+import { childPhase, findingScanId, groupFindingsByScan, toolState, type BulkView, type ChildPhase } from './bulk-scan-progress';
+
+// Status, checks and progress derivations live in a dependency-free module so they can be unit tested.
+export {
+    childAiState,
+    childPhase,
+    deriveChecks,
+    deriveConsolidation,
+    deriveProgress,
+    isChildLive,
+    aggregateTools,
+    findingScanId,
+    groupFindingsByScan,
+    isToolFinished,
+    scanLabels,
+    toolState,
+    TOOL_GROUPS,
+} from './bulk-scan-progress';
+export type {
+    AiState,
+    BulkView,
+    ChecksProgress,
+    ChildPhase,
+    ConsolidationProgress,
+    ToolAggregate,
+    ToolGroup,
+    ToolScopeTarget,
+    ToolState,
+} from './bulk-scan-progress';
 
 export interface BulkCapabilities {
     can_cancel?: boolean;
@@ -20,50 +49,9 @@ export type BulkDetail = BulkScanDetail & { capabilities?: BulkCapabilities; err
 
 // ── Status mapping ────────────────────────────────────────────────────────────
 
-export type ChildPhase = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
-export type BulkView = 'queued' | 'running' | 'done' | 'partial' | 'failed' | 'cancelled';
-
-/** Child scan statuses arrive UPPERCASE; the bulk status arrives lowercase. Always compare normalised. */
-export function childPhase(status: string): ChildPhase {
-    switch ((status || '').toLowerCase()) {
-        case 'completed': return 'done';
-        case 'failed':
-        case 'timeout': return 'failed';
-        case 'cancelled':
-        case 'cancelling': return 'cancelled';
-        case 'queued': return 'queued';
-        default: return 'running';
-    }
-}
-
-/** A child that can still change: queued, running, or waiting for a worker to acknowledge a cancel. */
-export function isChildLive(status: string): boolean {
-    const phase = childPhase(status);
-    return phase === 'queued' || phase === 'running' || (status || '').toLowerCase() === 'cancelling';
-}
-
 export function isActiveBulkStatus(status: string): boolean {
     const normalised = (status || '').toLowerCase();
     return normalised === 'queued' || normalised === 'running';
-}
-
-export type ToolState = 'wait' | 'run' | 'done' | 'fail' | 'skip' | 'unknown';
-
-export function toolState(status: string | undefined): ToolState {
-    switch (status) {
-        case 'done': return 'done';
-        case 'running': return 'run';
-        case 'failed':
-        case 'timed_out': return 'fail';
-        case 'skipped':
-        case 'cancelled': return 'skip';
-        case 'pending': return 'wait';
-        default: return 'unknown';
-    }
-}
-
-export function isToolFinished(state: ToolState): boolean {
-    return state === 'done' || state === 'fail' || state === 'skip';
 }
 
 /** One verdict per tool across the targets whose tool statuses are loaded. */
@@ -147,56 +135,6 @@ export function deriveView(bulk: BulkDetail, counts: BulkCounts): BulkView {
     }
 }
 
-/** Checks (target x tool) that have finished, from the per-target tool statuses that are already loaded. */
-export interface ChecksProgress {
-    done: number;
-    total: number;
-    /** Targets whose every tool has finished. */
-    targetsDone: number;
-    /** Finished targets per tool id. */
-    perTool: Readonly<Record<string, number>>;
-}
-
-/**
- * A tool counts as finished when its reported status is done, failed, skipped, cancelled or timed out. For a target whose
- * tool statuses are not loaded, a terminal child scan means every tool finished and anything else means none did.
- */
-export function deriveChecks(
-    children: readonly ChildScanSummary[],
-    toolStatuses: ToolStatusMap,
-    toolIds: readonly string[],
-    totalTargets: number,
-): ChecksProgress {
-    const perTool: Record<string, number> = Object.fromEntries(toolIds.map(id => [id, 0]));
-    let done = 0;
-    let targetsDone = 0;
-    for (const child of children) {
-        const terminal = !isChildLive(child.status);
-        const statuses = toolStatuses[child.id];
-        let finishedHere = 0;
-        for (const id of toolIds) {
-            if (terminal || isToolFinished(toolState(statuses?.[id]))) {
-                finishedHere++;
-                perTool[id]++;
-            }
-        }
-        done += finishedHere;
-        if (toolIds.length > 0 && finishedHere === toolIds.length) targetsDone++;
-    }
-    return { done, total: totalTargets * toolIds.length, targetsDone, perTool };
-}
-
-/**
- * One progress value for the whole page: finished checks over all checks, never below the backend's own percentage.
- * Held at 99 until the bulk reaches a terminal state, so 100 always means "finished".
- */
-export function deriveProgress(bulk: BulkDetail, checks: ChecksProgress, view: BulkView): number {
-    if (view === 'done' || view === 'partial' || view === 'failed') return 100;
-    const fromChecks = checks.total > 0 ? Math.floor((checks.done / checks.total) * 100) : 0;
-    const value = Math.max(fromChecks, Math.max(0, Math.min(100, bulk.progress_percent || 0)));
-    return view === 'cancelled' ? value : Math.min(99, value);
-}
-
 export function elapsedSeconds(bulk: BulkDetail, now: number): number | null {
     if (!bulk.started_at) return null;
     const start = Date.parse(bulk.started_at);
@@ -218,25 +156,30 @@ export interface TargetSummary {
     tools: ReadonlyMap<string, ToolFindings>;
     /** Null unless the target finished successfully. */
     score: number | null;
+    /** Highest real CVSS among this target's findings; null when none has one (never shown as 0). */
+    topCvss: number | null;
+    /** Distinct CVE ids across this target's findings. */
+    cveCount: number;
 }
 
 export function summariseTargets(
     children: readonly ChildScanSummary[],
     findings: readonly Finding[],
 ): Map<string, TargetSummary> {
-    const byTarget = new Map<string, Finding[]>();
-    for (const finding of findings) {
-        if (!finding.target) continue;
-        const list = byTarget.get(finding.target);
-        if (list) list.push(finding);
-        else byTarget.set(finding.target, [finding]);
-    }
+    // By child scan id, never by hostname: two child scans can share a host and must not share findings.
+    const byScan = groupFindingsByScan(findings);
     const summaries = new Map<string, TargetSummary>();
     for (const child of children) {
-        const own = byTarget.get(child.target) ?? [];
+        const own = byScan.get(child.id) ?? [];
         const counts = countBySeverity(own);
         const tools = new Map<string, ToolFindings>();
+        const cves = new Set<string>();
+        let topCvss: number | null = null;
         for (const finding of own) {
+            const cvss = findingCvss(finding);
+            if (cvss !== null && (topCvss === null || cvss > topCvss)) topCvss = cvss;
+            const cve = findingCve(finding);
+            if (cve) cves.add(cve);
             const severity = findingSeverity(finding);
             const entry = tools.get(finding.tool);
             if (!entry) tools.set(finding.tool, { count: 1, top: severity });
@@ -245,7 +188,7 @@ export function summariseTargets(
                 if (SEV_ORDER.indexOf(severity) < SEV_ORDER.indexOf(entry.top)) entry.top = severity;
             }
         }
-        summaries.set(child.id, { counts, tools, score: childPhase(child.status) === 'done' ? computeScore(counts) : null });
+        summaries.set(child.id, { counts, tools, score: childPhase(child.status) === 'done' ? computeScore(counts) : null, topCvss, cveCount: cves.size });
     }
     return summaries;
 }
@@ -277,7 +220,14 @@ export interface FindingGroup {
     tool: string;
     title: string;
     cve: string | null;
+    /** Highest CVSS score in the group, or null when none of its findings has one. */
+    cvss: number | null;
+    cwe: string | null;
+    owasp: string | null;
+    /** Target of each distinct child scan the issue was found in (a host shared by two scans appears twice). */
     targets: string[];
+    /** Distinct child scans the issue was found in. */
+    scanIds: string[];
     findings: Finding[];
 }
 
@@ -290,6 +240,12 @@ export function countGroups(groups: readonly FindingGroup[]): SeverityCounts {
 
 export function findingCve(finding: Finding): string | null {
     return finding.cve_ids?.[0] ?? extractCVE(finding.evidence);
+}
+
+/** Only a real, positive score: a missing CVSS is never shown as 0. */
+export function findingCvss(finding: Finding): number | null {
+    const score = finding.cvss_score;
+    return typeof score === 'number' && Number.isFinite(score) && score > 0 ? score : null;
 }
 
 /** One row per (tool, title); the same issue on several targets collapses into one row with target chips. */
@@ -306,7 +262,11 @@ export function consolidateFindings(findings: readonly Finding[]): FindingGroup[
                 tool: finding.tool,
                 title: finding.title,
                 cve: findingCve(finding),
+                cvss: findingCvss(finding),
+                cwe: finding.cwe_id ?? null,
+                owasp: finding.owasp_category ?? null,
                 targets: finding.target ? [finding.target] : [],
+                scanIds: findingScanId(finding) ? [findingScanId(finding)!] : [],
                 findings: [finding],
             });
             continue;
@@ -314,10 +274,18 @@ export function consolidateFindings(findings: readonly Finding[]): FindingGroup[
         group.findings.push(finding);
         if (SEV_ORDER.indexOf(severity) < SEV_ORDER.indexOf(group.severity)) group.severity = severity;
         group.cve = group.cve ?? findingCve(finding);
-        if (finding.target && !group.targets.includes(finding.target)) group.targets.push(finding.target);
+        const cvss = findingCvss(finding);
+        if (cvss !== null && (group.cvss === null || cvss > group.cvss)) group.cvss = cvss;
+        group.cwe = group.cwe ?? finding.cwe_id ?? null;
+        group.owasp = group.owasp ?? finding.owasp_category ?? null;
+        const scanId = findingScanId(finding);
+        if (scanId && !group.scanIds.includes(scanId)) {
+            group.scanIds.push(scanId);
+            if (finding.target) group.targets.push(finding.target);
+        }
     }
     return [...groups.values()].sort(
-        (a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity) || b.targets.length - a.targets.length,
+        (a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity) || b.scanIds.length - a.scanIds.length,
     );
 }
 

@@ -19,6 +19,7 @@ import {
     getFixSteps,
     normaliseCategory,
     parseEvidence,
+    plainEvidence,
 } from '@/features/scans/lib/scan-findings-utils';
 import { cssVars } from './scan-report-style';
 
@@ -95,7 +96,7 @@ function RiskCell({ score }: { score: number | null }) {
     );
 }
 
-function FactsStrip({ finding, cycle }: { finding: Finding; cycle: number }) {
+function FactsStrip({ finding, cycle, strict }: { finding: Finding; cycle: number; strict: boolean }) {
     const occurrences = Math.max(1, finding.occurrence_count || 1);
     return (
         <dl className="m-0 mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--border-subtle)] @3xl:grid-cols-[minmax(230px,1.5fr)_repeat(4,minmax(0,1fr))]">
@@ -129,7 +130,11 @@ function FactsStrip({ finding, cycle }: { finding: Finding; cycle: number }) {
             </div>
             <div className={CELL} style={cssVars({ '--n': 3 })}>
                 <dt className={LABEL}>First seen</dt>
-                <dd className={VALUE}>{ageLabelVerbose(finding.first_seen ?? finding.created_at)}</dd>
+                <dd className={VALUE}>
+                    {strict
+                        ? finding.first_seen ? ageLabelVerbose(finding.first_seen) : <span className="font-medium text-[var(--text-muted)]">Not recorded</span>
+                        : ageLabelVerbose(finding.first_seen ?? finding.created_at)}
+                </dd>
             </div>
             <div className={CELL} style={cssVars({ '--n': 4 })}>
                 <dt className={LABEL}>Times seen</dt>
@@ -139,13 +144,14 @@ function FactsStrip({ finding, cycle }: { finding: Finding; cycle: number }) {
     );
 }
 
-function EvidenceBlock({ raw }: { raw: string }) {
+/** `strict` shows the evidence untouched and unnumbered: its lines are not source-file lines, so no numbers are drawn. */
+function EvidenceBlock({ raw, strict }: { raw: string; strict: boolean }) {
     const [wrap, setWrap] = useState(true);
     const [copied, setCopied] = useState(false);
     const timer = useRef<number | undefined>(undefined);
     useEffect(() => () => window.clearTimeout(timer.current), []);
 
-    const lines = parseEvidence(cleanEvidence(raw));
+    const lines = parseEvidence(strict ? plainEvidence(raw) : cleanEvidence(raw));
 
     const onCopy = async () => {
         if (!(await copyText(raw))) return;
@@ -190,11 +196,11 @@ function EvidenceBlock({ raw }: { raw: string }) {
                 {lines.map((line, index) => (
                     <div
                         key={index}
-                        className={`grid grid-cols-[38px_1fr] pr-3 ${wrap ? '' : 'min-w-max'} ${
+                        className={`grid ${strict ? 'grid-cols-1 pl-3' : 'grid-cols-[38px_1fr]'} pr-3 ${wrap ? '' : 'min-w-max'} ${
                             line.missing ? 'bg-[var(--sev-critical-bg)] shadow-[inset_2px_0_var(--sev-critical)]' : ''
                         }`}
                     >
-                        <i className="select-none pr-3 text-right not-italic text-[var(--text-faint)]">{index + 1}</i>
+                        {!strict && <i className="select-none pr-3 text-right not-italic text-[var(--text-faint)]">{index + 1}</i>}
                         <span
                             className={`${wrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'} ${
                                 line.missing
@@ -241,9 +247,11 @@ interface Props {
     finding: Finding;
     /** Increments on every open; remounts the animated risk cell so it replays. */
     cycle: number;
+    /** Bulk Scan: show only what the API recorded (no substituted dates, no line numbers) and say what it does not tell. */
+    strict?: boolean;
 }
 
-export default function ScanFindingDetails({ finding, cycle }: Props) {
+export default function ScanFindingDetails({ finding, cycle, strict = false }: Props) {
     const steps = getFixSteps(finding);
     const evidence = typeof finding.evidence === 'string' ? finding.evidence.trim() : '';
     const hasEvidence = evidence !== '';
@@ -251,10 +259,16 @@ export default function ScanFindingDetails({ finding, cycle }: Props) {
 
     return (
         <div className="@container border-t border-dashed border-[var(--border-strong)] pt-3.5">
-            <FactsStrip finding={finding} cycle={cycle} />
+            <FactsStrip finding={finding} cycle={cycle} strict={strict} />
+            {strict && (
+                <p className="m-0 -mt-2 mb-4 text-[11.5px] leading-snug text-[var(--text-muted)]">
+                    CVSS, CWE and OWASP are taken from the finding record; the scan data does not say whether the scanner reported them or the
+                    platform filled them in. Times seen counts this issue across all scans of the same target.
+                </p>
+            )}
             {(hasEvidence || hasFix) && (
                 <div className={`grid items-start gap-5 ${hasEvidence && hasFix ? '@4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
-                    {hasEvidence && <EvidenceBlock raw={evidence} />}
+                    {hasEvidence && <EvidenceBlock raw={evidence} strict={strict} />}
                     {hasFix && <FixSteps steps={steps} />}
                 </div>
             )}

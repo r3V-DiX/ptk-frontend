@@ -31,6 +31,60 @@ interface Props {
     color: string;
 }
 
+/** One scan, no trend yet: show where the score sits on the 0-100 scale instead of a lone dot. */
+function SingleScan({ point, color, go }: { point: HistoryEntry; color: string; go: boolean }) {
+    const pct = Math.min(100, Math.max(0, point.score));
+    return (
+        <div
+            role="img"
+            aria-label={`First scan of this site. Score ${point.score}.`}
+            className={`relative w-full ${go ? 'sh-go' : ''}`}
+            style={{ height: CHART_HEIGHT }}
+        >
+            <div className="absolute inset-x-1 top-[34px]">
+                <div
+                    className="h-2 overflow-hidden rounded-full"
+                    style={{
+                        background:
+                            'linear-gradient(to right, color-mix(in srgb, var(--status-error) 45%, transparent) 0 50%, color-mix(in srgb, var(--status-warning, #f59e0b) 45%, transparent) 50% 70%, color-mix(in srgb, #eab308 40%, transparent) 70% 90%, color-mix(in srgb, var(--status-success) 45%, transparent) 90% 100%)',
+                    }}
+                />
+                {[50, 70, 90].map(tick => (
+                    <span
+                        key={tick}
+                        className="absolute top-[14px] -translate-x-1/2 text-[9.5px] tabular-nums text-[var(--text-muted)]"
+                        style={{ left: `${tick}%` }}
+                    >
+                        {tick}
+                    </span>
+                ))}
+                <div
+                    className="sh-node absolute top-1 -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: `${pct}%`, ...cssVars({ '--i': 0, '--step': '0s' }) }}
+                >
+                    <span
+                        className="absolute left-1/2 bottom-[14px] -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[12px] font-bold leading-none tabular-nums text-white"
+                        style={{ backgroundColor: color }}
+                    >
+                        {point.score}
+                        <span
+                            className="absolute left-1/2 top-full h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45"
+                            style={{ backgroundColor: color }}
+                        />
+                    </span>
+                    <span
+                        className="block h-[18px] w-[18px] rounded-full border-[3px] border-[var(--bg-card)]"
+                        style={{ backgroundColor: color, boxShadow: `0 0 0 4px color-mix(in srgb, ${color} 22%, transparent)` }}
+                    />
+                </div>
+            </div>
+            <p className="absolute inset-x-0 bottom-0 m-0 text-center text-[12px] text-[var(--text-muted)]">
+                First scan · {formatShortDate(point.time)} — rescan to start tracking your trend
+            </p>
+        </div>
+    );
+}
+
 export default function ScoreHistoryChart({ points, color }: Props) {
     const gradientId = useId().replace(/:/g, '');
     const [measureRef, width] = useElementWidth<HTMLDivElement>();
@@ -73,6 +127,8 @@ export default function ScoreHistoryChart({ points, color }: Props) {
         tipAlign === 'start' ? { left: Math.max(0, tipX - 14) }
         : tipAlign === 'end' ? { right: Math.max(0, width - tipX - 14) }
         : { left: tipX };
+
+    if (count === 1) return <SingleScan point={points[0]} color={color} go={go} />;
 
     return (
         <div

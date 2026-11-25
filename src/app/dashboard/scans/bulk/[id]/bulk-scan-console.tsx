@@ -3,9 +3,9 @@
 // Live console: one ring that shows live progress, then the final score; heading, elapsed, checks, per-tool progress,
 // and the targets panel.
 
-import React, { useState } from 'react';
+import React from 'react';
 import { getScoreBand, formatClock, pluralise } from '@/features/scans/lib/scan-metrics';
-import type { AverageScore, BulkCounts, BulkView, ToolOutcome } from './bulk-scan-model';
+import type { AverageScore, BulkCounts, BulkView, ConsolidationProgress, ToolOutcome } from './bulk-scan-model';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTween } from './use-page-utils';
 
@@ -38,14 +38,6 @@ export interface ToolProgress {
   outcome: ToolOutcome;
 }
 
-/** Beyond this many tools the finished state shows a strip instead of one bar per tool. */
-export const MAX_TOOL_BARS = 8;
-
-const OUTCOME_COLOR: Record<ToolOutcome, string> = {
-  done: 'var(--status-success)',
-  fail: 'var(--status-error)',
-  skip: 'var(--border-default)',
-};
 
 interface BulkScanConsoleProps {
   view: BulkView;
@@ -62,12 +54,22 @@ interface BulkScanConsoleProps {
   error?: string | null;
   elapsedSeconds: number | null;
   tools: ToolProgress[];
+  /** AI Finding Consolidation across targets; null until the targets are known. */
+  consolidation: ConsolidationProgress | null;
   average: AverageScore | null;
   panel: React.ReactNode;
 }
 
-function headingFor(view: BulkView, counts: BulkCounts, starting: boolean, toolFailures: number): string {
+/** True while every target has left the tools and at least one is still being consolidated. */
+function isConsolidating(counts: BulkCounts, consolidation: ConsolidationProgress | null): boolean {
+  if (!consolidation || consolidation.running === 0) return false;
+  const scanning = counts.queued + Math.max(0, counts.running - consolidation.running);
+  return scanning === 0;
+}
+
+function headingFor(view: BulkView, counts: BulkCounts, starting: boolean, toolFailures: number, consolidating: boolean): string {
   if (starting) return 'Starting scan';
+  if (view === 'running' && consolidating) return 'Consolidating findings';
   if (view === 'done' && toolFailures > 0) return 'Completed with tool failures';
   switch (view) {
     case 'queued': return 'Waiting to start';
@@ -79,7 +81,19 @@ function headingFor(view: BulkView, counts: BulkCounts, starting: boolean, toolF
   }
 }
 
-function activityFor(view: BulkView, counts: BulkCounts, issues: number, toolFailures: number, average: AverageScore | null, error?: string | null): string {
+function activityFor(
+  view: BulkView,
+  counts: BulkCounts,
+  issues: number,
+  toolFailures: number,
+  average: AverageScore | null,
+  error: string | null | undefined,
+  consolidation: ConsolidationProgress | null,
+  consolidating: boolean,
+): string {
+  if (view === 'running' && consolidating && consolidation) {
+    return `Consolidating findings… ${consolidation.finished} of ${pluralise(consolidation.total, 'target')} done`;
+  }
   const found = `${pluralise(issues, 'issue')} · ${pluralise(counts.total, 'target')}${toolFailures > 0 ? ` · ${toolFailures} failed` : ''}`;
   const basis = average ? ` Score is the average of ${pluralise(average.basis, 'finished target')}.` : '';
   switch (view) {
@@ -104,18 +118,26 @@ export function BulkScanConsole({
   error,
   elapsedSeconds,
   tools,
+  consolidation,
   average,
   panel,
 }: BulkScanConsoleProps) {
+  const consolidating = isConsolidating(counts, consolidation);
   const failedTools = tools.filter((tool) => tool.outcome === 'fail');
   const withFailures = view === 'done' && failedTools.length > 0;
   const color = withFailures ? VIEW_COLOR.partial : VIEW_COLOR[view];
-  const [showAll, setShowAll] = useState(false);
   const reduceMotion = useReducedMotion();
   const final = view !== 'queued' && view !== 'running';
-  const summarised = final && tools.length > MAX_TOOL_BARS;
   const phase = final ? 'final' : starting ? 'start' : 'run';
   const live = view === 'running' || starting;
+  // A live phase stays visible until it is over; a failed or timed-out one stays so the failure is not lost. Once every
+  // target has consolidated cleanly (or skipped), or the scan is over with nothing running or failed, it goes.
+  const showConsolidation =
+    consolidation !== null &&
+    consolidation.total > 0 &&
+    !starting &&
+    view !== 'queued' &&
+    (consolidation.failed > 0 || consolidation.timeout > 0 || (final ? consolidation.running > 0 : consolidation.finished < consolidation.total));
   const statusLabel = starting ? 'Starting' : VIEW_LABEL[view];
   const band = final && average ? getScoreBand(average.value) : null;
   const ringColor = band?.color ?? color;
@@ -227,7 +249,7 @@ export function BulkScanConsole({
               </span>
             </div>
             <h2 className="bs-h2 m-0 mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[21px] font-bold leading-tight tracking-tight text-[var(--text-primary)]">
-              <span style={{ color: live ? 'var(--text-primary)' : color }}>{headingFor(view, counts, starting, failedTools.length)}</span>
+              <span style={{ color: live ? 'var(--text-primary)' : color }}>{headingFor(view, counts, starting, failedTools.length, consolidating)}</span>
               {live && (
                 <span className="bs-dotz inline-flex -translate-y-0.5 gap-[3px]" aria-hidden>
                   {[0, 1, 2].map((dot) => (
@@ -236,7 +258,7 @@ export function BulkScanConsole({
                 </span>
               )}
             </h2>
-            <p className="m-0 mt-1 text-[13px] text-[var(--text-muted)]">{activityFor(view, counts, issues, failedTools.length, average, error)}</p>
+            <p className="m-0 mt-1 text-[13px] text-[var(--text-muted)]">{activityFor(view, counts, issues, failedTools.length, average, error, consolidation, consolidating)}</p>
           </div>
 
           <div className="bs-stats flex shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2.5">
@@ -257,7 +279,7 @@ export function BulkScanConsole({
           </div>
         </div>
 
-        {tools.length > 0 && !summarised && (
+        {tools.length > 0 && !final && (
           <>
             <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
               Active tools
@@ -289,46 +311,40 @@ export function BulkScanConsole({
           </>
         )}
 
-        {summarised && (
-          <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3 text-left">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">Tools</div>
-            <div className="bs-strip mt-2" aria-hidden>
-              {tools.map((tool) => (
-                <i key={tool.tool} title={tool.label} style={{ backgroundColor: OUTCOME_COLOR[tool.outcome] }} />
-              ))}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--text-muted)]">
-              <span>
-                <b className="font-semibold tabular-nums text-[var(--text-primary)]">{tools.filter((tool) => tool.outcome === 'done').length}</b> of {tools.length} tools succeeded
-              </span>
-              <button
-                type="button"
-                aria-expanded={showAll}
-                onClick={() => setShowAll((open) => !open)}
-                className="cursor-pointer rounded-md px-1 font-semibold text-[var(--accent-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
-              >
-                {showAll ? 'Hide tools' : `Show all ${tools.length}`}
-              </button>
-              {failedTools.map((tool) => (
-                <span
-                  key={tool.tool}
-                  title={tool.label}
-                  className="rounded-full border border-[color-mix(in_srgb,var(--status-error)_35%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-2 py-px text-[11px] font-semibold text-[var(--status-error)]"
-                >
-                  {tool.tool.toUpperCase()} failed
+        {showConsolidation && consolidation && (
+          <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3 text-left" data-testid="bulk-ai-consolidation">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">AI Finding Consolidation</div>
+            <div className="mt-2 grid gap-1.5">
+              <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs font-semibold text-[var(--text-muted)]">
+                <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {consolidation.running > 0 ? (
+                    <span className="text-[var(--accent-primary)]">Consolidating findings… {consolidation.running} running</span>
+                  ) : consolidation.finished >= consolidation.total ? (
+                    <span>Completed</span>
+                  ) : (
+                    <span>Pending {consolidation.pending}</span>
+                  )}
+                  {consolidation.failed > 0 && <span className="text-[var(--status-error)]">{consolidation.failed} failed</span>}
+                  {consolidation.timeout > 0 && <span className="text-[var(--status-error)]">{consolidation.timeout} timed out</span>}
+                  {consolidation.skipped > 0 && <span>{consolidation.skipped} skipped</span>}
                 </span>
-              ))}
+                <b
+                  className="shrink-0 font-semibold tabular-nums"
+                  style={{ color: consolidation.finished >= consolidation.total ? 'var(--status-success)' : 'var(--text-primary)' }}
+                >
+                  {consolidation.finished}/{consolidation.total}
+                </b>
+              </span>
+              <span className="bs-tool-bar h-[5px] overflow-hidden rounded-[3px] bg-[color-mix(in_srgb,var(--text-primary)_8%,transparent)]" aria-hidden>
+                <i
+                  className="bs-tool-fill block h-full w-full rounded-[3px]"
+                  style={{
+                    transform: `scaleX(${consolidation.total > 0 ? consolidation.finished / consolidation.total : 0})`,
+                    backgroundColor: consolidation.finished >= consolidation.total ? 'var(--status-success)' : 'var(--c)',
+                  }}
+                />
+              </span>
             </div>
-            {showAll && (
-              <ul className="bs-tool-list m-0 mt-2 list-none p-0 pr-1">
-                {tools.map((tool) => (
-                  <li key={tool.tool} className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
-                    <i className="size-2 shrink-0 rounded-full" style={{ backgroundColor: OUTCOME_COLOR[tool.outcome] }} aria-hidden />
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{tool.label}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         )}
       </div>

@@ -1,16 +1,20 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-target-row.tsx
-// One target in the matrix: host, status line, a cell per tool, severity counts, score, and the details link.
+// One target in the matrix. While scanning: host, status line, a cell (or one strip segment) per tool, severity counts,
+// score. Once finished: host, a "View tools" button, severity counts, "Scan details" and score; the
+// whole row opens the scan through the "Scan details" link (stretched link), and "View tools" opens Tool results.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
 import { coverageCompactLabel, deriveExecutionSummary } from '@/lib/utils/execution-coverage';
 import { SEVERITY_COLOR, formatScanDuration, getScoreBand } from '@/features/scans/lib/scan-metrics';
 import { SEVERITY_CONFIG } from '@/lib/utils/severity';
-import { childPhase, isToolFinished, toolState, type TargetSummary, type ToolFindings, type ToolState } from './bulk-scan-model';
-import type { ToolStatuses } from './use-child-tool-statuses';
+import { childAiState, childPhase, isToolFinished, toolState, type TargetSummary, type ToolFindings, type ToolState } from './bulk-scan-model';
+import { getToolDisplayName } from '@/lib/config/tools';
+import { PRESET_LABELS } from '@/features/scans/components/ScanHeader';
+import type { ToolErrors, ToolStatuses } from './use-child-tool-statuses';
 
 export interface MatrixTool {
   id: string;
@@ -64,6 +68,7 @@ interface StatusLineInput {
 
 function statusLine({ scan, finalizing, finishedChecks, totalChecks }: StatusLineInput): string {
   const phase = childPhase(scan.status);
+  if (phase === 'running' && childAiState(scan) === 'running') return 'Consolidating findings…';
   const started = scan.started_at ? new Date(scan.started_at).toLocaleTimeString() : null;
   const duration = formatScanDuration(scan.duration_seconds);
   const parts = [{ queued: 'Queued', running: 'Running', done: 'Done', failed: 'Failed', cancelled: 'Cancelled' }[phase]];
@@ -74,6 +79,12 @@ function statusLine({ scan, finalizing, finishedChecks, totalChecks }: StatusLin
   return parts.join(' · ');
 }
 
+const AI_PILL: Partial<Record<ReturnType<typeof childAiState>, { text: string; tone: string; title: string }>> = {
+  failed: { text: 'AI failed', tone: 'var(--status-error)', title: 'AI Finding Consolidation failed; raw findings are kept.' },
+  timeout: { text: 'AI timed out', tone: 'var(--status-error)', title: 'AI Finding Consolidation timed out; raw findings are kept.' },
+  skipped: { text: 'AI skipped', tone: 'var(--text-muted)', title: 'AI Finding Consolidation did not run for this target.' },
+};
+
 const PHASE_TONE = {
   queued: 'var(--text-muted)',
   running: 'var(--accent-primary)',
@@ -82,20 +93,46 @@ const PHASE_TONE = {
   cancelled: 'var(--text-muted)',
 } as const;
 
+/** Id prefix of the queued placeholder rows made for targets whose child scan does not exist yet. */
+export const PENDING_PREFIX = 'pending-';
+
+/** Real, target-specific facts for the second line: preset, top CVSS, CVEs, info findings. Nothing is shown when absent. */
+function technicalChips(scan: ChildScanSummary, summary: TargetSummary | undefined): { key: string; text: string; title: string }[] {
+  const chips: { key: string; text: string; title: string }[] = [];
+  if (scan.preset) chips.push({ key: 'preset', text: PRESET_LABELS[scan.preset] ?? scan.preset, title: 'Scan profile' });
+  if (summary?.topCvss != null) chips.push({ key: 'cvss', text: `CVSS ${summary.topCvss.toFixed(1)}`, title: "Highest CVSS among this target's findings" });
+  if (summary && summary.cveCount > 0) chips.push({ key: 'cve', text: `${summary.cveCount} ${summary.cveCount === 1 ? 'CVE' : 'CVEs'}`, title: 'Distinct CVE ids on this target' });
+  if (summary && summary.counts.info > 0) chips.push({ key: 'info', text: `${summary.counts.info} info`, title: 'Informational findings' });
+  return chips;
+}
+
+/** Why this target did not complete: the scan's own error, else the first failed tool's error as Single Scan reports it. */
+function failureDetail(scan: ChildScanSummary, errors: ToolErrors | undefined): { text: string; title: string } | null {
+  const phase = childPhase(scan.status);
+  const toolLines = errors ? Object.entries(errors).map(([id, message]) => `${getToolDisplayName(id)}: ${message}`) : [];
+  if ((phase === 'failed' || phase === 'cancelled') && scan.error?.trim()) {
+    return { text: scan.error.trim(), title: [scan.error.trim(), ...toolLines].join('\n') };
+  }
+  if (toolLines.length === 0) return null;
+  return { text: toolLines.length > 1 ? `${toolLines[0]} (+${toolLines.length - 1} more)` : toolLines[0], title: toolLines.join('\n') };
+}
+
 interface BulkTargetRowProps {
   scan: ChildScanSummary;
+  toolErrors?: ToolErrors;
   summary: TargetSummary | undefined;
   toolStatuses: ToolStatuses | undefined;
   tools: readonly MatrixTool[];
   findingsLoaded: boolean;
-  /** Many tools on a finished scan: a coverage strip instead of one cell per tool. */
+  /** The bulk scan is over: a "View tools" button and a linked row instead of live cells. */
+  finished: boolean;
+  /** Many tools while scanning: one thin segment per tool instead of a cell per tool. */
   strip: boolean;
   register: (el: HTMLElement, id: string) => () => void;
+  onViewTools: (scanId: string) => void;
 }
 
-export function BulkTargetRow({ scan, summary, toolStatuses, tools, findingsLoaded, strip, register }: BulkTargetRowProps) {
-  const [open, setOpen] = useState(false);
-  const [opened, setOpened] = useState(false);
+export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, findingsLoaded, finished, strip, register, onViewTools }: BulkTargetRowProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -112,16 +149,20 @@ export function BulkTargetRow({ scan, summary, toolStatuses, tools, findingsLoad
   const coverage = coverageCompactLabel(
     deriveExecutionSummary(scan.status, toolStatuses, tools.map((tool) => tool.id)),
   );
-  const failedNames = tools.filter((_, position) => states[position] === 'fail').map((tool) => tool.id.toUpperCase());
   const band = summary?.score != null ? getScoreBand(summary.score) : null;
   const dots = COUNTED.filter((key) => (summary?.counts[key] ?? 0) > 0);
+  // Placeholder rows (queued targets with no child scan yet) have nothing to open.
+  const href = scan.id.startsWith(PENDING_PREFIX) ? null : `/dashboard/scans/${encodeURIComponent(scan.id)}`;
 
+  const chips = technicalChips(scan, summary);
+  const failure = failureDetail(scan, toolErrors);
   return (
     <div
       ref={ref}
       id={`bs-row-${scan.id}`}
       data-spot
       data-phase={phase}
+      data-linked={finished && href ? '' : undefined}
       className="bs-spot bs-mx-row"
     >
       <div className="bs-tg flex min-w-0 items-center gap-3">
@@ -133,34 +174,65 @@ export function BulkTargetRow({ scan, summary, toolStatuses, tools, findingsLoad
           <small className="flex flex-wrap items-center gap-x-1.5 text-[11.5px]" style={{ color: PHASE_TONE[phase] }}>
             <i className={`size-1.5 shrink-0 rounded-full bg-current ${phase === 'running' ? 'bs-row-live' : ''}`} aria-hidden />
             {statusLine({ scan, finalizing, finishedChecks, totalChecks: tools.length })}
-            {coverage && !strip && (
+            {phase === 'done' && AI_PILL[childAiState(scan)] && (
+              <span
+                title={AI_PILL[childAiState(scan)]!.title}
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 text-[10.5px] font-semibold"
+                style={{ color: AI_PILL[childAiState(scan)]!.tone }}
+              >
+                {AI_PILL[childAiState(scan)]!.text}
+              </span>
+            )}
+            {coverage && !finished && (
               <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 font-mono text-[10.5px] font-semibold text-amber-400">
                 {coverage}
               </span>
             )}
           </small>
+          {chips.length > 0 && (
+            <small className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+              {chips.map((chip) => (
+                <span key={chip.key} title={chip.title} className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 font-mono font-semibold">
+                  {chip.text}
+                </span>
+              ))}
+            </small>
+          )}
+          {failure && (
+            <small title={failure.title} className="mt-0.5 line-clamp-1 text-[11px] text-[var(--status-error)] [overflow-wrap:anywhere]">
+              {failure.text}
+            </small>
+          )}
         </div>
       </div>
 
-      {strip ? (
+      {finished ? (
         <div className="bs-cov">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`View tools for ${scan.target}`}
+            onClick={() => onViewTools(scan.id)}
+            className="bs-lift bs-vt"
+          >
+            View tools
+            <ChevronDown size={13} aria-hidden />
+          </button>
+        </div>
+      ) : strip ? (
+        <div
+          className="bs-cov"
+          role="img"
+          aria-label={finishedChecks === null ? 'Tool status not loaded' : `${finishedChecks} of ${tools.length} tools finished`}
+        >
           <span className="bs-strip" aria-hidden>
             {tools.map((tool, position) => (
-              <i key={tool.id} title={tool.label} style={{ backgroundColor: STATE_COLOR[states[position]] }} />
+              <i key={tool.id} title={`${tool.label} · ${CELL_TEXT[states[position]]}`} style={{ backgroundColor: STATE_COLOR[states[position]] }} />
             ))}
           </span>
-          <small className="text-[12px] text-[var(--text-muted)]">
-            {states.filter((state) => state === 'done').length}/{tools.length} tools
-            {failedNames.length > 0 && (
-              <>
-                {' · '}
-                <span className="font-semibold text-[var(--status-error)]">{failedNames.join(', ')}</span>
-              </>
-            )}
-          </small>
         </div>
       ) : (
-          <div className="bs-cells">
+        <div className="bs-cells">
           {tools.map((tool, position) => {
             const state = states[position];
             const found = summary?.tools.get(tool.id);
@@ -195,6 +267,28 @@ export function BulkTargetRow({ scan, summary, toolStatuses, tools, findingsLoad
         ) : null}
       </div>
 
+      {finished ? (
+        <div className="bs-dt">
+          {href && (
+            <Link href={href} aria-label={`Scan details for ${scan.target}`} className="bs-sdl">
+              Scan details
+              <ChevronRight size={14} aria-hidden />
+            </Link>
+          )}
+        </div>
+      ) : (
+        href && (
+          <Link
+            href={href}
+            title="Scan details"
+            aria-label={`Scan details for ${scan.target}`}
+            className="bs-dt grid size-7 justify-self-end place-items-center rounded-lg text-[var(--text-muted)] no-underline transition-[background-color,color,transform] duration-300 hover:translate-x-0.5 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
+          >
+            <ChevronRight size={15} aria-hidden />
+          </Link>
+        )
+      )}
+
       <div
         className="bs-sc text-right text-[15px] font-bold tracking-tight tabular-nums"
         style={{ color: band?.color ?? 'var(--text-muted)' }}
@@ -202,61 +296,6 @@ export function BulkTargetRow({ scan, summary, toolStatuses, tools, findingsLoad
       >
         {summary?.score ?? '––'}
       </div>
-
-      {strip ? (
-        <>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={`${open ? 'Hide' : 'Show'} tools for ${scan.target}`}
-            onClick={() => {
-              setOpen((current) => !current);
-              setOpened(true);
-            }}
-            className="bs-dt grid size-7 cursor-pointer justify-self-end place-items-center rounded-lg text-[var(--text-muted)] transition-[background-color,color] duration-300 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
-          >
-            <ChevronDown size={15} aria-hidden className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
-          </button>
-          <div className="bs-xp" data-open={open}>
-            <div className="bs-xp-in">
-              {opened && (
-                <>
-                  <div className="bs-xgrid">
-                    {tools.map((tool, position) => {
-                      const state = states[position];
-                      const text = `${tool.label} · ${cellText(state, summary?.tools.get(tool.id), findingsLoaded)}`;
-                      return (
-                        <span key={tool.id} className="bs-cw">
-                          <span className="bs-cell" data-s={state} title={text} role="img" aria-label={text}>
-                            <svg viewBox="0 0 24 24" aria-hidden>{CELL_ICON[state]}</svg>
-                          </span>
-                          <em>{tool.caption}</em>
-                        </span>
-                      );
-                    })}
-                  </div>
-                  <Link
-                    href={`/dashboard/scans/${encodeURIComponent(scan.id)}`}
-                    className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--accent-primary)] no-underline hover:underline"
-                  >
-                    Scan details
-                    <ChevronRight size={14} aria-hidden />
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </>
-      ) : (
-      <Link
-        href={`/dashboard/scans/${encodeURIComponent(scan.id)}`}
-        title="Scan details"
-        aria-label={`Scan details for ${scan.target}`}
-        className="bs-dt grid size-7 justify-self-end place-items-center rounded-lg text-[var(--text-muted)] no-underline transition-[background-color,color,transform] duration-300 hover:translate-x-0.5 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
-      >
-        <ChevronRight size={15} aria-hidden />
-      </Link>
-      )}
     </div>
   );
 }

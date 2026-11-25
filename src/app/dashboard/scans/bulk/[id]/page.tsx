@@ -3,7 +3,7 @@
 // Authoritative Pentoolkit V2 Bulk Scan Execution page.
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
@@ -23,11 +23,12 @@ import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service'
 import { getToolDisplayName } from '@/lib/config/tools';
 
 import { BulkScanHeader } from './bulk-scan-header';
-import { BulkScanConsole, MAX_TOOL_BARS, VIEW_COLOR, type ToolProgress } from './bulk-scan-console';
+import { BulkScanConsole, VIEW_COLOR, type ToolProgress } from './bulk-scan-console';
 import { BulkScanTargetsPanel } from './bulk-scan-targets-panel';
 import { BulkScanOverview } from './bulk-scan-overview';
 import { BulkScanSeverityCards } from './bulk-scan-severity-cards';
 import { BulkScanTargets, type RowFocus } from './bulk-scan-targets';
+import { ALL_TARGETS, BulkToolResults } from './bulk-tool-results';
 import { BulkScanFindings } from './bulk-scan-findings';
 import type { MatrixTool } from './bulk-target-row';
 import {
@@ -43,9 +44,11 @@ import {
   elapsedSeconds,
   isActiveBulkStatus,
   summariseTargets,
+  toolState,
 } from './bulk-scan-model';
 import { useBulkScan } from './use-bulk-scan';
-import { useChildToolStatuses } from './use-child-tool-statuses';
+import { readToolStatuses, useChildToolStatuses, type ToolStatusMap } from './use-child-tool-statuses';
+import { BulkFindingScope } from './bulk-finding-scope';
 import { useMonotonic, useNow, useVisibleIds } from './use-page-utils';
 import './bulk-scan.css';
 
@@ -83,7 +86,11 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isRescanning, setIsRescanning] = useState(false);
+  const router = useRouter();
   const [rowFocus, setRowFocus] = useState<RowFocus | null>(null);
+  /** Tool results: a child scan id, ALL_TARGETS, or null while closed. */
+  const [toolsScope, setToolsScope] = useState<string | null>(null);
 
   useEffect(() => {
     if (bulk?.org_mismatch && !hasPromptedMismatch.current) {
@@ -100,7 +107,34 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     () => children.filter((child) => visibleIds.has(child.id)).map((child) => ({ id: child.id, phase: childPhase(child.status) })),
     [children, visibleIds],
   );
-  const toolStatuses = useChildToolStatuses(visibleChildren, data.refreshCount);
+  // Children now carry their own tool statuses, so only children without them need a per-scan request.
+  const inlineStatuses = useMemo<ToolStatusMap>(() => {
+    const map: Record<string, NonNullable<ReturnType<typeof readToolStatuses>>> = {};
+    for (const child of children) {
+      const parsed = readToolStatuses(child.tool_statuses);
+      if (parsed) map[child.id] = parsed;
+    }
+    return map;
+  }, [children]);
+  // Tool results asks for the statuses of its own scope, and only while it is open.
+  const toolsChildren = useMemo(
+    () =>
+      toolsScope === null
+        ? []
+        : children.filter((child) => toolsScope === ALL_TARGETS || child.id === toolsScope).map((child) => ({ id: child.id, phase: childPhase(child.status) })),
+    [children, toolsScope],
+  );
+  // A finished child with a failed tool is also fetched once: the error text only exists on the scan detail endpoint.
+  const withFailedTool = useMemo(
+    () => new Set(Object.entries(inlineStatuses).filter(([, tools]) => Object.values(tools).some((value) => toolState(value) === 'fail')).map(([id]) => id)),
+    [inlineStatuses],
+  );
+  const missingStatuses = useMemo(() => {
+    const wanted = new Map([...visibleChildren, ...toolsChildren].map((child) => [child.id, child]));
+    return [...wanted.values()].filter((child) => !inlineStatuses[child.id] || (withFailedTool.has(child.id) && child.phase !== 'running'));
+  }, [visibleChildren, toolsChildren, inlineStatuses, withFailedTool]);
+  const fetched = useChildToolStatuses(missingStatuses, data.refreshCount);
+  const toolStatuses = useMemo<ToolStatusMap>(() => ({ ...fetched.statuses, ...inlineStatuses }), [fetched.statuses, inlineStatuses]);
 
   const matrixTools = useMemo<MatrixTool[]>(
     () => (bulk?.tools ?? []).map((id) => ({ id, label: getToolDisplayName(id), caption: id.toUpperCase() })),
@@ -133,7 +167,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
       })),
     [matrixTools, checks, counts?.total, outcomes],
   );
-  const strip = view !== null && view !== 'queued' && view !== 'running' && matrixTools.length > MAX_TOOL_BARS;
+  const finished = view !== null && view !== 'queued' && view !== 'running';
 
   const handleStatusChange = async (id: string, status: Finding['status']) => {
     try {
@@ -167,32 +201,55 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     }
   };
 
+  // Same behaviour as the single-scan Re-scan: queue a new scan with the same targets and tools, then open it.
+  const handleRescan = async () => {
+    if (isRescanning || !bulk) return;
+    if (bulk.org_mismatch) {
+      setShowSwitchOrgModal(true);
+      return;
+    }
+    const targets = bulk.targets?.length ? bulk.targets : children.map((child) => child.target);
+    if (!targets.length) return;
+    setIsRescanning(true);
+    setActionError(null);
+    try {
+      const res = await bulkScansAPI.create({
+        targets,
+        tools: bulk.tools,
+        ...(bulk.options && Object.keys(bulk.options).length ? { options: bulk.options } : {}),
+      });
+      const newId = res.bulk_scan_id ?? res.id;
+      router.push(newId ? `/dashboard/scans/bulk/${newId}` : '/dashboard/scans');
+    } catch (err) {
+      const msg = extractApiError(err, 'Failed to start rescan');
+      const details = extractApiErrorDetails(err);
+      logger.error('[BulkScanDetail] Failed to rescan bulk scan', { bulkId, error: details });
+      setActionError(msg);
+      toast.error(msg, undefined, details.request_id ?? undefined);
+    } finally {
+      setIsRescanning(false);
+    }
+  };
+
   if (data.loading) {
-    // Same tree shape as the loaded page (three conditional banners, a header slot, then the console), so React keeps
-    // the console mounted when data arrives and its animations carry on without restarting.
+    // Neutral skeleton: the real state (running, done, failed) is unknown until the data arrives, so nothing claims one.
     return (
-      <div className="bs-root mx-auto flex w-full min-w-0 max-w-[1680px] flex-col gap-4 pb-20">
-        {null}
-        {null}
-        {null}
+      <div className="bs-root mx-auto flex w-full min-w-0 max-w-[1680px] flex-col gap-4 pb-20" aria-busy="true" aria-label="Loading bulk scan">
         <h1 className="m-0 flex items-center gap-2.5 text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
           <Layers3 size={22} className="text-[var(--accent-primary)]" aria-hidden />
           Bulk Scan
         </h1>
-        <BulkScanConsole
-          view="queued"
-          starting
-          progress={0}
-          counts={{ total: 0, done: 0, failed: 0, cancelled: 0, running: 0, queued: 0, finished: 0, exact: false }}
-          checksDone={0}
-          checksTotal={0}
-          targetsDone={0}
-          issues={0}
-          elapsedSeconds={null}
-          tools={[]}
-          average={null}
-          panel={null}
-        />
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs">
+          <i className="bs-skel block size-32 rounded-full" />
+          <div className="grid gap-3">
+            <i className="bs-skel block h-3 w-40 rounded-md" />
+            <i className="bs-skel block h-6 w-72 max-w-full rounded-md" />
+            <i className="bs-skel block h-3 w-56 rounded-md" />
+          </div>
+        </div>
+        {[0, 1].map((row) => (
+          <i key={row} className="bs-skel block h-[88px] w-full rounded-2xl" />
+        ))}
       </div>
     );
   }
@@ -328,6 +385,9 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         scheduleLabel={bulk.schedule_label}
         onRefresh={data.refresh}
         onCancelClick={() => setShowCancelConfirm(true)}
+        canRescan={!active && (bulk.targets?.length ?? children.length) > 0}
+        rescanning={isRescanning}
+        onRescan={handleRescan}
       />
 
       <BulkScanConsole
@@ -342,6 +402,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         error={bulk.error}
         elapsedSeconds={elapsedSeconds(bulk, now)}
         tools={toolProgress}
+        consolidation={checks.consolidation}
         average={average}
         panel={
           <BulkScanTargetsPanel
@@ -362,13 +423,15 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         color={VIEW_COLOR[view]}
         findingsLoaded={data.findingsReady && findingsComplete}
         focus={rowFocus}
-        strip={strip}
+        finished={finished}
         starting={starting}
         pendingTargets={active ? (bulk.targets ?? []) : []}
         tools={matrixTools}
         summaries={summaries}
         toolStatuses={toolStatuses}
+        toolErrors={fetched.errors}
         register={register}
+        onViewTools={setToolsScope}
       />
 
       <BulkScanSeverityCards
@@ -402,6 +465,29 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
           onStatusChange={handleStatusChange}
           findingsList={[...selected.scope]}
           onNavigateFinding={(finding) => setSelected((prev) => (prev ? { ...prev, finding } : prev))}
+          scopeBanner={
+            <BulkFindingScope
+              finding={selected.finding}
+              scope={selected.scope}
+              onNavigate={(finding) => setSelected((prev) => (prev ? { ...prev, finding } : prev))}
+            />
+          }
+        />
+      )}
+
+      {toolsScope !== null && (
+        <BulkToolResults
+          scope={toolsScope}
+          tools={matrixTools}
+          scans={children}
+          toolStatuses={toolStatuses}
+          settled={fetched.settled}
+          failed={fetched.failed}
+          summaries={summaries}
+          findingsLoaded={data.findingsReady && findingsComplete}
+          onScope={setToolsScope}
+          onRetry={fetched.retry}
+          onClose={() => setToolsScope(null)}
         />
       )}
 

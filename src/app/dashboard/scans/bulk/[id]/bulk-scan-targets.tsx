@@ -1,14 +1,15 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-targets.tsx
-// Targets matrix: one row per target, one column per tool. Large batches render in pages of rows.
+// Targets matrix. While scanning: one row per target, one column per tool (a thin strip when there are many tools).
+// Once finished: Target, Tool results, Findings, Scan details, Score. Large batches render in pages of rows.
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
 import { pluralise } from '@/features/scans/lib/scan-metrics';
-import { BulkTargetRow, type MatrixTool } from './bulk-target-row';
+import { BulkTargetRow, PENDING_PREFIX, type MatrixTool } from './bulk-target-row';
 import type { TargetSummary } from './bulk-scan-model';
-import type { ToolStatusMap } from './use-child-tool-statuses';
+import type { ToolErrorMap, ToolStatusMap } from './use-child-tool-statuses';
 import { onSpotlightMove, useFitsWidth } from './use-page-utils';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
@@ -19,6 +20,8 @@ const TOOL_COLUMN = 38;
 const COLUMN_GAP = 8;
 /** Width the tool-coverage column needs beside the fixed ones. */
 const STRIP_COLUMN = 260;
+/** Above this many tools, a live row shows one thin segment per tool: cells would wrap badly. */
+const MAX_CELLS = 8;
 
 /** A row click on the targets panel: which child to show, and a counter so the same target can be asked for twice. */
 export interface RowFocus {
@@ -35,8 +38,8 @@ interface BulkScanTargetsProps {
   color: string;
   findingsLoaded: boolean;
   focus: RowFocus | null;
-  /** Many tools on a finished scan: one coverage strip per target instead of one cell per tool. */
-  strip: boolean;
+  /** The bulk scan is over: tool coverage and a linked row instead of live cells. */
+  finished: boolean;
   /** True while the scan is starting: queued cells shimmer. */
   starting: boolean;
   /** Targets from the bulk record whose child scan may not exist yet; shown as queued rows meanwhile. */
@@ -44,7 +47,10 @@ interface BulkScanTargetsProps {
   tools: readonly MatrixTool[];
   summaries: ReadonlyMap<string, TargetSummary>;
   toolStatuses: ToolStatusMap;
+  toolErrors: ToolErrorMap;
   register: (el: HTMLElement, id: string) => () => void;
+  /** Open Tool results for one child scan, or for all of them. */
+  onViewTools: (scope: string) => void;
 }
 
 export function BulkScanTargets({
@@ -55,19 +61,23 @@ export function BulkScanTargets({
   color,
   findingsLoaded,
   focus,
-  strip,
+  finished,
   starting,
   pendingTargets,
   tools,
   summaries,
   toolStatuses,
+  toolErrors,
   register,
+  onViewTools,
 }: BulkScanTargetsProps) {
   const reduceMotion = useReducedMotion();
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_ROWS);
   const [handledFocus, setHandledFocus] = useState(0);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const strip = !finished && tools.length > MAX_CELLS;
+  const mode = finished ? 'done' : strip ? 'strip' : 'cells';
   const wide = useFitsWidth(body, WIDE_FIXED + (strip ? STRIP_COLUMN : tools.length * (TOOL_COLUMN + COLUMN_GAP)));
 
   // A click on the targets panel shows that row: clear the filter and page far enough to render it.
@@ -95,7 +105,7 @@ export function BulkScanTargets({
     const known = new Set(childScans.map((scan) => scan.target.toLowerCase()));
     const waiting = pendingTargets
       .filter((target) => !known.has(target.toLowerCase()))
-      .map((target, index): ChildScanSummary => ({ id: `pending-${index}`, bulk_scan_id: '', target, status: 'QUEUED', findings_count: 0, tools: [] }));
+      .map((target, index): ChildScanSummary => ({ id: `${PENDING_PREFIX}${index}`, bulk_scan_id: '', target, status: 'QUEUED', findings_count: 0, tools: [] }));
     return waiting.length === 0 ? childScans : [...childScans, ...waiting];
   }, [childScans, pendingTargets]);
 
@@ -145,11 +155,11 @@ export function BulkScanTargets({
         </label>
       </div>
 
-      <div ref={setBody} data-compact={!wide} data-starting={starting} data-strip={strip} className="bs-mx">
+      <div ref={setBody} data-mode={mode} data-compact={!finished && !wide} data-starting={starting} className="bs-mx">
         <div className="bs-mx-head" aria-hidden>
           <span>Target</span>
-          {strip ? (
-            <span>Tool coverage</span>
+          {finished || strip ? (
+            <span>Tool results</span>
           ) : (
             tools.map((tool) => (
               <span key={tool.id} className="bs-th" title={tool.label}>
@@ -158,8 +168,17 @@ export function BulkScanTargets({
             ))
           )}
           <span className="text-right">Findings</span>
-          <span className="text-right">Score</span>
-          <span />
+          {finished ? (
+            <>
+              <span>Scan details</span>
+              <span className="text-right">Score</span>
+            </>
+          ) : (
+            <>
+              <span className="text-right">Score</span>
+              <span />
+            </>
+          )}
         </div>
 
         <div className="grid gap-1.5" onPointerMove={onSpotlightMove}>
@@ -169,10 +188,13 @@ export function BulkScanTargets({
               scan={scan}
               summary={summaries.get(scan.id)}
               toolStatuses={toolStatuses[scan.id]}
+              toolErrors={toolErrors[scan.id]}
               tools={tools}
               findingsLoaded={findingsLoaded}
+              finished={finished}
               strip={strip}
               register={register}
+              onViewTools={onViewTools}
             />
           ))}
           {matches.length === 0 && (

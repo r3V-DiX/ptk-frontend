@@ -1,6 +1,6 @@
 'use client';
 // src/features/scans/components/ScanFindingsWorkspace.tsx
-// "Issues Found" tab: priority filter, one toolbar (search, view, density, filters, refresh),
+// "Issues Found" tab: one toolbar (search, view, density, filters, refresh),
 // grouped finding cards and the empty / loading / error states.
 
 import { useId, useMemo, useState } from 'react';
@@ -133,8 +133,8 @@ export default function ScanFindingsWorkspace({
     }, [matched, priorityFilter]);
     const paged = pageSize === 0 ? visible : visible.slice(0, pageSize);
 
-    const dropdownFilterCount = (statusFilter !== 'all' ? 1 : 0) + (moduleFilter !== 'all' ? 1 : 0) + (owaspFilter !== 'all' ? 1 : 0);
-    const anyFilter = dropdownFilterCount > 0 || severityFilter !== 'all' || priorityFilter !== null || search.trim() !== '';
+    const dropdownFilterCount = (priorityFilter !== null ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (moduleFilter !== 'all' ? 1 : 0) + (owaspFilter !== 'all' ? 1 : 0);
+    const anyFilter = dropdownFilterCount > 0 || severityFilter !== 'all' || search.trim() !== '';
 
     const clearAll = () => {
         setSearch('');
@@ -235,16 +235,6 @@ export default function ScanFindingsWorkspace({
 
     return (
         <div className="flex flex-col">
-            <div style={stagger(5)} className="sr-rv mb-3">
-                <ScanSegmented
-                    label="Filter by priority"
-                    fill
-                    options={priorityOptions}
-                    value={priorityFilter ?? 'all'}
-                    onChange={value => onPriorityFilter(value === 'all' ? null : value)}
-                />
-            </div>
-
             {/* ── One toolbar ─────────────────────────────────────────── */}
             <div
                 style={stagger(6)}
@@ -291,6 +281,20 @@ export default function ScanFindingsWorkspace({
             <div id={`${fieldId}-filters`} className="sr-collapse" data-open={showFilters} inert={!showFilters}>
                 <div>
                     <div className="my-1.5 flex flex-wrap items-end gap-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-3">
+                        <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-muted)]">
+                            Priority
+                            <select
+                                value={priorityFilter ?? 'all'}
+                                onChange={event => onPriorityFilter(event.target.value === 'all' ? null : (event.target.value as PriorityId))}
+                                className={SELECT_CLASS}
+                            >
+                                {priorityOptions.map(option => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label} ({option.count})
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
                         <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-muted)]">
                             Status
                             <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className={SELECT_CLASS}>
@@ -341,6 +345,17 @@ export default function ScanFindingsWorkspace({
                             <b className="text-[var(--text-primary)] tabular-nums">{findings.length}</b> results
                             {search.trim() && <> for “{search.trim()}”</>}
                         </span>
+                        {priorityFilter !== null && (
+                            <button
+                                type="button"
+                                onClick={() => onPriorityFilter(null)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-primary-text)]"
+                                aria-label={`Remove ${PRIORITY_CONFIG[priorityFilter].label} priority filter`}
+                            >
+                                {PRIORITY_CONFIG[priorityFilter].label}
+                                <X size={12} />
+                            </button>
+                        )}
                         {severityFilter !== 'all' && (
                             <button
                                 type="button"

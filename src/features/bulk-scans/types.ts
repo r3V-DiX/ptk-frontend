@@ -47,7 +47,15 @@ export interface ChildScanSummary {
     duration_seconds?: number | null;
     tools: string[];
     preset?: string | null;
+    /** Live execution detail returned with each child, so no per-child request is needed. */
+    progress_percent?: number;
+    current_tool?: string | null;
+    tool_statuses?: Record<string, unknown> | null;
+    /** AI Finding Consolidation state. null/undefined = not recorded (older scans). */
+    ai_consolidation?: AiConsolidationState | null;
 }
+
+export type AiConsolidationState = 'pending' | 'running' | 'done' | 'skipped' | 'failed' | 'timeout';
 
 export interface BulkScanDetail extends BulkScanItem {
     child_scans_total: number;

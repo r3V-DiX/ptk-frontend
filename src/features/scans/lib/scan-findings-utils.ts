@@ -84,6 +84,11 @@ export function formatCweTag(cwe?: string | null): string | null {
     return trimmed.toUpperCase().startsWith('CWE-') ? trimmed.toUpperCase() : `CWE-${trimmed}`;
 }
 
+/** Evidence exactly as the scanner reported it, only trimmed. What is shown and what is copied are both this string. */
+export function plainEvidence(raw: unknown): string {
+    return typeof raw === 'string' ? raw.trim() : '';
+}
+
 /** Normalise scanner evidence: drop markdown headings and collapse blank runs. */
 export function cleanEvidence(raw: unknown): string {
     if (typeof raw !== 'string' || !raw.trim()) return '';

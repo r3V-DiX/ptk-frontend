@@ -16,7 +16,8 @@ const STATE_LABEL: Record<CheckState, string> = {
 };
 
 function StateIcon({ state, index, internal }: { state: CheckState; index: number; internal: boolean }) {
-    if (internal && (state === 'queued' || state === 'running')) return <Sparkles size={15} aria-hidden />;
+    if (state === 'running') return <i className="sr-step-orb" aria-hidden />;
+    if (internal && state === 'queued') return <Sparkles size={15} aria-hidden />;
     switch (state) {
         case 'done':
             return (
@@ -48,9 +49,8 @@ export default function ScanCheckStep({ check, index }: { check: LiveCheck; inde
             data-state={state}
             className="sr-step grid min-h-[6.75rem] content-start gap-2.5 rounded-[13px] border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5"
         >
-            <span className={`sr-step-tile relative grid size-[30px] place-items-center rounded-[10px] text-xs font-bold ${TILE_CLASS[state]}`}>
+            <span className={`sr-step-tile relative grid size-[30px] place-items-center ${state === 'running' ? 'rounded-full' : 'rounded-[10px]'} text-xs font-bold ${TILE_CLASS[state]}`}>
                 <StateIcon state={state} index={index} internal={Boolean(check.internal)} />
-                {state === 'running' && <i className="sr-step-spinner" aria-hidden />}
             </span>
             {state === 'done' && !check.internal && (
                 <span
@@ -71,11 +71,6 @@ export default function ScanCheckStep({ check, index }: { check: LiveCheck; inde
                     {STATE_LABEL[state]}
                 </small>
             </div>
-            {state === 'running' && (
-                <div className="h-[3px] overflow-hidden rounded-sm bg-[var(--border-subtle)]" aria-hidden>
-                    <i className="sr-loader-bar block h-full w-2/5 rounded-sm bg-[var(--accent-primary)]" />
-                </div>
-            )}
             <span className="sr-only">
                 {check.name}: {STATE_LABEL[state]}
                 {state === 'done' ? `, ${hasFindings ? pluralise(check.findings, 'finding') : 'no findings'}` : ''}

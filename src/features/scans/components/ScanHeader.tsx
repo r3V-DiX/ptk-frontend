@@ -12,7 +12,7 @@ import { isLiveScanStatus } from '@/features/scans/hooks/use-scan-polling';
 import { ScanReportButton } from './ScanReportButton';
 import { STATUS_CFG } from './scans-shared';
 
-const PRESET_LABELS: Record<string, string> = {
+export const PRESET_LABELS: Record<string, string> = {
     quick: 'Quick Check', recon: 'Recon', vuln: 'Vulnerability Scan', deep: 'Deep Assessment', custom: 'Custom',
 };
 

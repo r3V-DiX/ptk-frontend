@@ -1,13 +1,12 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-header.tsx
-// Page header: title, copyable id, status line, and the page actions.
+// Page header: title, status line, and the page actions.
 
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Ban, Copy, Download, FileText, Layers3, RefreshCw, Target, Timer, Wrench, ChevronDown } from 'lucide-react';
+import { Ban, Download, FileText, Layers3, RefreshCw, Target, Timer, Wrench, ChevronDown } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
-import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
@@ -106,6 +105,9 @@ interface BulkScanHeaderProps {
   scheduleLabel?: string | null;
   onRefresh: () => void;
   onCancelClick: () => void;
+  canRescan?: boolean;
+  rescanning?: boolean;
+  onRescan?: () => void;
 }
 
 const ghostButton =
@@ -125,9 +127,11 @@ export function BulkScanHeader({
   scheduleLabel,
   onRefresh,
   onCancelClick,
+  canRescan = false,
+  rescanning = false,
+  onRescan,
 }: BulkScanHeaderProps) {
   const router = useRouter();
-  const toast = useToast();
   const [exportOpen, setExportOpen] = React.useState(false);
   const [exporting, setExporting] = React.useState<string | null>(null);
   const [exportError, setExportError] = React.useState<string | null>(null);
@@ -159,15 +163,6 @@ export function BulkScanHeader({
     }
   };
 
-  const copyId = async () => {
-    try {
-      await navigator.clipboard.writeText(bulkId);
-      toast.success('Scan ID copied');
-    } catch {
-      toast.error('Could not copy the scan ID');
-    }
-  };
-
   return (
     <div className="bs-rv flex flex-col gap-3" style={{ '--d': 0 } as React.CSSProperties}>
       {exportError && <ErrorRetryBanner error={exportError} compact showRequestId={false} />}
@@ -177,16 +172,6 @@ export function BulkScanHeader({
           <h1 className="m-0 flex flex-wrap items-center gap-2.5 text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
             <Layers3 size={22} className="text-[var(--accent-primary)]" aria-hidden />
             Bulk Scan
-            <button
-              type="button"
-              onClick={copyId}
-              title="Copy scan ID"
-              aria-label={`Copy scan ID ${bulkId}`}
-              className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--accent-primary)]"
-            >
-              <span className="break-all text-left">{bulkId}</span>
-              <Copy size={12} aria-hidden />
-            </button>
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--text-muted)]">
             <BulkStatusText view={view} />
@@ -274,6 +259,28 @@ export function BulkScanHeader({
               <Target size={15} aria-hidden />
               <span className="max-sm:sr-only">View targets</span>
             </Link>
+          )}
+
+          {!active && canRescan && onRescan && (
+            <button
+              type="button"
+              onClick={onRescan}
+              disabled={rescanning}
+              title="Re-scan with the same targets and tools"
+              className={ghostButton}
+            >
+              {rescanning ? (
+                <>
+                  <span className="size-3.5 animate-spin rounded-full border-2 border-[var(--accent-primary)] border-t-transparent" />
+                  <span className="max-sm:sr-only">Rescanning...</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw size={15} className="text-[var(--text-muted)]" aria-hidden />
+                  <span className="max-sm:sr-only">Re-scan</span>
+                </>
+              )}
+            </button>
           )}
 
           {!active && canExport && (

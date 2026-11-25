@@ -3,25 +3,18 @@
 // Consolidated findings: the same issue on several targets is one row. New findings animate in as they arrive.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, CheckCircle2, ChevronRight, Info, Radar, RefreshCw, Search, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, Radar, RefreshCw, Search } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
-import { SEVERITY_COLOR, findingSeverity, pluralise } from '@/features/scans/lib/scan-metrics';
-import { SEVERITY_CONFIG, type SevKey } from '@/lib/utils/severity';
+import { findingSeverity, pluralise } from '@/features/scans/lib/scan-metrics';
 import { useFlipList } from '@/features/scans/hooks/use-flip-list';
 import { useNewFindingIds } from '@/features/scans/hooks/use-new-finding-ids';
-import { consolidateFindings, type FindingGroup } from './bulk-scan-model';
+import { consolidateFindings, findingScanId, scanLabels, type FindingGroup } from './bulk-scan-model';
 import { onSpotlightMove } from './use-page-utils';
+import ScanFindingCard from '@/features/scans/components/ScanFindingCard';
+import '@/features/scans/components/scan-report.css';
 
 const PAGE_ROWS = 30;
 const MAX_CHIPS = 4;
-
-const SEVERITY_ICON: Record<SevKey, LucideIcon> = {
-  critical: ShieldAlert,
-  high: AlertTriangle,
-  medium: AlertTriangle,
-  low: ArrowDown,
-  info: Info,
-};
 
 interface BulkScanFindingsProps {
   findings: readonly Finding[];
@@ -36,6 +29,7 @@ interface BulkScanFindingsProps {
   onSelectFinding: (finding: Finding, scope: readonly Finding[]) => void;
 }
 
+/** One consolidated issue, shown as the Single Scan finding card. A group spanning targets picks one target's real finding. */
 function GroupRow({
   group,
   totalTargets,
@@ -45,64 +39,39 @@ function GroupRow({
   group: FindingGroup;
   totalTargets: number;
   fresh: boolean;
-  onSelect: () => void;
+  onSelect: (finding: Finding) => void;
 }) {
-  const Icon = SEVERITY_ICON[group.severity];
-  const shownTargets = group.targets.slice(0, MAX_CHIPS);
+  const [picked, setPicked] = useState<string | null>(null);
+  const finding = group.findings.find((item) => item.id === picked) ?? group.findings[0];
+  const multi = group.findings.length > 1;
+  const labels = useMemo(() => scanLabels(group.findings, (item) => item.target ?? 'Unknown target'), [group.findings]);
   return (
-    <article
-      data-flip-id={group.key}
-      data-spot
-      style={{ '--c': SEVERITY_COLOR[group.severity] } as React.CSSProperties}
-      className={`bs-spot bs-finding relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3.5 shadow-2xs hover:border-[color-mix(in_srgb,var(--c)_35%,var(--border-subtle))] hover:shadow-md sm:grid-cols-[auto_minmax(0,1fr)_auto] ${fresh ? 'bs-enter bs-flash' : ''}`}
-    >
-      <span className="bs-tile grid size-[38px] place-items-center rounded-[11px] text-[var(--c)]" style={{ backgroundColor: 'color-mix(in srgb, var(--c) 11%, var(--bg-card))' }}>
-        <Icon size={19} aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <span className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--c)]">
-          {SEVERITY_CONFIG[group.severity].label}
-          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-px font-mono text-[10.5px] font-medium normal-case tracking-normal text-[var(--text-muted)]">
-            {group.tool}
+    <div data-flip-id={group.key} className={`grid gap-1.5 ${fresh ? 'bs-enter bs-flash' : ''}`}>
+      {multi && (
+        <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-[var(--text-muted)]" role="group" aria-label="Show this issue on target">
+          <span className="whitespace-nowrap">
+            <b className="font-bold tabular-nums text-[var(--text-primary)]">{group.scanIds.length || group.findings.length}</b> of {totalTargets} targets
           </span>
-          {group.cve && (
-            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-px font-mono text-[10.5px] font-medium normal-case tracking-normal text-[var(--text-muted)]">
-              {group.cve}
-            </span>
-          )}
-          {fresh && <span className="rounded-full bg-[var(--accent-primary)] px-1.5 py-px text-[10px] tracking-[0.06em] text-white">NEW</span>}
-        </span>
-        <h4 className="m-0 mt-0.5 text-[14.5px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">{group.title}</h4>
-        {shownTargets.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {shownTargets.map((target) => (
-              <span key={target} className="bs-pop inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-0.5 pl-0.5 pr-2.5 text-xs text-[var(--text-muted)]">
-                <u className="grid size-[18px] shrink-0 place-items-center rounded-md bg-[var(--accent-subtle)] text-[10px] font-bold uppercase text-[var(--accent-primary)] no-underline">{target.charAt(0)}</u>
-                <span className="[overflow-wrap:anywhere]">{target}</span>
-              </span>
-            ))}
-            {group.targets.length > MAX_CHIPS && (
-              <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-xs text-[var(--text-muted)]">
-                +{group.targets.length - MAX_CHIPS} more
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="col-span-2 flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] sm:col-span-1 sm:grid sm:justify-items-end sm:gap-1">
-        <span className="whitespace-nowrap">
-          <b className="font-bold tabular-nums text-[var(--text-primary)]">{group.targets.length || group.findings.length}</b> of {totalTargets} targets
-        </span>
-        <button
-          type="button"
-          onClick={onSelect}
-          className="group inline-flex cursor-pointer items-center gap-0.5 text-[12.5px] font-semibold text-[var(--accent-primary)]"
-        >
-          Details
-          <ChevronRight size={14} className="transition-transform duration-300 group-hover:translate-x-[3px]" aria-hidden />
-        </button>
-      </div>
-    </article>
+          {group.findings.slice(0, MAX_CHIPS * 2).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={item.id === finding.id}
+              onClick={() => setPicked(item.id)}
+              className={`inline-flex max-w-full cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-xs [overflow-wrap:anywhere] ${
+                item.id === finding.id
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] font-semibold text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
+              }`}
+            >
+              {labels.get(item.id)}
+            </button>
+          ))}
+          {group.findings.length > MAX_CHIPS * 2 && <span>+{group.findings.length - MAX_CHIPS * 2} more</span>}
+        </div>
+      )}
+      <ScanFindingCard key={finding.id} finding={finding} index={0} onSelectFinding={onSelect} strict />
+    </div>
   );
 }
 
@@ -123,13 +92,22 @@ export function BulkScanFindings({
   const [limit, setLimit] = useState(PAGE_ROWS);
   const fresh = useNewFindingIds(findings, findingsReady);
 
-  const targets = useMemo(() => [...new Set(findings.flatMap((finding) => (finding.target ? [finding.target] : [])))].sort(), [findings]);
+  // Filter by child scan id: a hostname shared by two child scans is two targets, labelled apart.
+  const targets = useMemo(() => {
+    const labels = scanLabels(findings, (finding) => finding.target ?? 'Unknown target');
+    const byScan = new Map<string, string>();
+    for (const finding of findings) {
+      const id = findingScanId(finding);
+      if (id && !byScan.has(id)) byScan.set(id, labels.get(finding.id) ?? 'Unknown target');
+    }
+    return [...byScan].map(([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [findings]);
 
   const groups = useMemo(() => {
     const query = search.trim().toLowerCase();
     const visible = findings.filter((finding) => {
       if (severityFilter !== 'all' && findingSeverity(finding) !== severityFilter) return false;
-      if (targetFilter !== 'all' && finding.target !== targetFilter) return false;
+      if (targetFilter !== 'all' && findingScanId(finding) !== targetFilter) return false;
       if (!query) return true;
       return [finding.title, finding.target, finding.tool].some((value) => value?.toLowerCase().includes(query));
     });
@@ -179,7 +157,7 @@ export function BulkScanFindings({
           >
             <option value="all">All targets ({targets.length})</option>
             {targets.map((target) => (
-              <option key={target} value={target}>{target}</option>
+              <option key={target.id} value={target.id}>{target.label}</option>
             ))}
           </select>
         )}
@@ -202,7 +180,7 @@ export function BulkScanFindings({
             group={group}
             totalTargets={totalTargets}
             fresh={group.findings.some((finding) => fresh.has(finding.id))}
-            onSelect={() => onSelectFinding(group.findings[0], group.findings)}
+            onSelect={(finding) => onSelectFinding(finding, group.findings)}
           />
         ))}
       </div>

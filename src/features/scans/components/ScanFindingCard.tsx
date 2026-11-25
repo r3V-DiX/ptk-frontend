@@ -3,7 +3,7 @@
 // One finding: severity tile, title, deadline, area and status, plus expandable technical details.
 // Clicking the card opens the existing finding details modal.
 
-import { useId, useState } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import {
     ArrowDown,
     ChevronDown,
@@ -25,6 +25,7 @@ import {
     findingSeverity,
     priorityOf,
 } from '@/features/scans/lib/scan-metrics';
+import { hasSeenDetails, markDetailsSeen, subscribeSeenDetails } from '@/features/scans/lib/seen-details';
 import ScanFindingDetails from './ScanFindingDetails';
 import { cssVars } from './scan-report-style';
 
@@ -33,6 +34,8 @@ interface Props {
     /** Position inside its group; drives the reveal stagger. */
     index: number;
     onSelectFinding: (finding: Finding) => void;
+    /** Bulk Scan: label the severity-based deadline as a guideline and show only recorded technical details. */
+    strict?: boolean;
 }
 
 export const SEVERITY_ICON: Record<SevKey, LucideIcon> = {
@@ -67,11 +70,14 @@ const STATUS_CLASS: Record<StatusTone, string> = {
     notice: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]',
 };
 
-export default function ScanFindingCard({ finding, index, onSelectFinding }: Props) {
+export default function ScanFindingCard({ finding, index, onSelectFinding, strict = false }: Props) {
     const [open, setOpen] = useState(false);
     const [opens, setOpens] = useState(0);
     const reveal = useReveal<HTMLElement>();
     const detailsId = useId();
+    // The server snapshot says "seen" so the dot is never drawn before the browser's own record is read.
+    const seen = useSyncExternalStore(subscribeSeenDetails, () => hasSeenDetails(finding.id), () => true);
+    const unseen = !seen && opens === 0;
 
     const severity = findingSeverity(finding);
     const color = SEVERITY_COLOR[severity];
@@ -80,7 +86,10 @@ export default function ScanFindingCard({ finding, index, onSelectFinding }: Pro
     const status = statusOf(finding, severity);
 
     const toggleDetails = () => {
-        if (!open) setOpens(count => count + 1);
+        if (!open) {
+            markDetailsSeen(finding.id);
+            setOpens(count => count + 1);
+        }
         setOpen(value => !value);
     };
 
@@ -111,7 +120,13 @@ export default function ScanFindingCard({ finding, index, onSelectFinding }: Pro
                     <span className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-[var(--text-muted)]">
                         <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color }}>
                             <Clock size={13} />
-                            {priority.deadline}
+                            {strict && priority.deadline.startsWith('Fix') ? (
+                                <span title="Standard guideline for this severity, not a deadline recorded by the scan">
+                                    Suggested: {priority.deadline.charAt(0).toLowerCase() + priority.deadline.slice(1)}
+                                </span>
+                            ) : (
+                                priority.deadline
+                            )}
                         </span>
                         <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)] max-sm:hidden" />
                         <span className="min-w-0 truncate">{findingArea(finding)}</span>
@@ -140,10 +155,10 @@ export default function ScanFindingCard({ finding, index, onSelectFinding }: Pro
                     <ChevronDown
                         size={14}
                         aria-hidden
-                        className={`transition-transform duration-[400ms] [transition-timing-function:var(--sr-ease)] ${open ? 'rotate-180' : opens === 0 ? 'sr-nudge' : ''}`}
+                        className={`transition-transform duration-[400ms] [transition-timing-function:var(--sr-ease)] ${open ? 'rotate-180' : unseen ? 'sr-nudge' : ''}`}
                     />
                     Technical details
-                    {opens === 0 && <i aria-hidden className="sr-blink size-1.5 rounded-full bg-[var(--accent-primary)]" />}
+                    {unseen && <i aria-hidden className="sr-blink size-1.5 rounded-full bg-[var(--accent-primary)]" />}
                 </button>
                 <small className="ml-auto min-w-0 truncate text-xs text-[var(--text-faint)] max-sm:ml-1">
                     Found by <span className="font-medium text-[var(--text-muted)]">{getToolDisplayName(finding.tool)}</span>
@@ -152,7 +167,7 @@ export default function ScanFindingCard({ finding, index, onSelectFinding }: Pro
 
             <div id={detailsId} className="sr-collapse sr-comfy" data-open={open} inert={!open}>
                 <div>
-                    <div className="sr-collapse-in px-5 pb-4">{opens > 0 && <ScanFindingDetails finding={finding} cycle={opens} />}</div>
+                    <div className="sr-collapse-in px-5 pb-4">{opens > 0 && <ScanFindingDetails finding={finding} cycle={opens} strict={strict} />}</div>
                 </div>
             </div>
         </article>
