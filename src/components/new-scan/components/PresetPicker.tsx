@@ -25,7 +25,6 @@ import {
   Box,
   Sparkles,
   Settings2,
-  Clock,
   Wrench,
   RotateCcw,
   CheckCircle2,
@@ -853,19 +852,6 @@ export function PresetPicker({
     return counts;
   }, [activeModulesList]);
 
-  // ── Dynamic Estimated Duration ─────────────────────────────────────────────
-  const targetMultiplier = targetCount > 1 ? 1 + (targetCount - 1) * 0.25 : 1;
-  const estimatedMinutes = useMemo(() => {
-    if (selectedPreset === 'custom') {
-      const base = Math.max(1, Math.round(totalActiveModules * 1.5));
-      return Math.round(base * targetMultiplier);
-    }
-    return Math.max(
-      totalActiveModules > 0 ? 1 : 0,
-      Math.round(activeProfileDef.baseMinutes * targetMultiplier)
-    );
-  }, [selectedPreset, totalActiveModules, activeProfileDef.baseMinutes, targetMultiplier]);
-
   return (
     <div className="ptk-target-scope">
       <div className="cols-host">
@@ -1410,26 +1396,6 @@ export function PresetPicker({
                   No tools enabled. Please select at least one tool.
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* Best For Summary Card (.sc) */}
-          <div className="sc" style={{ marginTop: 'auto', flexShrink: 0, ['--c' as any]: 'var(--brand)' }}>
-            <div className="gi">
-              <Clock size={16} strokeWidth={2.4} />
-            </div>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                <b>Est. Duration: ~{estimatedMinutes} min</b>
-                {activeProfileDef.maxTargets && (
-                  <span className="mono" style={{ fontSize: '10.5px', color: 'var(--brand)', fontWeight: 600 }}>
-                    Max {activeProfileDef.maxTargets} targets
-                  </span>
-                )}
-              </div>
-              <span style={{ fontSize: '11px', color: 'var(--mute)', display: 'block', marginTop: '2px', lineHeight: '1.35' }}>
-                <strong style={{ color: 'var(--text)' }}>Best for:</strong> {activeProfileDef.bestFor}
-              </span>
             </div>
           </div>
         </aside>

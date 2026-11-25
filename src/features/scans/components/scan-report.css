@@ -1,0 +1,152 @@
+/* src/features/scans/components/scan-report.css
+   Motion and effects for the Scan Completed page. Colours come from the theme tokens;
+   this file only holds what utility classes can't express (keyframes, pseudo-elements,
+   grid-row disclosure, reduced-motion handling). */
+
+.sr-root {
+  --sr-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sr-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* ── Entrance ─────────────────────────────────────────────────────────────── */
+/* --sr-in-o / --sr-in-y are flattened during the running -> results hand-off (see scan-live.css),
+   so entrances that mount mid-transition play from "already visible" instead of replaying. */
+@keyframes sr-rise {
+  from { opacity: var(--sr-in-o, 0); transform: translateY(var(--sr-in-y, 14px)); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes sr-fade {
+  from { opacity: var(--sr-in-o, 0); transform: translateY(var(--sr-in-y-s, 6px)); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Staggered page reveal: set --d (index) inline. */
+.sr-rv {
+  animation: sr-rise 0.7s var(--sr-ease) backwards;
+  animation-delay: calc(var(--d, 0) * 70ms);
+}
+
+/* Scroll reveal: hidden until useReveal sets data-revealed. */
+.sr-reveal { opacity: 0; transform: translateY(12px); }
+.sr-reveal[data-revealed] {
+  opacity: 1;
+  transform: none;
+  animation: sr-rise 0.55s var(--sr-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+/* Tab panel crossfade. */
+.sr-panel { animation: sr-fade 0.5s var(--sr-ease) backwards; }
+
+/* ── Primary button: shine + magnetic transition ──────────────────────────── */
+.sr-shine {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s var(--sr-ease), box-shadow 0.3s var(--sr-ease), background-color 0.2s;
+}
+.sr-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.8s var(--sr-ease);
+  pointer-events: none;
+}
+.sr-shine:hover::after { left: 140%; }
+
+/* ── Finding card ─────────────────────────────────────────────────────────── */
+.sr-card { transition: transform 0.3s var(--sr-ease), box-shadow 0.35s var(--sr-ease), border-color 0.3s; }
+.sr-card:hover { transform: translateY(-1px); }
+.sr-card:has(.sr-main:active) { transform: scale(0.997); }
+.sr-tile { transition: transform 0.4s var(--sr-spring); }
+.sr-card:hover .sr-tile { animation: sr-wiggle 0.7s var(--sr-spring) forwards; }
+@keyframes sr-wiggle {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.14) rotate(-7deg); }
+  70%  { transform: scale(1.04) rotate(3deg); }
+  100% { transform: scale(1.07); }
+}
+
+/* Soft blinking dot until "Technical details" is first opened. */
+.sr-blink { position: relative; }
+.sr-blink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  animation: sr-blink 2.4s var(--sr-ease) infinite;
+}
+@keyframes sr-blink {
+  0%       { transform: scale(1);   opacity: 0.55; }
+  70%, 100% { transform: scale(3.2); opacity: 0; }
+}
+.sr-nudge { animation: sr-nudge 2.6s var(--sr-ease) infinite; }
+@keyframes sr-nudge {
+  0%, 55%, 100% { transform: none; }
+  28%           { transform: translateY(2px); }
+}
+
+/* Compact density hides the comfortable-only parts of a card. */
+.sr-list[data-density="compact"] .sr-comfy { display: none; }
+
+/* ── Grid-row disclosure (0fr → 1fr) ──────────────────────────────────────── */
+.sr-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s var(--sr-ease);
+}
+.sr-collapse[data-open="true"] { grid-template-rows: 1fr; }
+.sr-collapse > div { overflow: hidden; min-height: 0; }
+.sr-collapse-in {
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: opacity 0.4s var(--sr-ease) 0.05s, transform 0.4s var(--sr-ease) 0.05s;
+}
+.sr-collapse[data-open="true"] .sr-collapse-in { opacity: 1; transform: none; }
+
+/* Technical details: facts, evidence and fix steps rise in one after another each time the card opens. */
+.sr-collapse[data-open="true"] .sr-stag {
+  --sr-in-y: 8px;
+  animation: sr-rise 0.5s var(--sr-ease) backwards;
+  animation-delay: calc(0.1s + var(--n, 0) * 55ms);
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────────── */
+.sr-ind { transition: transform 0.38s var(--sr-ease), width 0.38s var(--sr-ease); }
+.sr-pop { animation: sr-pop 0.6s var(--sr-spring); }
+@keyframes sr-pop {
+  from { transform: scale(0.55) rotate(-14deg); }
+  to   { transform: none; }
+}
+.sr-chip-ind { transition: transform 0.4s var(--sr-ease), width 0.4s var(--sr-ease); }
+
+/* ── Loader ───────────────────────────────────────────────────────────────── */
+@keyframes sr-loader-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes sr-loader-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+.sr-loader-in { animation: sr-loader-in 0.6s var(--sr-ease) backwards; }
+.sr-loader-bar { animation: sr-loader-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+/* ── Reduced motion ───────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sr-root *,
+  .sr-root *::before,
+  .sr-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  .sr-reveal { opacity: 1; transform: none; }
+}

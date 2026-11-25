@@ -54,15 +54,15 @@ test('scan loader / status sync', async (t) => {
     for (const s of ['completed', 'failed', 'cancelled', 'timeout', null, undefined]) assert.equal(isLive(s), false);
   });
 
-  await t.test('risk card animations are driven by showLoaders, not !isCompleted', () => {
-    assert.match(risk, /const showLoaders = isLive \?\? !isCompleted;/);
-    assert.equal(/\{!isCompleted \|\| score == null/.test(risk), false);
+  await t.test('risk card animations are driven by the live flag, not !isCompleted', () => {
+    assert.match(risk, /\{isLive \? \(\s*<circle/);
     assert.equal(/\{!isCompleted && \(\s*<span className="animate-ping/.test(risk), false);
     assert.match(page, /isLive=\{isLive\}/);
   });
 
-  await t.test('progress bar stays mounted for running and merging', () => {
-    assert.match(page, /\(currentStatus === 'running' \|\| currentStatus === 'merging'\) && \(\s*<ScanProgressBar/);
+  await t.test('live console stays mounted through merging (driven by showLive, not a status list)', () => {
+    assert.match(page, /\{showLive \? \(\s*<>\s*\{\/\* ══ LIVE CONSOLE/);
+    assert.match(page, /<ScanLiveConsole/);
   });
 
   await t.test('progress never regresses while live (clamp) but terminal passes through', () => {

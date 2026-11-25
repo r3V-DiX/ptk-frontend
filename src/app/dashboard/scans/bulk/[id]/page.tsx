@@ -1,15 +1,14 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/page.tsx
-// Authoritative Pentoolkit V2 Bulk Scan Detail Page (System Health Style)
+// Authoritative Pentoolkit V2 Bulk Scan Execution page.
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, Building2 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
-import { bulkScansAPI, BulkScanDetail } from '@/features/bulk-scans/services/bulk-scans.service';
 import FindingDetailModal from '@/components/findings/FindingDetailModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
@@ -18,14 +17,37 @@ import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
-
-import { BulkScanHeader } from './bulk-scan-header';
-import { BulkScanMetrics } from './bulk-scan-metrics';
-import { BulkScanSeverityCards } from './bulk-scan-severity-cards';
-import { BulkScanTargets, ChildScan } from './bulk-scan-targets';
-import { BulkScanFindings } from './bulk-scan-findings';
 import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
 import { AccountMismatchBanner, AccountMismatchNotFoundCard } from '@/features/auth/components';
+import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
+import { getToolDisplayName } from '@/lib/config/tools';
+
+import { BulkScanHeader } from './bulk-scan-header';
+import { BulkScanConsole, MAX_TOOL_BARS, VIEW_COLOR, type ToolProgress } from './bulk-scan-console';
+import { BulkScanTargetsPanel } from './bulk-scan-targets-panel';
+import { BulkScanOverview } from './bulk-scan-overview';
+import { BulkScanSeverityCards } from './bulk-scan-severity-cards';
+import { BulkScanTargets, type RowFocus } from './bulk-scan-targets';
+import { BulkScanFindings } from './bulk-scan-findings';
+import type { MatrixTool } from './bulk-target-row';
+import {
+  averageScore,
+  childPhase,
+  consolidateFindings,
+  countGroups,
+  deriveChecks,
+  deriveCounts,
+  deriveProgress,
+  deriveToolOutcomes,
+  deriveView,
+  elapsedSeconds,
+  isActiveBulkStatus,
+  summariseTargets,
+} from './bulk-scan-model';
+import { useBulkScan } from './use-bulk-scan';
+import { useChildToolStatuses } from './use-child-tool-statuses';
+import { useMonotonic, useNow, useVisibleIds } from './use-page-utils';
+import './bulk-scan.css';
 
 export default function BulkScanDetailPage() {
   const params = useParams();
@@ -49,28 +71,19 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const toast = useToast();
   const { switchOrg, activeOrg } = useOrgs();
   const [showSwitchOrgModal, setShowSwitchOrgModal] = useState(false);
-  const hasPromptedMismatch = React.useRef(false);
-  const {
-    hasAccountMismatch,
-    targetEmail,
-    currentEmail,
-    isSwitching,
-    isDismissed,
-    dismiss,
-    handleSwitchAccount,
-  } = useAccountMismatch();
-  const [bulk, setBulk] = useState<BulkScanDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [findings, setFindings] = useState<Finding[]>([]);
-  const [findLoading, setFindLoading] = useState(false);
-  const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
+  const hasPromptedMismatch = useRef(false);
+  const { hasAccountMismatch, targetEmail, currentEmail, isSwitching, isDismissed, dismiss, handleSwitchAccount } = useAccountMismatch();
+
+  const data = useBulkScan(bulkId);
+  const { bulk, children, findings } = data;
+  const { visibleIds, register } = useVisibleIds();
+
+  const [selected, setSelected] = useState<{ finding: Finding; scope: readonly Finding[] } | null>(null);
   const [severityFilter, setSeverityFilter] = useState('all');
-  const [targetFilter, setTargetFilter] = useState('all');
   const [actionError, setActionError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [bulkFetchError, setBulkFetchError] = useState<string | null>(null);
-  const [findingsError, setFindingsError] = useState(false);
+  const [rowFocus, setRowFocus] = useState<RowFocus | null>(null);
 
   useEffect(() => {
     if (bulk?.org_mismatch && !hasPromptedMismatch.current) {
@@ -79,83 +92,54 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     }
   }, [bulk?.org_mismatch]);
 
-  const fetchBulk = useCallback(async () => {
-    setBulkFetchError(null);
-    try {
-      const res = await bulkScansAPI.getById(bulkId);
-      setBulk(res);
-    } catch (e: any) {
-      const status = e?.error?.status_code ?? e?.response?.status ?? 0;
-      if (status === 404) {
-        setBulk(null);
-      } else if (status === 403) {
-        setBulkFetchError('You do not have permission to view this bulk scan.');
-      } else if (status >= 500) {
-        setBulkFetchError('A server error occurred while loading this scan. Please try again.');
-      } else {
-        setBulkFetchError('Unable to load this bulk scan. Please check your connection.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [bulkId]);
+  const now = useNow(data.isLive);
+  const counts = useMemo(() => (bulk ? deriveCounts(bulk, children) : null), [bulk, children]);
+  const view = bulk && counts ? deriveView(bulk, counts) : null;
 
-  const fetchFindings = useCallback(async () => {
-    setFindLoading(true);
-    setFindingsError(false);
-    try {
-      const res = await bulkScansAPI.getFindings(bulkId);
-      setFindings(res.items || []);
-    } catch (err) {
-      const parsed = extractApiError(err, 'Failed to load batch findings');
-      logger.error('[BulkScanDetail] Failed to fetch findings', { bulkId, error: parsed });
-      setFindingsError(true);
-    } finally {
-      setFindLoading(false);
-    }
-  }, [bulkId]);
+  const visibleChildren = useMemo(
+    () => children.filter((child) => visibleIds.has(child.id)).map((child) => ({ id: child.id, phase: childPhase(child.status) })),
+    [children, visibleIds],
+  );
+  const toolStatuses = useChildToolStatuses(visibleChildren, data.refreshCount);
 
-  useEffect(() => {
-    fetchBulk();
-    fetchFindings();
-  }, [fetchBulk, fetchFindings]);
+  const matrixTools = useMemo<MatrixTool[]>(
+    () => (bulk?.tools ?? []).map((id) => ({ id, label: getToolDisplayName(id), caption: id.toUpperCase() })),
+    [bulk?.tools],
+  );
 
-  useEffect(() => {
-    if (!bulk) return;
-    const isActive =
-      bulk.status === 'running' ||
-      bulk.status === 'queued' ||
-      (bulk.child_scans ?? bulk.scans ?? []).some((s) => s.status === 'running' || s.status === 'queued' || s.status === 'merging');
+  const summaries = useMemo(() => summariseTargets(children, findings), [children, findings]);
+  const groups = useMemo(() => consolidateFindings(findings), [findings]);
+  const severityCounts = useMemo(() => countGroups(groups), [groups]);
+  const findingsComplete = findings.length >= data.findingsTotal;
 
-    if (!isActive) return;
-
-    const t = setInterval(async () => {
-      try {
-        const st = await bulkScansAPI.getStatus(bulkId);
-        if (
-          st.status !== bulk.status ||
-          st.progress_percent !== bulk.progress_percent ||
-          st.completed_targets !== bulk.completed_targets
-        ) {
-          fetchBulk();
-          fetchFindings();
-        }
-      } catch (err) {
-        logger.warn('[BulkScanDetail] Background status poll error', { bulkId, err });
-        fetchBulk();
-      }
-    }, 4000);
-
-    return () => clearInterval(t);
-  }, [bulk, bulkId, fetchBulk, fetchFindings]);
+  // One checks tally feeds the ring, the stats, the per-tool bars and the targets bar, so they cannot disagree.
+  const checks = useMemo(
+    () => deriveChecks(children, toolStatuses, matrixTools.map((tool) => tool.id), counts?.total ?? 0),
+    [children, toolStatuses, matrixTools, counts?.total],
+  );
+  const progress = useMonotonic(bulk && counts && view ? deriveProgress(bulk, checks, view) : 0);
+  const starting = view === 'queued' || (view === 'running' && checks.done === 0 && Object.keys(toolStatuses).length === 0);
+  const checksDone = Math.min(checks.total, Math.max(checks.done, Math.ceil((progress / 100) * checks.total)));
+  const targetsDone = Math.max(checks.targetsDone, counts?.finished ?? 0);
+  const outcomes = useMemo(() => deriveToolOutcomes(children, toolStatuses, matrixTools.map((tool) => tool.id)), [children, toolStatuses, matrixTools]);
+  const toolProgress = useMemo<ToolProgress[]>(
+    () =>
+      matrixTools.map((tool) => ({
+        tool: tool.id,
+        label: tool.label,
+        total: counts?.total ?? 0,
+        finished: checks.perTool[tool.id] ?? 0,
+        outcome: outcomes[tool.id] ?? 'skip',
+      })),
+    [matrixTools, checks, counts?.total, outcomes],
+  );
+  const strip = view !== null && view !== 'queued' && view !== 'running' && matrixTools.length > MAX_TOOL_BARS;
 
   const handleStatusChange = async (id: string, status: Finding['status']) => {
     try {
       const updated = await findingsAPI.update(id, { status });
-      setFindings((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-      if (selectedFinding?.id === id) {
-        setSelectedFinding((prev) => (prev ? { ...prev, status } : null));
-      }
+      data.replaceFinding(updated);
+      setSelected((prev) => (prev?.finding.id === id ? { ...prev, finding: { ...prev.finding, status } } : prev));
       return { success: true };
     } catch (err: unknown) {
       const parsed = extractApiError(err, 'Failed to update status');
@@ -170,7 +154,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     try {
       await bulkScansAPI.cancel(bulkId);
       toast.success('Bulk scan cancellation requested');
-      fetchBulk();
+      data.refresh();
       setShowCancelConfirm(false);
     } catch (err) {
       const msg = extractApiError(err, 'Failed to cancel bulk scan execution');
@@ -183,16 +167,37 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     }
   };
 
-  if (loading) {
+  if (data.loading) {
+    // Same tree shape as the loaded page (three conditional banners, a header slot, then the console), so React keeps
+    // the console mounted when data arrives and its animations carry on without restarting.
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-3">
-        <div className="size-8 rounded-full border-2 border-indigo-500/20 border-t-indigo-500 animate-spin" />
-        <span className="text-xs font-medium text-[var(--text-muted)]">Loading batch telemetry...</span>
+      <div className="bs-root mx-auto flex w-full min-w-0 max-w-[1680px] flex-col gap-4 pb-20">
+        {null}
+        {null}
+        {null}
+        <h1 className="m-0 flex items-center gap-2.5 text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
+          <Layers3 size={22} className="text-[var(--accent-primary)]" aria-hidden />
+          Bulk Scan
+        </h1>
+        <BulkScanConsole
+          view="queued"
+          starting
+          progress={0}
+          counts={{ total: 0, done: 0, failed: 0, cancelled: 0, running: 0, queued: 0, finished: 0, exact: false }}
+          checksDone={0}
+          checksTotal={0}
+          targetsDone={0}
+          issues={0}
+          elapsedSeconds={null}
+          tools={[]}
+          average={null}
+          panel={null}
+        />
       </div>
     );
   }
 
-  if (bulkFetchError) {
+  if (data.fetchError) {
     return (
       <div className="w-full max-w-lg mx-auto my-24 p-8 rounded-2xl border border-rose-500/30 bg-[var(--bg-card)] shadow-xs text-center space-y-4">
         <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto shadow-2xs">
@@ -200,14 +205,12 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         </div>
         <div>
           <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">Failed to Load Bulk Scan</h2>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            {bulkFetchError}
-          </p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">{data.fetchError}</p>
         </div>
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
             type="button"
-            onClick={fetchBulk}
+            onClick={data.refresh}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-2xs cursor-pointer"
           >
             <RefreshCw size={13} />
@@ -225,7 +228,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     );
   }
 
-  if (!bulk) {
+  if (!bulk || !counts || !view) {
     if (hasAccountMismatch && targetEmail && currentEmail) {
       return (
         <AccountMismatchNotFoundCard
@@ -244,9 +247,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         </div>
         <div>
           <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">Bulk Scan Not Found</h2>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            The requested batch scan job does not exist or has been removed.
-          </p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">The requested batch scan job does not exist or has been removed.</p>
         </div>
         <Link
           href="/dashboard/scans"
@@ -259,20 +260,15 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     );
   }
 
-  const childScans = (bulk.child_scans ?? bulk.scans ?? []) as unknown as ChildScan[];
-  const isActive = bulk.status === 'running' || bulk.status === 'queued';
-  const completedPct =
-    bulk.total_targets > 0 ? Math.round((bulk.completed_targets / bulk.total_targets) * 100) : 0;
-  const targets = [...new Set(findings.map((f) => (f as any).target ?? '').filter(Boolean))];
-  const filteredFindings = findings.filter((f) => {
-    if (severityFilter !== 'all' && f.severity?.toLowerCase() !== severityFilter.toLowerCase()) return false;
-    if (targetFilter !== 'all' && (f as any).target !== targetFilter) return false;
-    return true;
-  });
+  const active = isActiveBulkStatus(bulk.status);
+  const status = (bulk.status || '').toLowerCase();
+  const canCancel = bulk.capabilities?.can_cancel ?? active;
+  const canExport = bulk.capabilities?.can_export ?? (status === 'completed' || status === 'failed');
+  const average = averageScore(summaries, counts, findingsComplete);
+  const findingsShown = Math.max(bulk.total_findings, 0);
 
   return (
-    <div className="flex flex-col gap-6 w-full pb-20">
-      {/* ── Account Mismatch Notification Banner ── */}
+    <div className="bs-root mx-auto flex w-full min-w-0 max-w-[1680px] flex-col gap-4 pb-20">
       {hasAccountMismatch && !isDismissed && targetEmail && currentEmail && (
         <AccountMismatchBanner
           targetEmail={targetEmail}
@@ -283,7 +279,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         />
       )}
 
-      {/* Context Mismatch Banner */}
       {bulk.org_mismatch && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm shadow-xs">
           <div className="flex items-center gap-2.5">
@@ -302,7 +297,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         </div>
       )}
 
-      {/* Optional action error alert */}
       {actionError && (
         <ErrorRetryBanner
           error={actionError}
@@ -320,87 +314,94 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         />
       )}
 
-      {/* 1. Header with Controls */}
       <BulkScanHeader
         bulkId={bulkId}
-        status={bulk.status}
-        totalTargets={bulk.total_targets}
-        completedTargets={bulk.completed_targets}
-        failedTargets={bulk.failed_targets}
-        runningCount={childScans.filter((s) => s.status === 'running' || s.status === 'merging').length}
-        findingsCount={findings.length}
-        tools={bulk.tools || []}
-        isActive={isActive}
-        completedPct={completedPct}
-        startedAt={bulk.started_at}
-        completedAt={bulk.completed_at}
-        isFetching={findLoading}
+        view={view}
+        active={active}
+        totalTargets={counts.total}
+        toolCount={bulk.tools.length}
+        elapsedSeconds={elapsedSeconds(bulk, now)}
+        canExport={canExport}
+        canCancel={canCancel}
+        isFetching={data.findingsLoading}
         scheduleId={bulk.schedule_id}
         scheduleLabel={bulk.schedule_label}
-        onRefresh={() => {
-          fetchBulk();
-          fetchFindings();
-        }}
+        onRefresh={data.refresh}
         onCancelClick={() => setShowCancelConfirm(true)}
       />
 
-      {/* 2. Execution Telemetry & Cluster Overview (5 Bold Cards) */}
-      <BulkScanMetrics
-        totalTargets={bulk.total_targets}
-        completedTargets={bulk.completed_targets}
-        failedTargets={bulk.failed_targets}
-        runningCount={childScans.filter((s) => s.status === 'running' || s.status === 'merging').length}
-        findingsCount={findings.length}
-        isActive={isActive}
-        completedPct={completedPct}
+      <BulkScanConsole
+        view={view}
+        starting={starting}
+        progress={progress}
+        counts={counts}
+        checksDone={checksDone}
+        checksTotal={checks.total}
+        targetsDone={targetsDone}
+        issues={groups.length}
+        error={bulk.error}
+        elapsedSeconds={elapsedSeconds(bulk, now)}
+        tools={toolProgress}
+        average={average}
+        panel={
+          <BulkScanTargetsPanel
+            targets={bulk.targets ?? []}
+            childScans={children}
+            onSelect={(id) => setRowFocus((previous) => ({ id, seq: (previous?.seq ?? 0) + 1 }))}
+          />
+        }
       />
 
-      {/* 3. Vulnerability Severity Breakdown (Interactive Filter Cards) */}
+      <BulkScanOverview counts={counts} issues={groups.length} occurrences={findingsShown} childrenLoaded={children.length} />
+
+      <BulkScanTargets
+        childScans={children}
+        totalTargets={counts.total}
+        finishedTargets={targetsDone}
+        progress={progress}
+        color={VIEW_COLOR[view]}
+        findingsLoaded={data.findingsReady && findingsComplete}
+        focus={rowFocus}
+        strip={strip}
+        starting={starting}
+        pendingTargets={active ? (bulk.targets ?? []) : []}
+        tools={matrixTools}
+        summaries={summaries}
+        toolStatuses={toolStatuses}
+        register={register}
+      />
+
       <BulkScanSeverityCards
-        findings={findings}
+        counts={severityCounts}
         severityFilter={severityFilter}
+        partialNote={findingsComplete ? null : `Counts from ${findings.length} of ${data.findingsTotal} loaded findings`}
         onSeverityFilter={setSeverityFilter}
       />
 
-      {/* 4. Per-Target Execution Telemetry Table */}
-      <BulkScanTargets childScans={childScans} />
-
-      {/* 5. Findings Table */}
-      {findingsError && (
-        <ErrorRetryBanner
-          error="Failed to load findings stream."
-          compact
-          showRequestId={false}
-          onRetry={fetchFindings}
-        />
+      {data.findingsError && (
+        <ErrorRetryBanner error="Failed to load findings stream." compact showRequestId={false} onRetry={data.refetchFindings} />
       )}
 
       <BulkScanFindings
         findings={findings}
-        filteredFindings={filteredFindings}
+        findingsTotal={data.findingsTotal}
+        findingsReady={data.findingsReady}
+        totalTargets={counts.total}
         severityFilter={severityFilter}
-        targetFilter={targetFilter}
-        targets={targets}
-        isActive={isActive}
-        findLoading={findLoading}
-        onSeverityFilter={setSeverityFilter}
-        onTargetFilter={setTargetFilter}
-        onClearFilters={() => {
-          setSeverityFilter('all');
-          setTargetFilter('all');
-        }}
-        onRefresh={fetchFindings}
-        onSelectFinding={setSelectedFinding}
+        isLive={data.isLive}
+        loading={data.findingsLoading}
+        onRefresh={data.refetchFindings}
+        onLoadMore={data.loadMoreFindings}
+        onSelectFinding={(finding, scope) => setSelected({ finding, scope })}
       />
 
-      {/* Modals & Dialogs */}
-      {selectedFinding && (
+      {selected && (
         <FindingDetailModal
-          finding={selectedFinding}
-          onClose={() => setSelectedFinding(null)}
+          finding={selected.finding}
+          onClose={() => setSelected(null)}
           onStatusChange={handleStatusChange}
-          findingsList={findings}
-          onNavigateFinding={setSelectedFinding}
+          findingsList={[...selected.scope]}
+          onNavigateFinding={(finding) => setSelected((prev) => (prev ? { ...prev, finding } : prev))}
         />
       )}
 
@@ -423,23 +424,20 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         onOpenChange={setShowCancelConfirm}
       />
 
-      {/* Switch Workspace Profile Modal */}
-      {bulk && (
-        <ConfirmDialog
-          open={showSwitchOrgModal}
-          title="Switch Workspace Profile"
-          message={`This bulk scan belongs to ${bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'another profile')}.`}
-          detail={`Your active workspace is currently "${activeOrg?.name || 'Personal Workspace'}". Switch to ${bulk.org_name || 'the scan’s workspace'} to access reports, insights, and run actions under the appropriate profile.`}
-          confirmLabel={`Switch to ${bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'Workspace')}`}
-          cancelLabel="Stay in Current Profile"
-          variant="info"
-          onConfirm={() => {
-            setShowSwitchOrgModal(false);
-            switchOrg(bulk.is_personal ? null : (bulk.org_id ?? null));
-          }}
-          onCancel={() => setShowSwitchOrgModal(false)}
-        />
-      )}
+      <ConfirmDialog
+        open={showSwitchOrgModal}
+        title="Switch Workspace Profile"
+        message={`This bulk scan belongs to ${bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'another profile')}.`}
+        detail={`Your active workspace is currently "${activeOrg?.name || 'Personal Workspace'}". Switch to ${bulk.org_name || 'the scan’s workspace'} to access reports, insights, and run actions under the appropriate profile.`}
+        confirmLabel={`Switch to ${bulk.org_name || (bulk.is_personal ? 'Personal Workspace' : 'Workspace')}`}
+        cancelLabel="Stay in Current Profile"
+        variant="info"
+        onConfirm={() => {
+          setShowSwitchOrgModal(false);
+          switchOrg(bulk.is_personal ? null : (bulk.org_id ?? null));
+        }}
+        onCancel={() => setShowSwitchOrgModal(false)}
+      />
     </div>
   );
 }

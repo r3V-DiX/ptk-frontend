@@ -60,6 +60,7 @@ export function TargetWorkspace({
   const multiBtnRef = useRef<HTMLButtonElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const [pillStyle, setPillStyle] = useState<{ width: number; transform: string }>({
     width: 0,
@@ -128,6 +129,20 @@ export function TargetWorkspace({
   };
 
   const isMulti = scopeMode === 'multiple';
+  // Multi mode: when not typing, show targets side by side as compact chips inside the box.
+  const showInlineChips = isMulti && !editing && items.length > 0;
+
+  useEffect(() => {
+    if (editing) textareaRef.current?.focus();
+  }, [editing]);
+
+  // Multi mode: grow the textarea to fit every target (compact, capped), so the chips row is not needed.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || !isMulti) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 44), 110)}px`;
+  }, [inputValue, isMulti]);
 
   return (
     <section className={cn('card rv', isMulti ? 'multi' : 'single')} id="L">
@@ -204,7 +219,48 @@ export function TargetWorkspace({
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-4.3-4.3" />
         </svg>
+        {showInlineChips && (
+          <div
+            className="inline-chips"
+            role="button"
+            tabIndex={0}
+            aria-label="Edit targets"
+            onClick={() => setEditing(true)}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                setEditing(true);
+              }
+            }}
+          >
+            {items.slice(0, 60).map((it) => (
+              <span key={it.k} className={cn('chip', !it.t && 'x')}>
+                <span className="mono">{it.v}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${it.v}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveTarget(it.k);
+                  }}
+                >
+                  <svg className="ico" viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </span>
+            ))}
+            {items.length > 60 && (
+              <span className="chip">
+                <span className="mono">+{items.length - 60} more</span>
+              </span>
+            )}
+          </div>
+        )}
         <textarea
+          style={showInlineChips ? { display: 'none' } : undefined}
+          onFocus={() => setEditing(true)}
+          onBlur={() => setEditing(false)}
           ref={textareaRef}
           id="ta"
           data-no-focus-outline

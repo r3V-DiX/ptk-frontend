@@ -1,195 +1,200 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-targets.tsx
-// Authoritative Pentoolkit V2 Per-Target Execution Telemetry
+// Targets matrix: one row per target, one column per tool. Large batches render in pages of rows.
 
-import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
-import {
-  Globe,
-  Search,
-  Clock,
-  ChevronRight,
-  ShieldAlert,
-} from 'lucide-react';
-import { formatDate } from '@/features/findings/services/findings.service';
-import { deriveExecutionSummary, coverageCompactLabel } from '@/lib/utils/execution-coverage';
-import { StatusIndicator } from './bulk-scan-header';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
+import { pluralise } from '@/features/scans/lib/scan-metrics';
+import { BulkTargetRow, type MatrixTool } from './bulk-target-row';
+import type { TargetSummary } from './bulk-scan-model';
+import type { ToolStatusMap } from './use-child-tool-statuses';
+import { onSpotlightMove, useFitsWidth } from './use-page-utils';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
-export interface ChildScan {
+const PAGE_ROWS = 25;
+/** Widths in px of the fixed columns beside the tool columns, and of one tool column, row padding and column gap. */
+const WIDE_FIXED = 200 + 128 + 44 + 30 + 24;
+const TOOL_COLUMN = 38;
+const COLUMN_GAP = 8;
+/** Width the tool-coverage column needs beside the fixed ones. */
+const STRIP_COLUMN = 260;
+
+/** A row click on the targets panel: which child to show, and a counter so the same target can be asked for twice. */
+export interface RowFocus {
   id: string;
-  scan_id?: string;
-  target: string;
-  status: string;
-  findings_count?: number;
-  duration_seconds?: number | null;
-  started_at?: string | null;
-  completed_at?: string | null;
-  error?: string | null;
-  tool_statuses?: Record<string, string> | null;
-  tools?: string[];
-  tool_errors?: Record<string, string> | null;
+  seq: number;
 }
 
 interface BulkScanTargetsProps {
-  childScans: ChildScan[];
+  childScans: readonly ChildScanSummary[];
+  totalTargets: number;
+  finishedTargets: number;
+  /** The page's one progress value (0-100) and the colour of the current state. */
+  progress: number;
+  color: string;
+  findingsLoaded: boolean;
+  focus: RowFocus | null;
+  /** Many tools on a finished scan: one coverage strip per target instead of one cell per tool. */
+  strip: boolean;
+  /** True while the scan is starting: queued cells shimmer. */
+  starting: boolean;
+  /** Targets from the bulk record whose child scan may not exist yet; shown as queued rows meanwhile. */
+  pendingTargets: readonly string[];
+  tools: readonly MatrixTool[];
+  summaries: ReadonlyMap<string, TargetSummary>;
+  toolStatuses: ToolStatusMap;
+  register: (el: HTMLElement, id: string) => () => void;
 }
 
-function formatDuration(s: number) {
-  const m = Math.floor(s / 60);
-  return m > 0 ? `${m}m ${Math.round(s % 60)}s` : `${Math.round(s)}s`;
-}
-
-export function BulkScanTargets({ childScans }: BulkScanTargetsProps) {
+export function BulkScanTargets({
+  childScans,
+  totalTargets,
+  finishedTargets,
+  progress,
+  color,
+  findingsLoaded,
+  focus,
+  strip,
+  starting,
+  pendingTargets,
+  tools,
+  summaries,
+  toolStatuses,
+  register,
+}: BulkScanTargetsProps) {
+  const reduceMotion = useReducedMotion();
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE_ROWS);
+  const [handledFocus, setHandledFocus] = useState(0);
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const wide = useFitsWidth(body, WIDE_FIXED + (strip ? STRIP_COLUMN : tools.length * (TOOL_COLUMN + COLUMN_GAP)));
 
-  const filteredScans = useMemo(() => {
-    if (!search.trim()) return childScans;
-    const q = search.toLowerCase();
-    return childScans.filter((s) => s.target?.toLowerCase().includes(q));
-  }, [childScans, search]);
+  // A click on the targets panel shows that row: clear the filter and page far enough to render it.
+  if (focus && focus.seq !== handledFocus) {
+    setHandledFocus(focus.seq);
+    setSearch('');
+    setLimit((current) => Math.max(current, childScans.findIndex((scan) => scan.id === focus.id) + 1));
+  }
 
-  if (childScans.length === 0) return null;
+  useEffect(() => {
+    if (!focus) return;
+    const row = document.getElementById(`bs-row-${focus.id}`);
+    if (!row) return;
+    row.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    row.classList.remove('bs-hit');
+    void row.offsetWidth;
+    row.classList.add('bs-hit');
+    const clear = window.setTimeout(() => row.classList.remove('bs-hit'), 1800);
+    return () => window.clearTimeout(clear);
+  }, [focus, reduceMotion]);
+
+  // Targets without a child scan yet are shown as queued rows, so the table is alive from the first frame.
+  const rows = useMemo(() => {
+    if (pendingTargets.length === 0) return childScans;
+    const known = new Set(childScans.map((scan) => scan.target.toLowerCase()));
+    const waiting = pendingTargets
+      .filter((target) => !known.has(target.toLowerCase()))
+      .map((target, index): ChildScanSummary => ({ id: `pending-${index}`, bulk_scan_id: '', target, status: 'QUEUED', findings_count: 0, tools: [] }));
+    return waiting.length === 0 ? childScans : [...childScans, ...waiting];
+  }, [childScans, pendingTargets]);
+
+  const matches = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return query ? rows.filter((scan) => scan.target.toLowerCase().includes(query)) : rows;
+  }, [rows, search]);
+
+  if (rows.length === 0) return null;
+  const shown = matches.slice(0, limit);
 
   return (
-    <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-      {/* Header bar */}
-      <div className="p-5 sm:p-6 border-b border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center shrink-0">
-            <Globe size={20} strokeWidth={2.2} />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 flex items-center gap-2.5">
-              <span>Per-Target Execution Telemetry</span>
-              <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-                {childScans.length}
-              </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5 m-0">
-              Individual target runner state and execution metrics
-            </p>
-          </div>
+    <section
+      aria-label="Targets"
+      style={{ '--d': 2, '--bs-m': tools.length, '--c': color } as React.CSSProperties}
+      className="bs-rv rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs sm:p-5"
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">Targets</h3>
+        <small className="text-[12.5px] text-[var(--text-muted)]">
+          {finishedTargets} of {totalTargets} finished
+        </small>
+        <span className="bs-ph-bar" aria-hidden>
+          <i style={{ transform: `scaleX(${progress / 100})` }} />
+        </span>
+        <div className="hidden items-center gap-3 text-[11.5px] text-[var(--text-muted)] lg:flex" aria-hidden>
+          {[['Done', 'var(--status-success)'], ['Running', 'var(--accent-primary)'], ['Failed', 'var(--status-error)']].map(([label, color]) => (
+            <span key={label} className="inline-flex items-center gap-1.5">
+              <i className="size-2 rounded-full" style={{ backgroundColor: color }} />
+              {label}
+            </span>
+          ))}
         </div>
-
-        {/* Search Filter */}
-        <div className="relative w-full sm:w-72">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <label className="relative ml-auto w-full sm:w-52">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
           <input
-            type="text"
+            type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter targets by host..."
-            className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs font-mono"
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setLimit(PAGE_ROWS);
+            }}
+            placeholder="Filter by host…"
+            aria-label="Filter targets by host"
+            className="h-[34px] w-full rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] pl-8 pr-2.5 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
+        </label>
+      </div>
+
+      <div ref={setBody} data-compact={!wide} data-starting={starting} data-strip={strip} className="bs-mx">
+        <div className="bs-mx-head" aria-hidden>
+          <span>Target</span>
+          {strip ? (
+            <span>Tool coverage</span>
+          ) : (
+            tools.map((tool) => (
+              <span key={tool.id} className="bs-th" title={tool.label}>
+                {tool.caption}
+              </span>
+            ))
+          )}
+          <span className="text-right">Findings</span>
+          <span className="text-right">Score</span>
+          <span />
+        </div>
+
+        <div className="grid gap-1.5" onPointerMove={onSpotlightMove}>
+          {shown.map((scan) => (
+            <BulkTargetRow
+              key={scan.id}
+              scan={scan}
+              summary={summaries.get(scan.id)}
+              toolStatuses={toolStatuses[scan.id]}
+              tools={tools}
+              findingsLoaded={findingsLoaded}
+              strip={strip}
+              register={register}
+            />
+          ))}
+          {matches.length === 0 && (
+            <p className="m-0 py-10 text-center text-sm text-[var(--text-muted)]">No targets matched &ldquo;{search}&rdquo;</p>
+          )}
         </div>
       </div>
 
-      {/* Table Area */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs sm:text-sm">
-          <thead>
-            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)]">
-              <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs">Target Host</th>
-              <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs">Runner Status</th>
-              <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs">Findings</th>
-              <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs hidden md:table-cell">Duration</th>
-              <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs hidden lg:table-cell">Started</th>
-              <th className="px-6 py-3.5 text-right font-semibold uppercase tracking-wider text-xs">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
-            {filteredScans.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-12 text-sm text-[var(--text-muted)]">
-                  No targets matched &ldquo;{search}&rdquo;
-                </td>
-              </tr>
-            ) : (
-              filteredScans.map((scan) => {
-                const sid = scan.scan_id ?? scan.id;
-                const findingsCount = scan.findings_count ?? 0;
-                const execSummary = deriveExecutionSummary(scan.status, scan.tool_statuses, scan.tools ?? []);
-                const coverageLabel = coverageCompactLabel(execSummary);
-
-                return (
-                  <tr
-                    key={sid}
-                    className="hover:bg-[var(--bg-elevated)] transition-colors group"
-                  >
-                    {/* Target Host */}
-                    <td className="px-6 py-4 font-mono font-semibold text-[var(--text-primary)] text-xs sm:text-sm">
-                      <div className="flex items-center gap-2.5">
-                        <span className="size-2 rounded-full bg-indigo-500 shrink-0" />
-                        <span className="truncate max-w-[240px] sm:max-w-xs">{scan.target}</span>
-                      </div>
-                    </td>
-
-                    {/* Runner Status & Coverage */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusIndicator status={scan.status} />
-                        {coverageLabel && (
-                          <span
-                            className={`text-xs px-2.5 py-0.5 rounded-md font-mono font-semibold border ${
-                              execSummary.coverage === 'no_success'
-                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                            }`}
-                          >
-                            {coverageLabel}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Findings */}
-                    <td className="px-6 py-4">
-                      {findingsCount > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-500/10 text-orange-400 border border-orange-500/20">
-                          <ShieldAlert size={13} />
-                          <span>{findingsCount}</span>
-                        </span>
-                      ) : (
-                        <span className="text-[var(--text-muted)] font-mono text-sm">0</span>
-                      )}
-                    </td>
-
-                    {/* Duration */}
-                    <td className="px-6 py-4 hidden md:table-cell text-[var(--text-muted)] font-mono text-xs sm:text-sm">
-                      {scan.duration_seconds ? (
-                        <span className="flex items-center gap-1.5">
-                          <Clock size={13} />
-                          <span>{formatDuration(scan.duration_seconds)}</span>
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-
-                    {/* Started */}
-                    <td className="px-6 py-4 hidden lg:table-cell text-[var(--text-muted)] font-mono text-xs sm:text-sm">
-                      {scan.started_at ? formatDate(scan.started_at) : '—'}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-6 py-4 text-right">
-                      {sid ? (
-                        <Link
-                          href={`/dashboard/scans/${sid}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 transition-colors no-underline"
-                        >
-                          <span>Scan Details</span>
-                          <ChevronRight size={14} />
-                        </Link>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      {matches.length > limit && (
+        <button
+          type="button"
+          onClick={() => setLimit((current) => current + PAGE_ROWS)}
+          className="mt-3 inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[13px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)]"
+        >
+          Show more · {pluralise(matches.length - limit, 'target')} remaining
+        </button>
+      )}
+      {rows.length < totalTargets && (
+        <p className="m-0 mt-2 text-xs text-[var(--text-muted)]">
+          {rows.length} of {totalTargets} targets loaded.
+        </p>
+      )}
+    </section>
   );
 }

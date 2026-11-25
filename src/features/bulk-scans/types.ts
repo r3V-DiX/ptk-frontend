@@ -21,6 +21,7 @@ export interface BulkScanItem {
     progress_percent: number;
     total_findings: number;
     tools: string[];
+    targets?: string[];
     options?: Record<string, any>;
     target_source?: string;
     parent_target?: string | null;

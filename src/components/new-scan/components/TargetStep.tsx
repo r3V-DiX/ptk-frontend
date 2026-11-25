@@ -4,6 +4,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Info } from 'lucide-react';
 import { type ScanMode } from './ModeSwitcher';
 import { TargetWorkspace, type TargetItem } from './TargetWorkspace';
 import { ScopeIntelligence } from './ScopeIntelligence';
@@ -92,6 +93,15 @@ export default function TargetStep({
     },
     [toastInfo, toastWarn, toastErr]
   );
+
+  // Shown inline, not as a toast: toasts sit bottom-right, on top of the wizard's primary button.
+  const [switchNotice, setSwitchNotice] = useState(false);
+  const switchTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const announceSwitch = useCallback(() => {
+    setSwitchNotice(true);
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    switchTimerRef.current = setTimeout(() => setSwitchNotice(false), 5000);
+  }, []);
 
   useEffect(() => {
     if (error) {
@@ -189,7 +199,7 @@ export default function TargetStep({
         if (mode !== 'schedule') {
           onScopeModeChange?.('multiple');
         }
-        showNotice('Multiple targets detected. Switched to Multiple Targets.', 'info');
+        announceSwitch();
       } else if (isSwitchingToSingle) {
         setScopeMode('single');
         setAutoSwitched(false);
@@ -207,7 +217,7 @@ export default function TargetStep({
         setTarget(first);
       }
     },
-    [scopeMode, autoSwitched, mode, onScopeModeChange, setTarget, setTargets, clearError, triggerValidationDelay, showNotice]
+    [scopeMode, autoSwitched, mode, onScopeModeChange, setTarget, setTargets, clearError, triggerValidationDelay, showNotice, announceSwitch]
   );
 
   const handleScopeModeChange = useCallback(
@@ -226,10 +236,10 @@ export default function TargetStep({
       }
 
       if (isAuto) {
-        showNotice('Multiple targets detected. Switched to Multiple Targets.', 'info');
+        announceSwitch();
       }
     },
-    [scopeMode, items.length, mode, onScopeModeChange, showNotice]
+    [scopeMode, items.length, mode, onScopeModeChange, showNotice, announceSwitch]
   );
 
   const handleRemoveTarget = useCallback(
@@ -282,7 +292,7 @@ export default function TargetStep({
         setScopeMode('multiple');
         setAutoSwitched(true);
         if (mode !== 'schedule') onScopeModeChange?.('multiple');
-        showNotice('Multiple targets detected. Switched to Multiple Targets.', 'info');
+        announceSwitch();
       }
 
       setTargets(nextText);
@@ -290,7 +300,7 @@ export default function TargetStep({
 
       showNotice(`Imported ${importedLines.length} line${importedLines.length > 1 ? 's' : ''} from ${fileName}.`, 'info');
     },
-    [rawText, scopeMode, mode, onScopeModeChange, setTargets, setTarget, triggerValidationDelay, showNotice]
+    [rawText, scopeMode, mode, onScopeModeChange, setTargets, setTarget, triggerValidationDelay, showNotice, announceSwitch]
   );
 
   const selectedHosts = useMemo(() => {
@@ -326,7 +336,7 @@ export default function TargetStep({
         if (mode !== 'schedule') {
           onScopeModeChange?.('multiple');
         }
-        showNotice('Multiple targets detected. Switched to Multiple Targets.', 'info');
+        announceSwitch();
       } else if (nextLines.length <= 1 && scopeMode === 'multiple' && autoSwitched) {
         setScopeMode('single');
         setAutoSwitched(false);
@@ -346,6 +356,7 @@ export default function TargetStep({
       setTargets,
       triggerValidationDelay,
       showNotice,
+      announceSwitch,
     ]
   );
 
@@ -375,14 +386,14 @@ export default function TargetStep({
           setScopeMode('multiple');
           setAutoSwitched(true);
           if (mode !== 'schedule') onScopeModeChange?.('multiple');
-          showNotice('Multiple targets detected. Switched to Multiple Targets.', 'info');
+          announceSwitch();
         }
 
         setTargets(nextLines.join('\n'));
         setTarget(nextLines[0] || '');
       }
     },
-    [rawText, scopeMode, autoSwitched, mode, onScopeModeChange, setTargets, setTarget, triggerValidationDelay, showNotice]
+    [rawText, scopeMode, autoSwitched, mode, onScopeModeChange, setTargets, setTarget, triggerValidationDelay, showNotice, announceSwitch]
   );
 
   const handleClearSelection = useCallback(() => {
@@ -409,11 +420,21 @@ export default function TargetStep({
   useEffect(() => {
     return () => {
       if (validatingTimerRef.current) clearTimeout(validatingTimerRef.current);
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
     };
   }, []);
 
   return (
     <div className="ptk-target-scope">
+      {switchNotice && (
+        <div
+          role="status"
+          className="mb-3 flex items-center gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--accent-subtle)] px-3 py-2 text-[13px] font-medium text-[var(--text-primary)]"
+        >
+          <Info size={14} className="shrink-0 text-[var(--accent-primary)]" aria-hidden />
+          Multiple targets detected. Switched to Multiple Targets.
+        </div>
+      )}
       <div className="cols-host">
       <div className="cols">
         <TargetWorkspace

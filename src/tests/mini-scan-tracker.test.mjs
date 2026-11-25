@@ -11,6 +11,14 @@ import {
   extractProgressPercent,
   deriveActivity,
   transformScan,
+  summarizeTools,
+  mapBulkState,
+  mapChildState,
+  buildTargetRows,
+  transformBulk,
+  keepProgressMonotonic,
+  compareByCreatedDesc,
+  isBulkItem,
 } from '../components/scans/mini-tracker/tracker-helpers.ts';
 
 test('cleanHost formats domain and hostname correctly', () => {
@@ -277,4 +285,138 @@ test('Ask Copilot side-by-side layout, 12-16px gap, and position restoration ver
   const trackerRightExpanded = Math.max(22, (winW - copilotExpandedLeft) + GAP); // 698
   const trackerRightEdgeExpanded = winW - trackerRightExpanded; // 742
   assert.equal(copilotExpandedLeft - trackerRightEdgeExpanded, 14, 'Popups must maintain 14px gap when Copilot is expanded');
+});
+
+const baseBulk = {
+  id: 'bulk_1',
+  status: 'running',
+  total_targets: 40,
+  completed_targets: 10,
+  failed_targets: 2,
+  progress_percent: 30,
+  tools: ['nmap', 'nuclei', 'zap'],
+  created_at: '2026-11-16T10:00:00Z',
+  started_at: new Date(Date.now() - 65000).toISOString(),
+};
+
+test('summarizeTools names up to two tools and collapses the rest', () => {
+  assert.equal(summarizeTools([]), 'Bulk scan');
+  assert.equal(summarizeTools(['nmap']), 'Nmap');
+  assert.equal(summarizeTools(['nmap', 'nuclei']), 'Nmap · Nuclei');
+  assert.equal(summarizeTools(['nmap', 'nuclei', 'zap']), 'Nmap +2');
+});
+
+test('mapBulkState derives running, done, partial, failed and cancelled', () => {
+  assert.equal(mapBulkState('queued', 0, 0, 5), 'running');
+  assert.equal(mapBulkState('running', 2, 1, 5), 'running');
+  assert.equal(mapBulkState('completed', 5, 0, 5), 'done');
+  assert.equal(mapBulkState('completed', 3, 2, 5), 'partial');
+  assert.equal(mapBulkState('completed', 0, 5, 5), 'failed');
+  assert.equal(mapBulkState('failed', 0, 0, 5), 'failed');
+  assert.equal(mapBulkState('failed', 2, 3, 5), 'partial');
+  assert.equal(mapBulkState('cancelled', 1, 0, 5), 'cancelled');
+});
+
+test('mapChildState maps child scan statuses to target row states', () => {
+  assert.equal(mapChildState('queued'), 'queued');
+  assert.equal(mapChildState('running'), 'running');
+  assert.equal(mapChildState('merging'), 'running');
+  assert.equal(mapChildState('completed'), 'done');
+  assert.equal(mapChildState('timeout'), 'failed');
+  assert.equal(mapChildState('cancelled'), 'cancelled');
+});
+
+test('buildTargetRows merges pending targets, dedupes, sorts and caps rows', () => {
+  const children = [
+    { id: 'a', target: 'https://a.com', status: 'completed' },
+    { id: 'b', target: 'b.com', status: 'running' },
+    { id: 'c', target: 'c.com', status: 'failed' },
+  ];
+  const { rows, total } = buildTargetRows(children, ['a.com', 'd.com']);
+  assert.deepEqual(rows.map((r) => `${r.host}:${r.state}`), [
+    'b.com:running',
+    'c.com:failed',
+    'd.com:queued',
+    'a.com:done',
+  ]);
+  assert.equal(total, 4);
+
+  const many = Array.from({ length: 120 }, (_, i) => `t${i}.com`);
+  const capped = buildTargetRows([], many);
+  assert.equal(capped.rows.length, 50);
+  assert.equal(capped.total, 120);
+});
+
+test('transformBulk builds a single running item from real bulk fields', () => {
+  const item = transformBulk(baseBulk);
+  assert.equal(item.kind, 'bulk');
+  assert.equal(item.state, 'running');
+  assert.equal(item.pct, 30);
+  assert.equal(item.targetCount, 40);
+  assert.equal(item.tools, 'Nmap +2');
+  assert.equal(item.activity, '12 of 40 targets done');
+  assert.equal(item.elapsed, '01:05');
+  assert.equal(isBulkItem(item), true);
+  assert.equal(isBulkItem(transformScan({ id: 's', target: 'a.com', status: 'running' })), false);
+});
+
+test('transformBulk covers queued, completed, partial, failed and cancelled', () => {
+  const queued = transformBulk({ ...baseBulk, status: 'queued', completed_targets: 0, failed_targets: 0, progress_percent: 0, started_at: null });
+  assert.equal(queued.state, 'running');
+  assert.equal(queued.pct, 0);
+  assert.equal(queued.activity, 'Queued for execution');
+
+  const done = transformBulk({ ...baseBulk, status: 'completed', completed_targets: 40, failed_targets: 0, progress_percent: 100, completed_at: new Date().toISOString() });
+  assert.equal(done.state, 'done');
+  assert.equal(done.pct, 100);
+
+  const partial = transformBulk({ ...baseBulk, status: 'completed', completed_targets: 38, failed_targets: 2, progress_percent: 100 });
+  assert.equal(partial.state, 'partial');
+  assert.equal(partial.activity, '38 completed, 2 failed of 40 targets');
+
+  const failed = transformBulk({ ...baseBulk, status: 'completed', completed_targets: 0, failed_targets: 40 });
+  assert.equal(failed.state, 'failed');
+  assert.equal(failed.activity, 'All 40 targets failed');
+
+  const cancelled = transformBulk({ ...baseBulk, status: 'cancelled' });
+  assert.equal(cancelled.state, 'cancelled');
+  assert.equal(cancelled.activity, 'Cancelled after 12 of 40 targets');
+});
+
+test('transformBulk falls back to finished/total when progress_percent is missing', () => {
+  const { progress_percent: _omit, ...noPct } = baseBulk;
+  assert.equal(transformBulk(noPct).pct, 30);
+});
+
+test('keepProgressMonotonic never lowers running progress', () => {
+  const prev = transformBulk({ ...baseBulk, progress_percent: 60 });
+  const lower = transformBulk({ ...baseBulk, progress_percent: 40 });
+  assert.equal(keepProgressMonotonic(lower, prev).pct, 60);
+  const higher = transformBulk({ ...baseBulk, progress_percent: 80 });
+  assert.equal(keepProgressMonotonic(higher, prev).pct, 80);
+  const done = transformBulk({ ...baseBulk, status: 'completed', completed_targets: 40, failed_targets: 0 });
+  assert.equal(keepProgressMonotonic(done, prev).pct, 100);
+});
+
+test('compareByCreatedDesc sorts newest first and tolerates missing dates', () => {
+  const items = [
+    { id: 'old', createdAt: '2026-11-01T00:00:00Z' },
+    { id: 'none' },
+    { id: 'new', createdAt: '2026-11-10T00:00:00Z' },
+  ];
+  assert.deepEqual(items.sort(compareByCreatedDesc).map((i) => i.id), ['new', 'old', 'none']);
+});
+
+test('Bulk scans feed the tracker without duplicating child scans', () => {
+  const hookSource = readFileSync(
+    new URL('../components/scans/mini-tracker/use-mini-scan-tracker.ts', import.meta.url),
+    'utf8'
+  );
+  assert.ok(hookSource.includes('!s.bulk_scan_id'), 'Child scans of a bulk scan must be excluded from single items');
+  assert.ok(hookSource.includes('ptk:bulk-scan-started'), 'Hook must listen for newly started bulk scans');
+  const serviceSource = readFileSync(
+    new URL('../features/bulk-scans/services/bulk-scans.service.ts', import.meta.url),
+    'utf8'
+  );
+  assert.ok(serviceSource.includes('ptk:bulk-scan-started'), 'Bulk service must announce created bulk scans');
 });

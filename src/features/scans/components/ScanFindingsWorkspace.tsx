@@ -1,41 +1,78 @@
 'use client';
 // src/features/scans/components/ScanFindingsWorkspace.tsx
+// "Issues Found" tab: priority filter, one toolbar (search, view, density, filters, refresh),
+// grouped finding cards and the empty / loading / error states.
 
-import React, { useState, useMemo, useCallback } from 'react';
-import {
-    Search,
-    Download,
-    RotateCcw,
-    Layers,
-    ShieldAlert,
-    X,
-    Filter,
-} from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { AlignJustify, Filter, LayoutList, RotateCcw, Search, ShieldCheck, ShieldAlert, X } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
-import { getEffectiveCvss } from '@/lib/utils/severity';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
-import ScanPriorityGroup from './ScanPriorityGroup';
+import { SEV_ORDER, SEVERITY_CONFIG, type SevKey } from '@/lib/utils/severity';
+import {
+    PRIORITY_CONFIG,
+    PRIORITY_ORDER,
+    SEVERITY_COLOR,
+    countByPriority,
+    findingSeverity,
+    priorityOf,
+    type PriorityId,
+} from '@/features/scans/lib/scan-metrics';
+import { normaliseCategory } from '@/features/scans/lib/scan-findings-utils';
 import ScanFindingCard from './ScanFindingCard';
+import ScanFindingGroup from './ScanFindingGroup';
+import ScanSegmented, { type SegmentedOption } from './ScanSegmented';
+import { stagger } from './scan-report-style';
 
-export type GroupMode = 'priority' | 'severity' | 'table';
+type ViewMode = 'priority' | 'severity';
+type Density = 'comfortable' | 'compact';
+
+const PAGE_SIZES = [25, 50, 100, 0] as const;
+const DEFAULT_PAGE_SIZE = 50;
+const SELECT_CLASS =
+    'h-[34px] min-w-[150px] cursor-pointer rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-[13px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent-primary)_14%,transparent)]';
+
+const VIEW_OPTIONS: readonly SegmentedOption<ViewMode>[] = [
+    { value: 'priority', label: 'Priority' },
+    { value: 'severity', label: 'Severity' },
+];
+const DENSITY_OPTIONS: readonly SegmentedOption<Density>[] = [
+    { value: 'comfortable', label: <LayoutList size={16} />, ariaLabel: 'Comfortable view', title: 'Comfortable view' },
+    { value: 'compact', label: <AlignJustify size={16} />, ariaLabel: 'Compact view', title: 'Compact view' },
+];
+
+const STATUS_OPTIONS = [
+    { value: 'open', label: 'Open' },
+    { value: 'fixed', label: 'Fixed / Verified' },
+    { value: 'accepted_risk', label: 'Accepted Risk' },
+    { value: 'false_positive', label: 'False Positive' },
+] as const;
 
 interface Props {
     scanId: string;
     target: string;
     findings: Finding[];
-    filteredFindings?: Finding[];
     findingsLoading?: boolean;
     findingsError?: string;
+    isLive: boolean;
+    /** Plan-to-fix toggles only make sense once a score exists. */
     severityFilter: string;
-    currentStatus: string;
-    toolStatuses?: Record<string, string> | null;
-    tools?: string[];
-    onClearFilter: () => void;
-    onSeverityFilter: (sev: string) => void;
+    priorityFilter: PriorityId | null;
+    onPriorityFilter: (priority: PriorityId | null) => void;
+    onClearSeverityFilter: () => void;
     onRefresh: () => void;
     onSelectFinding: (finding: Finding) => void;
-    onExclusionChange?: (findingId: string, excluded: boolean) => void;
+}
+
+function EmptyState({ icon, title, body, action }: { icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }) {
+    return (
+        <div className="grid justify-items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-6 py-11 text-center shadow-xs">
+            <span className="mb-1.5 grid size-[52px] place-items-center rounded-2xl bg-[var(--bg-elevated)] text-[var(--text-muted)]">{icon}</span>
+            <h3 className="m-0 text-base font-bold text-[var(--text-primary)]">{title}</h3>
+            <p className="m-0 max-w-[26rem] text-[13.5px] text-[var(--text-muted)]">{body}</p>
+            {action}
+        </div>
+    );
 }
 
 export default function ScanFindingsWorkspace({
@@ -44,433 +81,318 @@ export default function ScanFindingsWorkspace({
     findings,
     findingsLoading = false,
     findingsError,
+    isLive,
     severityFilter,
-    onClearFilter,
+    priorityFilter,
+    onPriorityFilter,
+    onClearSeverityFilter,
     onRefresh,
     onSelectFinding,
 }: Props) {
-    const [searchQuery, setSearchQuery] = useState('');
-    const [groupMode, setGroupMode] = useState<GroupMode>('priority');
-    const [statusFilter, setStatusFilter] = useState<string>('all');
-    const [moduleFilter, setModuleFilter] = useState<string>('all');
-    const [owaspFilter, setOwaspFilter] = useState<string>('all');
+    const fieldId = useId();
+    const [search, setSearch] = useState('');
+    const [view, setView] = useState<ViewMode>('priority');
+    const [density, setDensity] = useState<Density>('comfortable');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [moduleFilter, setModuleFilter] = useState('all');
+    const [owaspFilter, setOwaspFilter] = useState('all');
     const [showFilters, setShowFilters] = useState(false);
+    const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+    const [noticesOpen, setNoticesOpen] = useState(false);
 
-    // Available modules/tools
-    const availableModules = useMemo(() => {
-        const set = new Set<string>();
-        findings.forEach(f => {
-            if (f.tool) set.add(f.tool);
+    const modules = useMemo(() => [...new Set(findings.map(f => f.tool).filter(Boolean))], [findings]);
+    const owaspCategories = useMemo(() => [...new Set(findings.map(f => normaliseCategory(f.owasp_category)).filter((c): c is string => c !== null))], [findings]);
+
+    // Everything except the priority chip, so the chip counts match what each chip would show.
+    const matched = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        return findings.filter(f => {
+            if (severityFilter !== 'all' && findingSeverity(f) !== severityFilter.toLowerCase()) return false;
+            if (statusFilter !== 'all' && (f.status || 'open').toLowerCase() !== statusFilter) return false;
+            if (moduleFilter !== 'all' && f.tool !== moduleFilter) return false;
+            if (owaspFilter !== 'all' && normaliseCategory(f.owasp_category) !== owaspFilter) return false;
+            if (!query) return true;
+            return (
+                f.title?.toLowerCase().includes(query) ||
+                f.tool?.toLowerCase().includes(query) ||
+                getToolDisplayName(f.tool).toLowerCase().includes(query) ||
+                (Array.isArray(f.cve_ids) && f.cve_ids.some(cve => cve.toLowerCase().includes(query))) ||
+                normaliseCategory(f.owasp_category)?.toLowerCase().includes(query) ||
+                f.cwe_id?.toLowerCase().includes(query) ||
+                f.description?.toLowerCase().includes(query)
+            );
         });
-        return Array.from(set);
-    }, [findings]);
+    }, [findings, search, severityFilter, statusFilter, moduleFilter, owaspFilter]);
 
-    // Available OWASP categories
-    const availableOwasp = useMemo(() => {
-        const set = new Set<string>();
-        findings.forEach(f => {
-            if (f.owasp_category) set.add(f.owasp_category);
+    const priorityCounts = useMemo(() => countByPriority(matched), [matched]);
+
+    // Most severe first, so a page-size cut never hides the findings that matter most.
+    const visible = useMemo(() => {
+        const list = priorityFilter ? matched.filter(f => priorityOf(findingSeverity(f)) === priorityFilter) : matched;
+        return [...list].sort((a, b) => SEV_ORDER.indexOf(findingSeverity(a)) - SEV_ORDER.indexOf(findingSeverity(b)));
+    }, [matched, priorityFilter]);
+    const paged = pageSize === 0 ? visible : visible.slice(0, pageSize);
+
+    const dropdownFilterCount = (statusFilter !== 'all' ? 1 : 0) + (moduleFilter !== 'all' ? 1 : 0) + (owaspFilter !== 'all' ? 1 : 0);
+    const anyFilter = dropdownFilterCount > 0 || severityFilter !== 'all' || priorityFilter !== null || search.trim() !== '';
+
+    const clearAll = () => {
+        setSearch('');
+        setStatusFilter('all');
+        setModuleFilter('all');
+        setOwaspFilter('all');
+        onPriorityFilter(null);
+        onClearSeverityFilter();
+    };
+
+    const priorityOptions: SegmentedOption<PriorityId | 'all'>[] = [
+        { value: 'all', label: 'All', count: matched.length },
+        ...PRIORITY_ORDER.map(id => ({ value: id, label: PRIORITY_CONFIG[id].label, count: priorityCounts[id] })),
+    ];
+
+    const renderCards = (list: Finding[]) =>
+        list.map((finding, index) => (
+            <ScanFindingCard
+                key={finding.id}
+                finding={finding}
+                index={index}
+                onSelectFinding={onSelectFinding}
+            />
+        ));
+
+    let body: React.ReactNode;
+    if (findingsLoading && findings.length === 0) {
+        body = (
+            <div className="grid gap-2.5" aria-busy="true" aria-label="Loading findings">
+                {[0, 1, 2, 3].map(i => (
+                    <div key={i} className="h-28 animate-pulse rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)]" style={{ animationDelay: `${i * 120}ms` }} />
+                ))}
+            </div>
+        );
+    } else if (findings.length === 0) {
+        body = findingsError ? null : isLive ? (
+            <EmptyState
+                icon={<ShieldAlert size={24} />}
+                title="No findings yet"
+                body="Findings appear here as each check finishes."
+            />
+        ) : (
+            <EmptyState
+                icon={<ShieldCheck size={24} className="text-[var(--status-success)]" />}
+                title="No issues found"
+                body="All checks finished and nothing needs your attention."
+            />
+        );
+    } else if (visible.length === 0) {
+        body = (
+            <EmptyState
+                icon={<Search size={24} />}
+                title="No results match"
+                body="Try a different search or clear the filters."
+                action={
+                    <button
+                        type="button"
+                        onClick={clearAll}
+                        className="mt-2 inline-flex h-9 cursor-pointer items-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] shadow-xs transition-colors hover:bg-[var(--bg-hover)]"
+                    >
+                        Clear filters
+                    </button>
+                }
+            />
+        );
+    } else if (view === 'priority') {
+        body = PRIORITY_ORDER.map(id => {
+            const items = paged.filter(f => priorityOf(findingSeverity(f)) === id);
+            if (items.length === 0) return null;
+            const config = PRIORITY_CONFIG[id];
+            // Notices fold away by default, unless the user is explicitly looking for them.
+            const foldable = id === 'notice' && !anyFilter;
+            return (
+                <ScanFindingGroup
+                    key={id}
+                    title={config.label}
+                    color={config.color}
+                    count={items.length}
+                    hint={config.hint}
+                    collapsed={foldable && !noticesOpen}
+                    onToggle={foldable ? () => setNoticesOpen(value => !value) : undefined}
+                >
+                    {renderCards(items)}
+                </ScanFindingGroup>
+            );
         });
-        return Array.from(set);
-    }, [findings]);
-
-    // Filter findings
-    const displayFindings = useMemo(() => {
-        let list = findings;
-
-        // Severity filter
-        if (severityFilter && severityFilter !== 'all') {
-            list = list.filter(f => (f.effective_severity || f.severity || '').toLowerCase() === severityFilter.toLowerCase());
-        }
-
-        // Status filter
-        if (statusFilter !== 'all') {
-            list = list.filter(f => (f.status || 'open').toLowerCase() === statusFilter.toLowerCase());
-        }
-
-        // Module filter
-        if (moduleFilter !== 'all') {
-            list = list.filter(f => f.tool === moduleFilter);
-        }
-
-        // OWASP filter
-        if (owaspFilter !== 'all') {
-            list = list.filter(f => (f.owasp_category || '').includes(owaspFilter));
-        }
-
-        // Search query
-        if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase().trim();
-            list = list.filter(f => {
-                const titleMatch = f.title?.toLowerCase().includes(q);
-                const toolMatch = f.tool?.toLowerCase().includes(q) || getToolDisplayName(f.tool).toLowerCase().includes(q);
-                const cveMatch = Array.isArray(f.cve_ids) && f.cve_ids.some(c => c.toLowerCase().includes(q));
-                const owaspMatch = f.owasp_category?.toLowerCase().includes(q);
-                const descMatch = f.description?.toLowerCase().includes(q);
-                return titleMatch || toolMatch || cveMatch || owaspMatch || descMatch;
-            });
-        }
-
-        return list;
-    }, [findings, severityFilter, statusFilter, moduleFilter, owaspFilter, searchQuery]);
-
-    const [pageSize, setPageSize] = useState<number>(50);
-
-    // Paginated findings for high volume safety
-    const pagedFindings = useMemo(() => {
-        if (pageSize === 0 || displayFindings.length <= pageSize) return displayFindings;
-        return displayFindings.slice(0, pageSize);
-    }, [displayFindings, pageSize]);
-
-    // Partition into Priority Groups
-    const priorityGroups = useMemo(() => {
-        const fixnow: Finding[] = [];
-        const plan: Finding[] = [];
-        const monitor: Finding[] = [];
-
-        pagedFindings.forEach(f => {
-            const s = (f.effective_severity || f.severity || '').toLowerCase();
-            if (s === 'critical' || s === 'high') {
-                fixnow.push(f);
-            } else if (s === 'medium') {
-                plan.push(f);
-            } else {
-                monitor.push(f);
-            }
+    } else {
+        body = SEV_ORDER.map((severity: SevKey) => {
+            const items = paged.filter(f => findingSeverity(f) === severity);
+            if (items.length === 0) return null;
+            return (
+                <ScanFindingGroup key={severity} title={SEVERITY_CONFIG[severity].label} color={SEVERITY_COLOR[severity]} count={items.length}>
+                    {renderCards(items)}
+                </ScanFindingGroup>
+            );
         });
-
-        return { fixnow, plan, monitor };
-    }, [pagedFindings]);
-
-    // Partition into Severity Groups
-    const severityGroups = useMemo(() => {
-        const groups: Record<string, Finding[]> = {
-            critical: [],
-            high: [],
-            medium: [],
-            low: [],
-            info: [],
-        };
-        pagedFindings.forEach(f => {
-            const s = (f.effective_severity || f.severity || 'info').toLowerCase();
-            if (groups[s]) groups[s].push(f);
-            else groups.info.push(f);
-        });
-        return groups;
-    }, [pagedFindings]);
-
-    // Export CSV with sanitized filename
-    const handleExportCsv = useCallback(() => {
-        if (displayFindings.length === 0) return;
-        const headers = ['Title', 'Severity', 'Status', 'Module', 'CVSS', 'CVE', 'OWASP'];
-        const escapeCsv = (str: string | number | undefined | null) => {
-            if (str == null) return '""';
-            const s = String(str).replace(/"/g, '""');
-            return `"${s}"`;
-        };
-        const rows = displayFindings.map(f => [
-            escapeCsv(f.title),
-            escapeCsv(f.effective_severity || f.severity),
-            escapeCsv(f.status),
-            escapeCsv(getToolDisplayName(f.tool)),
-            escapeCsv(getEffectiveCvss(f.cvss_score, f.effective_severity || f.severity).toFixed(1)),
-            escapeCsv(Array.isArray(f.cve_ids) ? f.cve_ids.join('; ') : '–'),
-            escapeCsv(f.owasp_category ?? '–'),
-        ]);
-        const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const safeTarget = (target || 'scan').replace(/[^a-zA-Z0-9.-]/g, '_');
-        const link = document.createElement('a');
-        link.setAttribute('href', url);
-        link.setAttribute('download', `findings-${safeTarget}-${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }, [displayFindings, target]);
-
-    const activeFilterCount = (severityFilter !== 'all' ? 1 : 0) +
-        (statusFilter !== 'all' ? 1 : 0) +
-        (moduleFilter !== 'all' ? 1 : 0) +
-        (owaspFilter !== 'all' ? 1 : 0) +
-        (searchQuery ? 1 : 0);
+    }
 
     return (
-        <div className="flex flex-col gap-5">
-            {/* ── Search & Controls Toolbar ─────────────────────────────── */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                {/* Search Bar */}
-                <div className="relative flex-1 max-w-lg">
-                    <Search
-                        size={15}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
-                    />
+        <div className="flex flex-col">
+            <div style={stagger(5)} className="sr-rv mb-3">
+                <ScanSegmented
+                    label="Filter by priority"
+                    fill
+                    options={priorityOptions}
+                    value={priorityFilter ?? 'all'}
+                    onChange={value => onPriorityFilter(value === 'all' ? null : value)}
+                />
+            </div>
+
+            {/* ── One toolbar ─────────────────────────────────────────── */}
+            <div
+                style={stagger(6)}
+                className="sr-rv flex flex-wrap items-center gap-1.5 rounded-[13px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1.5 shadow-xs transition-shadow duration-300 focus-within:border-[var(--accent-primary)] focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-primary)_12%,transparent)]"
+            >
+                <label className="relative min-w-[200px] flex-[1_1_100%] lg:flex-[1_1_260px]">
+                    <span className="sr-only">Search issues</span>
+                    <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-faint)]" />
                     <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search findings, CVEs, OWASP, modules..."
-                        className="w-full h-10 pl-9 pr-9 text-xs sm:text-sm bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-primary)]/15 rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-all shadow-2xs"
+                        type="search"
+                        value={search}
+                        onChange={event => setSearch(event.target.value)}
+                        placeholder="Search issues, CVE, CWE, category…"
+                        className="h-9 w-full border-0 bg-transparent pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none"
                     />
-                    {searchQuery && (
+                </label>
+                <ScanSegmented label="View by" prefix="View by" options={VIEW_OPTIONS} value={view} onChange={setView} />
+                <ScanSegmented label="Layout" options={DENSITY_OPTIONS} value={density} onChange={setDensity} className="max-sm:hidden" />
+                <button
+                    type="button"
+                    onClick={() => setShowFilters(value => !value)}
+                    aria-expanded={showFilters}
+                    aria-controls={`${fieldId}-filters`}
+                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[9px] bg-[var(--bg-elevated)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-subtle)] aria-expanded:text-[var(--accent-primary-text)]"
+                >
+                    <Filter size={15} />
+                    Filters
+                    {dropdownFilterCount > 0 && <i className="size-1.5 rounded-full bg-[var(--accent-primary)]" aria-label={`${dropdownFilterCount} active`} />}
+                </button>
+                <button
+                    type="button"
+                    onClick={onRefresh}
+                    aria-label="Refresh findings"
+                    title="Refresh findings"
+                    className="group/refresh inline-flex size-9 cursor-pointer items-center justify-center rounded-[9px] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-subtle)]"
+                >
+                    <RotateCcw
+                        size={15}
+                        className={`transition-transform duration-500 [transition-timing-function:var(--sr-ease)] group-hover/refresh:-rotate-180 ${findingsLoading ? 'animate-spin' : ''}`}
+                    />
+                </button>
+            </div>
+
+            <div id={`${fieldId}-filters`} className="sr-collapse" data-open={showFilters} inert={!showFilters}>
+                <div>
+                    <div className="my-1.5 flex flex-wrap items-end gap-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-3">
+                        <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-muted)]">
+                            Status
+                            <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className={SELECT_CLASS}>
+                                <option value="all">All statuses</option>
+                                {STATUS_OPTIONS.map(option => (
+                                    <option key={option.value} value={option.value}>{option.label}</option>
+                                ))}
+                            </select>
+                        </label>
+                        {owaspCategories.length > 0 && (
+                            <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-muted)]">
+                                Category
+                                <select value={owaspFilter} onChange={event => setOwaspFilter(event.target.value)} className={SELECT_CLASS}>
+                                    <option value="all">All categories</option>
+                                    {owaspCategories.map(category => (
+                                        <option key={category} value={category}>{category}</option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
+                        {modules.length > 0 && (
+                            <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--text-muted)]">
+                                Found by
+                                <select value={moduleFilter} onChange={event => setModuleFilter(event.target.value)} className={SELECT_CLASS}>
+                                    <option value="all">All checks</option>
+                                    {modules.map(module => (
+                                        <option key={module} value={module}>{getToolDisplayName(module)}</option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
                         <button
                             type="button"
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                            onClick={clearAll}
+                            className="ml-auto h-[34px] cursor-pointer px-2 text-[13px] font-semibold text-[var(--accent-primary-text)] hover:underline"
                         >
-                            <X size={14} />
+                            Clear filters
                         </button>
-                    )}
-                </div>
-
-                {/* Toolbar action buttons */}
-                <div className="flex items-center gap-2 flex-wrap">
-                    {/* Group Mode Switcher */}
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (groupMode === 'priority') setGroupMode('severity');
-                            else if (groupMode === 'severity') setGroupMode('priority');
-                        }}
-                        className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold shadow-2xs transition-all cursor-pointer active:scale-[0.98]"
-                        title="Toggle Grouping Mode"
-                    >
-                        <Layers size={14} className="text-[var(--accent-primary)]" />
-                        <span>Group: {groupMode === 'priority' ? 'Priority' : 'Severity'}</span>
-                    </button>
-
-                    {/* Filter Toggle Button */}
-                    <button
-                        type="button"
-                        onClick={() => setShowFilters(!showFilters)}
-                        className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold shadow-2xs transition-all cursor-pointer active:scale-[0.98] ${
-                            showFilters || activeFilterCount > 0
-                                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-bold'
-                                : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                    >
-                        <Filter size={14} />
-                        <span>Filters</span>
-                        {activeFilterCount > 0 && (
-                            <span className="size-4 rounded-full bg-[var(--accent-primary)] text-white text-[10px] flex items-center justify-center font-mono font-bold ml-0.5">
-                                {activeFilterCount}
-                            </span>
-                        )}
-                    </button>
-
-                    {/* Refresh */}
-                    <button
-                        type="button"
-                        onClick={onRefresh}
-                        className="size-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0 active:scale-[0.98]"
-                        title="Refresh findings"
-                    >
-                        <RotateCcw size={14} className={findingsLoading ? 'animate-spin' : ''} />
-                    </button>
+                    </div>
                 </div>
             </div>
 
-            {/* ── Expandable Filter Bar ───────────────────────────────── */}
-            {showFilters && (
-                <div className="p-3 sm:p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-150">
-                    {/* Status Dropdown */}
-                    <div className="flex items-center gap-1.5 text-xs">
-                        <span className="text-[var(--text-muted)] font-medium">Status:</span>
-                        <select
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            className="bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
-                        >
-                            <option value="all">All Statuses</option>
-                            <option value="open">Open</option>
-                            <option value="fixed">Fixed / Verified</option>
-                            <option value="accepted_risk">Accepted Risk</option>
-                            <option value="false_positive">False Positive</option>
-                        </select>
-                    </div>
-
-                    {/* Module / Tool Dropdown */}
-                    {availableModules.length > 0 && (
-                        <div className="flex items-center gap-1.5 text-xs">
-                            <span className="text-[var(--text-muted)] font-medium">Module:</span>
-                            <select
-                                value={moduleFilter}
-                                onChange={(e) => setModuleFilter(e.target.value)}
-                                className="bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
-                            >
-                                <option value="all">All Modules</option>
-                                {availableModules.map(m => (
-                                    <option key={m} value={m}>{getToolDisplayName(m)}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    {/* OWASP Dropdown */}
-                    {availableOwasp.length > 0 && (
-                        <div className="flex items-center gap-1.5 text-xs">
-                            <span className="text-[var(--text-muted)] font-medium">OWASP:</span>
-                            <select
-                                value={owaspFilter}
-                                onChange={(e) => setOwaspFilter(e.target.value)}
-                                className="bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
-                            >
-                                <option value="all">All Categories</option>
-                                {availableOwasp.map(o => (
-                                    <option key={o} value={o}>{o}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    {/* Reset all filters */}
-                    {activeFilterCount > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSearchQuery('');
-                                setStatusFilter('all');
-                                setModuleFilter('all');
-                                setOwaspFilter('all');
-                                onClearFilter();
-                            }}
-                            className="text-xs text-[var(--accent-primary)] hover:underline font-semibold ml-auto"
-                        >
-                            Reset filters
-                        </button>
-                    )}
-                </div>
-            )}
-
-            {/* ── Findings Error State ───────────────────────────────── */}
-            {findingsError && <ErrorRetryBanner error={findingsError} compact showRequestId={false} onRetry={onRefresh} />}
-
-            {/* ── Empty State ────────────────────────────────────────── */}
-            {displayFindings.length === 0 && !findingsLoading && (
-                <div className="p-12 text-center rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] flex flex-col items-center justify-center gap-3">
-                    <div className="size-12 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]">
-                        <ShieldAlert size={24} />
-                    </div>
-                    <div className="text-sm font-bold text-[var(--text-primary)]">
-                        {findings.length === 0 ? 'No vulnerabilities detected' : 'No matching findings'}
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] max-w-sm">
-                        {findings.length === 0
-                            ? 'All security and compliance checks passed cleanly.'
-                            : 'No findings match your current search and filter criteria.'}
-                    </p>
-                    {activeFilterCount > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSearchQuery('');
-                                setStatusFilter('all');
-                                setModuleFilter('all');
-                                setOwaspFilter('all');
-                                onClearFilter();
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
-                        >
-                            Clear all filters
-                        </button>
-                    )}
-                </div>
-            )}
-
-            {/* ── Priority Grouped View ──────────────────────────────── */}
-            {displayFindings.length > 0 && groupMode === 'priority' && (
-                <div className="flex flex-col gap-6">
-                    <ScanPriorityGroup
-                        groupId="fixnow"
-                        findings={priorityGroups.fixnow}
-                        onSelectFinding={onSelectFinding}
-                    />
-                    <ScanPriorityGroup
-                        groupId="plan"
-                        findings={priorityGroups.plan}
-                        onSelectFinding={onSelectFinding}
-                    />
-                    <ScanPriorityGroup
-                        groupId="monitor"
-                        findings={priorityGroups.monitor}
-                        onSelectFinding={onSelectFinding}
-                    />
-                </div>
-            )}
-
-            {/* ── Severity Grouped View ──────────────────────────────── */}
-            {displayFindings.length > 0 && groupMode === 'severity' && (
-                <div className="flex flex-col gap-6">
-                    {(['critical', 'high', 'medium', 'low', 'info'] as const).map(sev => {
-                        const items = severityGroups[sev];
-                        if (items.length === 0) return null;
-                        return (
-                            <div key={sev} className="flex flex-col gap-3">
-                                <div className="flex items-center justify-between gap-3 pt-2 pb-1 px-1">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                        <span
-                                            className="size-2 rounded-full shrink-0"
-                                            style={{
-                                                backgroundColor:
-                                                    sev === 'critical' ? 'var(--sev-critical, #dc2626)' :
-                                                    sev === 'high' ? 'var(--sev-high, #ea580c)' :
-                                                    sev === 'medium' ? 'var(--sev-medium, #d97706)' :
-                                                    sev === 'low' ? 'var(--sev-low, #2563eb)' : 'var(--sev-info, #6b7280)',
-                                            }}
-                                        />
-                                        <span className="text-sm font-bold capitalize text-[var(--text-primary)] tracking-tight">
-                                            {sev} Severity
-                                        </span>
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                                            {items.length} {items.length === 1 ? (sev === 'info' ? 'notice' : 'issue') : (sev === 'info' ? 'notices' : 'issues')}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="flex flex-col gap-2.5">
-                                    {items.map(f => (
-                                        <ScanFindingCard
-                                            key={f.id}
-                                            finding={f}
-                                            onSelectFinding={onSelectFinding}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* ── Footer ─────────────────────────────────────────────── */}
-            {displayFindings.length > 0 && (
-                <div className="flex items-center justify-between pt-3 pb-1 text-xs text-[var(--text-muted)] border-t border-[var(--border-subtle)] flex-wrap gap-3">
-                    <div className="flex items-center gap-2 flex-wrap">
+            {!(findingsError && findings.length === 0) && (
+                <div className="mx-0.5 mb-3.5 mt-3 flex flex-wrap items-center justify-between gap-2.5 text-[12.5px] text-[var(--text-muted)]" aria-live="polite">
+                    <span className="flex flex-wrap items-center gap-2">
                         <span>
-                            Showing <b className="text-[var(--text-primary)] font-mono">{pagedFindings.length}</b> of{' '}
-                            <b className="text-[var(--text-primary)] font-mono">{displayFindings.length}</b> {displayFindings.length !== findings.length ? `(filtered from ${findings.length})` : ''} findings
+                            Showing <b className="text-[var(--text-primary)] tabular-nums">{paged.length}</b> of{' '}
+                            <b className="text-[var(--text-primary)] tabular-nums">{findings.length}</b> results
+                            {search.trim() && <> for “{search.trim()}”</>}
                         </span>
-                        <span className="text-[var(--border-strong)] hidden sm:inline">·</span>
-                        <span className="font-mono text-[11px] text-[var(--text-faint)]">
-                            {target} · scan #{scanId.slice(0, 8)}
-                        </span>
-                    </div>
+                        {severityFilter !== 'all' && (
+                            <button
+                                type="button"
+                                onClick={onClearSeverityFilter}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2.5 py-0.5 text-xs font-semibold capitalize text-[var(--accent-primary-text)]"
+                                aria-label={`Remove ${severityFilter} severity filter`}
+                            >
+                                {severityFilter}
+                                <X size={12} />
+                            </button>
+                        )}
+                    </span>
+                    {anyFilter && (
+                        <button
+                            type="button"
+                            onClick={clearAll}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] px-2 py-0.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                        >
+                            <X size={13} />
+                            Clear all
+                        </button>
+                    )}
+                </div>
+            )}
 
-                    {/* Show count selector */}
-                    {displayFindings.length > 25 && (
-                        <div className="flex items-center gap-1.5 text-xs">
-                            <span className="text-[var(--text-muted)]">Show:</span>
-                            {[25, 50, 100, 0].map(sz => (
+            {findingsError && (
+                <div className="mb-3.5">
+                    <ErrorRetryBanner error={findingsError} compact showRequestId={false} onRetry={onRefresh} retryLabel="Try again" />
+                </div>
+            )}
+
+            <div className="sr-list group/list" data-density={density}>
+                {body}
+            </div>
+
+            {visible.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pb-1 pt-3 text-xs text-[var(--text-muted)]">
+                    <span className="font-mono text-[11px] text-[var(--text-faint)]">
+                        {target} · scan #{scanId.slice(0, 8)}
+                    </span>
+                    {visible.length > PAGE_SIZES[0] && (
+                        <div className="flex items-center gap-1.5">
+                            <span>Show:</span>
+                            {PAGE_SIZES.map(size => (
                                 <button
-                                    key={sz}
+                                    key={size}
                                     type="button"
-                                    onClick={() => setPageSize(sz)}
-                                    className={`px-2 py-0.5 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
-                                        pageSize === sz
-                                            ? 'bg-[var(--accent-primary)] text-white'
-                                            : 'bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-                                    }`}
+                                    onClick={() => setPageSize(size)}
+                                    aria-pressed={pageSize === size}
+                                    className="cursor-pointer rounded border border-[var(--border-default)] bg-[var(--bg-card)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] aria-pressed:border-[var(--accent-primary)] aria-pressed:bg-[var(--accent-primary)] aria-pressed:text-white"
                                 >
-                                    {sz === 0 ? 'All' : sz}
+                                    {size === 0 ? 'All' : size}
                                 </button>
                             ))}
                         </div>

@@ -69,20 +69,20 @@ export default function TargetOverview({
     return (
         <section
             aria-label="Security overview"
-            className="ptk-rise rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden px-5 sm:px-7 pt-5 pb-6"
+            className="ptk-rise rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm overflow-hidden px-5 sm:px-6 pt-3.5 pb-4"
             style={{ '--ptk-delay': '55ms' } as CSSProperties}
         >
-            <div className="flex items-center justify-between gap-3 mb-5">
+            <div className="flex items-center justify-between gap-3 mb-3">
                 <h2 className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">Security overview</h2>
                 <span className="text-xs text-[var(--text-muted)]">Based on your latest scans</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-7 md:col-span-2 xl:col-span-1 pb-6 xl:pb-0 xl:pr-7">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 md:col-span-2 xl:col-span-1 pb-4 xl:pb-0 xl:pr-6">
                     <div
                         role="img"
                         aria-label={avgScore === null ? 'Average score not available' : `Average score ${avgScore} out of 100`}
-                        className={`relative size-44 shrink-0 transition-transform duration-[400ms] ease-out ${hovered ? 'scale-[1.035]' : ''}`}
+                        className={`relative size-32 shrink-0 transition-transform duration-[400ms] ease-out ${hovered ? 'scale-[1.035]' : ''}`}
                     >
                         <svg viewBox="0 0 176 176" className="size-full -rotate-90" aria-hidden="true">
                             <circle cx="88" cy="88" r={RADIUS} fill="none" strokeWidth={15} stroke="var(--border-subtle)" />
@@ -112,23 +112,23 @@ export default function TargetOverview({
                         </svg>
                         <div className="absolute inset-0 grid place-items-center text-center pointer-events-none">
                             <div className={`ptk-ring-swap [grid-area:1/1] ${hoveredSegment ? 'opacity-0 scale-[0.92]' : ''}`}>
-                                <b className="block font-mono text-[42px] font-semibold leading-none tracking-tighter tabular-nums text-[var(--text-primary)]">
+                                <b className="block font-mono text-[30px] font-semibold leading-none tracking-tighter tabular-nums text-[var(--text-primary)]">
                                     {avgScore === null ? '–' : avgShown}
                                 </b>
-                                <small className="block mt-1.5 text-xs text-[var(--text-muted)]">average score</small>
+                                <small className="block mt-1 text-[11px] text-[var(--text-muted)]">average score</small>
                             </div>
                             <div className={`ptk-ring-swap [grid-area:1/1] ${hoveredSegment ? '' : 'opacity-0 scale-[0.92]'}`}>
-                                <b className="block font-mono text-[42px] font-semibold leading-none tracking-tighter tabular-nums text-[var(--text-primary)]">
+                                <b className="block font-mono text-[30px] font-semibold leading-none tracking-tighter tabular-nums text-[var(--text-primary)]">
                                     {hoveredSegment?.count}
                                 </b>
-                                <small className="block mt-1.5 text-xs text-[var(--text-muted)]">
+                                <small className="block mt-1 text-[11px] text-[var(--text-muted)]">
                                     {hoveredSegment ? `${hoveredSegment.noun} ${hoveredSegment.count === 1 ? 'target' : 'targets'}` : ''}
                                 </small>
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex-1 min-w-0 grid gap-1.5" role="group" aria-label="Targets by status">
+                    <div className="flex-1 min-w-0 grid gap-1" role="group" aria-label="Targets by status">
                         <h3 className={`${zoneLabel} mb-1`}>Targets by status</h3>
                         {segments.map(s => {
                             const on = activeRiskFilter === s.id;
@@ -142,7 +142,7 @@ export default function TargetOverview({
                                     onFocus={() => setHovered(s.id)}
                                     onBlur={() => setHovered(null)}
                                     aria-pressed={on}
-                                    className={`flex items-center gap-2.5 w-full px-3 py-2 rounded-xl border text-[13.5px] font-semibold cursor-pointer transition-colors duration-[160ms] ${
+                                    className={`flex items-center gap-2.5 w-full px-3 py-1.5 rounded-xl border text-[13px] font-semibold cursor-pointer transition-colors duration-[160ms] ${
                                         on
                                             ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary-text)]'
                                             : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
@@ -157,16 +157,16 @@ export default function TargetOverview({
                     </div>
                 </div>
 
-                <div className="min-w-0 py-6 md:py-0 border-t md:border-t-0 xl:border-l border-[var(--border-default)] md:pr-7 xl:px-7">
+                <div className="min-w-0 py-4 md:py-0 border-t md:border-t-0 xl:border-l border-[var(--border-default)] md:pr-6 xl:px-6">
                     <h3 className={zoneLabel}>High &amp; critical findings</h3>
-                    <div className={`mt-3.5 mb-1.5 font-mono text-[44px] font-semibold leading-none tracking-tighter tabular-nums ${critHigh > 0 ? 'text-[var(--sev-critical-text)]' : 'text-[var(--text-primary)]'}`}>
+                    <div className={`mt-2 mb-1 font-mono text-[34px] font-semibold leading-none tracking-tighter tabular-nums ${critHigh > 0 ? 'text-[var(--sev-critical-text)]' : 'text-[var(--text-primary)]'}`}>
                         {critHighShown}
                     </div>
                     <p className="m-0 text-[13px] text-[var(--text-muted)]">
                         open across {critHighTargets} target{critHighTargets === 1 ? '' : 's'}
                     </p>
                     {severityTotal > 0 ? (
-                        <div className="flex gap-[3px] h-2.5 mt-[18px] mb-3" role="img" aria-label="Open findings by severity">
+                        <div className="flex gap-[3px] h-2.5 mt-3 mb-2" role="img" aria-label="Open findings by severity">
                             {severityRows.map((m, i) => (
                                 <i
                                     key={m.key}
@@ -177,7 +177,7 @@ export default function TargetOverview({
                             ))}
                         </div>
                     ) : (
-                        <div className="h-2.5 mt-[18px] mb-3 rounded-full border border-dashed border-[var(--border-default)]" />
+                        <div className="h-2.5 mt-3 mb-2 rounded-full border border-dashed border-[var(--border-default)]" />
                     )}
                     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--text-muted)]">
                         {severityRows.length > 0 ? severityRows.map(m => (
@@ -189,17 +189,17 @@ export default function TargetOverview({
                     </div>
                 </div>
 
-                <div className="min-w-0 pt-6 md:pt-0 border-t md:border-t-0 md:border-l border-[var(--border-default)] md:pl-7">
+                <div className="min-w-0 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-[var(--border-default)] md:pl-6">
                     <h3 className={zoneLabel}>Fix first</h3>
                     {fixFirst.length > 0 ? (
-                        <ul className="list-none m-0 mt-2.5 p-0 grid gap-0.5">
+                        <ul className="list-none m-0 mt-1.5 p-0 grid gap-0">
                             {fixFirst.map((t, i) => (
                                 <li key={t.id} className="ptk-rise" style={{ '--ptk-delay': `${i * 90 + 450}ms` } as CSSProperties}>
                                     <button
                                         type="button"
                                         onClick={() => onOpenTarget(t.id)}
                                         aria-label={`Open ${t.host}, ${openHighCritical(t)} high and critical findings`}
-                                        className="group grid grid-cols-[36px_minmax(0,1fr)_auto_16px] items-center gap-3 w-full px-2.5 py-2 -mx-2.5 rounded-[14px] bg-transparent border-none cursor-pointer text-left transition-colors duration-[160ms] hover:bg-[var(--bg-elevated)]"
+                                        className="group grid grid-cols-[36px_minmax(0,1fr)_auto_16px] items-center gap-3 w-full px-2.5 py-1.5 -mx-2.5 rounded-[14px] bg-transparent border-none cursor-pointer text-left transition-colors duration-[160ms] hover:bg-[var(--bg-elevated)]"
                                     >
                                         <GradeBadge target={t} />
                                         <span className="min-w-0 grid gap-1.5">

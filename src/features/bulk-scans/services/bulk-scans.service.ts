@@ -57,6 +57,13 @@ function normalizeSingle<T>(resData: any): T {
     return resData as T;
 }
 
+function announceBulkScanStarted(bulk: BulkScanCreateResponse): BulkScanCreateResponse {
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ptk:bulk-scan-started', { detail: { bulk } }));
+    }
+    return bulk;
+}
+
 export const bulkScansAPI = {
     /**
      * List bulk scans for the active workspace context (paginated).
@@ -179,7 +186,7 @@ export const bulkScansAPI = {
      */
     async create(payload: CreateBulkScanPayload): Promise<BulkScanCreateResponse> {
         const res = await ptkClient.post(API.BULK_SCANS.CREATE, payload);
-        return normalizeSingle<BulkScanCreateResponse>(res.data);
+        return announceBulkScanStarted(normalizeSingle<BulkScanCreateResponse>(res.data));
     },
 
     /**
@@ -207,7 +214,7 @@ export const bulkScansAPI = {
                 'Content-Type': 'multipart/form-data',
             },
         });
-        return normalizeSingle<BulkScanCreateResponse>(res.data);
+        return announceBulkScanStarted(normalizeSingle<BulkScanCreateResponse>(res.data));
     },
 
     /**

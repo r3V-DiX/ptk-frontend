@@ -887,16 +887,27 @@ const TOOL_NAME_MAP: Record<string, string> = {
   'js-hunter': 'JS & Shadow API Hunter',
 };
 
+const NAME_ACRONYMS = new Set(['dns', 'tls', 'ssl', 'http', 'https', 'waf', 'cors', 'api', 'sql', 'xss', 'js', 'ip', 'url', 'ai', 'osint', 'csp', 'spf', 'dkim', 'dmarc']);
+
+/** Readable fallback for an unregistered tool ID, e.g. "dns_defense" -> "DNS Defense". */
+function humanizeToolId(id: string): string {
+  const words = id.split(/[_\-\s]+/).filter(Boolean);
+  if (words.length === 0) return id;
+  return words
+    .map(word => (NAME_ACRONYMS.has(word.toLowerCase()) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()))
+    .join(' ');
+}
+
 /**
  * Get the user-facing display name for a tool ID.
- * Falls back to the raw ID if the tool is not in the registry.
+ * Falls back to a humanised version of the ID if the tool is not in the registry.
  * Use this everywhere tool names appear in the UI.
  */
 export function getToolDisplayName(id: string, tools: ToolDefinition[] = TOOLS): string {
   const normalized = id?.toLowerCase();
   if (TOOL_NAME_MAP[normalized]) return TOOL_NAME_MAP[normalized];
   const tool = getTool(id, tools);
-  return tool?.displayName || tool?.label || id;
+  return tool?.displayName || tool?.label || humanizeToolId(id);
 }
 
 /** IDs of all registered tools */
