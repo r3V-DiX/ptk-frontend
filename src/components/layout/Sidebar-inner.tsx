@@ -81,6 +81,7 @@ export function SidebarInner({
     : '';
 
   const toggle       = useSidebarStore(s => s.toggle);
+  const storeCollapsed = useSidebarStore(s => s.collapsed);
   const setCollapsed = useSidebarStore(s => s.setCollapsed);
   const favorites    = useSidebarStore(s => s.favorites);
   const activeWs     = useWorkspaceStore(s => s.active);
@@ -152,17 +153,6 @@ export function SidebarInner({
               unoptimized
             />
           </Link>
-          {!isMobile && (
-            <button
-              type="button"
-              className="sh-sidebar__toggle-btn"
-              onClick={toggle}
-              aria-label={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
-              title={collapsed ? 'Expand sidebar' : 'Minimize sidebar'}
-            >
-              <SidebarSimple size={16} />
-            </button>
-          )}
           {isMobile && (
             <button
               type="button"
@@ -284,45 +274,12 @@ export function SidebarInner({
           <button
             type="button"
             className="sh-sidebar__collapse-btn"
-            onClick={toggle}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setCollapsed(!storeCollapsed)}
+            aria-label={storeCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={storeCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {collapsed ? <CaretRight size={15} weight="bold" /> : <><CaretLeft size={15} weight="bold" /><span>Collapse</span></>}
+            {storeCollapsed ? <><CaretRight size={15} weight="bold" /><span>Expand</span></> : <><CaretLeft size={15} weight="bold" /><span>Collapse</span></>}
           </button>
-        )}
-
-        {showExtras && (
-          <Link
-            href="/dashboard/profile"
-            onClick={onNavigate}
-            className="sh-sidebar__user"
-            style={{ textDecoration: 'none', cursor: 'pointer' }}
-            title="View Profile"
-          >
-            <div className="sh-sidebar__avatar">{initials}</div>
-            <div className="sh-sidebar__user-meta">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <p className="sh-sidebar__user-name truncate">{fullName || 'User'}</p>
-                {displayRole && !isPersonalContext && (
-                  <span
-                    className={`text-[9px] font-bold px-1.5 py-0.2 rounded border flex-shrink-0 uppercase ${
-                      cleanRole === 'owner'
-                        ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                        : cleanRole === 'admin'
-                        ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
-                        : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                    }`}
-                  >
-                    {displayRole}
-                  </span>
-                )}
-              </div>
-              <p className="sh-sidebar__user-email truncate">
-                {!isPersonalContext && activeOrg ? activeOrg.name : email}
-              </p>
-            </div>
-          </Link>
         )}
 
         {showBackToDashboard && (
@@ -336,16 +293,6 @@ export function SidebarInner({
             <span className="sh-sidebar__label">Back to User Dashboard</span>
           </Link>
         )}
-
-        <button
-          type="button"
-          className="sh-sidebar__signout"
-          onClick={() => setShowLogout(true)}
-          title={collapsed && !expanded ? 'Sign out' : undefined}
-        >
-          <LogOut size={15} strokeWidth={2} />
-          <span className="sh-sidebar__label">Sign out</span>
-        </button>
       </div>
 
       {/* Reused GlobalModals confirmation — no duplicate modal code here */}

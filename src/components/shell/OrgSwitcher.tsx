@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Building2, Check, ChevronDown, Plus, Loader2, Crown, Shield, Eye, Home } from 'lucide-react';
+import { Building2, Check, Plus, Loader2, Crown, Shield, Eye, Home, User } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { orgService } from '@/features/orgs/services/org.service';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
@@ -15,6 +15,20 @@ import { useAuth } from '@/contexts/auth-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 
 // ─── Role badge ───────────────────────────────────────────────────────────────
+
+function formatRoleLabel(role?: string): string {
+  const clean = (role ?? 'member').replace(/^role_/i, '').trim();
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() : 'Member';
+}
+
+function formatPlanLabel(plan?: string): string {
+  const clean = (plan ?? 'free').replace(/^plan_/i, '').trim();
+  if (!clean) return 'Free';
+  return clean
+    .split('_')
+    .map(w => (w.toLowerCase() === 'smb' ? 'SMB' : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ');
+}
 
 function RoleIcon({ role }: { role?: string }) {
   // V2 role_id values: role_owner, role_admin, role_analyst, role_viewer
@@ -118,28 +132,25 @@ export function OrgSwitcher() {
       <div ref={wrapRef} style={{ position: 'relative' }}>
         <button
           ref={triggerRef}
+          type="button"
           onClick={() => setOpen(v => !v)}
-          aria-label="Organization switcher"
+          aria-label={`Switch workspace (${displayName})`}
           aria-expanded={open}
           aria-haspopup="listbox"
-          title="Organization"
-          className={`sh-org-trigger${open ? ' sh-org-trigger--open' : ''}`}
+          title={displayName}
+          className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+            open
+              ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+          }`}
         >
           {loading ? (
-            <Loader2 size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
+            <Loader2 size={15} strokeWidth={1.8} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
           ) : isPersonalActive ? (
-            <Home size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+            <User size={16} strokeWidth={1.8} style={{ flexShrink: 0 }} />
           ) : (
-            <OrgAvatar name={activeOrg?.name || 'Org'} logoUrl={activeOrg?.logo_url} size={18} showDot={false} />
+            <OrgAvatar name={activeOrg?.name || 'Org'} logoUrl={activeOrg?.logo_url} size={22} showDot={false} />
           )}
-          <span
-            className="org-name-label max-w-[95px] sm:max-w-[120px] lg:max-w-[140px] xl:max-w-[180px] truncate"
-            style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left', letterSpacing: '-0.01em' }}
-            title={displayName}
-          >
-            {displayName}
-          </span>
-          <ChevronDown size={11} strokeWidth={1.5} style={{ flexShrink: 0, transition: 'transform var(--transition-fast)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
         </button>
 
         {open && (
@@ -153,7 +164,7 @@ export function OrgSwitcher() {
             {/* Header */}
             <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                Contexts
+                {isPersonalActive ? 'Personal Workspace' : displayName}
               </p>
             </div>
 
@@ -217,7 +228,7 @@ export function OrgSwitcher() {
                       </p>
                       <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                         <RoleIcon role={org.my_role} />
-                        {org.my_role ?? 'member'} · {org.plan ?? 'free'}
+                        {formatRoleLabel(org.my_role)} · {formatPlanLabel(org.plan)}
                       </p>
                     </div>
                     {isActive && <Check size={13} color="var(--accent-primary)" strokeWidth={2} style={{ flexShrink: 0 }} />}

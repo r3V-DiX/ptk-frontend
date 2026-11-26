@@ -44,7 +44,7 @@ export function NavLink({
       >
         {active && <span className="sh-nav-link__indicator" aria-hidden="true" />}
         <span className="sh-nav-link__icon">{item.icon}</span>
-        <span className="sh-nav-link__label">{item.label}</span>
+        <span className="sh-nav-link__label" title={item.label}>{item.label}</span>
         {locked && <Lock size={12} weight="bold" className="sh-nav-link__lock" aria-label="Upgrade required" />}
         <span className="sh-nav-link__tooltip" aria-hidden="true">{item.label}{locked ? ' (Locked)' : ''}</span>
       </Link>

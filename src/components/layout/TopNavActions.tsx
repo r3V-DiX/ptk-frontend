@@ -248,30 +248,26 @@ export function TopNavActions() {
           </button>
         </div>
 
-        {/* ── 2. Context Switcher (Org) & Ask Copilot ── */}
+        {/* ── 2. Ask Copilot ── */}
         <div className="tn-in flex items-center gap-1.5 sm:gap-2 flex-shrink-0" style={stagger(2)}>
-          <OrgSwitcher />
           <AskCopilotNav />
         </div>
 
         {/* ── 3. Utility Group (Add, Theme, Notification) ── */}
         <ActionCluster>
           <div className="hidden sm:block">
-            <QuickActions />
           </div>
           <ThemeToggle />
           <NotificationBell />
         </ActionCluster>
 
-        <div className="tn-in hidden xl:block" style={stagger(4)}>
-          <SessionStatus />
-        </div>
 
         {/* ── 4. User Profile Menu ── */}
-        <div className="tn-in flex-shrink-0" style={stagger(5)}>
+        <div className="tn-in flex items-center gap-2 flex-shrink-0" style={stagger(5)}>
           <ProfileMenu
             fullName={fullName}
             initials={initials}
+            avatarUrl={user?.profileImage ?? (user as { avatar_url?: string | null } | null)?.avatar_url ?? null}
             email={email}
             roleLabel={role}
             orgBadge={!isPersonalContext && activeOrg ? { role: formattedOrgRole, name: activeOrg.name } : null}

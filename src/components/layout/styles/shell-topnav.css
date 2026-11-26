@@ -1031,7 +1031,7 @@ html[data-db-intro] .tn-in {
   align-items:   center;
   gap:           2px;
   padding:       3px;
-  border-radius: 13px;
+  border-radius: 9999px;
   flex-shrink:   0;
   background:    var(--bg-card);
   box-shadow:    var(--tn-ring), var(--tn-hi), var(--tn-sh);
@@ -1166,16 +1166,16 @@ html[data-db-intro] .tn-in {
   to   { transform: scale(3); opacity: 0; }
 }
 
-/* ── Menus: crisp fade + slide open ── */
+/* ── Menus: crisp fade + spring scale open ── */
 .tn-anim {
   transform-origin: top right;
   animation:
-    tn-fade 0.16s ease-out backwards,
-    tn-rise 0.18s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    tn-fade 0.18s ease-out backwards,
+    tn-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes tn-fade { from { opacity: 0; } }
-@keyframes tn-rise { from { transform: translate3d(0, -4px, 0); } }
+@keyframes tn-rise { from { transform: translate3d(0, -6px, 0) scale(0.96); } }
 
 .tn-menu {
   position:      absolute;
