@@ -1,45 +1,46 @@
 'use client';
+// Path: src/app/dashboard/scheduled-scans/[id]/page.tsx
+// Authoritative Pentoolkit V2 Scheduled Scan Detail Workspace
+// High-Fidelity Enterprise Information Architecture inspired by Linear & Vercel
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Play,
-  Pencil,
-  Clock,
-  Target,
-  Wrench,
-  CalendarClock,
-  Loader2,
   ArrowLeft,
-  Pause,
-  Trash2,
-  Layers,
-  Mail,
-  CheckCircle2,
-  XCircle,
   Copy,
   Check,
-  Globe,
-  Shield,
-  AlertTriangle,
-  Sliders,
-  Calendar,
-  Sparkles,
   Building2,
+  Activity,
+  CheckCircle2,
+  XCircle,
+  Loader2,
 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import ScheduledScanHistory from '@/components/scheduled-scans/ScheduledScanHistory';
 import { describeLocal } from '@/components/scheduled-scans/CronPreview';
+import { extractApiError } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { cn } from '@/lib/cn';
 import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
 import { AccountMismatchBanner, AccountMismatchNotFoundCard } from '@/features/auth/components';
+import {
+  ScheduledScanHero,
+  ScheduledScanMetricsGrid,
+  ScheduledScanTargetScopeCard,
+  ScheduledScanEnginesCard,
+  ScheduledScanAlertPoliciesCard,
+  ScheduledScanForecastCard,
+  ScheduledScanMetadataCard,
+  ScheduledScanDeleteCard,
+} from '@/components/scheduled-scans/detail';
 
 export default function ScheduledScanDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -77,8 +78,8 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   const [triggering, setTriggering] = useState(false);
   const [togglingState, setTogglingState] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [copiedTarget, setCopiedTarget] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
@@ -96,8 +97,8 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       const data = await scheduledScansAPI.getById(id);
       setScan(data);
       setError(null);
-    } catch {
-      setError('Failed to load scheduled scan details.');
+    } catch (err) {
+      setError(extractApiError(err, 'Failed to load scheduled scan details.'));
     } finally {
       setLoading(false);
     }
@@ -136,11 +137,9 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
           }
         }, 1200);
       }
-    } catch (err: any) {
-      setToast({
-        type: 'error',
-        message: err?.response?.data?.message || err?.message || 'Failed to trigger scan.',
-      });
+    } catch (err: unknown) {
+      const message = extractApiError(err, 'Failed to trigger scan.');
+      setToast({ type: 'error', message });
     } finally {
       setTriggering(false);
     }
@@ -159,11 +158,9 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
         setScan(updated);
         setToast({ type: 'success', message: 'Scheduled scan resumed.' });
       }
-    } catch (err: any) {
-      setToast({
-        type: 'error',
-        message: err?.response?.data?.message || 'Failed to toggle schedule state.',
-      });
+    } catch (err: unknown) {
+      const message = extractApiError(err, 'Failed to toggle schedule state.');
+      setToast({ type: 'error', message });
     } finally {
       setTogglingState(false);
     }
@@ -172,23 +169,17 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
   const handleDelete = async () => {
     if (deleting) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await scheduledScansAPI.delete(id);
-      router.push('/dashboard/scheduled-scans');
-    } catch (err: any) {
-      setToast({
-        type: 'error',
-        message: err?.response?.data?.message || 'Failed to delete scheduled scan.',
-      });
-      setDeleting(false);
+      // Navigation is deferred to onAfterClose so it doesn't unmount this
+      // page before the modal's close animation finishes.
       setShowDeleteConfirm(false);
+    } catch (err: unknown) {
+      const message = extractApiError(err, 'Failed to delete scheduled scan.');
+      setDeleteError(message);
+      setDeleting(false);
     }
-  };
-
-  const handleCopyTarget = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedTarget(true);
-    setTimeout(() => setCopiedTarget(false), 2000);
   };
 
   const handleCopyId = () => {
@@ -197,12 +188,54 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
     setTimeout(() => setCopiedId(false), 2000);
   };
 
+  // ── Target Normalization ────────────────────────────────────────────────────
+  const rawTargets = (scan as unknown as { targets?: string[] })?.targets;
+  const isBulk = Boolean(
+    (rawTargets && rawTargets.length > 0) ||
+    (scan as unknown as { is_bulk?: boolean })?.is_bulk ||
+    scan?.target_group_id
+  );
+
+  const targetsList: string[] = useMemo(() => {
+    if (!scan) return [];
+    if (isBulk && rawTargets && rawTargets.length > 0) return rawTargets;
+    if (scan.target) return [scan.target];
+    return [];
+  }, [scan, isBulk, rawTargets]);
+
+  const targetCount = scan?.target_count ?? (targetsList.length || 1);
+  const cronDescription = scan?.cron_description || (scan ? describeLocal(scan.cron_expression) : '');
+
+  const recipientEmails: string[] = useMemo(() => {
+    if (!scan) return [];
+    if (scan.recipient_emails && Array.isArray(scan.recipient_emails)) {
+      return scan.recipient_emails;
+    }
+    const optRecipients = (scan.options as { recipient_emails?: string[] })?.recipient_emails;
+    if (Array.isArray(optRecipients)) {
+      return optRecipients;
+    }
+    return [];
+  }, [scan]);
+
+  const displayTitle = useMemo(() => {
+    if (!scan) return '';
+    return (
+      scan.label ||
+      (scan.target_group_name
+        ? `${scan.target_group_name} (${targetCount} hosts)`
+        : isBulk
+        ? `Fleet Scan (${targetCount} Targets)`
+        : scan.target || 'Scheduled Scan')
+    );
+  }, [scan, targetCount, isBulk]);
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
-        <Loader2 size={24} className="animate-spin text-indigo-400" />
+        <Loader2 size={24} className="animate-spin text-indigo-500" />
         <span className="text-xs font-semibold text-[var(--text-muted)]">
-          Loading schedule details...
+          Loading schedule configuration…
         </span>
       </div>
     );
@@ -223,16 +256,15 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
       );
     }
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 text-center px-4">
-        <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shadow-2xs">
-          <AlertTriangle size={24} />
-        </div>
-        <p className="text-sm font-bold text-rose-400 m-0">
-          {error ?? 'Scheduled scan not found'}
-        </p>
+      <div className="w-full max-w-2xl mx-auto px-4 py-12 space-y-4">
+        <ErrorRetryBanner
+          error={error ?? 'Scheduled scan configuration not found.'}
+          title="Failed to load scheduled scan"
+          onRetry={fetchScan}
+        />
         <Link
           href="/dashboard/scheduled-scans"
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition cursor-pointer"
         >
           <ArrowLeft size={13} />
           <span>Back to Scheduled Scans</span>
@@ -241,42 +273,16 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
     );
   }
 
-  const rawTargets = (scan as any).targets as string[] | undefined;
-  const isBulk = Boolean(
-    (rawTargets && rawTargets.length > 0) ||
-    (scan as any).is_bulk ||
-    scan.target_group_id
-  );
-  const targetsList: string[] = isBulk && rawTargets && rawTargets.length > 0
-    ? rawTargets
-    : scan.target
-    ? [scan.target]
-    : [];
-  const targetCount = scan.target_count ?? (targetsList.length || 1);
-
-  const cronDescription = scan.cron_description || describeLocal(scan.cron_expression);
-
-  const recipientEmails: string[] = (scan as any).recipient_emails ||
-    (scan.options && Array.isArray((scan.options as any).recipient_emails) ? (scan.options as any).recipient_emails : []);
-
-  const displayTitle = scan.label || (
-    scan.target_group_name
-      ? `${scan.target_group_name} (${targetCount} hosts)`
-      : isBulk
-      ? `Fleet Scan (${targetCount} Targets)`
-      : scan.target
-  );
-
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div className="flex flex-col gap-6 w-full pb-20">
       {/* Toast Notification */}
       {toast && (
         <div
           className={cn(
-            'fixed top-6 right-6 z-50 px-4 py-3 rounded-2xl border shadow-xl flex items-center gap-2.5 text-xs font-semibold backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-2 duration-200',
+            'fixed top-6 right-6 z-50 px-4 py-3 rounded-xl border shadow-xl flex items-center gap-2.5 text-xs font-semibold backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-2 duration-200',
             toast.type === 'success'
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-              : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+              : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
           )}
         >
           {toast.type === 'success' ? (
@@ -288,22 +294,30 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
         </div>
       )}
 
-      {/* ── Top Navigation & Back Link ── */}
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          href="/dashboard/scheduled-scans"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition cursor-pointer shadow-2xs"
-        >
-          <ArrowLeft size={13} />
-          <span>Scheduled Scans</span>
-        </Link>
+      {/* ── Top Navigation & Breadcrumb ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] min-w-0">
+          <Link
+            href="/dashboard/scheduled-scans"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shadow-2xs shrink-0"
+          >
+            <ArrowLeft size={13} />
+            <span>Scheduled Scans</span>
+          </Link>
+          <span className="text-[var(--border-default)]">/</span>
+          <span className="font-semibold text-[var(--text-primary)] truncate max-w-[200px] sm:max-w-md">
+            {displayTitle}
+          </span>
+        </div>
 
-        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-          <span className="font-mono text-[11px]">ID: {id}</span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] text-[var(--text-muted)] px-2 py-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            {id}
+          </span>
           <button
             type="button"
             onClick={handleCopyId}
-            className="p-1 rounded-md hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
+            className="p-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
             title="Copy Schedule ID"
           >
             {copiedId ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
@@ -324,7 +338,7 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
 
       {/* ── Context Mismatch Banner ── */}
       {scan.org_mismatch && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs sm:text-sm shadow-xs">
           <div className="flex items-center gap-2.5">
             <Building2 size={16} className="text-amber-400 shrink-0" />
             <span>
@@ -334,508 +348,144 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => setShowSwitchOrgModal(true)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-colors cursor-pointer"
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition cursor-pointer"
           >
             Switch to {scan.org_name || (scan.is_personal ? 'Personal Workspace' : 'Workspace')}
           </button>
         </div>
       )}
 
-      {/* ── Active Execution Live Banner ── */}
+      {/* ── Active Live Execution Banner ── */}
       {scan.active_execution && (
-        <div className="p-4 sm:p-5 rounded-3xl border border-indigo-500/30 bg-indigo-500/10 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-300">
-          <div className="flex items-center gap-3.5">
-            <div className="size-10 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
-              <Loader2 size={20} className="animate-spin text-indigo-400" />
+        <div className="p-4 sm:p-5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-200">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="size-10 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
+              <Activity size={18} className="animate-spin text-indigo-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                   <span className="size-1.5 rounded-full bg-indigo-400 animate-pulse" />
-                  Live Execution Active
+                  Live Execution Running
                 </span>
-                <span className="text-xs font-mono font-bold text-indigo-200">
+                <span className="text-xs font-mono font-bold text-indigo-300">
                   {scan.active_execution.progress_percent}% Complete
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 mt-1">
-                This scheduled scan is currently running ({scan.active_execution.type === 'bulk' ? 'Fleet Bulk Scan' : 'Single Target Scan'}).
+              <p className="text-xs text-[var(--text-secondary)] m-0 mt-1 truncate">
+                Dispatched job ({scan.active_execution.type === 'bulk' ? 'Fleet Bulk Batch' : 'Single Target Run'}) is actively processing findings.
               </p>
             </div>
           </div>
 
           <Link
-            href={scan.active_execution.type === 'bulk' ? `/dashboard/scans/bulk/${scan.active_execution.id}` : `/dashboard/scans/${scan.active_execution.id}`}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm whitespace-nowrap"
+            href={
+              scan.active_execution.type === 'bulk'
+                ? `/dashboard/scans/bulk/${scan.active_execution.id}`
+                : `/dashboard/scans/${scan.active_execution.id}`
+            }
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-xs whitespace-nowrap shrink-0"
           >
-            <span>View Live Scan Console →</span>
+            <span>Live Scan Console</span>
+            <span>→</span>
           </Link>
         </div>
       )}
 
-      {/* ── Hero Header Card ── */}
-      <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border',
-                scan.is_active
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-              )}
-            >
-              <span
-                className={cn(
-                  'size-1.5 rounded-full',
-                  scan.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                )}
-              />
-              {scan.is_active ? 'Active Cadence' : 'Schedule Paused'}
-            </span>
+      {/* ── Hero Command Card ── */}
+      <ScheduledScanHero
+        id={id}
+        scan={scan}
+        displayTitle={displayTitle}
+        cronDescription={cronDescription}
+        isBulk={isBulk}
+        targetCount={targetCount}
+        triggering={triggering}
+        togglingState={togglingState}
+        onRunNow={handleRunNow}
+        onToggleState={handleToggleState}
+        onDeleteClick={() => setShowDeleteConfirm(true)}
+      />
 
-            {isBulk ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                <Layers size={11} />
-                Bulk Fleet ({targetCount} targets)
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                <Globe size={11} />
-                Single Target
-              </span>
-            )}
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] m-0 tracking-tight">
-            {displayTitle}
-          </h1>
-
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] flex items-center gap-2 m-0">
-            <CalendarClock size={15} className="text-indigo-400 shrink-0" />
-            <span>
-              {cronDescription} <span className="font-mono text-[var(--text-secondary)] font-bold">({scan.cron_expression})</span>
-            </span>
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <button
-            type="button"
-            onClick={handleRunNow}
-            disabled={triggering}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
-          >
-            {triggering ? (
-              <>
-                <Loader2 size={14} className="animate-spin" />
-                <span>Triggering...</span>
-              </>
-            ) : (
-              <>
-                <Play size={14} />
-                <span>Run Now</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleState}
-            disabled={togglingState}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer disabled:opacity-50"
-          >
-            {togglingState ? (
-              <Loader2 size={13} className="animate-spin text-indigo-400" />
-            ) : scan.is_active ? (
-              <>
-                <Pause size={13} />
-                <span>Pause</span>
-              </>
-            ) : (
-              <>
-                <Play size={13} />
-                <span>Resume</span>
-              </>
-            )}
-          </button>
-
-          <Link
-            href={`/dashboard/scheduled-scans/${id}/edit`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
-          >
-            <Pencil size={13} />
-            <span>Edit</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setShowDeleteConfirm(true)}
-            className="inline-flex items-center justify-center size-9 rounded-xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 text-rose-400 transition cursor-pointer"
-            title="Delete schedule"
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
-      </div>
-
-      {/* ── 4 Key Metric / Status Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Cadence */}
-        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
-            <span>Recurrence Cadence</span>
-            <CalendarClock size={15} className="text-indigo-400" />
-          </div>
-          <p className="text-sm font-bold text-[var(--text-primary)] m-0 truncate">
-            {cronDescription}
-          </p>
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] font-mono">
-            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-              {scan.cron_expression}
-            </span>
-            <span>{scan.timezone || 'UTC'}</span>
-          </div>
-        </div>
-
-        {/* Card 2: Target Fleet */}
-        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
-            <span>Target Scope</span>
-            <Target size={15} className="text-emerald-400" />
-          </div>
-          <p className="text-sm font-bold text-[var(--text-primary)] m-0 truncate font-mono">
-            {isBulk ? `${targetCount} Target Domains` : scan.target}
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)] m-0">
-            {isBulk ? 'Multi-host automated fleet' : 'Dedicated single target'}
-          </p>
-        </div>
-
-        {/* Card 3: Security Tools */}
-        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
-            <span>Configured Tools</span>
-            <Wrench size={15} className="text-purple-400" />
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-            {scan.tools.slice(0, 3).map((t) => (
-              <span
-                key={t}
-                className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] uppercase"
-              >
-                {t}
-              </span>
-            ))}
-            {scan.tools.length > 3 && (
-              <span className="text-[10px] font-bold text-[var(--text-muted)]">
-                +{scan.tools.length - 3} more
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-[var(--text-muted)] m-0">
-            {scan.tools.length} active engine modules
-          </p>
-        </div>
-
-        {/* Card 4: Historical Runs */}
-        <div className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-wider">
-            <span>Execution Stats</span>
-            <Clock size={15} className="text-amber-400" />
-          </div>
-          <p className="text-sm font-bold text-[var(--text-primary)] m-0">
-            {scan.run_count} {scan.run_count === 1 ? 'Total Run' : 'Total Runs'}
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)] m-0">
-            {scan.last_run_at ? `Last run ${new Date(scan.last_run_at).toLocaleDateString()}` : 'Never executed yet'}
-          </p>
-        </div>
-      </div>
+      {/* ── 4 Telemetry Metrics Tiles ── */}
+      <ScheduledScanMetricsGrid
+        scan={scan}
+        cronDescription={cronDescription}
+        isBulk={isBulk}
+        targetCount={targetCount}
+      />
 
       {/* ── 2-Column Configuration Breakdown ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Scope & Tools (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Target Scope Fleet Card */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-                  <Target size={16} strokeWidth={2.2} />
-                </div>
-                <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                    Target Scope ({targetsList.length})
-                  </h3>
-                  <p className="text-[11px] text-[var(--text-muted)] m-0">
-                    Hostnames and domains scheduled for automated assessment
-                  </p>
-                </div>
-              </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        {/* Left Column: Scope, Fleet & Report Alerts */}
+        <div className="space-y-5 min-w-0">
+          <ScheduledScanTargetScopeCard
+            targets={targetsList}
+            isBulk={isBulk}
+          />
 
-              {targetsList.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleCopyTarget(targetsList.join('\n'))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-bold text-[var(--text-secondary)] transition cursor-pointer"
-                >
-                  {copiedTarget ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-                  <span>Copy List</span>
-                </button>
-              )}
-            </div>
+          <ScheduledScanEnginesCard
+            tools={scan.tools}
+          />
 
-            <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1">
-              {targetsList.map((t, idx) => (
-                <div
-                  key={`${t}-${idx}`}
-                  className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs font-mono group hover:border-[var(--border-default)] transition"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="text-[10px] text-[var(--text-muted)] size-5 rounded-md bg-[var(--bg-card)] flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="text-[var(--text-primary)] font-medium truncate">
-                      {t}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyTarget(t)}
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
-                    title="Copy hostname"
-                  >
-                    <Copy size={11} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Active Security Engines Card */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] pb-3">
-              <div className="size-8 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-                <Wrench size={16} strokeWidth={2.2} />
-              </div>
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                  Configured Security Tools ({scan.tools.length})
-                </h3>
-                <p className="text-[11px] text-[var(--text-muted)] m-0">
-                  Automated security scanners and recon tools invoked per cycle
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {scan.tools.map((tool) => (
-                <div
-                  key={tool}
-                  className="p-3 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center gap-2.5"
-                >
-                  <div className="size-6 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                    <Shield size={12} />
-                  </div>
-                  <span className="font-mono text-xs font-bold uppercase text-[var(--text-primary)] truncate">
-                    {tool}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ScheduledScanAlertPoliciesCard
+            scan={scan}
+            recipientEmails={recipientEmails}
+          />
         </div>
 
-        {/* Right Column: Notifications & Metadata (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Notifications & Report Delivery Card */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] pb-3">
-              <div className="size-8 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-                <Mail size={16} />
-              </div>
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                  Report Delivery &amp; Alerts
-                </h3>
-                <p className="text-[11px] text-[var(--text-muted)] m-0">
-                  Email notifications dispatched upon execution
-                </p>
-              </div>
-            </div>
+        {/* Right Column: Upcoming Forecast, Metadata & Delete Action */}
+        <div className="space-y-5 min-w-0">
+          <ScheduledScanForecastCard
+            upcomingRuns={scan.upcoming_runs}
+          />
 
-            <div className="space-y-3">
-              <div className="p-3 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">Completion Reports</span>
-                <span
-                  className={cn(
-                    'px-2 py-0.5 rounded-full font-bold text-[10px]',
-                    scan.notify_on_complete
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                      : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
-                  )}
-                >
-                  {scan.notify_on_complete ? 'Enabled' : 'Disabled'}
-                </span>
-              </div>
+          <ScheduledScanMetadataCard
+            timezone={scan.timezone}
+            createdAt={scan.created_at}
+            runCount={scan.run_count}
+            orgName={scan.org_name}
+            isPersonal={scan.is_personal}
+          />
 
-              <div className="p-3 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">Failure &amp; Error Alerts</span>
-                <span
-                  className={cn(
-                    'px-2 py-0.5 rounded-full font-bold text-[10px]',
-                    scan.notify_on_failure
-                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
-                  )}
-                >
-                  {scan.notify_on_failure ? 'Enabled' : 'Disabled'}
-                </span>
-              </div>
-
-              {/* Recipient Emails */}
-              <div className="p-3.5 rounded-2xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                  Report Recipients (Direct &amp; CC)
-                </span>
-                {recipientEmails.length > 0 ? (
-                  <div className="space-y-1.5">
-                    {recipientEmails.map((email) => (
-                      <div
-                        key={email}
-                        className="px-2.5 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] flex items-center gap-2 truncate"
-                      >
-                        <Mail size={12} className="text-indigo-400 shrink-0" />
-                        <span className="truncate">{email}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[var(--text-muted)] font-mono m-0">
-                    Account Owner Email (Default)
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Schedule Metadata Card */}
-          <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
-              Schedule Metadata
-            </h3>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
-                <span className="text-[var(--text-muted)]">Timezone</span>
-                <span className="font-bold text-[var(--text-primary)] font-mono">{scan.timezone || 'UTC'}</span>
-              </div>
-              <div className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)]">
-                <span className="text-[var(--text-muted)]">Created</span>
-                <span className="font-medium text-[var(--text-secondary)]">
-                  {scan.created_at
-                    ? new Date(scan.created_at).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })
-                    : '—'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1">
-                <span className="text-[var(--text-muted)]">Total Runs Recorded</span>
-                <span className="font-bold text-indigo-400 font-mono">{scan.run_count}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Upcoming Recurrence Forecast Card */}
-          {scan.upcoming_runs && scan.upcoming_runs.length > 0 && (
-            <div className="p-5 sm:p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3">
-              <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
-                <Calendar className="text-indigo-400" size={15} />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
-                  Upcoming Recurrence Forecast
-                </h3>
-              </div>
-              <div className="space-y-2">
-                {scan.upcoming_runs.map((runIso, idx) => {
-                  const runDate = new Date(runIso);
-                  const isFirst = idx === 0;
-                  return (
-                    <div
-                      key={runIso}
-                      className={cn(
-                        'p-2.5 rounded-xl border flex items-center justify-between text-xs font-mono',
-                        isFirst
-                          ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
-                          : 'bg-[var(--bg-elevated)]/60 border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className={cn('size-1.5 rounded-full', isFirst ? 'bg-indigo-400 animate-pulse' : 'bg-[var(--text-muted)]')} />
-                        <span>{isFirst ? 'Next: ' : `#${idx + 1}: `}</span>
-                        <span>{runDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-                      </div>
-                      <span className="font-bold">
-                        {runDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <ScheduledScanDeleteCard
+            onDeleteClick={() => setShowDeleteConfirm(true)}
+          />
         </div>
       </div>
 
       {/* ── Execution History Section ── */}
-      <div className="pt-2">
+      <div className="w-full">
         <ScheduledScanHistory
           scheduledScanId={id}
           onRunNow={handleRunNow}
           isTriggering={triggering}
+          isActive={scan?.is_active}
+          hasActiveExecution={Boolean(scan?.active_execution)}
         />
       </div>
 
       {/* ── Delete Confirmation Modal ── */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-md p-6 rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl space-y-4">
-            <div className="size-12 rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center">
-              <Trash2 size={24} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)] m-0">
-                Delete Scheduled Scan?
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed m-0">
-                Are you sure you want to permanently delete this recurring scan schedule? Existing completed scan reports and findings will remain preserved in your history.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                disabled={deleting}
-                className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                {deleting && <Loader2 size={13} className="animate-spin" />}
-                <span>{deleting ? 'Deleting...' : 'Delete Schedule'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ActionConfirmModal
+        open={showDeleteConfirm}
+        intent="danger"
+        title="Delete scan schedule"
+        description="Are you sure you want to permanently delete this recurring scan schedule?"
+        consequences={[
+          { icon: 'lose', text: 'The scan schedule will be permanently deleted' },
+          { icon: 'lose', text: 'Future scans will no longer run on this schedule' },
+          { icon: 'gain', text: 'Existing completed scan reports and findings will remain preserved' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
+        confirmLabel="Delete Schedule"
+        cancelLabel="Cancel"
+        error={deleteError}
+        loading={deleting}
+        onConfirm={handleDelete}
+        onAfterClose={() => router.push('/dashboard/scheduled-scans')}
+        onCancel={() => { setShowDeleteConfirm(false); setDeleteError(null); }}
+        onOpenChange={setShowDeleteConfirm}
+      />
 
       {/* ── Switch Workspace Profile Modal ── */}
       {scan && (
@@ -857,4 +507,3 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
     </div>
   );
 }
-

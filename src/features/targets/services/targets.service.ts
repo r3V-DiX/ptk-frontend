@@ -50,22 +50,152 @@ export interface TargetStats {
 }
 
 export interface ApiTarget {
-    id:              string;
-    user_id:         string;
-    host:            string;
-    name:            string | null;
-    tags:            string[];
-    notes:           string | null;
-    is_active:       boolean;
-    is_group:        boolean;
-    parent_id:       string | null;
-    parent?:         { id: string; host: string; name: string | null } | null;
-    created_at:      string;
-    updated_at:      string | null;
-    last_scanned_at: string | null;
-    type:            string;
-    default_preset?: string | null;
-    stats?:          TargetStats;
+    id:                   string;
+    user_id:              string;
+    host:                 string;
+    name:                 string | null;
+    tags:                 string[];
+    notes:                string | null;
+    is_active:            boolean;
+    is_group:             boolean;
+    parent_id:            string | null;
+    parent?:              { id: string; host: string; name: string | null } | null;
+    created_at:           string;
+    updated_at:           string | null;
+    last_scanned_at:      string | null;
+    type:                 string;
+    default_preset?:      string | null;
+    stats?:               TargetStats;
+    // Ownership verification fields (added migration 20261015000001)
+    is_verified:          boolean;
+    verified_at:          string | null;
+    verification_method:  string | null;
+}
+
+export type ChallengeType = 'DNS_TXT' | 'HTTP_WELL_KNOWN';
+
+export interface OwnershipChallenge {
+    id:                    string;
+    target_id:             string;
+    org_id:                string;
+    canonical_host:        string;
+    challenge_type:        ChallengeType;
+    token_secret?:         string;    // only present on creation response
+    expected_record_name:  string;
+    status:                'PENDING' | 'VERIFIED' | 'EXPIRED' | 'REVOKED' | 'EXHAUSTED';
+    attempts:              number;
+    max_attempts:          number;
+    created_at:            string;
+    expires_at:            string;
+    verified_at:           string | null;
+    error_message:         string | null;
+}
+
+export interface CreateChallengeResponse {
+    // Flat shape returned by POST /api/v2/targets/{id}/verification/challenge
+    challenge_id:          string;
+    target_id:             string;
+    canonical_host:        string;
+    challenge_type:        ChallengeType;
+    token_secret:          string;
+    expected_record_name:  string | null;  // DNS_TXT only
+    expected_record_value: string | null;  // DNS_TXT only — "ptk-verification={token}"
+    http_well_known_path:  string | null;  // HTTP_WELL_KNOWN only
+    expires_at:            string;
+}
+
+export interface VerificationStatusResponse {
+    is_verified:         boolean;
+    verified_at:         string | null;
+    verification_method: string | null;
+    latest_challenge:    OwnershipChallenge | null;
+}
+
+// ─── Continuous Attack Surface Management (ASM) Types ───────────────────────
+
+export type DiscoveredAssetType = 'subdomain' | 'cloud_bucket' | 'ip' | 'service';
+export type DiscoveredAssetStatus = 'DISCOVERED' | 'APPROVED' | 'DISMISSED' | 'DORMANT';
+
+export interface DiscoveredAsset {
+    id:                   string;
+    org_id:               string;
+    root_target_id:       string;
+    asset_type:           DiscoveredAssetType;
+    identifier:           string;
+    status:               DiscoveredAssetStatus;
+    dns_records:          Record<string, unknown>;
+    ip_addresses:         string[];
+    asn:                  string | null;
+    http_status:          number | null;
+    http_title:           string | null;
+    technologies:         string[];
+    open_ports:           number[];
+    takeover_risk:        boolean;
+    takeover_service:     string | null;
+    discovery_source:     string;
+    confidence_score:     number;
+    extra_metadata:       Record<string, unknown>;
+    first_seen_at:        string;
+    last_seen_at:         string;
+    promoted_target_id:   string | null;
+}
+
+export interface AsmSummary {
+    target_id:         string;
+    root_domain:       string;
+    asm_enabled:       boolean;
+    asm_last_run_at:   string | null;
+    total_assets:      number;
+    staged_for_review: number;
+    approved_targets:  number;
+    cloud_buckets:     number;
+    takeover_risks:    number;
+}
+
+export interface AsmListResponse {
+    target_id:   string;
+    root_domain: string;
+    total:       number;
+    limit:       number;
+    offset:      number;
+    has_more:    boolean;
+    items:       DiscoveredAsset[];
+}
+
+export interface AsmDiscoverRequest {
+    enable_http_probe?:     boolean;
+    enable_cloud_discovery?: boolean;
+    enable_takeover_check?:  boolean;
+    async_mode?:             boolean;
+}
+
+export interface AsmDiscoverResponse {
+    target_id?:            string;
+    root_domain?:          string;
+    subdomains_found?:     number;
+    active_http_hosts?:    number;
+    cloud_buckets_found?:  number;
+    takeovers_detected?:   number;
+    assets_created?:       number;
+    assets_updated?:       number;
+    duration_seconds?:     number;
+    queued?:               boolean;
+    task_id?:              string;
+    message?:              string;
+}
+
+export interface AsmPromoteResponse {
+    promoted_count:   number;
+    promoted_targets: { id: string; host: string; name: string | null; is_verified: boolean }[];
+}
+
+export interface AsmFilterParams {
+    status?:        string;
+    asset_type?:    string;
+    takeover_only?: boolean;
+    q?:             string;
+    limit?:         number;
+    offset?:        number;
 }
 
 export interface TargetListParams {
@@ -328,6 +458,104 @@ class TargetsService {
      */
     async getAISummary(targetId: string): Promise<AssetAISummary> {
         const res = await ptkClient.post(`/api/v2/targets/${targetId}/ai-summary`);
+        return res.data?.data ?? res.data;
+    }
+
+    // ─── Ownership Verification ───────────────────────────────────────────────
+
+    /** Request a DNS or HTTP ownership challenge (POST /api/v2/targets/{id}/verification/challenge) */
+    async createVerificationChallenge(
+        targetId: string,
+        challengeType: ChallengeType,
+    ): Promise<CreateChallengeResponse> {
+        const res = await ptkClient.post(
+            `/api/v2/targets/${targetId}/verification/challenge`,
+            { challenge_type: challengeType },
+        );
+        return res.data?.data ?? res.data;
+    }
+
+    /** Trigger verification of the latest pending challenge (POST /api/v2/targets/{id}/verification/verify) */
+    async verifyChallenge(targetId: string): Promise<ApiTarget> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/verification/verify`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** Explicitly re-verify an already-verified target against live DNS/HTTP (POST /api/v2/targets/{id}/verification/recheck) */
+    async recheckVerification(targetId: string): Promise<ApiTarget> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/verification/recheck`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** Get current verification status + latest challenge (GET /api/v2/targets/{id}/verification) */
+    async getVerificationStatus(targetId: string): Promise<VerificationStatusResponse> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/verification`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** Revoke verification and all challenges (DELETE /api/v2/targets/{id}/verification) */
+    async invalidateVerification(targetId: string): Promise<void> {
+        await ptkClient.delete(`/api/v2/targets/${targetId}/verification`);
+    }
+
+    // ─── Continuous Attack Surface Management (ASM) ─────────────────────────
+
+    /** Get target ASM summary metrics (GET /api/v2/targets/{id}/asm/summary) */
+    async getAsmSummary(targetId: string): Promise<AsmSummary> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/asm/summary`);
+        return res.data?.data ?? res.data;
+    }
+
+    /** List discovered attack surface assets (GET /api/v2/targets/{id}/asm) */
+    async getAsmAssets(targetId: string, params?: AsmFilterParams, signal?: AbortSignal): Promise<AsmListResponse> {
+        const res = await ptkClient.get(`/api/v2/targets/${targetId}/asm`, { params, signal });
+        return res.data?.data ?? res.data;
+    }
+
+    /** Preload all discovered attack surface assets for a target by exhausting pagination */
+    async getAllAsmAssets(targetId: string, signal?: AbortSignal): Promise<DiscoveredAsset[]> {
+        const allAssets: DiscoveredAsset[] = [];
+        const seenIds = new Set<string>();
+        let offset = 0;
+        const limit = 200; // Max allowed by backend API Query(50, ge=1, le=200)
+        const MAX_PAGES = 50; // Safety cap (up to 10,000 assets)
+
+        for (let page = 0; page < MAX_PAGES; page++) {
+            if (signal?.aborted) break;
+            const res = await this.getAsmAssets(targetId, { limit, offset }, signal);
+            const items = res.items || [];
+            for (const item of items) {
+                if (!seenIds.has(item.id)) {
+                    seenIds.add(item.id);
+                    allAssets.push(item);
+                }
+            }
+            if (!res.has_more || items.length === 0 || allAssets.length >= (res.total || 0)) {
+                break;
+            }
+            offset += limit;
+        }
+        return allAssets;
+    }
+
+    /** Trigger on-demand ASM discovery sweep (POST /api/v2/targets/{id}/asm/discover) */
+    async triggerAsmDiscovery(
+        targetId: string,
+        payload?: AsmDiscoverRequest,
+    ): Promise<AsmDiscoverResponse> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/asm/discover`, payload ?? {});
+        return res.data?.data ?? res.data;
+    }
+
+    /** Bulk promote discovered assets into active managed targets (POST /api/v2/targets/{id}/asm/promote) */
+    async promoteAsmAssets(targetId: string, assetIds: string[]): Promise<AsmPromoteResponse> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/asm/promote`, { asset_ids: assetIds });
+        return res.data?.data ?? res.data;
+    }
+
+    /** Bulk dismiss discovered assets (POST /api/v2/targets/{id}/asm/dismiss) */
+    async dismissAsmAssets(targetId: string, assetIds: string[]): Promise<{ dismissed_count: number }> {
+        const res = await ptkClient.post(`/api/v2/targets/${targetId}/asm/dismiss`, { asset_ids: assetIds });
         return res.data?.data ?? res.data;
     }
 }

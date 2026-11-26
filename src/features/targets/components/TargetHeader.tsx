@@ -1,14 +1,20 @@
 'use client';
 // src/features/targets/components/TargetHeader.tsx
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Pencil, Trash2 } from 'lucide-react';
+import {
+    Pencil, Trash2, LayoutDashboard, ShieldAlert, Globe, Activity, Sparkles, KeyRound, Bot, FileText, Network, Info,
+} from 'lucide-react';
 import { ScanButton } from '@/app/dashboard/targets/[id]/ScanButton';
-import StatusBadge from '@/components/ui/StatusBadge';
 import TagPill from '@/components/ui/TagPill';
 import TypeBadge from '@/components/targets/TypeBadge';
-import { timeAgo } from '@/lib/utils/time';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { AddScheduleButton, buildAddScheduleHref } from '@/features/scheduled-scans/components/AddScheduleButton';
+import { useScheduleNudge } from '@/features/scheduled-scans/hooks/use-schedule-nudge';
+import { TargetInfoDialog } from './TargetInfoDialog';
+import type { InfoScan } from './target-info';
+import type { Tab, VisibleTab } from './target-tabs';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     backgroundColor: 'var(--bg-card)',
@@ -17,20 +23,13 @@ const card = (extra?: React.CSSProperties): React.CSSProperties => ({
     ...extra,
 });
 
-function scoreToGrade(score: number): { grade: string; color: string; bg: string } {
-    if (score >= 85) return { grade: 'A', color: '#22C55E', bg: 'rgba(34,197,94,0.10)' };
-    if (score >= 65) return { grade: 'B', color: '#3B82F6', bg: 'rgba(59,130,246,0.10)' };
-    if (score >= 45) return { grade: 'C', color: '#F59E0B', bg: 'rgba(245,158,11,0.10)' };
-    if (score >= 20) return { grade: 'D', color: '#EA580C', bg: 'rgba(234,88,12,0.10)' };
-    return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
-}
-
-export type Tab = 'overview' | 'subdomains' | 'findings' | 'scans' | 'surface' | 'intelligence' | 'risk' | 'timeline' | 'ai-summary';
+export type { Tab, VisibleTab };
 
 export interface TabDef {
-    key: Tab;
+    key: VisibleTab;
     label: string;
     badge?: number;
+    badgeText?: string;
 }
 
 export interface TargetHeaderProps {
@@ -40,10 +39,15 @@ export interface TargetHeaderProps {
         name: string | null;
         tags: string[];
         is_group: boolean;
+        is_verified?: boolean;
         type?: string;
         parent_id: string | null;
         parent?: { id: string; host: string; name: string | null } | null;
         created_at: string;
+        updated_at?: string | null;
+        created_by_name?: string | null;
+        verified_at?: string | null;
+        verification_method?: string | null;
         last_scanned_at: string | null;
         default_preset?: string | null;
         children?: { host: string }[];
@@ -52,8 +56,10 @@ export interface TargetHeaderProps {
             score: number;
             last_scan_status: string | null;
             child_count?: number;
+            total_scans?: number;
         };
     };
+    scans: readonly InfoScan[];
     tabs: TabDef[];
     activeTab: Tab;
     onTabChange: (tab: Tab) => void;
@@ -101,11 +107,28 @@ function ScoreSparkline({ data, color }: { data: { score: number; recorded_at: s
     );
 }
 
-// PATCH — src/features/targets/components/TargetHeader.tsx
-// Replace the entire TargetHeader function (not the file, just the component)
+/** Look for the secondary items in the header row (parent link). */
+const META_CHIP = 'inline-flex items-center gap-1.5 h-7 px-3 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[11px] font-medium whitespace-nowrap';
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+
+const TAB_ICONS: Record<VisibleTab, React.ComponentType<{ size?: number; className?: string }>> = {
+    overview:     LayoutDashboard,
+    subdomains:   Network,
+    scans:        Activity,
+    'ai-pentest': Bot,
+    findings:     ShieldAlert,
+    surface:      Globe,
+    intelligence: Sparkles,
+    access:       KeyRound,
+    reports:      FileText,
+};
+
+const ACTION_BTN = 'inline-flex items-center justify-center w-11 h-11 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';
 
 export function TargetHeader({
     target,
+    scans,
     tabs,
     activeTab,
     onTabChange,
@@ -113,143 +136,253 @@ export function TargetHeader({
     onEditClick,
     onPresetSaved,
 }: TargetHeaderProps) {
-    const rawScore = target.stats?.score;
-    const score    = rawScore != null ? Math.round(rawScore) : null;
     const isGroup = target.is_group;
-    const gradeInfo = score != null ? scoreToGrade(score) : null;
-    const { grade, color: gradeColor, bg: gradeBg } = gradeInfo ?? { grade: '?', color: 'var(--text-muted)', bg: 'var(--bg-elevated)' };
+    const reduce = useReducedMotion();
+    const [infoOpen, setInfoOpen] = useState(false);
+    const [hint, setHint] = useState(true);
+    // Add Schedule blink animation (triggers once for ~3–4s when completed scans >= 3).
+    const completedLoaded = scans.filter(s => {
+        const st = String(s.status ?? '').toLowerCase();
+        return st === 'completed';
+    }).length;
+    const childHosts = (target.children ?? []).map(c => c.host);
+    const schedulePulse = useScheduleNudge(
+        isGroup
+            ? { kind: 'group', id: target.id, childHosts }
+            : { kind: 'target', id: target.id, host: target.host },
+        {
+            requireVerified: false,
+            isVerified: target.is_verified ?? true,
+            completedCount: completedLoaded,
+            refreshKey: completedLoaded,
+        },
+    );
+    const nameRef = useRef<HTMLButtonElement>(null);
+    const scanRef = useRef<HTMLDivElement>(null);
+    const closeInfo = useCallback(() => { setInfoOpen(false); requestAnimationFrame(() => nameRef.current?.focus()); }, []);
+
+    // Sliding underline: measured from the active tab, animated via left/width transitions.
+    const navRef = useRef<HTMLDivElement>(null);
+    const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+
+    const measure = useCallback(() => {
+        const nav = navRef.current;
+        const el = nav?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        if (!nav || !el) { setIndicator(null); return; }
+        setIndicator({ left: el.offsetLeft + 16, width: Math.max(0, el.offsetWidth - 32) });
+    }, []);
+
+    useEffect(() => {
+        const schedule = () => requestAnimationFrame(measure);
+        const raf = schedule();
+        window.addEventListener('resize', schedule);
+        const ro = typeof ResizeObserver !== 'undefined' && navRef.current ? new ResizeObserver(schedule) : null;
+        if (ro && navRef.current) ro.observe(navRef.current);
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', schedule); ro?.disconnect(); };
+    }, [measure, activeTab, tabs]);
+
+    const onTabKeyDown = (e: React.KeyboardEvent) => {
+        const i = tabs.findIndex(t => t.key === activeTab);
+        if (i < 0) return;
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        onTabChange(tabs[next].key);
+        requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
+    };
 
     return (
-        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-            {/* Header Body */}
-            <div className="p-6 sm:p-7 flex flex-col gap-5">
-                {/* Upper Row: Host Info + Grade Badge + Action CTAs */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                    {/* Left: Grade Badge + Host Info */}
-                    <div className="flex items-center gap-4 min-w-0">
-                        <div
-                            className="flex flex-col items-center justify-center w-14 h-14 rounded-2xl border shadow-2xs flex-shrink-0"
-                            style={{ backgroundColor: gradeBg, borderColor: `${gradeColor}40` }}
-                        >
-                            <span className="text-2xl font-black leading-none" style={{ color: gradeColor }}>
-                                {grade}
-                            </span>
-                            <span className="text-[10px] font-mono font-bold mt-1 opacity-80" style={{ color: gradeColor }}>
-                                {score ?? '—'}
-                            </span>
-                        </div>
+        <>
+            {/* Header Body Card */}
+            <div className="w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+                <div className="relative p-6 sm:p-7 flex flex-col gap-5"
+                    style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 5%, var(--bg-card)) 0%, var(--bg-card) 70%)' }}>
+                    {/* Upper Row: Host Info + Grade Badge + Action CTAs */}
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        {/* Left: Host Info */}
+                        <div className="flex items-center gap-5 min-w-0 flex-1">
+                            <div className="min-w-0 flex-1">
+                                {/* One wrapping row, one centre line: identity | status chips */}
+                                <div className="flex items-center flex-wrap gap-x-3 gap-y-2.5 min-w-0">
+                                    {isGroup && <span className="text-[var(--accent-primary)] font-bold text-sm">⊕</span>}
+                                    <h1 className="text-base sm:text-xl leading-none font-bold font-mono tracking-tight text-[var(--text-primary)] m-0">
+                                        <button
+                                            ref={nameRef}
+                                            type="button"
+                                            onClick={() => setInfoOpen(true)}
+                                            aria-haspopup="dialog"
+                                            aria-label={`Open target details for ${target.host}`}
+                                            title={'Target details\nWho added it, times, ownership and score'}
+                                            data-hint={hint && !reduce}
+                                            className="ptk-ti-name inline-flex items-center gap-2 cursor-pointer border-0 bg-transparent font-[inherit] tracking-[inherit] text-left text-[var(--text-primary)] px-2.5 py-1 -mx-2.5 -my-1 rounded-[12px] transition-colors hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary-text)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary-text)]"
+                                        >
+                                            <span className="relative whitespace-nowrap">
+                                                {target.host}
+                                                <span
+                                                    aria-hidden="true"
+                                                    onAnimationEnd={() => setHint(false)}
+                                                    className="ptk-ti-line absolute inset-x-0 -bottom-[3px] h-0.5 rounded-sm"
+                                                    style={{ background: 'linear-gradient(90deg, var(--accent-primary), var(--accent-primary-text))' }}
+                                                />
+                                            </span>
+                                            <Info size={17} aria-hidden="true" className="ptk-ti-info shrink-0 opacity-60" />
+                                        </button>
+                                    </h1>
+                                    {isGroup ? (
+                                        <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-xs font-mono font-bold">
+                                            GROUP
+                                        </span>
+                                    ) : (
+                                        target.type && <TypeBadge type={target.type} size="md" />
+                                    )}
 
-                        <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                                {isGroup && <span className="text-[var(--accent-primary)] font-bold text-sm">⊕</span>}
-                                <h1 className="text-lg sm:text-2xl font-black font-mono tracking-tight text-[var(--text-primary)] m-0 truncate">
-                                    {target.host}
-                                </h1>
-                                {isGroup ? (
-                                    <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-xs font-mono font-bold">
-                                        GROUP
-                                    </span>
-                                ) : (
-                                    target.type && <TypeBadge type={target.type} size="md" />
-                                )}
-                            </div>
-
-                            {/* Meta subline */}
-                            <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs text-[var(--text-muted)]">
-                                {target.parent && (
-                                    <Link
-                                        href={`/dashboard/targets/${target.parent.id}`}
-                                        className="hover:text-[var(--accent-primary)] transition-colors flex items-center gap-1 font-mono"
-                                    >
-                                        <span>⊕ {target.parent.name ?? target.parent.host}</span>
-                                        <span>·</span>
-                                    </Link>
-                                )}
-                                <span>Added {timeAgo(target.created_at)}</span>
-                                {target.last_scanned_at && (
-                                    <>
-                                        <span>·</span>
-                                        <span>Scanned {timeAgo(target.last_scanned_at)}</span>
-                                    </>
-                                )}
-                                {target.stats?.last_scan_status && !isGroup && (
-                                    <>
-                                        <span>·</span>
-                                        <StatusBadge status={target.stats.last_scan_status} />
-                                    </>
-                                )}
+                                                                    {target.parent && (
+                                        <Link
+                                            href={`/dashboard/targets/${target.parent.id}`}
+                                            className={`${META_CHIP} font-mono text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]`}
+                                        >
+                                            ⊕ {target.parent.name ?? target.parent.host}
+                                        </Link>
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Right: Actions Group */}
-                    <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
-                        <ScanButton
-                            targetHost={target.host}
-                            targetId={target.id}
-                            isGroup={isGroup}
-                            childHosts={(target.children ?? []).map(c => c.host)}
-                            childCount={target.children?.length ?? target.stats?.child_count ?? 0}
-                            defaultPreset={target.default_preset ?? null}
-                            onPresetSaved={onPresetSaved}
-                        />
-                        {onEditClick && (
+                        {/* Right: Actions Group */}
+                        <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
+                            <div ref={scanRef} className="contents">
+                            <ScanButton
+                                targetHost={target.host}
+                                targetId={target.id}
+                                isGroup={isGroup}
+                                isVerified={target.is_verified ?? false}
+                                childHosts={(target.children ?? []).map(c => c.host)}
+                                childCount={target.children?.length ?? target.stats?.child_count ?? 0}
+                                defaultPreset={target.default_preset ?? null}
+                                onPresetSaved={onPresetSaved}
+                            />
+                            </div>
+                            <AddScheduleButton
+                                size="md"
+                                pulse={schedulePulse}
+                                href={buildAddScheduleHref(isGroup ? { kind: 'group', id: target.id } : { kind: 'target', host: target.host, id: target.id })}
+                            />
+                            {onEditClick && (
+                                <button
+                                    type="button"
+                                    onClick={onEditClick}
+                                    title="Edit Target Info"
+                                    aria-label="Edit target info"
+                                    className={`${ACTION_BTN} bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-default)]`}
+                                >
+                                    <Pencil size={15} />
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={onEditClick}
-                                title="Edit Target Info"
-                                className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+                                onClick={onDeleteClick}
+                                title="Delete Target"
+                                aria-label="Delete target"
+                                className={`${ACTION_BTN} bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical)] text-[var(--sev-critical-text)] hover:text-white border-[var(--sev-critical-border)]`}
                             >
-                                <Pencil size={15} />
+                                <Trash2 size={15} />
                             </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={onDeleteClick}
-                            title="Delete Target"
-                            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical)] text-[var(--sev-critical-text)] hover:text-white border border-[var(--sev-critical-border)] transition-all cursor-pointer shadow-2xs"
-                        >
-                            <Trash2 size={15} />
-                        </button>
+                        </div>
                     </div>
+
+                    {/* Target Tags (if any) */}
+                    {target.tags.length > 0 && (
+                        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+                            {target.tags.map(t => <TagPill key={t} tag={t} />)}
+                        </div>
+                    )}
                 </div>
-
-                {/* Target Tags (if any) */}
-                {target.tags.length > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
-                        {target.tags.map(t => <TagPill key={t} tag={t} />)}
-                    </div>
-                )}
             </div>
 
-            {/* Elevated Segmented Tab Navigation */}
-            <div className="border-t border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-1.5">
-                {tabs.map(t => {
-                    const isActive = activeTab === t.key;
-                    return (
-                        <button
-                            key={t.key}
-                            type="button"
-                            onClick={() => onTabChange(t.key)}
-                            className={`inline-flex items-center gap-2 h-9 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
-                                isActive
-                                    ? 'bg-[var(--accent-primary)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20'
-                                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
-                            }`}
-                        >
-                            <span>{t.label}</span>
-                            {t.badge !== undefined && t.badge > 0 && (
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                                    isActive ? 'bg-white/20 text-white' : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
-                                }`}>
-                                    {t.badge}
-                                </span>
-                            )}
-                        </button>
-                    );
-                })}
+            {infoOpen && (
+                <TargetInfoDialog
+                    host={target.host}
+                    type={target.type}
+                    target={{ ...target, score: target.stats?.score }}
+                    scans={scans}
+                    onClose={closeInfo}
+                    onEdit={onEditClick}
+                    onRunScan={() => scanRef.current?.querySelector<HTMLButtonElement>('button')?.click()}
+                    onVerify={() => onTabChange('verification')}
+                />
+            )}
+
+            {/* Tab navigation — sticky directly below the global navbar */}
+            <div className="sticky top-0 z-20 w-full rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-xs overflow-hidden backdrop-blur-md">
+                <div
+                    ref={navRef}
+                    role="tablist"
+                    aria-label="Target sections"
+                    onKeyDown={onTabKeyDown}
+                    className="relative flex items-stretch overflow-x-auto scrollbar-none px-2 bg-[var(--bg-elevated)]"
+                >
+                    {tabs.map(t => {
+                        const isActive = activeTab === t.key;
+                        const Icon = TAB_ICONS[t.key];
+                        return (
+                            <button
+                                key={t.key}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActive}
+                                tabIndex={isActive ? 0 : -1}
+                                onClick={() => onTabChange(t.key)}
+                                className={`group relative flex-1 inline-flex items-center justify-center gap-2 min-w-[132px] px-4 py-3.5 cursor-pointer border-0 bg-transparent whitespace-nowrap rounded-t-xl transition-colors duration-200 ${
+                                    isActive
+                                        ? 'text-[var(--accent-primary)]'
+                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                                }`}
+                            >
+                                {Icon && (
+                                    <Icon size={15} className={`shrink-0 transition-transform duration-200 ${
+                                        isActive ? '' : 'group-hover:scale-110 group-hover:-translate-y-px motion-reduce:group-hover:transform-none'
+                                    }`} />
+                                )}
+                                <span className="truncate text-[13px] font-semibold tracking-tight">{t.label}</span>
+
+                                {t.badgeText && (
+                                    <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider font-mono border transition-colors duration-200 ${
+                                        isActive
+                                            ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                                            : 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                                    }`}>
+                                        {t.badgeText}
+                                    </span>
+                                )}
+
+                                {t.badge !== undefined && t.badge > 0 && (
+                                    <span className={`shrink-0 min-w-[20px] text-center px-1.5 py-px rounded-full text-[10px] font-bold font-mono leading-tight tabular-nums transition-colors duration-200 ${
+                                        isActive
+                                            ? 'bg-[var(--accent-primary)] text-white'
+                                            : 'bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[var(--accent-primary)] group-hover:text-[var(--accent-primary)]'
+                                    }`}>
+                                        {t.badge}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+
+                    {/* Sliding underline */}
+                    {indicator && (
+                        <span aria-hidden="true" className="absolute bottom-0 h-[3px] rounded-t-full bg-[var(--accent-primary)]"
+                            style={{
+                                left: indicator.left, width: indicator.width,
+                                transition: 'left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                            }} />
+                    )}
+                </div>
             </div>
-        </div>
+        </>
     );
 }
 

@@ -32,7 +32,7 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
         url: `https://nvd.nist.gov/vuln/detail/${cleanCve}`,
         category: 'advisory',
         badge: 'NVD NIST',
-        badgeColor: { text: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' },
+        badgeColor: { text: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
         description: 'National Vulnerability Database official metrics, CVSS scoring, and analysis',
       });
       addRef({
@@ -41,7 +41,7 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
         url: `https://cve.mitre.org/cgi-bin/cvename.cgi?name=${cleanCve}`,
         category: 'advisory',
         badge: 'MITRE CVE',
-        badgeColor: { text: 'var(--sev-high-text)', bg: 'var(--sev-high-bg)', border: 'var(--sev-high-border)' },
+        badgeColor: { text: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
         description: 'Standardized vulnerability definition and CVE dictionary entry',
       });
       addRef({
@@ -50,7 +50,7 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
         url: `https://www.exploit-db.com/search?cve=${cleanCve.replace('CVE-', '')}`,
         category: 'advisory',
         badge: 'Exploit-DB',
-        badgeColor: { text: '#818cf8', bg: 'rgba(99, 102, 241, 0.15)', border: 'rgba(99, 102, 241, 0.3)' },
+        badgeColor: { text: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
         description: 'Public Proof-of-Concept exploits and shellcode modules on Exploit-DB',
       });
     }
@@ -69,8 +69,8 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
           category: 'advisory',
           badge: exp.is_cisa_kev ? 'CISA KEV' : 'Exploit-DB',
           badgeColor: exp.is_cisa_kev
-            ? { text: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.4)' }
-            : { text: '#818cf8', bg: 'rgba(99, 102, 241, 0.15)', border: 'rgba(99, 102, 241, 0.3)' },
+            ? { text: '#e11d48', bg: 'rgba(225, 29, 72, 0.1)', border: 'rgba(225, 29, 72, 0.25)' }
+            : { text: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
           description: `Platform: ${exp.platform || 'General'} · Type: ${exp.type || 'Remote'}`,
         });
       }
@@ -102,7 +102,7 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
       url: 'https://owasp.org/Top10/',
       category: 'standard',
       badge: 'OWASP TOP 10',
-      badgeColor: { text: 'var(--sev-medium-text)', bg: 'var(--sev-medium-bg)', border: 'var(--sev-medium-border)' },
+      badgeColor: { text: 'var(--accent-primary-text)', bg: 'var(--accent-subtle)', border: 'var(--accent-border)' },
       description: 'Open Web Application Security Project guidelines and defense-in-depth controls',
     });
   }
@@ -118,6 +118,8 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
           url: r,
           category: 'knowledge',
           badge: 'Security Advisory',
+          badgeColor: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+          description: 'Technical vulnerability advisory documentation',
         });
       } else if (typeof r === 'object' && r !== null && 'url' in r && typeof (r as { url: unknown }).url === 'string') {
         const obj = r as { url: string; title?: string };
@@ -127,6 +129,8 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
           url: obj.url,
           category: 'knowledge',
           badge: 'Reference',
+          badgeColor: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+          description: 'Technical reference documentation',
         });
       }
     }
@@ -139,6 +143,8 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
       url: meta.reference,
       category: 'knowledge',
       badge: 'Documentation',
+      badgeColor: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+      description: 'Vendor documentation and remediation specifications',
     });
   }
 
@@ -147,12 +153,15 @@ export function extractReferencesAndResources(finding: Finding): ReferenceItem[]
   const urlRegex = /https?:\/\/[^\s"'<>]+/g;
   const urlMatches = rawText.match(urlRegex) || [];
   urlMatches.forEach((url, i) => {
+    const domain = url.replace(/^https?:\/\//, '').split('/')[0];
     addRef({
       id: `url-parsed-${i}`,
-      title: url.replace(/^https?:\/\//, '').split('/')[0] + (url.length > 50 ? '...' : ''),
+      title: `Target Endpoint: ${domain}`,
       url,
       category: 'knowledge',
       badge: 'Evidence Link',
+      badgeColor: { text: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
+      description: 'Target application domain or endpoint referenced in scanner detection trace.',
     });
   });
 

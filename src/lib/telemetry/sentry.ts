@@ -1,4 +1,23 @@
 /**
+ * SECURITY GUARDRAIL — read before adding @sentry/nextjs
+ *
+ * The real Sentry SDK must NOT be installed without the beforeSend hook shown
+ * in the SENTRY_INTEGRATION_REQUIREMENTS section below.  That hook strips
+ * OAuth callback parameters (?code=, ?state=, ?session_state=), Authorization
+ * headers, and cookie values before any event leaves the browser.
+ *
+ * Required steps to safely integrate Sentry:
+ *   1. Install @sentry/nextjs
+ *   2. Copy the beforeSend implementation from SENTRY_INTEGRATION_REQUIREMENTS
+ *   3. Add a test in src/tests/ that asserts beforeSend strips ?code= and
+ *      Authorization headers from a synthetic Sentry event
+ *   4. Get a security review sign-off before merging
+ *
+ * Bypassing this guardrail risks leaking OAuth codes and session tokens to
+ * Sentry's external servers.
+ */
+
+/**
  * src/lib/telemetry/sentry.ts
  *
  * Enterprise Dual-Mode Telemetry & Error Reporting Pipeline for Pentoolkit.
@@ -41,8 +60,28 @@ const SENSITIVE_PATTERNS = [
 function sanitizeString(str: string): string {
   let cleaned = str;
   for (const pattern of SENSITIVE_PATTERNS) {
-    cleaned = cleaned.replace(pattern, (match, p1) => {
-      if (p1 && match.includes('=')) return `${p1}[REDACTED]`;
+    cleaned = cleaned.replace(pattern, (match, p1, p2) => {
+      // URL_QUERY_SECRET_REGEX has two string capture groups:
+      //   p1 = the key prefix (?code=, &state=, …)
+      //   p2 = the raw value string
+      // JavaScript passes the offset (a number) as the next arg when there is
+      // only one capture group, so checking typeof p2 === 'string' reliably
+      // distinguishes a two-capture-group pattern from a one-capture-group one.
+      if (typeof p1 === 'string' && typeof p2 === 'string') {
+        return `${p1}[REDACTED]`;
+      }
+
+      // KEY_VALUE_SECRET_REGEX has one capture group (p1 = VALUE; p2 = offset).
+      // Preserve the key name up to and including the separator so the field
+      // name remains visible in logs while the sensitive value is removed.
+      if (typeof p1 === 'string') {
+        const sepIdx = match.search(/[:=]/);
+        const keyPart = sepIdx !== -1 ? match.slice(0, sepIdx + 1) : '';
+        return `${keyPart}[REDACTED]`;
+      }
+
+      // All other patterns (Bearer token, JWT, private key, session ID,
+      // credit card): no capture groups — replace the whole match.
       return '[REDACTED]';
     });
   }
@@ -117,9 +156,21 @@ export class TelemetryClient {
   }
 
   public addBreadcrumb(breadcrumb: Omit<Breadcrumb, 'timestamp'>): void {
+    // Sanitize both the message string and any values inside the optional `data`
+    // record. Navigation breadcrumbs currently only set `message`; sanitizing
+    // `data` is a defensive measure against future call-sites that might include
+    // URL fragments or request context in the structured payload.
+    let sanitizedData: Record<string, unknown> | undefined;
+    if (breadcrumb.data) {
+      sanitizedData = {} as Record<string, unknown>;
+      for (const [k, v] of Object.entries(breadcrumb.data)) {
+        sanitizedData[k] = typeof v === 'string' ? sanitizeString(v) : v;
+      }
+    }
     const item: Breadcrumb = {
       ...breadcrumb,
       message: sanitizeString(breadcrumb.message),
+      data: sanitizedData,
       timestamp: new Date().toISOString(),
     };
     this.breadcrumbs.push(item);
@@ -136,7 +187,29 @@ export class TelemetryClient {
     if (this.initialized || typeof window === 'undefined') return;
     this.initialized = true;
 
-    // 1. Initialize Sentry if configured and present on window
+    // 1. Initialize Sentry if configured and present on window.
+    //
+    // SECURITY NOTE — beforeSend hook requirement:
+    // The Sentry SDK (if ever added via @sentry/nextjs or a CDN script) automatically
+    // captures window.location.href as part of every event's request context. If Sentry
+    // is activated in the future, a beforeSend hook MUST be added here to strip OAuth
+    // query parameters (?code=, ?state=, ?access_token=, etc.) from the event.url and
+    // event.request.url fields before the event is transmitted to Sentry servers.
+    //
+    // Example (add before Sentry.init returns):
+    //   beforeSend(event) {
+    //     if (event.request?.url) {
+    //       event.request.url = sanitizeString(event.request.url);
+    //     }
+    //     if (event.request?.headers?.Referer) {
+    //       event.request.headers.Referer = sanitizeString(event.request.headers.Referer);
+    //     }
+    //     return event;
+    //   }
+    //
+    // Currently: no Sentry SDK is installed (@sentry/* not in package.json), no
+    // sentry.client.config.ts exists, and the CSP script-src does not allow the
+    // Sentry CDN. window.Sentry will be undefined and this block never executes.
     if (this.dsn && (window as unknown as { Sentry?: { init: (opts: unknown) => void } }).Sentry) {
       try {
         (window as unknown as { Sentry: { init: (opts: unknown) => void } }).Sentry.init({
@@ -165,11 +238,10 @@ export class TelemetryClient {
 
       const originalPushState = window.history.pushState;
       if (typeof originalPushState === 'function') {
-        const self = this;
-        window.history.pushState = function (...args) {
-          originalPushState.apply(this, args);
+        window.history.pushState = (...args) => {
+          originalPushState.apply(window.history, args);
           const targetUrl = typeof args[2] === 'string' ? args[2] : (typeof window !== 'undefined' ? window.location.pathname : '');
-          self.addBreadcrumb({
+          this.addBreadcrumb({
             category: 'navigation',
             message: `Navigated to: ${targetUrl}`,
           });
@@ -178,11 +250,10 @@ export class TelemetryClient {
 
       const originalReplaceState = window.history.replaceState;
       if (typeof originalReplaceState === 'function') {
-        const self = this;
-        window.history.replaceState = function (...args) {
-          originalReplaceState.apply(this, args);
+        window.history.replaceState = (...args) => {
+          originalReplaceState.apply(window.history, args);
           const targetUrl = typeof args[2] === 'string' ? args[2] : (typeof window !== 'undefined' ? window.location.pathname : '');
-          self.addBreadcrumb({
+          this.addBreadcrumb({
             category: 'navigation',
             message: `Replaced state to: ${targetUrl}`,
           });
@@ -298,11 +369,16 @@ export class TelemetryClient {
     }
 
     // ── Tier 2: First-Party Telemetry Ingestion Beacon ────────────────────────
+    // Sanitize the URL before transmission so that OAuth callback query params
+    // (?code=, ?state=, ?access_token=, etc.) are stripped client-side and never
+    // reach the server or appear in server logs, even if captureError fires before
+    // the callback page's history.replaceState has had a chance to clean the URL.
+    const rawUrl = window.location?.href ?? '';
     this.dispatchFirstPartyBeacon({
       message: sanitizeString(message),
       stack: stack ? sanitizeString(stack) : undefined,
       componentStack: context?.componentStack ? sanitizeString(context.componentStack) : undefined,
-      url: window.location?.href,
+      url: rawUrl ? sanitizeString(rawUrl) : undefined,
       user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
       user_id: context?.user_id || this.userId || undefined,
       org_id: context?.org_id || this.orgId || undefined,

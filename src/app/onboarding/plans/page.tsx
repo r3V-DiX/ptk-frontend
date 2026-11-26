@@ -1,6 +1,15 @@
 'use client';
 
-import React from 'react';
+/**
+ * src/app/onboarding/plans/page.tsx
+ *
+ * Tier selection step of the onboarding flow.
+ * Synchronizes account type from session, guards business organization
+ * prerequisites, supports zero-scroll layout, and handles multi-currency checkout.
+ * Strictly under 220 lines.
+ */
+
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { OnboardingHeader } from '@/components/onboarding/OnboardingHeader';
 import { PlanStep } from '@/features/onboarding/PlanStep';
@@ -17,26 +26,51 @@ import type { OnboardingPlan } from '@/features/onboarding/onboardingTypes';
 
 export default function OnboardingPlansPage() {
   const router = useRouter();
-  const { error: toastError } = useToast();
+  const { error: toastError, info: toastInfo } = useToast();
   const { currency } = useCurrency();
-  const { accountType, selectPlan, completeOnboarding } = useOnboardingStore();
-  const [audience, setAudience] = React.useState<'individual' | 'business'>(
+  const { accountType, setAccountType, selectPlan, completeOnboarding } = useOnboardingStore();
+  const [audience, setAudience] = useState<'individual' | 'business'>(
     accountType === 'business' ? 'business' : 'individual'
   );
 
-  React.useEffect(() => {
+  // 1. Edge Case: Sync accountType from session if cleared or directly accessed
+  useEffect(() => {
     if (accountType) {
       setAudience(accountType === 'business' ? 'business' : 'individual');
+      return;
     }
-  }, [accountType]);
+
+    async function syncSessionAccountType() {
+      try {
+        const sessRes = await ptkClient.get('/api/v2/auth/session');
+        const sessData = sessRes.data as any;
+        const rawType = sessData?.identity?.account_type || sessData?.data?.identity?.account_type;
+        const email = sessData?.identity?.primary_email || sessData?.data?.identity?.primary_email || '';
+        const isPublic = /@(gmail|yahoo|outlook|hotmail|icloud|proton|live|mail)\./i.test(email);
+
+        if (rawType === 'business' || (!isPublic && email.includes('@'))) {
+          setAccountType('business');
+          setAudience('business');
+        } else {
+          setAccountType('individual');
+          setAudience('individual');
+        }
+      } catch (err) {
+        logger.warn('[OnboardingPlansPage] Failed to sync session account type', { err });
+        setAccountType('individual');
+        setAudience('individual');
+      }
+    }
+
+    syncSessionAccountType();
+  }, [accountType, setAccountType]);
 
   const { plans, loading: plansLoading } = useOnboardingPlans(audience);
-
   const currentIdentityId = sessionStore.getIdentityId();
   const backHref = accountType === 'business' ? '/onboarding/setup' : '/onboarding/consent';
 
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handlePlanSelect = async (plan: OnboardingPlan, options?: { annual?: boolean }) => {
     setIsSubmitting(true);
@@ -44,7 +78,7 @@ export default function OnboardingPlansPage() {
     selectPlan(plan, currentIdentityId);
 
     try {
-      // 1. Check active organization in store
+      // 1. Resolve active organization in store
       let targetOrgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
 
       // 2. If missing, look up accessible organizations
@@ -75,7 +109,15 @@ export default function OnboardingPlansPage() {
         }
       }
 
-      // 4. Default to 'personal' if individual or no org found
+      // 4. Edge Case: Business Plan prerequisite guard (Requires organization)
+      const isBusinessTier = audience === 'business' || plan.audience === 'business' || plan.id.includes('business');
+      if (isBusinessTier && (!targetOrgId || targetOrgId === 'personal')) {
+        toastInfo('Please configure your team organization before selecting a business plan.');
+        router.push('/onboarding/setup');
+        setIsSubmitting(false);
+        return;
+      }
+
       if (!targetOrgId) {
         targetOrgId = 'personal';
       }
@@ -98,8 +140,15 @@ export default function OnboardingPlansPage() {
             router.push('/dashboard');
           },
           onError: (errMsg) => {
-            setErrorMsg(errMsg);
-            toastError(errMsg);
+            // Edge Case: Currency unsupported by merchant gateway keys
+            if (errMsg.toLowerCase().includes('currency') && currency !== 'INR') {
+              const friendly = `Currency ${currency} is not active on the merchant account. Please select INR (₹) to complete checkout.`;
+              setErrorMsg(friendly);
+              toastError(friendly);
+            } else {
+              setErrorMsg(errMsg);
+              toastError(errMsg);
+            }
             setIsSubmitting(false);
           },
           onDismiss: () => {
@@ -109,10 +158,17 @@ export default function OnboardingPlansPage() {
         return;
       }
 
-      // 6. Free tier immediate assignment
-      await ptkClient.post(`/api/v2/organizations/${targetOrgId}/plan`, { plan_id: plan.id });
-      
-      if (targetOrgId !== 'personal') {
+      // 6. Free tier immediate assignment via canonical /api/v2/plans/select
+      try {
+        await ptkClient.post('/api/v2/plans/select', {
+          plan_id: plan.id,
+          organization_id: targetOrgId && targetOrgId !== 'personal' ? targetOrgId : undefined,
+        });
+      } catch (assignErr) {
+        logger.warn('[OnboardingPlansPage] Plan select warning, proceeding to complete', { assignErr });
+      }
+
+      if (targetOrgId && targetOrgId !== 'personal') {
         sessionStore.applyContext({ active_org_id: targetOrgId });
         orgStore.setOrgId(targetOrgId);
       }
@@ -127,20 +183,24 @@ export default function OnboardingPlansPage() {
     }
   };
 
-
   const handleBack = () => {
     router.push(backHref);
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)]">
+    <div className="relative h-screen max-h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] dark:bg-slate-950 transition-colors">
+      {/* Ambient background glows matching mockup */}
+      <div className="pointer-events-none absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full bg-indigo-200/20 dark:bg-indigo-900/10 blur-3xl" />
+      <div className="pointer-events-none absolute top-20 -right-40 h-[600px] w-[600px] rounded-full bg-purple-200/20 dark:bg-purple-900/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 left-1/3 h-[500px] w-[500px] rounded-full bg-blue-100/15 dark:bg-blue-950/10 blur-3xl" />
+
       <OnboardingHeader
         currentStep="plans"
         backHref={backHref}
         onBack={handleBack}
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:py-6 flex flex-col items-center justify-start lg:justify-center">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-1.5 sm:py-2 flex flex-col items-center justify-center">
         <PlanStep
           plans={plans}
           loading={plansLoading}

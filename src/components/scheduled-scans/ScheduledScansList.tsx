@@ -7,12 +7,15 @@ import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { useScheduledScansRealtime } from '@/features/scheduled-scans/hooks/use-scheduled-scans-realtime';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
+import { buildAddScheduleHref } from '@/features/scheduled-scans/components/AddScheduleButton';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 
 import { isDueToday, ScheduledScansTable } from './ScheduledScansTable';
-import ConfirmDialog from '../ui/ConfirmDialog';
+import ActionConfirmModal from '../ui/ActionConfirmModal';
 import { ScheduledScansHeader } from './scheduled-scans-header';
 import { ScheduledScansMetrics } from './scheduled-scans-metrics';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import {
   ScheduledScansFilterBar,
   type StatusFilter,
@@ -39,7 +42,14 @@ function getFrequency(scan: ScheduledScan): FreqFilter {
   return 'custom';
 }
 
-export default function ScheduledScansList() {
+/** Narrows the list to one target's schedules (Target Detail › Scans › Schedules). */
+export interface ScheduledScansTargetScope {
+  id: string;
+  host: string;
+  isGroup: boolean;
+}
+
+export default function ScheduledScansList({ target }: { target?: ScheduledScansTargetScope }) {
   return (
     <FeatureGate
       feature="scheduled_scans"
@@ -47,12 +57,12 @@ export default function ScheduledScansList() {
       description="Automate recurring vulnerability scans across your attack surface on custom schedules."
       requiredTier="pro"
     >
-      <ScheduledScansListContent />
+      <ScheduledScansListContent target={target} />
     </FeatureGate>
   );
 }
 
-function ScheduledScansListContent() {
+function ScheduledScansListContent({ target }: { target?: ScheduledScansTargetScope }) {
   const [scans, setScans] = useState<ScheduledScan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,25 +77,30 @@ function ScheduledScansListContent() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { success: toastSuccess, error: toastError } = useToast();
 
+  // Primitive dep keeps fetchScans stable when the caller passes a fresh scope object.
+  const scopeId = target?.id;
+
   const fetchScans = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const res = await scheduledScansAPI.list({ limit: 200, offset: 0 });
+      // Target scoping is resolved by the backend: a group returns its own schedules,
+      // an individual target returns its schedules plus its parent group's.
+      // Without a target the full workspace list is returned.
+      const res = await scheduledScansAPI.list({
+        limit: 200,
+        offset: 0,
+        target_id: scopeId || undefined,
+      });
       setScans(res.items || []);
     } catch (e: unknown) {
       if (!silent) {
-        const msg =
-          (e as any)?.response?.data?.error?.detail ??
-          (e as any)?.response?.data?.detail ??
-          (e as any)?.error?.message ??
-          (e instanceof Error ? e.message : 'Failed to load scheduled scans');
-        setError(msg);
+        setError(extractApiError(e, 'Failed to load scheduled scans'));
       }
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [scopeId]);
 
   useEffect(() => {
     fetchScans();
@@ -144,6 +159,7 @@ function ScheduledScansListContent() {
         (e as any)?.error?.message ??
         'Could not delete schedule';
       toastError('Delete failed', msg);
+      throw e; // let the confirm modal know this failed — stays open, no success animation
     } finally {
       setDeleting(null);
     }
@@ -165,15 +181,19 @@ function ScheduledScansListContent() {
         } : s))));
       }
     } catch (e: unknown) {
-      const msg =
-        (e as any)?.response?.data?.error?.detail ??
-        (e as any)?.response?.data?.detail ??
-        (e instanceof Error ? e.message : null);
-      toastError('Trigger failed', msg ?? target);
+      toastError('Trigger Failed', extractApiError(e, `Failed to trigger scan for "${target}".`));
     } finally {
       setTriggering(null);
     }
   };
+
+  const newScheduleHref = target
+    ? buildAddScheduleHref(
+        target.isGroup
+          ? { kind: 'group', id: target.id }
+          : { kind: 'target', host: target.host, id: target.id },
+      )
+    : undefined;
 
   const activeCount = scans.filter((s) => s.is_active).length;
   const pausedCount = scans.filter((s) => !s.is_active).length;
@@ -212,6 +232,8 @@ function ScheduledScansListContent() {
         pausedCount={pausedCount}
         loading={loading}
         onRefresh={() => fetchScans()}
+        headingLevel={target ? 2 : 1}
+        newScheduleHref={newScheduleHref}
       />
 
       {/* 2. Stats / Telemetry Cards */}
@@ -225,18 +247,7 @@ function ScheduledScansListContent() {
       )}
 
       {/* Error banner */}
-      {error && (
-        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs sm:text-sm font-semibold text-rose-400 shadow-2xs">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => fetchScans()}
-            className="px-3.5 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer hover:bg-rose-500/30 transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {error && <ErrorRetryBanner error={error} title="Failed to load scheduled scans" onRetry={() => fetchScans()} />}
 
       {/* 3. Filter Bar */}
       {!loading && scans.length > 0 && (
@@ -277,6 +288,7 @@ function ScheduledScansListContent() {
         <ScheduledScansEmptyState
           hasFilters={scans.length > 0 && filtered.length === 0}
           onClearFilters={clearFilters}
+          newScheduleHref={newScheduleHref}
         />
       )}
 
@@ -294,19 +306,26 @@ function ScheduledScansListContent() {
       )}
 
       {/* Delete Confirmation */}
-      <ConfirmDialog
+      <ActionConfirmModal
         open={!!deleteId}
+        intent="danger"
         title="Delete scan schedule"
-        message="This recurring schedule will be terminated permanently."
-        detail="Previously completed scan runs and security findings generated by this schedule remain preserved in your history."
+        description="This recurring schedule will be terminated permanently."
+        consequences={[
+          { icon: 'lose', text: 'The scan schedule will be permanently deleted' },
+          { icon: 'lose', text: 'Future scans will no longer run on this schedule' },
+          { icon: 'gain', text: 'Previously completed scan runs and findings remain preserved' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
         confirmLabel="Delete Schedule"
-        variant="danger"
+        cancelLabel="Cancel"
         onConfirm={async () => {
           if (!deleteId) return;
           await handleDelete(deleteId);
           setDeleteId(null);
         }}
         onCancel={() => setDeleteId(null)}
+        onOpenChange={(open) => !open && setDeleteId(null)}
       />
     </div>
   );

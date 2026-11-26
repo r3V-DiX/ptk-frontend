@@ -24,9 +24,9 @@ export default function ProtectedRoute({
   useEffect(() => {
     if (isLoading) return;
 
-    const hasBearer = Boolean(sessionStore.getBearerToken());
-    if (!isAuthenticated || !hasV2Session || !hasBearer) {
-      router.push(redirectTo);
+    if (!isAuthenticated || !hasV2Session) {
+      const target = redirectTo === '/login' ? '/login?expired=true' : redirectTo;
+      router.push(target);
       return;
     }
 
@@ -58,8 +58,8 @@ export default function ProtectedRoute({
     );
   }
 
-  // Not authenticated or missing V2 bearer session — render spinner while redirecting
-  if (!isAuthenticated || !hasV2Session || !sessionStore.getBearerToken()) {
+  // Not authenticated or missing V2 session — render spinner while redirecting
+  if (!isAuthenticated || !hasV2Session) {
     return (
       <div
         className="min-h-screen flex items-center justify-center"

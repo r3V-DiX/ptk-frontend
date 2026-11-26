@@ -28,6 +28,11 @@ const breadcrumbMap: Record<string, string> = {
   report:            'Report',
   targets:           'Targets',
   billing:           'Plans & Billing',
+  'scans-overview':  'Scans',
+  intelligence:      'Intelligence',
+  exploits:          'Exploit Intelligence',
+  graph:             'Threat Graph',
+  'ai-pentest':      'AI Pentest',
   'org-settings':    'Organization',
 };
 
@@ -55,7 +60,7 @@ function truncateId(seg: string): string {
 
 export default function TopNav({ onMenuClick }: TopNavProps) {
   const pathname      = usePathname();
-  const { overrides } = useBreadcrumb();
+  const { overrides, trail } = useBreadcrumb();
   const collapsed     = useSidebarStore(s => s.collapsed);
   const toggleSidebar = useSidebarStore(s => s.toggle);
 
@@ -70,6 +75,16 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
     if (isIdSegment(seg))   return truncateId(seg);
     return seg.charAt(0).toUpperCase() + seg.slice(1);
   };
+
+  // An explicit trail (set by a page) wins; otherwise derive crumbs from the URL path.
+  const crumbs: { key: string; label: string; href?: string; isId?: boolean }[] = trail
+    ? trail.map(c => ({ key: c.label, label: c.label, href: c.href }))
+    : displaySegments.map((seg, i) => ({
+        key:   seg,
+        label: resolveLabel(seg),
+        href:  i === displaySegments.length - 1 ? undefined : rootPrefix + '/' + displaySegments.slice(0, i + 1).join('/'),
+        isId:  isIdSegment(seg),
+      }));
 
   return (
     <header role="banner" className="sh-topnav">
@@ -89,35 +104,28 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
 
         {/* Breadcrumb — hidden on mobile so header does not overflow */}
         <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex">
-          {displaySegments.map((seg, i) => {
-            const isLast = i === displaySegments.length - 1;
-            const href   = rootPrefix + '/' + displaySegments.slice(0, i + 1).join('/');
-            const label  = resolveLabel(seg);
-            const isId   = isIdSegment(seg);
-
-            return (
-              <span key={`${seg}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: 0, minWidth: 'max-content' }}>
-                {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep">·</span>}
-                {isLast ? (
-                  <span
-                    aria-current="page"
-                    className={`sh-breadcrumb__current${isId ? ' sh-breadcrumb__current--mono' : ''}`}
-                    title={seg}
-                  >
-                    {label}
-                  </span>
-                ) : (
-                  <Link
-                    href={href}
-                    className={`sh-breadcrumb__link${isId ? ' sh-breadcrumb__link--mono' : ''}`}
-                    title={isId ? seg : undefined}
-                  >
-                    {label}
-                  </Link>
-                )}
-              </span>
-            );
-          })}
+          {crumbs.map((c, i) => (
+            <span key={`${c.key}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: 0, minWidth: 'max-content' }}>
+              {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep">·</span>}
+              {c.href === undefined ? (
+                <span
+                  aria-current="page"
+                  className={`sh-breadcrumb__current${c.isId ? ' sh-breadcrumb__current--mono' : ''}`}
+                  title={c.key}
+                >
+                  {c.label}
+                </span>
+              ) : (
+                <Link
+                  href={c.href}
+                  className={`sh-breadcrumb__link${c.isId ? ' sh-breadcrumb__link--mono' : ''}`}
+                  title={c.isId ? c.key : undefined}
+                >
+                  {c.label}
+                </Link>
+              )}
+            </span>
+          ))}
         </nav>
       </div>
 

@@ -13,6 +13,7 @@ import {
 import { useRunnersHealth, useTestRunner } from '@/features/platform-admin/hooks/use-platform-admin';
 import type { RunnerTestResult } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { DockerKpiCards } from './_components/DockerKpiCards';
 import { DockerRunnersGrid } from './_components/DockerRunnersGrid';
 import { DockerDispatchMatrixTable } from './_components/DockerDispatchMatrixTable';
@@ -51,8 +52,8 @@ export default function AdminDockerPage() {
       } else {
         showError(`Runner [${runnerId}] test returned exit code ${res.exit_code}`);
       }
-    } catch (err: any) {
-      showError(err?.message || 'Failed to test runner execution.');
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to test runner execution.'));
     } finally {
       setActiveTestingId(null);
     }
@@ -69,8 +70,8 @@ export default function AdminDockerPage() {
       } else {
         showError(`Scanner module [${toolId}] returned exit code ${res.exit_code}`);
       }
-    } catch (err: any) {
-      showError(err?.message || 'Failed to test tool execution.');
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to test tool execution.'));
     } finally {
       setActiveTestingId(null);
     }
@@ -87,8 +88,8 @@ export default function AdminDockerPage() {
       } else {
         setTestResult(res);
       }
-    } catch (err: any) {
-      showError(err?.message || 'Failed to run fleet diagnostics.');
+    } catch (err) {
+      showError(extractApiError(err, 'Failed to run fleet diagnostics.'));
     } finally {
       setActiveTestingId(null);
     }

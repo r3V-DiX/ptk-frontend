@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-// Workspaces are the top-level IA modules (see NAV_WORKSPACES in Sidebar-nav).
+// Workspaces are the top-level IA modules (see SIDEBAR_NAV in components/layout/nav-config).
 // Switching one re-frames the shell context — the sidebar emphasizes the
 // active module. Purely frontend state: it selects among existing IA modules,
 // it does not invent backend resources.

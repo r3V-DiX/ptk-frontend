@@ -626,9 +626,59 @@ export interface PlatformAuditLogListParams {
   search?: string;
   date_from?: string;
   date_to?: string;
+  request_id?: string;
+  scan_id?: string;
   limit?: number;
   offset?: number;
 }
+
+export interface PlatformAuditLogStats {
+  total_events: number;
+  critical_count: number;
+  critical_count_24h: number;
+  unique_actors: number;
+  recent_24h_count: number;
+  severity_breakdown: Record<string, number>;
+  category_breakdown: Record<string, number>;
+  timestamp: string;
+}
+
+export interface PlatformSystemLogItem {
+  timestamp: string | null;
+  level: string;
+  logger: string;
+  message: string;
+  request_id?: string | null;
+  scan_id?: string | null;
+  user_id?: string | null;
+  org_id?: string | null;
+  raw_line: string;
+}
+
+export interface PlatformSystemLogResponse {
+  items: PlatformSystemLogItem[];
+  total_scanned: number;
+  returned_count: number;
+  file_size_bytes: number;
+  log_path: string;
+  available_loggers: string[];
+}
+
+export interface PlatformSystemLogParams {
+  limit?: number;
+  level?: string;
+  logger_name?: string;
+  search?: string;
+  request_id?: string;
+  scan_id?: string;
+}
+
+export interface LoggerLevelItem {
+  name: string;
+  level: string;
+  configured_level: string;
+}
+
 
 // ─── Platform Cluster Scans (FE-V2-ADMIN-PARITY-1) ────────────────────────────
 

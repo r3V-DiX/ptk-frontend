@@ -11,6 +11,7 @@ export { ScanComplianceCard } from './ScanComplianceCard';
 
 import React from 'react';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface ErrorBannersProps {
     currentStatus: string;
@@ -24,10 +25,14 @@ export function ScanErrorBanners({ currentStatus, scanError, toolErrors, actionE
     return (
         <>
             {actionError && (
-                <div style={{ padding: '8px 14px', borderRadius: 'var(--radius-sm)', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderLeft: '3px solid var(--sev-high-text)', color: 'var(--sev-high-text)', marginBottom: 0, fontFamily: 'var(--font-sans)' }}>
-                    <span>{actionError}</span>
-                    <button onClick={onDismissActionError} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sev-high-text)', fontSize: 13, marginLeft: 12, fontFamily: 'var(--font-sans)' }}>✕</button>
-                </div>
+                <ErrorRetryBanner
+                    error={actionError}
+                    compact
+                    showRequestId={false}
+                    actions={
+                        <button onClick={onDismissActionError} aria-label="Dismiss" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 13, fontFamily: 'var(--font-sans)' }}>✕</button>
+                    }
+                />
             )}
 
             {(currentStatus === 'failed' || currentStatus === 'cancelled' || currentStatus === 'timeout') && scanError && (

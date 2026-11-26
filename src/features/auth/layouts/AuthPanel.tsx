@@ -9,7 +9,7 @@ export function AuthPanel({ className, children }: AuthLayoutSurfaceProps) {
   return (
     <div
       className={cn(
-        'w-full max-w-[450px] mx-auto bg-white rounded-2xl border border-slate-100 p-7 sm:p-9 auth-form-card transition-all',
+        'w-full max-w-[450px] mx-auto bg-white rounded-2xl border border-slate-100 p-5 sm:p-7 md:p-9 auth-form-card transition-all',
         className,
       )}
     >

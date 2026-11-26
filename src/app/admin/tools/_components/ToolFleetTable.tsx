@@ -15,6 +15,7 @@ import {
   Power,
   PowerOff,
   PauseCircle,
+  Play,
 } from 'lucide-react';
 import type { PlatformToolConfig } from '@/features/platform-admin/types';
 
@@ -24,6 +25,7 @@ interface ToolFleetTableProps {
   error: unknown;
   onConfigureLimits: (tool: PlatformToolConfig) => void;
   onRequestAction: (tool: PlatformToolConfig, action: 'enable' | 'disable' | 'maintenance') => void;
+  onQuickRun?: (tool: PlatformToolConfig) => void;
 }
 
 export function ToolFleetTable({
@@ -32,6 +34,7 @@ export function ToolFleetTable({
   error,
   onConfigureLimits,
   onRequestAction,
+  onQuickRun,
 }: ToolFleetTableProps) {
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
@@ -165,6 +168,18 @@ export function ToolFleetTable({
                     {/* Fleet Controls */}
                     <td className="py-3.5 px-4 sm:px-6 text-right">
                       <div className="inline-flex items-center gap-2 justify-end">
+                        {onQuickRun && isEnabled && (
+                          <button
+                            type="button"
+                            onClick={() => onQuickRun(tool)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 transition-all shadow-2xs cursor-pointer"
+                            title="Run single-tool diagnostic scan"
+                          >
+                            <Play size={11} className="fill-current" />
+                            <span>Run</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => onConfigureLimits(tool)}

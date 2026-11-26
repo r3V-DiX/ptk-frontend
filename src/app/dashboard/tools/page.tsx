@@ -10,12 +10,16 @@ import { platformAdminAPI } from '@/features/platform-admin/services/platform-ad
 import type { ToolEntry } from './tools-components';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { useToast } from '@/contexts/toast-context';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { extractApiError } from '@/lib/utils/api-error';
 import { ToolsQuickRunModal } from '@/components/tools/ToolsQuickRunModal';
 
 import { ToolsHeader } from './tools-header';
 import { ToolsMetrics } from './tools-metrics';
 import { ToolsFilterBar, type FilterState } from './tools-filter-bar';
 import { ToolsCategorySection } from './tools-category-section';
+
+import { useAuth } from '@/contexts/auth-context';
 
 interface GroupedToolsData {
   categories: Record<string, ToolEntry[]>;
@@ -32,6 +36,17 @@ const CATEGORY_ORDER = ['Web Scanner', 'Network', 'Recon', 'Email Security', 'CM
 export default function ToolsPage() {
   const router = useRouter();
   const toast = useToast();
+  const { isPlatformAdmin, isLoading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (isPlatformAdmin) {
+      router.replace('/admin/tools');
+    } else {
+      toast.info('Individual tool execution is restricted to platform administrators. Please use scan profiles.');
+      router.replace('/dashboard/scans');
+    }
+  }, [isPlatformAdmin, authLoading, router, toast]);
 
   const [data, setData] = useState<GroupedToolsData | null>(null);
   const [disabledTools, setDisabledTools] = useState<AdminTool[]>([]);
@@ -70,8 +85,8 @@ export default function ToolsPage() {
           ),
         };
         setData(transformedData);
-      } catch {
-        setError('Failed to load tool catalog from backend registry');
+      } catch (err) {
+        setError(extractApiError(err, 'Failed to load tool catalog from backend registry'));
         if (isRefresh) setRefreshing(false);
         else setLoading(false);
         return;
@@ -217,16 +232,23 @@ export default function ToolsPage() {
       toast.success(`Scan launched with ${quickRunTool.label}!`);
       setQuickRunTool(null);
       if (scanId) router.push(`/dashboard/scans/${scanId}`);
-    } catch (err: any) {
-      const msg = err?.error?.detail || err?.message || 'Failed to launch scan';
-      toast.error(msg);
+    } catch (err) {
+      toast.error(extractApiError(err, 'Failed to launch scan'));
     } finally {
       setLaunching(false);
     }
   };
 
+  if (!isPlatformAdmin) {
+    return (
+      <div className="flex items-center justify-center min-h-[300px]">
+        <span className="text-xs text-[var(--text-muted)] animate-pulse">Redirecting to Scans...</span>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full min-h-full pb-20">
+    <div className="flex flex-col gap-6 pb-20">
       {/* 1. Header with Controls */}
       <ToolsHeader
         totalEnabled={totalEnabled}
@@ -243,18 +265,7 @@ export default function ToolsPage() {
       />
 
       {/* Error banner */}
-      {error && (
-        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs sm:text-sm font-semibold text-rose-400 shadow-2xs">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => fetchTools()}
-            className="px-3.5 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer hover:bg-rose-500/30 transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {error && <ErrorRetryBanner error={error} title="Failed to load tools" onRetry={() => fetchTools()} />}
 
       {/* 3. Search & Filter Bar */}
       <ToolsFilterBar

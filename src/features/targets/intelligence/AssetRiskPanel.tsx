@@ -1,167 +1,195 @@
 'use client';
 // AssetRiskPanel.tsx — Phase 6: Risk Intelligence Dashboard
-// Shows risk score, trend, severity distribution, and findings breakdown.
-// Reuses SeverityMetricCard from ops for consistent visuals.
+// Two equal halves inside the parent surface, row-aligned (heading 24 / bar+stats 24 / pills+progress 26):
+//   left  = open findings by severity (stacked bar + severity pills)
+//   right = "Remediation": Open/Fixed/Accepted/Fix-rate on one line, progress
+//
+// Severity pills are interactive when `onSeverityFilter` (in-place filter) or `onViewFindings` is supplied;
+// the latter opens the Findings tab pre-filtered to that severity.
 
 import React from 'react';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { SeverityMetricCard } from '@/components/scans/ops/ScanMetrics';
+import { ChevronRight, ArrowRight } from 'lucide-react';
+import { useGrowIn, useCountUp } from './useIntelMotion';
 import type { AssetRisk } from './types';
 
-const card: React.CSSProperties = {
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    overflow: 'hidden',
-};
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
-function scoreToGrade(score: number): { grade: string; color: string; bg: string } {
-    if (score >= 85) return { grade: 'A', color: '#22C55E', bg: 'rgba(34,197,94,0.10)' };
-    if (score >= 65) return { grade: 'B', color: '#3B82F6', bg: 'rgba(59,130,246,0.10)' };
-    if (score >= 45) return { grade: 'C', color: '#F59E0B', bg: 'rgba(245,158,11,0.10)' };
-    if (score >= 20) return { grade: 'D', color: '#EA580C', bg: 'rgba(234,88,12,0.10)' };
-    return { grade: 'F', color: '#DC2626', bg: 'rgba(220,38,38,0.10)' };
-}
+const SECTION_TITLE = 'm-0 text-[12.5px] font-semibold tracking-tight text-[var(--text-primary)]';
+const LABEL = 'text-[9.5px] font-semibold uppercase tracking-[0.09em] text-[var(--text-muted)]';
 
-// ── Risk score sparkline ──────────────────────────────────────────────────────
+// ── Remediation stat (label + value on one line) ──────────────────────────────
 
-function RiskSparkline({ history, color }: { history: { score: number; recorded_at: string }[]; color: string }) {
-    if (history.length < 2) return null;
-    const W = 180, H = 48, PAD = 4;
-    const scores = history.map(d => d.score);
-    const min = Math.max(0, Math.min(...scores) - 5);
-    const max = Math.min(100, Math.max(...scores) + 5);
-    const range = max - min || 1;
-    const xOf = (i: number) => PAD + (i / (history.length - 1)) * (W - PAD * 2);
-    const yOf = (v: number) => PAD + (1 - (v - min) / range) * (H - PAD * 2);
-    const pts = history.map((d, i) => `${xOf(i).toFixed(1)},${yOf(d.score).toFixed(1)}`).join(' L ');
-    const last = history[history.length - 1];
+function Stat({ label, value, suffix = '', color = 'var(--text-primary)' }: {
+    label: string; value: number; suffix?: string; color?: string;
+}) {
+    const shown = useCountUp(value, 850);
     return (
-        <svg width={W} height={H} style={{ overflow: 'visible' }}>
-            <defs>
-                <linearGradient id="risk-sparkline-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.2" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0.01" />
-                </linearGradient>
-            </defs>
-            <path
-                d={`M ${pts} L ${xOf(history.length - 1).toFixed(1)},${H - PAD} L ${xOf(0).toFixed(1)},${H - PAD} Z`}
-                fill="url(#risk-sparkline-fill)" />
-            <path d={`M ${pts}`} fill="none" stroke={color} strokeWidth="1.5"
-                strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx={xOf(history.length - 1)} cy={yOf(last.score)} r="3"
-                fill={color} stroke="var(--bg-card)" strokeWidth="1.5" />
-        </svg>
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap min-w-0">
+            <span className={LABEL}>{label}</span>
+            <b className="font-mono text-[16px] font-semibold tracking-tight tabular-nums" style={{ color }}>
+                <span aria-hidden="true">{shown}{suffix}</span>
+                <span className="sr-only">{value}{suffix}</span>
+            </b>
+        </div>
     );
 }
 
-// ── Stat cell ─────────────────────────────────────────────────────────────────
+// ── Severity ──────────────────────────────────────────────────────────────────
 
-function StatCell({ label, value, color = 'var(--text-primary)', mono = false }: {
-    label: string; value: string | number; color?: string; mono?: boolean;
+const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
+
+const SEV_LABEL: Record<string, string> = {
+    critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Informational',
+};
+
+const sevColor = (sev: string) => `var(--sev-${sev}-text)`;
+const findingsLabel = (count: number, label: string) => `${count} ${label} ${count === 1 ? 'finding' : 'findings'}`;
+
+function SeverityPill({ sev, count, active, onClick }: {
+    sev: string; count: number; active: boolean; onClick?: () => void;
 }) {
+    const label = SEV_LABEL[sev];
+    const className = `group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11.5px] font-medium select-none transition-all bg-[var(--bg-elevated)] border-transparent text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${
+        count === 0 ? 'opacity-60 hover:opacity-100' : ''
+    } ${
+        onClick ? 'cursor-pointer hover:-translate-y-px motion-reduce:hover:translate-y-0 hover:bg-[color-mix(in_srgb,var(--c)_12%,var(--bg-card))] hover:shadow-sm' : ''
+    }`;
+    const style = {
+        '--c': sevColor(sev),
+        ...(active ? { borderColor: sevColor(sev), boxShadow: `0 0 0 1px ${sevColor(sev)}` } : {}),
+    } as React.CSSProperties;
+
+    const body = (
+        <>
+            <span aria-hidden="true" className="size-[7px] rounded-full shrink-0" style={{ backgroundColor: sevColor(sev) }} />
+            {label}
+            <b className="font-mono font-semibold tabular-nums">{count}</b>
+            {onClick && (
+                <ChevronRight size={11} aria-hidden="true"
+                    className="w-0 opacity-0 -ml-1.5 transition-all group-hover:w-[11px] group-hover:opacity-100 group-hover:ml-0 group-focus-visible:w-[11px] group-focus-visible:opacity-100 group-focus-visible:ml-0 text-[var(--c)]" />
+            )}
+        </>
+    );
+
+    if (!onClick) return <div className={className} style={style}>{body}</div>;
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '10px 14px', flex: 1, minWidth: 80 }}>
-            <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)' }}>
-                {label}
-            </span>
-            <span style={{ fontSize: 18, fontWeight: 800, color, lineHeight: 1, fontFamily: mono ? 'var(--font-mono)' : 'var(--font-sans)' }}>
-                {value}
-            </span>
-        </div>
+        <button type="button" onClick={onClick} aria-pressed={active} className={className} style={style}
+            title={`View ${findingsLabel(count, label)}`}>
+            {body}
+        </button>
+    );
+}
+
+function SeveritySection({ risk, severityFilter, onSeverityFilter, onViewFindings, grown }: {
+    risk: AssetRisk; severityFilter?: string; onSeverityFilter?: (sev: string) => void; onViewFindings?: (severity?: string) => void; grown: boolean;
+}) {
+    const counts = SEV_ORDER.map(sev => ({ sev, count: risk.open_by_severity[sev] ?? 0 }));
+    const sum = counts.reduce((n, c) => n + c.count, 0);
+    const clickFor = (sev: string) => onSeverityFilter
+        ? () => onSeverityFilter(severityFilter === sev ? 'all' : sev)
+        : onViewFindings ? () => onViewFindings(sev) : undefined;
+    const summary = counts.filter(c => c.count > 0).map(c => `${c.count} ${SEV_LABEL[c.sev]}`).join(', ') || 'none';
+
+    return (
+        <section aria-label="Open findings by severity" className="min-w-0 flex flex-col">
+            <div className="flex items-center justify-between h-6">
+                <h3 className={SECTION_TITLE}>Findings by severity</h3>
+                <span className="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)]">{sum} open</span>
+            </div>
+
+            <div className="flex items-center h-6 mt-1">
+                <div role="group" aria-label={`Open findings by severity: ${summary}`} className="flex gap-[3px] h-2 w-full">
+                    {sum === 0
+                        ? <span aria-hidden="true" className="flex-1 rounded-full bg-[var(--border-default)]" />
+                        : counts.filter(c => c.count > 0).map(({ sev, count }, k) => {
+                            const onClick = clickFor(sev);
+                            const cls = 'rounded-full origin-left hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]';
+                            const style = {
+                                flexGrow: count, flexBasis: 0, backgroundColor: sevColor(sev),
+                                transform: grown ? 'none' : 'scaleX(0)',
+                                transition: `transform 0.9s ${EASE} ${0.3 + k * 0.08}s, filter 0.2s`,
+                            } as React.CSSProperties;
+                            const label = findingsLabel(count, SEV_LABEL[sev]);
+                            return onClick
+                                ? <button key={sev} type="button" onClick={onClick} aria-label={`View ${label}`} title={label} className={`${cls} cursor-pointer border-0 p-0`} style={style} />
+                                : <span key={sev} role="img" aria-label={label} title={label} className={cls} style={style} />;
+                        })}
+                </div>
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-1.5 min-h-[26px] mt-1.5 items-center">
+                {counts.map(({ sev, count }) => (
+                    <SeverityPill key={sev} sev={sev} count={count} active={severityFilter === sev} onClick={clickFor(sev)} />
+                ))}
+            </div>
+        </section>
     );
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
-
 interface Props {
     risk:            AssetRisk;
     severityFilter?: string;
     onSeverityFilter?: (sev: string) => void;
+    /** Navigates to the Findings tab (header pill + severity pills when no filter handler is given). */
+    onViewFindings?: (severity?: string) => void;
 }
 
-export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter }: Props) {
-    const score = risk.current_score !== null ? Math.round(risk.current_score) : null;
-    const { grade, color: gradeColor } = score !== null
-        ? scoreToGrade(score)
-        : { grade: '—', color: 'var(--text-muted)' };
-    const trend = risk.score_trend;
+export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter, onViewFindings }: Props) {
+    const grown = useGrowIn();
 
     const fixRate = risk.total_findings > 0
         ? Math.round((risk.fixed_findings / risk.total_findings) * 100)
         : 0;
 
-    const TrendIcon = trend === null ? Minus : trend > 2 ? TrendingUp : trend < -2 ? TrendingDown : Minus;
-    const trendColor = trend === null ? 'var(--text-muted)' : trend > 2 ? 'var(--status-success)' : trend < -2 ? 'var(--sev-critical-text)' : 'var(--text-muted)';
+    const hasSeverity = risk.total_findings > 0;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className={`grid grid-cols-1 gap-4 px-3.5 pt-3 pb-3.5 ptk-ai-rise ${hasSeverity ? 'min-[1100px]:grid-cols-2 min-[1100px]:gap-0' : ''}`}
+            style={{ ['--i' as string]: 3 }}>
 
-            {/* Score + sparkline card */}
-            <div style={card}>
-                <div style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border-subtle)' }}>
-                    {/* Grade box */}
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px 20px', borderRight: '1px solid var(--border-subtle)', gap: 4 }}>
-                        <div style={{ width: 56, height: 56, borderRadius: 'var(--radius-sm)', backgroundColor: `${gradeColor}18`, border: `2px solid ${gradeColor}50`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                            <span style={{ fontSize: 26, fontWeight: 800, color: gradeColor, lineHeight: 1 }}>{grade}</span>
-                            <span style={{ fontSize: 9, color: gradeColor, opacity: 0.8 }}>{score !== null ? `${score}/100` : '—'}</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                            <TrendIcon size={11} color={trendColor} />
-                            <span style={{ fontSize: 10, fontWeight: 600, color: trendColor }}>
-                                {trend === null ? '—' : Math.abs(trend) > 0 ? `${trend > 0 ? '+' : ''}${trend.toFixed(1)}` : 'Stable'}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Sparkline */}
-                    {risk.score_history.length >= 2 && (
-                        <div style={{ flex: 1, padding: '12px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 4 }}>
-                            <span style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600 }}>Score Trend (30 days)</span>
-                            <RiskSparkline history={risk.score_history} color={gradeColor} />
-                        </div>
-                    )}
-                </div>
-
-                {/* Stats row */}
-                <div style={{ display: 'flex', borderBottom: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
-                    <StatCell label="Open"     value={risk.open_findings}    color="var(--sev-high-text)" mono />
-                    <StatCell label="Fixed"    value={risk.fixed_findings}   color="var(--status-success)" mono />
-                    <StatCell label="Accepted" value={risk.accepted_findings} mono />
-                    <StatCell label="Fix Rate" value={`${fixRate}%`} color={fixRate >= 50 ? 'var(--status-success)' : 'var(--sev-medium-text)'} />
-                </div>
-
-                {/* Fix rate bar */}
-                {risk.total_findings > 0 && (
-                    <div style={{ padding: '10px 14px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                            <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)' }}>Remediation Progress</span>
-                            <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{risk.fixed_findings}/{risk.total_findings}</span>
-                        </div>
-                        <div style={{ height: 6, backgroundColor: 'var(--bg-elevated)', borderRadius: 3, overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${fixRate}%`, backgroundColor: fixRate >= 70 ? 'var(--status-success)' : fixRate >= 40 ? 'var(--sev-medium-text)' : 'var(--sev-high-text)', borderRadius: 3, transition: 'width 0.4s' }} />
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            {/* Severity breakdown */}
-            {risk.total_findings > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
-                    {SEV_ORDER.map(sev => (
-                        <SeverityMetricCard
-                            key={sev}
-                            severity={sev}
-                            count={risk.open_by_severity[sev] ?? 0}
-                            active={severityFilter === sev}
-                            onClick={onSeverityFilter ? () => onSeverityFilter(severityFilter === sev ? 'all' : sev) : undefined}
-                        />
-                    ))}
+            {hasSeverity && (
+                <div className="min-w-0 min-[1100px]:pr-5">
+                    <SeveritySection risk={risk} severityFilter={severityFilter} onSeverityFilter={onSeverityFilter}
+                        onViewFindings={onViewFindings} grown={grown} />
                 </div>
             )}
 
+            <section aria-label="Remediation" className={`min-w-0 flex flex-col ${hasSeverity ? 'min-[1100px]:pl-5 min-[1100px]:border-l border-[var(--border-default)]' : ''}`}>
+                <div className="flex items-center justify-between gap-3 h-6">
+                    <h3 className={SECTION_TITLE}>Remediation</h3>
+                    {onViewFindings && (
+                        <button type="button" onClick={() => onViewFindings()}
+                            className="group inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer whitespace-nowrap transition-all bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white hover:-translate-y-px motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                            style={{ border: 'none', fontFamily: 'var(--font-sans)' }}>
+                            View all findings
+                            <ArrowRight size={11} aria-hidden="true" className="transition-transform group-hover:translate-x-[3px] motion-reduce:group-hover:translate-x-0" />
+                        </button>
+                    )}
+                </div>
+
+                <div className="grid grid-cols-2 min-[640px]:grid-cols-4 gap-x-3 gap-y-1.5 items-center min-h-6 mt-1">
+                    <Stat label="Open"     value={risk.open_findings}     color="var(--sev-high-text)" />
+                    <Stat label="Fixed"    value={risk.fixed_findings}    color="var(--status-success)" />
+                    <Stat label="Accepted" value={risk.accepted_findings} />
+                    <Stat label="Fix rate" value={fixRate} suffix="%" color={fixRate >= 50 ? 'var(--status-success)' : 'var(--sev-medium-text)'} />
+                </div>
+
+                {risk.total_findings > 0 && (
+                    <div className="flex items-center gap-2.5 min-h-[26px] mt-1.5">
+                        <span className={LABEL}>Progress</span>
+                        <div role="progressbar" aria-label="Remediation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={fixRate}
+                            className="flex-1 h-2 rounded-full overflow-hidden bg-[var(--border-default)]">
+                            <div className="h-full rounded-full"
+                                style={{ width: grown ? `${fixRate}%` : '0%', backgroundColor: 'var(--status-success)', transition: `width 1.1s ${EASE} 0.4s` }} />
+                        </div>
+                        <span className="font-mono tabular-nums shrink-0 text-[11px] font-semibold text-[var(--text-muted)]">
+                            {risk.fixed_findings}/{risk.total_findings}
+                        </span>
+                    </div>
+                )}
+            </section>
         </div>
     );
 }

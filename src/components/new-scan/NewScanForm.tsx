@@ -27,7 +27,7 @@ import { useScanPresets } from '@/features/scans/hooks/use-scan-presets';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import TargetStep, { classifyTarget } from './components/TargetStep';
-import { extractApiErrorDetails } from '@/lib/utils/api-error';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import ToolsStep from './components/ToolsStep';
 import NewScanHeader from './components/NewScanHeader';
 import StepBar from './components/StepBar';
@@ -112,11 +112,19 @@ export default function NewScanForm() {
   const [targetError, setTargetError] = useState<string | null>(null);
 
   // Preset state
-  const initPreset = searchParams.get('preset') || 'quick';
+  const rawInitPreset = searchParams.get('preset') || 'quick';
+  const initPreset = !isPlatformAdmin && rawInitPreset === 'custom' ? 'quick' : rawInitPreset;
   const [scanPreset, setScanPreset] = useState(initPreset);
   const scanPresetRef = useRef(initPreset);
-  const isCustomPreset = scanPreset === 'custom';
+  const isCustomPreset = Boolean(isPlatformAdmin && scanPreset === 'custom');
   const steps = getSteps(mode, isCustomPreset);
+
+  useEffect(() => {
+    if (!isPlatformAdmin && scanPreset === 'custom') {
+      setScanPreset('quick');
+      scanPresetRef.current = 'quick';
+    }
+  }, [isPlatformAdmin, scanPreset]);
 
   // Schedule state
   const [selectedSchedulePreset, setSchedulePreset] = useState('daily_9am');
@@ -138,6 +146,7 @@ export default function NewScanForm() {
   // Submit state
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitErrorRaw, setSubmitErrorRaw] = useState<unknown>(null);
   const [saveAsTargets, setSaveAsTargets] = useState(false);
   const [targetTag, setTargetTag] = useState('');
 
@@ -156,10 +165,11 @@ export default function NewScanForm() {
 
   const handlePresetSelect = useCallback(
     (presetId: string) => {
-      setScanPreset(presetId);
-      scanPresetRef.current = presetId;
-      if (presetId !== 'custom') {
-        const preset = getLivePreset(presetId);
+      const effPreset = !isPlatformAdmin && presetId === 'custom' ? 'quick' : presetId;
+      setScanPreset(effPreset);
+      scanPresetRef.current = effPreset;
+      if (effPreset !== 'custom') {
+        const preset = getLivePreset(effPreset);
         if (preset) {
           toolsHandlers.onClearAll();
           preset.tools
@@ -168,7 +178,7 @@ export default function NewScanForm() {
         }
       }
     },
-    [toolsHandlers, activeToolIds, getLivePreset]
+    [toolsHandlers, activeToolIds, getLivePreset, isPlatformAdmin]
   );
 
   const resolvePresetTools = useCallback(
@@ -185,11 +195,13 @@ export default function NewScanForm() {
     setStep(0);
     setTargetError(null);
     setSubmitError(null);
+    setSubmitErrorRaw(null);
   };
 
   const handleSubmit = async (presetOverride?: string) => {
     setLoading(true);
     setSubmitError(null);
+    setSubmitErrorRaw(null);
 
     if (isQuotaExceeded) {
       setSubmitError(
@@ -205,7 +217,10 @@ export default function NewScanForm() {
       const filteredOptions = getFilteredOptions();
       const currentPreset = presetOverride ?? scanPreset;
 
-      if (mode === 'single') {
+      const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
+      const isBulk = mode === 'bulk' || (mode !== 'schedule' && targetList.length > 1);
+
+      if (mode === 'single' && !isBulk) {
         if (targetId && currentPreset !== 'adaptive') {
           const body: Record<string, unknown> = {
             preset: currentPreset === 'custom' ? 'custom' : currentPreset,
@@ -234,8 +249,7 @@ export default function NewScanForm() {
         return;
       }
 
-      if (mode === 'bulk') {
-        const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
+      if (isBulk) {
         const toolsToUse = isCustomPreset
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
@@ -282,14 +296,14 @@ export default function NewScanForm() {
         router.push(res?.id ? `/dashboard/scheduled-scans/${res.id}` : '/dashboard/scheduled-scans');
         return;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       const details = extractApiErrorDetails(err);
-      let errorMsg =
-        details.detail ||
-        details.message ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Failed to initiate scan.';
+      let errorMsg = extractApiError(err, 'Failed to initiate scan.');
+
+      // Prefer specific backend detail over generic CODE_MESSAGES fallback
+      if (details.detail && !details.detail.includes('targets are invalid')) {
+        errorMsg = details.detail;
+      }
 
       if (details.detail && details.detail.includes('targets are invalid')) {
         const targetReasonRegex = /['"]target['"]:\s*['"]([^'"]+)['"],\s*['"]reason['"]:\s*['"]([^'"]+)['"]/g;
@@ -309,7 +323,8 @@ export default function NewScanForm() {
       }
 
       setSubmitError(errorMsg);
-      if (errorMsg.toLowerCase().includes('target')) {
+      setSubmitErrorRaw(err);
+      if (details.status_code === 403 || errorMsg.toLowerCase().includes('target') || errorMsg.toLowerCase().includes('verified')) {
         setTargetError(errorMsg);
       }
     } finally {
@@ -332,15 +347,17 @@ export default function NewScanForm() {
         return;
       }
 
-      if (mode === 'bulk' || currentTargetList.length > 1) {
-        if (mode === 'bulk' && currentTargetList.length < 2) {
+      const isBulk = mode !== 'schedule' && (mode === 'bulk' || currentTargetList.length > 1);
+
+      if (isBulk) {
+        if (currentTargetList.length < 2) {
           setTargetError(
             'Multiple (Bulk) scan mode requires at least 2 targets. Please enter 2 or more targets (one per line) or switch to Single target mode.'
           );
           return;
         }
 
-        if (mode === 'bulk' && currentTargetList.length > 500) {
+        if (currentTargetList.length > 500) {
           setTargetError(
             `Maximum 500 targets allowed per bulk scan (${currentTargetList.length} provided). Please reduce the target count before continuing.`
           );
@@ -363,6 +380,10 @@ export default function NewScanForm() {
           }
           return;
         }
+
+        setMode('bulk');
+      } else if (mode !== 'schedule') {
+        setMode('single');
       }
 
       setTargetError(null);
@@ -452,9 +473,9 @@ export default function NewScanForm() {
 
       {/* Quota Exceeded Alert Banner */}
       {isQuotaExceeded && (
-        <div className="w-full rounded-2xl border border-red-500/30 dark:border-red-500/40 bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div className="w-full rounded-2xl border border-[var(--danger-border)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div className="size-10 rounded-xl bg-red-500/15 text-red-500 dark:text-red-400 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+            <div className="size-10 rounded-xl bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
               <WarningCircle size={22} weight="fill" />
             </div>
             <div className="space-y-1">
@@ -462,7 +483,7 @@ export default function NewScanForm() {
                 <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
                   {isDailyExceeded ? 'Daily Scan Limit Reached' : 'Monthly Scan Limit Reached'}
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 font-mono text-xs font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--danger-dim)] text-[var(--danger-text)] border border-[var(--danger-border)] font-mono text-xs font-bold">
                   {isDailyExceeded
                     ? `${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans`
                     : `${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans`}
@@ -482,7 +503,7 @@ export default function NewScanForm() {
                 setQuotaModalType(isDailyExceeded ? 'daily_scans' : 'monthly_scans');
                 setQuotaModalOpen(true);
               }}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[var(--danger)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
             >
               <Sparkle size={14} weight="fill" />
               <span>Upgrade Plan</span>
@@ -493,9 +514,9 @@ export default function NewScanForm() {
 
       {/* Near Quota Warning Banner */}
       {isNearDailyQuota && !isQuotaExceeded && (
-        <div className="w-full rounded-2xl border border-amber-500/30 bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-4">
+        <div className="w-full rounded-2xl border border-[var(--sev-medium-border)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-xl bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)] flex items-center justify-center shrink-0">
               <WarningCircle size={18} weight="fill" />
             </div>
             <div>
@@ -509,7 +530,7 @@ export default function NewScanForm() {
               setQuotaModalType('daily_scans');
               setQuotaModalOpen(true);
             }}
-            className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="px-3.5 py-1.5 rounded-xl bg-[var(--sev-medium)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer"
           >
             Upgrade Plan
           </button>
@@ -537,6 +558,11 @@ export default function NewScanForm() {
               setTargetId(id);
             }}
             onSubmit={handleNext}
+            onScopeModeChange={(newScope) => {
+              if (mode !== 'schedule') {
+                setMode(newScope === 'multiple' ? 'bulk' : 'single');
+              }
+            }}
           />
         )}
 
@@ -567,6 +593,7 @@ export default function NewScanForm() {
             target={target || (targets.trim() ? `${targets.split('\n').filter(Boolean).length} targets` : undefined)}
             onEditTarget={() => setStep(0)}
             presets={presets}
+            isPlatformAdmin={isPlatformAdmin}
           />
         )}
 
@@ -608,6 +635,7 @@ export default function NewScanForm() {
             notifyFail={notifyFail}
             setNotifyFail={setNotifyFail}
             submitError={submitError}
+            submitErrorRaw={submitErrorRaw}
             saveAsTargets={saveAsTargets}
             setSaveAsTargets={setSaveAsTargets}
             targetTag={targetTag}
@@ -619,22 +647,47 @@ export default function NewScanForm() {
         )}
 
         {/* ── 4. Floating / Sticky Action Footer ── */}
-        <div className="sticky bottom-3 z-30 p-3.5 sm:p-4 border border-[var(--border-default)] bg-[var(--bg-card)]/90 backdrop-blur-md rounded-2xl flex items-center justify-between gap-4 shadow-xl">
+        <div className="sticky bottom-3 z-30 p-3 sm:p-3.5 border border-[var(--border-default)] bg-[var(--bg-card)]/95 backdrop-blur-md rounded-2xl flex items-center justify-between gap-4 shadow-xl">
           <Link
             href="/dashboard/scans"
-            className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-primary)] transition cursor-pointer shadow-2xs"
+            className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer shadow-2xs no-underline"
           >
             Cancel
           </Link>
+
+          {/* Central Contextual Status Badge */}
+          <div className="hidden md:flex items-center gap-2 text-xs">
+            {step === 0 ? (
+              target || targets.trim() ? (
+                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Target defined: <strong className="font-mono text-[var(--text-primary)]">{target || `${targets.split('\n').filter(Boolean).length} targets`}</strong></span>
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                  <span className="size-1.5 rounded-full bg-[var(--text-muted)]" />
+                  <span>Step 1 of {steps.length}: Enter a target scope to continue</span>
+                </span>
+              )
+            ) : isPresetStep ? (
+              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <span>Profile: <strong className="text-[var(--accent-primary-text)] font-semibold">{scanPreset.toUpperCase()}</strong> · Step {step + 1} of {steps.length}</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <span>Step {step + 1} of {steps.length}: {steps[step]}</span>
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2.5">
             {step > 0 && (
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-secondary)] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
               >
-                <ArrowLeft size={14} />
+                <ArrowLeft size={13} />
                 <span>Back</span>
               </button>
             )}
@@ -644,10 +697,10 @@ export default function NewScanForm() {
               onClick={() => handleNext()}
               disabled={nextDisabled}
               className={cn(
-                'inline-flex items-center justify-center gap-2 rounded-xl px-5 sm:px-6 py-2 sm:py-2.5 text-xs font-bold transition-all shadow-md cursor-pointer',
+                'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold transition-all shadow-2xs cursor-pointer',
                 nextDisabled
-                  ? 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed opacity-50 shadow-none'
-                  : 'bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white shadow-indigo-500/25 active:scale-[0.98]'
+                  ? 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed shadow-none'
+                  : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:bg-[var(--accent-secondary)] text-white shadow-md active:scale-[0.98]'
               )}
             >
               {loading ? (
@@ -655,8 +708,8 @@ export default function NewScanForm() {
               ) : isLastStep ? (
                 <Play size={13} className="text-white shrink-0 fill-current" />
               ) : null}
-              <span className="text-white font-bold">{nextLabel}</span>
-              {!loading && !isLastStep && <ArrowRight size={14} className="text-white shrink-0" />}
+              <span className="text-white font-semibold">{nextLabel}</span>
+              {!loading && !isLastStep && <ArrowRight size={13} className="text-white shrink-0" />}
             </button>
           </div>
         </div>

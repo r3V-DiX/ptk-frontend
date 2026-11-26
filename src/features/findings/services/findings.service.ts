@@ -193,14 +193,13 @@ export const findingsAPI = {
         options?: { force?: boolean }
     ): Promise<void> => {
         const baseUrl = getApiBaseUrl();
-        const token = sessionStore.getBearerToken();
         const orgId = sessionStore.getActiveOrgId() || orgStore.getOrgId();
 
         const headers: Record<string, string> = {
             'Content-Type': 'application/json',
             'Accept': 'text/event-stream',
+            'X-Requested-With': 'XMLHttpRequest',
         };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
         if (orgId && orgId !== 'personal') {
             headers['X-Org-ID'] = orgId;
             headers['X-Organization-ID'] = orgId;

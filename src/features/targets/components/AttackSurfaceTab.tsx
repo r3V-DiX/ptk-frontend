@@ -1,59 +1,52 @@
 'use client';
 // src/features/targets/components/AttackSurfaceTab.tsx
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { ptkClient } from '@/lib/api/client';
-import { targetsAPI } from '@/features/targets/services/targets.service';
-import ToolPill from '@/components/ui/ToolPill';
-import { timeAgo } from '@/lib/utils/time';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { targetsAPI, type AsmSummary } from '@/features/targets/services/targets.service';
+import { useAssetIntelligence } from '@/features/targets/intelligence';
+import { AttackSurfaceHeader } from '@/features/targets/intelligence/AttackSurfaceHeader';
+import { useToast } from '@/contexts/toast-context';
+import { AsmOverviewBanner } from './asm/AsmOverviewBanner';
+import { AsmTakeoverAlert } from './asm/AsmTakeoverAlert';
+import { AsmAssetInbox, type AsmFilterType } from './asm/AsmAssetInbox';
+import { AsmPortsSection, HighRiskAlert } from './asm/AsmPortsSection';
+import { AsmTechnologiesSection } from './asm/AsmTechnologiesSection';
+import { AsmEndpointsSection } from './asm/AsmEndpointsSection';
+import {
+    deriveSurfaceFromFindings,
+    type SurfaceFinding,
+    surfaceFromIntelligence,
+    type AttackSurface,
+    HIGH_RISK_PORTS,
+} from './attack-surface-data';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
-    backgroundColor: 'var(--bg-card)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-md)',
-    ...extra,
+    backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', ...extra,
 });
 
-interface OpenPort {
-    port:       number;
-    protocol:   string;
-    service:    string;
-    product:    string;
-    version:    string;
-    ip:         string;
-    severity:   string;
-    first_seen: string;
-}
-
-interface Technology {
-    name:       string;
-    version:    string;
-    source:     string;
-    first_seen: string;
-}
-
-interface Subdomain {
-    host:       string;
-    first_seen: string;
-}
-
-const HIGH_RISK_PORTS = new Set([21, 22, 23, 445, 3306, 3389, 5432, 5900, 6379, 9200, 27017]);
+const EMPTY_SURFACE: AttackSurface = { ports: [], technologies: [], subdomains: [], endpoints: [] };
 
 export interface AttackSurfaceTabProps {
     targetId: string;
+    /** Groups aggregate child-target findings, which /intelligence does not cover. */
+    isGroup?: boolean;
 }
 
-export function AttackSurfaceTab({ targetId }: AttackSurfaceTabProps) {
-    const [findings, setFindings] = useState<any[]>([]);
-    const [loading,  setLoading]  = useState(true);
+/** Group targets: derive from the (aggregated) findings feed. */
+function useGroupSurface(targetId: string, enabled: boolean) {
+    const [state, setState] = useState<{ surface: AttackSurface; loading: boolean }>({
+        surface: EMPTY_SURFACE, loading: enabled,
+    });
 
     useEffect(() => {
+        if (!enabled) return;
         let cancelled = false;
 
         const fetchAll = async () => {
+            let surface = EMPTY_SURFACE;
             try {
-                const all: any[] = [];
+                const all: SurfaceFinding[] = [];
                 let offset = 0;
                 const limit = 500;
                 const MAX_PAGES = 10;
@@ -63,377 +56,130 @@ export function AttackSurfaceTab({ targetId }: AttackSurfaceTabProps) {
                     const res = await targetsAPI.getFindings(targetId, { limit, offset });
                     const items = res.items || [];
                     all.push(...items);
-
                     if (!res.has_more || items.length === 0) break;
                     offset += limit;
                 }
-
-                if (!cancelled) setFindings(all);
+                surface = deriveSurfaceFromFindings(all);
             } catch {
+                // leave the empty surface; the empty-state copy is shown
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) setState({ surface, loading: false });
             }
         };
 
         fetchAll();
         return () => { cancelled = true; };
+    }, [targetId, enabled]);
+
+    return state;
+}
+
+export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTabProps) {
+    const { success, error: toastError } = useToast();
+    const queryClient = useQueryClient();
+
+    // Standalone targets share the page-level /intelligence profile (no extra request).
+    const intel = useAssetIntelligence(targetId);
+    const group = useGroupSurface(targetId, isGroup);
+
+    // Continuous ASM state
+    const [asmSummary, setAsmSummary] = useState<AsmSummary | null>(null);
+    const [asmRefreshing, setAsmRefreshing] = useState(false);
+    const [activeFilter, setActiveFilter] = useState<AsmFilterType>('all');
+
+    // Fetch ASM summary
+    const loadAsmSummary = useCallback(async () => {
+        try {
+            const data = await targetsAPI.getAsmSummary(targetId);
+            setAsmSummary(data);
+        } catch {
+            // graceful fallback if not yet initialized
+        }
     }, [targetId]);
 
-    const portMap = new Map<number, OpenPort>();
-    const techMap = new Map<string, Technology>();
-    const subdomainMap = new Map<string, Subdomain>();
+    // Initial summary load
+    useEffect(() => { loadAsmSummary(); }, [loadAsmSummary]);
 
-    if (!loading) {
-        for (const f of findings) {
-            const tool  = (f.tool  ?? '').toLowerCase();
-            const title = (f.title ?? '');
-
-            if (tool === 'nmap' && title.startsWith('Open Port')) {
-                const titleMatch = title.match(/Open Port (\d+)\/(\w+)/i);
-                if (titleMatch) {
-                    const portNum  = Number(titleMatch[1]);
-                    const protocol = titleMatch[2] ?? 'tcp';
-
-                    if (!isNaN(portNum) && portNum > 0 && !portMap.has(portNum)) {
-                        const ev      = String(f.evidence ?? '');
-                        const ipMatch = ev.match(/^([\d.]+):/);
-                        const svcMatch = ev.match(/- (\S+)\s*$/);
-
-                        const ip      = ipMatch  ? ipMatch[1]  : '';
-                        const service = svcMatch ? svcMatch[1] : '—';
-
-                        portMap.set(portNum, {
-                            port:       portNum,
-                            protocol,
-                            service,
-                            product:    '',
-                            version:    '',
-                            ip,
-                            severity:   f.severity  ?? 'info',
-                            first_seen: f.first_seen ?? f.created_at ?? '',
-                        });
-                    }
-                }
-            }
-
-            if ((tool === 'httpx' || tool === 'whatweb') && f.meta_info?.tech) {
-                const techArr: { name: string; version: string }[] =
-                    Array.isArray(f.meta_info.tech) ? f.meta_info.tech : [];
-                for (const t of techArr) {
-                    if (!t.name) continue;
-                    const key = `${t.name.toLowerCase()}@${(t.version ?? '').toLowerCase()}`;
-                    if (!techMap.has(key)) {
-                        techMap.set(key, {
-                            name:       t.name,
-                            version:    t.version ?? '',
-                            source:     tool,
-                            first_seen: f.first_seen ?? f.created_at ?? '',
-                        });
-                    }
-                }
-            }
-
-            if (
-                (tool === 'subfinder' || tool === 'dns') &&
-                title.toLowerCase().includes('subdomain')
-            ) {
-                const metaSubdomains: string[] =
-                    Array.isArray(f.meta_info?.subdomains) ? f.meta_info.subdomains : [];
-
-                if (metaSubdomains.length > 0) {
-                    for (const host of metaSubdomains) {
-                        if (host && !subdomainMap.has(host)) {
-                            subdomainMap.set(host, {
-                                host,
-                                first_seen: f.first_seen ?? f.created_at ?? '',
-                            });
-                        }
-                    }
-                } else if (f.evidence) {
-                    const lines = String(f.evidence)
-                        .split('\n')
-                        .map((l: string) => l.trim())
-                        .filter((l: string) => l.length > 0 && l.includes('.'));
-                    for (const host of lines) {
-                        if (!subdomainMap.has(host)) {
-                            subdomainMap.set(host, {
-                                host,
-                                first_seen: f.first_seen ?? f.created_at ?? '',
-                            });
-                        }
-                    }
-                }
-            }
+    // Trigger on-demand ASM discovery sweep
+    const handleRunDiscovery = async () => {
+        setAsmRefreshing(true);
+        try {
+            const res = await targetsAPI.triggerAsmDiscovery(targetId, {
+                enable_http_probe: true, enable_cloud_discovery: true, enable_takeover_check: true, async_mode: false,
+            });
+            success('ASM Discovery Complete', `Found ${res.subdomains_found ?? 0} subdomains, ${res.cloud_buckets_found ?? 0} cloud buckets (${res.assets_created ?? 0} new).`);
+            await loadAsmSummary();
+            queryClient.invalidateQueries({ queryKey: ['asm-assets-all'] });
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Discovery sweep failed';
+            toastError('Discovery Failed', msg);
+        } finally {
+            setAsmRefreshing(false);
         }
-    }
+    };
 
-    const ports = Array.from(portMap.values()).sort((a, b) => {
-        const aRisk = HIGH_RISK_PORTS.has(a.port) ? 0 : 1;
-        const bRisk = HIGH_RISK_PORTS.has(b.port) ? 0 : 1;
-        return aRisk - bRisk || a.port - b.port;
-    });
+    const loading = isGroup ? group.loading : intel.loading;
+    const surface = isGroup
+        ? group.surface
+        : (intel.data ? surfaceFromIntelligence(intel.data.intelligence) : EMPTY_SURFACE);
+    const { ports, technologies, endpoints } = surface;
 
-    const technologies = Array.from(techMap.values()).sort((a, b) =>
-        a.name.localeCompare(b.name)
-    );
-
-    const subdomains = Array.from(subdomainMap.values());
-
-    if (loading) {
+    if (!isGroup && !loading && (intel.error || !intel.data)) {
         return (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-faint)', fontSize: 12, fontFamily: 'var(--font-sans)' }}>
-                Building attack surface…
+            <div style={card({ padding: '40px', textAlign: 'center' })}>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>
+                    Couldn&apos;t load attack surface data.
+                </p>
+                <button
+                    onClick={intel.refetch}
+                    style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-sans)' }}>
+                    Retry →
+                </button>
             </div>
         );
     }
 
-    if (ports.length === 0 && subdomains.length === 0 && technologies.length === 0) {
-        return (
-            <div style={card({ padding: '48px', textAlign: 'center' })}>
-                <div style={{ fontSize: 20, marginBottom: 12, color: 'var(--text-faint)' }}>◎</div>
-                <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6, fontFamily: 'var(--font-sans)' }}>
-                    No attack surface data yet
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 4, fontFamily: 'var(--font-sans)' }}>
-                    Run nmap to map open ports · Run subfinder to discover subdomains
-                </p>
-                <p style={{ fontSize: 11, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
-                    Run httpx to detect technologies
-                </p>
-            </div>
-        );
-    }
-
-    const sectionHeader = (label: string, count: number): React.CSSProperties => ({
-        padding: '12px 20px',
-        borderBottom: '1px solid var(--border-default)',
-        backgroundColor: 'var(--bg-elevated)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-    });
+    const highRiskPorts = ports.filter(p => HIGH_RISK_PORTS.has(p.port));
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'ptk-fade-in 240ms ease-out both' }}>
+            <AttackSurfaceHeader host={intel.data?.target.host} />
 
-            {/* Open Ports */}
-            {ports.length > 0 && (
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={sectionHeader('Open Ports', ports.length)}>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                            Open Ports
-                        </span>
-                        <span style={{
-                            fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)',
-                        }}>
-                            {ports.length}
-                        </span>
-                    </div>
+            {/* ASM Overview & Continuous Sweep Banner */}
+            <AsmOverviewBanner
+                summary={asmSummary}
+                fallbackTotal={asmSummary?.total_assets ?? 0}
+                isRefreshing={asmRefreshing}
+                onRunDiscovery={handleRunDiscovery}
+                isGroup={isGroup}
+            />
 
-                    <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                    <table style={{ width: '100%', minWidth: 500, fontSize: 12, borderCollapse: 'collapse' }}>
-                        <thead>
-                            <tr style={{ borderBottom: '1px solid var(--border-default)', backgroundColor: 'var(--bg-elevated)' }}>
-                                {['PORT', 'SERVICE', 'PRODUCT / VERSION', 'IP', 'FIRST SEEN'].map(h => (
-                                    <th key={h} style={{
-                                        padding: '8px 16px', textAlign: 'left',
-                                        fontSize: 9, fontWeight: 600,
-                                        color: 'var(--text-muted)', fontFamily: 'var(--font-sans)',
-                                    }}>
-                                        {h}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {ports.map((p, i) => {
-                                const isHighRisk = HIGH_RISK_PORTS.has(p.port);
-                                const portColor  =
-                                    p.severity === 'high'   ? 'var(--sev-high-text)'   :
-                                    p.severity === 'medium' ? 'var(--sev-medium-text)' :
-                                    isHighRisk              ? 'var(--sev-high-text)'   :
-                                    'var(--text-primary)';
+            {/* Dangling CNAME Takeover Alert Banner */}
+            <AsmTakeoverAlert
+                takeoverRisksCount={asmSummary?.takeover_risks ?? 0}
+                onFilterTakeovers={() => setActiveFilter('takeover')}
+            />
 
-                                const productVersion = [p.product, p.version]
-                                    .filter(Boolean)
-                                    .join(' ') || '—';
+            {/* Staged Discovered Assets Triage Inbox */}
+            <AsmAssetInbox
+                targetId={targetId}
+                filterOverride={activeFilter}
+                onFilterChange={setActiveFilter}
+                onPromoteSuccess={loadAsmSummary}
+                onDismissSuccess={loadAsmSummary}
+                onRunDiscovery={handleRunDiscovery}
+            />
 
-                                return (
-                                    <tr
-                                        key={p.port}
-                                        style={{
-                                            borderBottom: i < ports.length - 1
-                                                ? '1px solid var(--border-default)'
-                                                : 'none',
-                                        }}
-                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                    >
-                                        <td style={{ padding: '10px 16px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                                <span style={{ fontWeight: 700, fontSize: 13, color: portColor, fontFamily: 'var(--font-mono)' }}>
-                                                    {p.port}
-                                                </span>
-                                                <span style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                                                    /{p.protocol}
-                                                </span>
-                                                {isHighRisk && (
-                                                    <span style={{
-                                                        fontSize: 8, padding: '1px 4px', borderRadius: 'var(--radius-sm)',
-                                                        color: 'var(--sev-high-text)',
-                                                        backgroundColor: 'var(--sev-high-bg)',
-                                                        border: '1px solid var(--sev-high-border)',
-                                                        fontFamily: 'var(--font-sans)', fontWeight: 600,
-                                                    }}>
-                                                        HIGH RISK
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
-                                            {p.service}
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
-                                            {productVersion}
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                                            {p.ip || '—'}
-                                        </td>
-                                        <td style={{ padding: '10px 16px', color: 'var(--text-faint)', fontSize: 11, fontFamily: 'var(--font-sans)' }}>
-                                            {timeAgo(p.first_seen)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                    </div>
-                </div>
-            )}
+            {/* Port and Deep Probe Breakdown */}
+            <HighRiskAlert ports={highRiskPorts} />
 
-            {/* Technologies */}
-            {technologies.length > 0 && (
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={sectionHeader('Detected Technologies', technologies.length)}>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                            Detected Technologies
-                        </span>
-                        <span style={{
-                            fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)',
-                            border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)',
-                        }}>
-                            {technologies.length}
-                        </span>
-                    </div>
+            {ports.length > 0 && <AsmPortsSection ports={ports} />}
 
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '14px 20px' }}>
-                        {technologies.map(t => (
-                            <div
-                                key={`${t.name}@${t.version}`}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                    padding: '5px 10px',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: '1px solid var(--border-default)',
-                                    backgroundColor: 'var(--bg-elevated)',
-                                }}
-                            >
-                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
-                                    {t.name}
-                                </span>
-                                {t.version && (
-                                    <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                                        {t.version}
-                                    </span>
-                                )}
-                                <ToolPill name={t.source} />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
+            {/* Fingerprinted Technologies */}
+            <AsmTechnologiesSection technologies={technologies} />
 
-            {/* Subdomains */}
-            {subdomains.length > 0 && (
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={{
-                        padding: '12px 20px',
-                        borderBottom: '1px solid var(--border-default)',
-                        backgroundColor: 'var(--bg-elevated)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
-                                Subdomains
-                            </span>
-                            <span style={{
-                                fontSize: 9, padding: '1px 6px', borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--accent-primary-muted)', color: 'var(--accent-primary)',
-                                border: '1px solid var(--accent-primary)', fontFamily: 'var(--font-sans)',
-                            }}>
-                                {subdomains.length}
-                            </span>
-                        </div>
-                        <Link
-                            href={`/dashboard/scans/new?targets=${encodeURIComponent(subdomains.map(s => s.host).join(','))}`}
-                            style={{ fontSize: 10, color: 'var(--accent-primary)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
-                            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.7')}
-                            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
-                        >
-                            Bulk scan all
-                        </Link>
-                    </div>
-
-                    <div>
-                        {subdomains.map((s, i) => (
-                            <div
-                                key={s.host}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 12,
-                                    padding: '9px 20px',
-                                    borderBottom: i < subdomains.length - 1
-                                        ? '1px solid var(--border-default)'
-                                        : 'none',
-                                }}
-                                onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--bg-elevated)')}
-                                onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                            >
-                                <span style={{
-                                    fontWeight: 600, fontSize: 12,
-                                    color: 'var(--text-primary)', flex: 1, fontFamily: 'var(--font-mono)',
-                                }}>
-                                    {s.host}
-                                </span>
-
-                                <ToolPill name="subfinder" />
-
-                                <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-sans)' }}>
-                                    {timeAgo(s.first_seen)}
-                                </span>
-
-                                <Link
-                                    href={`/dashboard/scans/new?target=${encodeURIComponent(s.host)}`}
-                                    style={{ fontSize: 10, color: 'var(--text-faint)', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
-                                    onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)')}
-                                    onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-faint)')}
-                                >
-                                    scan
-                                </Link>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
+            {/* Discovered API & Client Endpoints */}
+            <AsmEndpointsSection endpoints={endpoints} />
         </div>
     );
 }

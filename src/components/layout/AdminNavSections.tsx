@@ -18,6 +18,7 @@ import {
   Megaphone,
   Mail,
   Cpu,
+  Terminal,
 } from 'lucide-react';
 import type { NavWorkspace } from './Sidebar-nav';
 
@@ -49,6 +50,7 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
     items: [
       { href: '/admin/features',      label: 'Severity Rules',       icon: <SlidersHorizontal size={17} strokeWidth={2.2} /> },
       { href: '/admin/audit-logs',    label: 'Audit & Security',     icon: <ClipboardList size={17} strokeWidth={2.2} /> },
+      { href: '/admin/system-logs',   label: 'System Logs',          icon: <Terminal      size={17} strokeWidth={2.2} /> },
       { href: '/admin/privacy',       label: 'DPDP & Privacy',       icon: <ShieldAlert   size={17} strokeWidth={2.2} /> },
       { href: '/admin/health',        label: 'System Health',        icon: <HeartPulse    size={17} strokeWidth={2.2} /> },
     ],

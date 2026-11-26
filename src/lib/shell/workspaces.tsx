@@ -36,10 +36,10 @@ export const WORKSPACES: WorkspaceMeta[] = [
   },
   {
     id: 'vulnerabilities',
-    label: 'Vulnerabilities',
-    description: 'Findings & threat graph',
+    label: 'Security',
+    description: 'Findings & intelligence',
     icon: <AlertTriangle size={16} strokeWidth={1.5} />,
-    keywords: ['vulnerabilities', 'findings', 'issues', 'cves', 'graph'],
+    keywords: ['security', 'vulnerabilities', 'findings', 'issues', 'cves', 'intelligence', 'exploits', 'graph'],
   },
   {
     id: 'reporting',

@@ -2,6 +2,7 @@
 // Shared primitive — used in dashboard, scans, targets pages
 
 import React from 'react';
+import { normalizeStatus, statusLabel } from '@/lib/utils/scan-status';
 
 type Status = 'completed' | 'running' | 'failed' | 'queued' | string;
 
@@ -9,59 +10,51 @@ interface StatusBadgeProps {
   status: Status;
 }
 
-const STATUS_CONFIG: Record<string, { color: string; bg: string; border: string; label: string }> = {
+const STATUS_CONFIG: Record<string, { color: string; bg: string; border: string }> = {
   completed: {
     color:  'var(--status-success)',
     bg:     'var(--status-success-bg)',
     border: 'var(--success-border)',
-    label:  'Complete',
   },
   running: {
     color:  'var(--status-warning)',
     bg:     'var(--status-warning-bg)',
     border: 'var(--warning-border)',
-    label:  'Running',
   },
   failed: {
     color:  'var(--status-error)',
     bg:     'var(--status-error-bg)',
     border: 'var(--danger-border)',
-    label:  'Failed',
   },
   queued: {
     color:  'var(--status-neutral)',
     bg:     'var(--status-neutral-bg)',
     border: 'var(--border-default)',
-    label:  'Queued',
   },
   timeout: {
     color:  'var(--status-error)',
     bg:     'var(--status-error-bg)',
     border: 'var(--danger-border)',
-    label:  'Timeout',
   },
   cancelled: {
     color:  'var(--status-neutral)',
     bg:     'var(--status-neutral-bg)',
     border: 'var(--border-default)',
-    label:  'Cancelled',
   },
   initializing: {
     color:  'var(--status-neutral)',
     bg:     'var(--status-neutral-bg)',
     border: 'var(--border-default)',
-    label:  'Initializing',
   },
   cancelling: {
     color:  'var(--status-neutral)',
     bg:     'var(--status-neutral-bg)',
     border: 'var(--border-default)',
-    label:  'Cancelling',
   },
 };
 
 export default function StatusBadge({ status }: StatusBadgeProps) {
-  const c = STATUS_CONFIG[status] ?? STATUS_CONFIG.queued;
+  const c = STATUS_CONFIG[normalizeStatus(status)] ?? STATUS_CONFIG.queued;
   return (
     <span
       style={{
@@ -89,7 +82,7 @@ export default function StatusBadge({ status }: StatusBadgeProps) {
           backgroundColor: c.color,
         }}
       />
-      {c.label}
+      {statusLabel(status)}
     </span>
   );
 }

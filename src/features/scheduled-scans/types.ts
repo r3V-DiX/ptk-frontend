@@ -47,6 +47,11 @@ export interface ScheduledScanV2 {
   notify_on_complete: boolean;
   notify_on_failure: boolean;
   recipient_emails?: string[] | null;
+  alert_on_critical_ports?: boolean;
+  min_alert_severity?: 'critical' | 'high' | 'medium' | 'low' | 'all' | null;
+  suppress_clean_scans?: boolean;
+  attach_pdf_report?: boolean;
+  alert_on_changes_only?: boolean;
   next_run_at: string | null;
   last_run_at: string | null;
   last_scan_id: string | null;
@@ -101,6 +106,11 @@ export interface CreateScheduledScanPayload {
   notify_on_complete?: boolean;
   notify_on_failure?: boolean;
   recipient_emails?: string[] | null;
+  alert_on_critical_ports?: boolean;
+  min_alert_severity?: 'critical' | 'high' | 'medium' | 'low' | 'all' | null;
+  suppress_clean_scans?: boolean;
+  attach_pdf_report?: boolean;
+  alert_on_changes_only?: boolean;
 }
 
 export interface UpdateScheduledScanPayload {
@@ -116,6 +126,11 @@ export interface UpdateScheduledScanPayload {
   notify_on_complete?: boolean;
   notify_on_failure?: boolean;
   recipient_emails?: string[] | null;
+  alert_on_critical_ports?: boolean;
+  min_alert_severity?: 'critical' | 'high' | 'medium' | 'low' | 'all' | null;
+  suppress_clean_scans?: boolean;
+  attach_pdf_report?: boolean;
+  alert_on_changes_only?: boolean;
 }
 
 export interface ScheduledScanListParams {
@@ -123,6 +138,8 @@ export interface ScheduledScanListParams {
   offset?: number;
   is_active?: boolean;
   search?: string;
+  /** Restrict to schedules applicable to this target (or group) id. */
+  target_id?: string;
 }
 
 export interface ScheduledScanRunNowResponse {

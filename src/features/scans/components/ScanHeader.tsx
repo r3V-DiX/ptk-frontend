@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Trash2, RefreshCw, AlertTriangle, CalendarClock, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { ScanReportButton } from './ScanReportButton';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 const PRESET_LABELS: Record<string, string> = {
     quick: 'Quick Check', recon: 'Recon', vuln: 'Vulnerability Scan', deep: 'Deep Assessment', custom: 'Custom',
@@ -237,16 +238,21 @@ export default function ScanHeader({
 
             {/* Error banner */}
             {actionError && (
-                <div className="p-3 rounded-xl text-xs font-semibold flex items-center justify-between bg-[var(--sev-high-bg)] border border-[var(--sev-high-border)] text-[var(--sev-high-text)]">
-                    <span>{actionError}</span>
-                    <button
-                        type="button"
-                        onClick={() => setActionError(null)}
-                        className="text-xs font-bold text-[var(--sev-high-text)] bg-transparent border-none cursor-pointer"
-                    >
-                        ✕
-                    </button>
-                </div>
+                <ErrorRetryBanner
+                    error={actionError}
+                    compact
+                    showRequestId={false}
+                    actions={
+                        <button
+                            type="button"
+                            onClick={() => setActionError(null)}
+                            aria-label="Dismiss"
+                            className="text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent border-none cursor-pointer shrink-0"
+                        >
+                            ✕
+                        </button>
+                    }
+                />
             )}
         </div>
     );

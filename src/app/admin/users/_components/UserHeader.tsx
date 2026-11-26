@@ -5,6 +5,8 @@
 
 import React from 'react';
 import { Users, RefreshCw, Radio } from 'lucide-react';
+import { AdminBadge } from '@/components/ui/admin/AdminBadge';
+import { AdminButton } from '@/components/ui/admin/AdminButton';
 
 interface UserHeaderProps {
   globalTotalUsers: number;
@@ -32,43 +34,41 @@ export function UserHeader({
   const isHealthy = globalSuspendedUsers === 0;
 
   return (
-    <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+    <div className="w-full rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+          <div className="size-10 rounded-xl bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center shadow-xs">
             <Users size={20} strokeWidth={2.4} />
           </div>
-          <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[var(--text-primary)] m-0">
+          <h1 className="text-2xl sm:text-[26px] font-black tracking-tight text-[#172033] m-0">
             Platform Users Directory
           </h1>
 
           {/* Standardized Header Status Badge */}
           <div className="flex items-center pl-1">
             {isHealthy ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-                <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
+              <AdminBadge variant="success" dot pulse size="md">
                 IAM Operational
-              </span>
+              </AdminBadge>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-                <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
+              <AdminBadge variant="warning" dot size="md">
                 {globalSuspendedUsers} Held
-              </span>
+              </AdminBadge>
             )}
           </div>
         </div>
 
-        <p className="text-xs sm:text-[13px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
+        <p className="text-xs sm:text-[13px] text-[#64748B] font-mono m-0 flex flex-wrap items-center gap-x-2.5 pt-0.5">
           <span>Identity Governance</span>
           <span>·</span>
           <span>RBAC Protected</span>
           <span>·</span>
           <span>
-            Total: <strong className="text-[var(--text-primary)] font-semibold">{globalTotalUsers}</strong>
+            Total: <strong className="text-[#172033] font-semibold">{globalTotalUsers}</strong>
           </span>
           <span>·</span>
           <span>
-            Super Admins: <strong className="text-purple-400 font-semibold">{globalPlatformAdmins}</strong>
+            Super Admins: <strong className="text-[#5B4BDB] font-semibold">{globalPlatformAdmins}</strong>
           </span>
           <span>·</span>
           <span>Updated {updatedString}</span>
@@ -77,37 +77,33 @@ export function UserHeader({
 
       {/* Polling & Refresh Controls */}
       <div className="flex items-center gap-3 self-start lg:self-auto shrink-0 pt-1 lg:pt-0">
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer bg-[var(--bg-elevated)] px-3 py-2.5 border border-[var(--border-default)] rounded-xl shadow-2xs hover:bg-[var(--bg-hover)] transition-colors">
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#334155] cursor-pointer bg-[#FFFFFF] hover:bg-[#F1F5F9] px-3.5 py-2 border border-[#CBD5E1] rounded-xl shadow-2xs transition-colors min-h-[38px]">
           <input
             id="admin-users-autopoll"
             name="autopoll"
             type="checkbox"
             checked={autoRefresh}
             onChange={(e) => onAutoRefreshToggle(e.target.checked)}
-            className="rounded border-[var(--border-default)] text-indigo-600 focus:ring-0 cursor-pointer"
+            className="rounded border-[#CBD5E1] text-[#5B4BDB] focus:ring-[#7C6CF2] cursor-pointer"
           />
           <span className="flex items-center gap-1.5">
             <Radio
               size={13}
-              className={autoRefresh ? 'text-emerald-500 animate-pulse' : 'text-[var(--text-muted)]'}
+              className={autoRefresh ? 'text-[#047857] animate-pulse' : 'text-[#64748B]'}
             />
             <span>Auto-poll (15s)</span>
           </span>
         </label>
 
-        <button
-          type="button"
+        <AdminButton
+          variant="secondary"
+          size="md"
           onClick={onRefresh}
-          disabled={isLoading || isRefetching}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
+          loading={isLoading || isRefetching}
+          leftIcon={RefreshCw}
         >
-          <RefreshCw
-            size={14}
-            strokeWidth={2.4}
-            className={isLoading || isRefetching ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'}
-          />
-          <span>Poll Directory</span>
-        </button>
+          Poll Directory
+        </AdminButton>
       </div>
     </div>
   );

@@ -83,7 +83,7 @@ export function SubdomainsTab({ target }: SubdomainsTabProps) {
                     {children.length} subdomain{children.length !== 1 ? 's' : ''}
                 </span>
                 <button
-                    onClick={() => router.push(`/dashboard/scans/new?targets=${encodeURIComponent(allHosts.join(','))}`)}
+                    onClick={() => router.push(`/dashboard/scans/new?mode=bulk&targets=${encodeURIComponent(allHosts.join(','))}`)}
                     style={{
                         display: 'inline-flex', alignItems: 'center', gap: 6,
                         padding: '7px 14px', fontSize: 11, fontWeight: 600,

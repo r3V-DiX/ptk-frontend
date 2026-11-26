@@ -7,13 +7,13 @@ import {
   ArrowRight,
   RefreshCw,
   Target,
-  AlertTriangle,
   CheckCircle2,
   XCircle,
   ExternalLink,
   Layers,
   Zap,
 } from 'lucide-react';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanHistoryItemV2 as HistoryItem } from '@/features/scheduled-scans/types';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
@@ -23,6 +23,8 @@ interface Props {
   scheduledScanId: string;
   onRunNow?: () => void;
   isTriggering?: boolean;
+  isActive?: boolean;
+  hasActiveExecution?: boolean;
 }
 
 function formatDuration(seconds: number | null): string {
@@ -46,7 +48,13 @@ function formatTimestamp(iso: string | null): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTriggering }: Props) {
+export default function ScheduledScanHistory({
+  scheduledScanId,
+  onRunNow,
+  isTriggering,
+  isActive = true,
+  hasActiveExecution = false,
+}: Props) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -71,12 +79,12 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
   }, [fetchHistory]);
 
   return (
-    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
+    <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] overflow-hidden shadow-xs">
       {/* Header */}
-      <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/40 flex items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/30 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-            <Clock size={16} strokeWidth={2.2} />
+          <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+            <Clock size={15} strokeWidth={2.2} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -121,44 +129,55 @@ export default function ScheduledScanHistory({ scheduledScanId, onRunNow, isTrig
 
       {/* Error State */}
       {error && !loading && (
-        <div className="p-8 text-center space-y-2">
-          <AlertTriangle size={24} className="text-rose-400 mx-auto" />
-          <p className="text-xs text-rose-400 font-medium m-0">{error}</p>
-          <button
-            type="button"
-            onClick={() => fetchHistory(true)}
-            className="text-xs text-indigo-400 hover:underline font-bold"
-          >
-            Try reloading history
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={error}
+          title="Failed to load scan history"
+          onRetry={() => fetchHistory(true)}
+          retryLabel="Try reloading history"
+        />
       )}
 
       {/* Empty State */}
       {!loading && !error && items.length === 0 && (
-        <div className="p-10 sm:p-12 text-center flex flex-col items-center justify-center space-y-3">
-          <div className="size-12 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
-            <Zap size={22} strokeWidth={2} />
+        <div className="py-7 px-4 text-center flex flex-col items-center justify-center space-y-2.5">
+          <div className="size-9 rounded-lg bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
+            <Zap size={16} strokeWidth={2} />
           </div>
-          <div className="max-w-xs space-y-1">
-            <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">
+          <div className="max-w-xs space-y-0.5">
+            <h4 className="text-xs font-bold text-[var(--text-primary)] m-0">
               No executions yet
             </h4>
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed m-0">
-              This scheduled scan has not fired yet. It will run automatically at the next scheduled time, or you can trigger it now.
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed m-0">
+              This scheduled scan has not fired yet. It will run at the next scheduled time, or trigger it manually.
             </p>
           </div>
-          {onRunNow && (
-            <button
-              type="button"
-              onClick={onRunNow}
-              disabled={isTriggering}
-              className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-md cursor-pointer disabled:opacity-50"
-            >
-              <Zap size={14} />
-              <span>Trigger Scan Now</span>
-            </button>
-          )}
+          {onRunNow && (() => {
+            const runNowDisabled = isTriggering || !isActive || hasActiveExecution;
+            const runNowTooltip = !isActive
+              ? 'Cannot trigger a paused schedule. Resume it first.'
+              : hasActiveExecution
+              ? 'Scan is actively running'
+              : 'Trigger scan immediately';
+
+            return (
+              <button
+                type="button"
+                onClick={onRunNow}
+                disabled={runNowDisabled}
+                title={runNowTooltip}
+                aria-label={runNowTooltip}
+                className={cn(
+                  'mt-1 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition shadow-2xs',
+                  runNowDisabled
+                    ? 'bg-indigo-600/40 text-white/50 cursor-not-allowed shadow-none'
+                    : 'bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer'
+                )}
+              >
+                <Zap size={13} />
+                <span>Trigger Scan Now</span>
+              </button>
+            );
+          })()}
         </div>
       )}
 

@@ -1,33 +1,36 @@
 'use client';
 // src/app/dashboard/targets/[id]/page.tsx
-// Asset Intelligence Platform — Sprint 6.0
-// Extends the existing target detail page with intelligence tabs.
-// All existing tabs (overview, findings, scans, surface, subdomains) are preserved unchanged.
+// Target Details. Standalone targets have 8 tabs:
+//   Overview · Scans · AI Pentest · Findings · Attack Surface · Intelligence · Access · Reports
+// Scans holds Scans | Schedules; Access holds Ownership | Auth & Roles | Credentials.
+// Tab and view live in the URL (?tab=…&view=…). Old keys (risk, ai-summary, timeline,
+// credentials, verification) still resolve via resolveTab() so deep links keep working.
+// One AssetIntelligenceProvider shares the /intelligence profile and AI Summary across tabs.
 
-import React, { useEffect, useState, useCallback, Suspense } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import React, { useEffect, useState, Suspense } from 'react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import EditTargetModal from '@/components/targets/EditTargetModal';
 import { enterIn } from '@/lib/animations';
 import PresetModal from '@/components/scans/PresetModal';
-import { TargetHeader, TargetBreadcrumb } from '@/features/targets/components/TargetHeader';
-import { OverviewTab }      from '@/features/targets/components/OverviewTab';
+import { TargetHeader } from '@/features/targets/components/TargetHeader';
+import { OverviewTab, type TargetScan } from '@/features/targets/components/OverviewTab';
 import { SubdomainsTab }    from '@/features/targets/components/SubdomainsTab';
 import { FindingsTab }      from '@/features/targets/components/FindingsTab';
-import { ScansTab }         from '@/features/targets/components/ScansTab';
+import { TargetScansTab } from '@/features/targets/components/TargetScansTab';
+import { TargetAiPentestTab } from '@/features/targets/components/TargetAiPentestTab';
+import { TargetReportsTab } from '@/features/targets/components/TargetReportsTab';
+import { TargetAccessTab } from '@/features/targets/components/TargetAccessTab';
 import { AttackSurfaceTab } from '@/features/targets/components/AttackSurfaceTab';
-import {
-    AssetIntelligenceTab,
-    AssetRiskPanel,
-    AssetTimelineTab,
-    AssetAISummaryPanel,
-    useAssetIntelligence,
-} from '@/features/targets/intelligence';
-import type { Tab, TabDef } from '@/features/targets/components/TargetHeader';
+import { AssetIntelligenceTab, AssetIntelligenceProvider } from '@/features/targets/intelligence';
+import { getTabKeys, resolveTab } from '@/features/targets/components/target-tabs';
+import type { AccessView, ScansView, TabView } from '@/features/targets/components/target-tabs';
+import type { Tab, TabDef, VisibleTab } from '@/features/targets/components/TargetHeader';
+import { isAiPentestEnabled } from '@/lib/config/features';
 
 interface TargetDetail {
     id: string;
@@ -41,6 +44,8 @@ interface TargetDetail {
     parent_id: string | null;
     parent?: { id: string; host: string; name: string | null } | null;
     created_at: string;
+    updated_at?: string | null;
+    created_by_name?: string | null;
     last_scanned_at: string | null;
     default_preset?: string | null;
     stats?: {
@@ -58,6 +63,9 @@ interface TargetDetail {
             open_critical: number; open_high: number;
         }[];
     };
+    is_verified?: boolean;
+    verified_at?: string | null;
+    verification_method?: string | null;
     score_history?: { score: number; recorded_at: string }[];
     children?: {
         id: string; host: string; name: string | null; tags: string[];
@@ -70,37 +78,10 @@ interface TargetDetail {
     }[];
 }
 
-interface TargetScan {
-    id: string; target: string; tools: string[]; status: string;
-    findings_count: number; started_at: string; completed_at: string | null;
-    progress: { percent: number };
-}
-
-// ── Thin wrapper: passes intel data to AssetTimelineTab ───────────────────────
-function IntelTimelineTabWrapper({ targetId }: { targetId: string }) {
-    const { data, loading } = useAssetIntelligence(targetId);
-    if (loading || !data) return (
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
-            Loading timeline…
-        </div>
-    );
-    return <AssetTimelineTab intel={data} />;
-}
-
-// ── Thin wrapper: passes risk data to AssetRiskPanel ─────────────────────────
-function IntelRiskTabWrapper({ targetId }: { targetId: string }) {
-    const { data, loading } = useAssetIntelligence(targetId);
-    if (loading || !data) return (
-        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
-            Loading risk intelligence…
-        </div>
-    );
-    return <AssetRiskPanel risk={data.risk} />;
-}
-
 function TargetDetailPageContent() {
     const params       = useParams();
     const router       = useRouter();
+    const pathname     = usePathname();
     const searchParams = useSearchParams();
     const targetId     = params.id as string;
 
@@ -110,12 +91,17 @@ function TargetDetailPageContent() {
     const [scansLoading, setScansLoading] = useState(true);
     const [scansError,   setScansError]   = useState(false);
     const [error,        setError]        = useState('');
-    const [tab,          setTab]          = useState<Tab>((searchParams.get('tab') as Tab) || 'overview');
+    // Requested tab / view come from the URL and are resolved (allowlisted) against the target type at render.
+    const requestedTab  = searchParams.get('tab');
+    const requestedView = searchParams.get('view');
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deleting,     setDeleting]    = useState(false);
     const [deleteError,  setDeleteError] = useState('');
     const [editOpen,     setEditOpen]    = useState(false);
     const [scanModalOpen, setScanModalOpen] = useState(false);
+    // Severity to pre-select when the Findings tab is opened from an Intelligence severity pill.
+    const [findingsSeverity, setFindingsSeverity] = useState('');
+    const [credsCount,   setCredsCount]   = useState<number | undefined>(undefined);
 
     useSetBreadcrumb(targetId, target?.host);
 
@@ -133,16 +119,36 @@ function TargetDetailPageContent() {
             .catch(() => { if (!cancelled) setError('Target not found'); })
             .finally(() => { if (!cancelled) setLoading(false); });
         ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params: { limit: 50 } })
-            .then(r => { if (!cancelled) setScans(r.data?.items ?? []); })
+            .then(r => {
+                if (!cancelled) {
+                    const list = Array.isArray(r.data?.data) ? r.data.data : (r.data?.items ?? []);
+                    setScans(list);
+                }
+            })
             .catch(() => { if (!cancelled) setScansError(true); })
             .finally(() => { if (!cancelled) setScansLoading(false); });
+        ptkClient.get(`/api/v2/targets/${targetId}/credentials`)
+            .then(r => { if (!cancelled) setCredsCount(r.data?.total ?? r.data?.items?.length ?? 0); })
+            .catch(() => { /* silent fallback */ });
         return () => { cancelled = true; };
     }, [targetId]);
+
+    // Updates ?tab / ?view in place (no navigation, no server round-trip) and keeps other params.
+    const navigate = (nextTab: Tab, nextView?: TabView) => {
+        const next = new URLSearchParams(searchParams.toString());
+        next.set('tab', nextTab);
+        if (nextView) next.set('view', nextView); else next.delete('view');
+        window.history.replaceState(null, '', `${pathname}?${next.toString()}`);
+    };
+    const setTab = (t: Tab) => navigate(t);
 
     const refreshScans = () => {
         setScansError(false);
         ptkClient.get(`/api/v2/targets/${targetId}/scans`, { params: { limit: 50 } })
-            .then(r => setScans(r.data?.items ?? []))
+            .then(r => {
+                const list = Array.isArray(r.data?.data) ? r.data.data : (r.data?.items ?? []);
+                setScans(list);
+            })
             .catch(() => setScansError(true));
     };
 
@@ -152,7 +158,9 @@ function TargetDetailPageContent() {
         setDeleteError('');
         try {
             await ptkClient.delete(`/api/v2/targets/${targetId}`);
-            router.push('/dashboard/targets');
+            // Navigation is deferred to onAfterClose so it doesn't unmount
+            // this page before the modal's close animation finishes.
+            setDeleteConfirm(false);
         } catch (err: unknown) {
             setDeleting(false);
             setDeleteError(extractApiError(err, 'Failed to delete target.'));
@@ -181,76 +189,101 @@ function TargetDetailPageContent() {
     const stats   = target.stats;
     const isGroup = target.is_group;
 
-    const TABS: TabDef[] = isGroup
-        ? [
-            { key: 'overview',      label: 'Overview'      },
-            { key: 'subdomains',    label: 'Subdomains',    badge: stats?.child_count    },
-            { key: 'findings',      label: 'Findings',      badge: stats?.open_findings  },
-            { key: 'surface',       label: 'Attack Surface' },
-            { key: 'intelligence',  label: 'Intelligence'   },
-            { key: 'risk',          label: 'Risk'           },
-            { key: 'timeline',      label: 'Timeline'       },
-            { key: 'ai-summary',    label: 'AI Summary'     },
-        ]
-        : [
-            { key: 'overview',      label: 'Overview'      },
-            { key: 'findings',      label: 'Findings',      badge: stats?.open_findings  },
-            { key: 'scans',         label: 'Scans',         badge: stats?.total_scans    },
-            { key: 'surface',       label: 'Attack Surface' },
-            { key: 'intelligence',  label: 'Intelligence'   },
-            { key: 'risk',          label: 'Risk'           },
-            { key: 'timeline',      label: 'Timeline'       },
-            { key: 'ai-summary',    label: 'AI Summary'     },
-        ];
+    const { tab, view, section: intelSection } = resolveTab(requestedTab, isGroup, requestedView);
+    const scansView: ScansView   = view === 'schedules' ? 'schedules' : 'scans';
+    const accessView: AccessView = view === 'auth-roles' ? 'auth-roles' : 'ownership';
+
+    const aiEnabled = isAiPentestEnabled();
+    const TAB_META: Record<VisibleTab, { label: string; badge?: number; badgeText?: string }> = {
+        overview:     { label: 'Overview' },
+        subdomains:   { label: 'Subdomains',      badge: stats?.child_count },
+        scans:        { label: 'Scans',           badge: stats?.total_scans },
+        'ai-pentest': { label: 'AI Pentest',      badgeText: aiEnabled ? undefined : 'Soon' },
+        findings:     { label: 'Findings',        badge: stats?.open_findings },
+        surface:      { label: 'Attack Surface' },
+        intelligence: { label: 'Intelligence' },
+        access:       { label: 'Access',          badge: credsCount },
+        reports:      { label: 'Reports' },
+    };
+    const TABS: TabDef[] = getTabKeys(isGroup).map(key => ({ key, ...TAB_META[key] }));
 
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
 
-            {/* Back + Breadcrumb */}
-            <div className="flex items-center gap-3">
-                <button
-                    onClick={() => router.push('/dashboard/targets')}
-                    title="Back to Target Inventory"
-                    className="flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--accent-primary)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-all cursor-pointer shadow-2xs flex-shrink-0"
-                >
-                    <ArrowLeft size={14} />
-                </button>
-                <TargetBreadcrumb target={target} />
-            </div>
+            {/* Target Header */}
+            <TargetHeader
+                target={target}
+                scans={scans}
+                tabs={TABS}
+                activeTab={tab}
+                onTabChange={t => { setFindingsSeverity(''); setTab(t); }}
+                onDeleteClick={() => setDeleteConfirm(true)}
+                onEditClick={() => setEditOpen(true)}
+                onPresetSaved={(preset) => setTarget(prev => prev ? { ...prev, default_preset: preset } : prev)}
+            />
 
-            {/* Header card */}
-            <div>
-                <TargetHeader
-                    target={target}
-                    tabs={TABS}
-                    activeTab={tab}
-                    onTabChange={setTab}
-                    onDeleteClick={() => setDeleteConfirm(true)}
-                    onEditClick={() => setEditOpen(true)}
-                    onPresetSaved={(preset) => setTarget(prev => prev ? { ...prev, default_preset: preset } : prev)}
-                />
-            </div>
-
-            {/* Tab content */}
-            <div key={tab} style={enterIn('fade-in', 200, 30)}>
-                {tab === 'overview' && (
-                    <OverviewTab
-                        target={{ ...target, id: targetId }}
-                        scans={scans}
-                        onScanLaunched={() => setScanModalOpen(true)}
-                        onViewAllScans={() => setTab('scans')}
-                        onViewFindings={() => setTab('findings')}
-                    />
-                )}
-                {tab === 'subdomains'  && <SubdomainsTab target={target} />}
-                {tab === 'findings'    && <FindingsTab targetId={targetId} />}
-                {tab === 'scans'       && <ScansTab scans={scans} loading={scansLoading} error={scansError} onRetry={refreshScans} />}
-                {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} />}
-                {tab === 'intelligence' && <AssetIntelligenceTab targetId={targetId} />}
-                {tab === 'risk'        && <IntelRiskTabWrapper targetId={targetId} />}
-                {tab === 'timeline'    && <IntelTimelineTabWrapper targetId={targetId} />}
-                {tab === 'ai-summary'  && <AssetAISummaryPanel targetId={targetId} />}
-            </div>
+            {/* Tab content — one provider shares /intelligence + AI Summary across tabs */}
+            <AssetIntelligenceProvider key={targetId} targetId={targetId}>
+                <div key={tab} style={enterIn('fade-in', 200, 30)}>
+                    {tab === 'overview' && (
+                        <OverviewTab
+                            target={{ ...target, id: targetId }}
+                            scans={scans}
+                            credentialsTotal={credsCount}
+                            onScanLaunched={() => setScanModalOpen(true)}
+                            scansLoading={scansLoading}
+                            scansError={scansError}
+                            onRetryScans={refreshScans}
+                            onViewAllScans={() => setTab('scans')}
+                            onViewFindings={severity => { setFindingsSeverity(severity ?? ''); setTab('findings'); }}
+                            onNavigate={setTab}
+                        />
+                    )}
+                    {tab === 'subdomains'  && <SubdomainsTab target={target} />}
+                    {tab === 'findings'    && <FindingsTab targetId={targetId} initialSeverity={findingsSeverity} />}
+                    {tab === 'scans'       && (
+                        <TargetScansTab
+                            targetId={targetId}
+                            targetHost={target.host}
+                            isGroup={isGroup}
+                            view={scansView}
+                            onViewChange={v => navigate('scans', v)}
+                            scans={scans}
+                            loading={scansLoading}
+                            error={scansError}
+                            onRetry={refreshScans}
+                        />
+                    )}
+                    {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} isGroup={isGroup} />}
+                    {tab === 'ai-pentest'  && (
+                        <TargetAiPentestTab target={{ id: targetId, host: target.host, name: target.name, is_verified: target.is_verified }} />
+                    )}
+                    {tab === 'intelligence' && (
+                        <AssetIntelligenceTab
+                            targetId={targetId}
+                            focusSection={intelSection}
+                            onViewFindings={(severity) => { setFindingsSeverity(severity ?? ''); setTab('findings'); }}
+                            onViewScans={() => setTab('scans')}
+                        />
+                    )}
+                    {tab === 'access' && (
+                        <TargetAccessTab
+                            targetId={targetId}
+                            targetHost={target.host}
+                            view={accessView}
+                            onViewChange={v => navigate('access', v)}
+                            onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
+                            onCredentialsCountChange={setCredsCount}
+                        />
+                    )}
+                    {tab === 'reports' && (
+                        <TargetReportsTab
+                            targetHost={target.host}
+                            hasCompletedScans={scans.some(s => s.status.toLowerCase() === 'completed')}
+                        />
+                    )}
+                </div>
+            </AssetIntelligenceProvider>
 
             {/* Edit modal */}
             {editOpen && target && (
@@ -263,20 +296,32 @@ function TargetDetailPageContent() {
             )}
 
             {/* Delete confirm */}
-            {deleteConfirm && (
-                <ConfirmDialog
-                    open={true}
-                    title={isGroup ? 'Delete Group' : 'Delete Target'}
-                    message={isGroup
-                        ? `Remove group "${target.host}"? Child targets will become standalone — scans and findings are preserved.`
-                        : `Remove "${target.host}" from your inventory? Scans and findings are preserved.`}
-                    detail={deleteError || undefined}
-                    confirmLabel={deleting ? 'Deleting…' : isGroup ? 'Delete Group' : 'Delete Target'}
-                    danger={true}
-                    onConfirm={handleDelete}
-                    onCancel={() => { setDeleteConfirm(false); setDeleteError(''); }}
-                />
-            )}
+            <ActionConfirmModal
+                open={deleteConfirm}
+                intent="danger"
+                title={isGroup ? 'Delete Group' : 'Delete Target'}
+                description={isGroup
+                    ? `Remove group "${target.host}"? Child targets will become standalone — scans and findings are preserved.`
+                    : `Remove "${target.host}" from your inventory? Scans and findings are preserved.`}
+                consequences={isGroup ? [
+                    { icon: 'lose', text: 'The target group will be permanently deleted' },
+                    { icon: 'gain', text: 'Child targets will become standalone' },
+                    { icon: 'gain', text: 'Scans and findings are preserved' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ] : [
+                    { icon: 'lose', text: 'The target will be removed from inventory' },
+                    { icon: 'gain', text: 'Scans and findings are preserved' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
+                confirmLabel={deleting ? 'Deleting…' : isGroup ? 'Delete Group' : 'Delete Target'}
+                cancelLabel="Cancel"
+                error={deleteError || undefined}
+                loading={deleting}
+                onConfirm={handleDelete}
+                onAfterClose={() => router.push('/dashboard/targets')}
+                onCancel={() => { setDeleteConfirm(false); setDeleteError(''); }}
+                onOpenChange={() => setDeleteConfirm(false)}
+            />
 
             {/* Scan modal */}
             {scanModalOpen && target && (

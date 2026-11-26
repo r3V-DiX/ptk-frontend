@@ -2,21 +2,21 @@
 // Shared SVG circular score arc with colour-coded score.
 
 import React from 'react';
+import { GRADE_COLOR, GRADE_LABEL, gradeFor } from '@/lib/utils/score-grade';
 
 interface ScoreArcProps {
   score: number | null;
   radius?: number;
+  showLabel?: boolean;
 }
 
 function getScoreStyle(score: number | null): { color: string; label: string } {
   if (score == null) return { color: 'var(--text-muted)', label: 'Not Assessed' };
-  if (score >= 80) return { color: 'var(--status-success)', label: 'Good' };
-  if (score >= 60) return { color: 'var(--sev-medium-text)', label: 'Moderate' };
-  if (score >= 40) return { color: 'var(--sev-high-text)', label: 'High Risk' };
-  return { color: 'var(--sev-critical-text)', label: 'Critical' };
+  const grade = gradeFor(score);
+  return { color: GRADE_COLOR[grade], label: GRADE_LABEL[grade] };
 }
 
-export default function ScoreArc({ score, radius = 36 }: ScoreArcProps) {
+export default function ScoreArc({ score, radius = 36, showLabel = true }: ScoreArcProps) {
   const r = radius;
   const size = (r + 8) * 2;
   const circ = 2 * Math.PI * r;
@@ -80,18 +80,20 @@ export default function ScoreArc({ score, radius = 36 }: ScoreArcProps) {
         </div>
       </div>
 
-      <div
-        style={{
-          fontSize: 11,
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.1em',
-          color,
-          fontFamily: 'var(--font-sans)',
-        }}
-      >
-        {label}
-      </div>
+      {showLabel && (
+        <div
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color,
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
+          {label}
+        </div>
+      )}
     </div>
   );
 }

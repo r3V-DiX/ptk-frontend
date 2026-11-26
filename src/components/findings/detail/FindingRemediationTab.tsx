@@ -19,6 +19,7 @@ import {
 import type { Finding, RemediationResult } from '@/features/findings/services/findings.service';
 import { formatDate } from '@/features/findings/services/findings.service';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface Props {
   finding: Finding;
@@ -240,16 +241,12 @@ export function FindingRemediationTab({
       )}
 
       {streamError && (
-        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400 flex items-center justify-between gap-3">
-          <span>{streamError}</span>
-          <button
-            type="button"
-            onClick={() => onGenerateRemediation(true)}
-            className="px-2.5 py-1 text-[11px] font-bold rounded bg-red-500/20 hover:bg-red-500 text-white transition-all cursor-pointer shrink-0"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={streamError}
+          compact
+          showRequestId={false}
+          onRetry={() => onGenerateRemediation(true)}
+        />
       )}
 
       {/* ── Main Content Blocks ──────────────────────────────────────────────── */}
@@ -257,12 +254,14 @@ export function FindingRemediationTab({
         <div className="flex flex-col gap-4">
           {/* 1. Risk & Impact Overview Callout */}
           {remediation?.what_it_means && (
-            <div className="rounded-xl border border-amber-500/25 bg-[var(--bg-card)] p-4 sm:p-5 shadow-2xs flex flex-col gap-2.5">
-              <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 font-bold text-xs uppercase tracking-wider pb-2 border-b border-[var(--border-subtle)]">
-                <ShieldAlert size={15} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                <span>Security Impact Overview</span>
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-2xs flex flex-col gap-3">
+              <div className="flex items-center gap-2.5 pb-2.5 border-b border-[var(--border-subtle)] text-[var(--text-primary)]">
+                <ShieldAlert size={16} className="text-[var(--accent-primary-text)] shrink-0" />
+                <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
+                  Security Impact &amp; Risk Overview
+                </h4>
               </div>
-              <p className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-primary)] m-0 font-normal">
+              <p className="text-xs sm:text-[13.5px] leading-relaxed text-[var(--text-secondary)] m-0 font-normal">
                 {remediation.what_it_means}
               </p>
             </div>

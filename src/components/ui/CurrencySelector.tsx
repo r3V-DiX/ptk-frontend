@@ -5,12 +5,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { CaretDown, Check, Coins } from '@phosphor-icons/react';
 import { useCurrency, type CurrencyCode, SUPPORTED_CURRENCIES } from '@/contexts/currency-context';
+import { cn } from '@/lib/cn';
 
 interface CurrencySelectorProps {
   variant?: 'dropdown' | 'pills' | 'compact';
   className?: string;
   align?: 'left' | 'right';
   showLabel?: boolean;
+  buttonClassName?: string;
 }
 
 export function CurrencySelector({
@@ -18,6 +20,7 @@ export function CurrencySelector({
   className = '',
   align = 'right',
   showLabel = false,
+  buttonClassName = '',
 }: CurrencySelectorProps) {
   const { currency, setCurrency, currentCurrency } = useCurrency();
   const [isOpen, setIsOpen] = useState(false);
@@ -88,11 +91,13 @@ export function CurrencySelector({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border shadow-2xs ${
+        className={cn(
+          'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border shadow-2xs',
           isOpen
             ? 'bg-[var(--bg-card)] border-indigo-500/50 text-[var(--text-primary)] ring-2 ring-indigo-500/20'
-            : 'bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-        }`}
+            : 'bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]',
+          buttonClassName
+        )}
       >
         <span className="text-sm leading-none">{currentCurrency.flag}</span>
         <span className="font-mono tracking-tight">{currentCurrency.code}</span>

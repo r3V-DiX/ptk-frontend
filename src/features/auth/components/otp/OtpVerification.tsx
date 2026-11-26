@@ -4,23 +4,15 @@
 // and Create Account (the page supplies maskedEmail + an onComplete handler).
 // No OTP logic is duplicated between flows.
 //
-// Behaviour: 6 digit boxes (length prop), auto-advance/backspace/arrows/Home/
-// End/paste/autofill, numeric-only input, single-fire completion, states
-// (isSubmitting/disabled/error/expired), resend with live cooldown,
-// masked-email display, back action.
-//
-// A11y (FI-A4 Task 2): role="group"+aria-labelledby, per-box aria-label
-// "Digit N of 6", inputMode=numeric, one-time-code autocomplete (box 0),
-// InlineError role="alert", polite statuses (verifying / expiry / cooldown /
-// resend confirmation), real <button> resend.
+// Subcomponent OtpDigitInputs manages individual digit boxes, auto-advance,
+// backspace, arrows, and clipboard paste to keep file size under 200 lines.
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
-import { cn } from '@/lib/cn';
-import { OTP_INPUT_CLASS } from '@/features/auth/components/forms';
 import { Button } from '@/features/auth/components/buttons';
 import { FormAlert, InlineError } from '@/features/auth/components/feedback';
+import { OtpDigitInputs } from './OtpDigitInputs';
 
 export interface OtpVerificationProps {
   /** Where the code was sent — shown to the user and read by screen readers. */
@@ -61,9 +53,6 @@ export interface OtpVerificationProps {
 const DEFAULT_LENGTH = 6;
 const DEFAULT_RESEND_COOLDOWN = 30;
 
-/** Border override for the error state (--sev-critical), kept local to the control. */
-const OTP_ERROR_CLASS = 'border-[var(--sev-critical-border)]';
-
 function formatRemaining(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -96,32 +85,18 @@ export function OtpVerification({
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length }, () => ''));
   const [cooldown, setCooldown] = useState(resendCooldown);
   const [remaining, setRemaining] = useState<number | null>(expiresIn ?? null);
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const digitsRef = useRef<string[]>(digits);
-  const completedRef = useRef(false);
 
   const expired = isExpired || (remaining !== null && remaining <= 0);
   const locked = disabled || isSubmitting || expired || isResending;
 
-  const commitDigits = (next: string[]) => setDigits(next);
-
-  // Mirror `digits` into a ref for synchronous handler reads (refs may not be
-  // written during render); also releases the completion latch when incomplete.
-  useEffect(() => {
-    digitsRef.current = digits;
-    if (!digits.every((d) => d !== '')) completedRef.current = false;
-  }, [digits]);
-
-  // ── Resend cooldown countdown (how long to wait before resending) ───────────
-
+  // ── Resend cooldown countdown ─────────────────────────────────────────────
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  // ── Challenge expiry countdown (pure decrement — no wall-clock; the backend
-  //    enforces real expiry and a resend remounts via the page's `key`) ───────
+  // ── Challenge expiry countdown ────────────────────────────────────────────
   useEffect(() => {
     if (remaining === null || remaining <= 0) return;
     const t = setTimeout(() => {
@@ -130,17 +105,7 @@ export function OtpVerification({
     return () => clearTimeout(t);
   }, [remaining]);
 
-  // ── Auto-focus the first box on mount ───────────────────────────────────────
-
-  useEffect(() => {
-    inputRefs.current[0]?.focus();
-  }, []);
-
-  // ── Clear the boxes the moment an invalid/expired code arrives ──────────────
-
-  // setState during render (the documented alternative to the discouraged
-  // setState-in-effect) so the retry starts from empty boxes. The digits ref is
-  // synced by the effect above; only the rendered state is touched here.
+  // ── Clear the boxes when error or expiry arrives ──────────────────────────
   const [prevError, setPrevError] = useState<string | null>(error);
   const [prevExpired, setPrevExpired] = useState(expired);
   if (error !== prevError || expired !== prevExpired) {
@@ -151,91 +116,15 @@ export function OtpVerification({
     }
   }
 
-  // Refocus the first (now-cleared) box when a code is rejected.
-  useEffect(() => {
-    if (error) inputRefs.current[0]?.focus();
-  }, [error]);
-
-  const focusInput = (index: number) => {
-    const el = inputRefs.current[index];
-    if (!el) return;
-    el.focus();
-    el.select();
-  };
-
-  /** Distribute a digit string starting at `fromIndex`, then detect completion. */
-  const applyValue = (value: string, fromIndex: number) => {
-    if (locked) return;
-    const chars = value.replace(/\D/g, '').split('').slice(0, length - fromIndex);
-    if (chars.length === 0) return;
-    const next = [...digitsRef.current];
-    chars.forEach((c, i) => {
-      next[fromIndex + i] = c;
-    });
-    commitDigits(next);
-    const code = next.join('');
-    onChange?.(code);
-    const filled = next.every((d) => d !== '');
-    if (filled) {
-      if (!completedRef.current) {
-        completedRef.current = true;
-        onComplete(code);
-      }
-    } else {
-      completedRef.current = false;
-      const firstEmpty = next.findIndex((d) => d === '');
-      focusInput(firstEmpty === -1 ? length - 1 : firstEmpty);
-    }
-  };
-
-  const handleChange = (index: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    // maxLength caps manual input at one digit; multi-digit values (autofill)
-    // are distributed across the remaining boxes.
-    applyValue(e.target.value, index);
-  };
-
-  const handleKeyDown = (index: number) => (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (locked) return;
-    const current = digitsRef.current;
-    if (e.key === 'Backspace') {
-      e.preventDefault();
-      if (current[index]) {
-        const next = [...current];
-        next[index] = '';
-        commitDigits(next);
-        onChange?.(next.join(''));
-        completedRef.current = false;
-      } else if (index > 0) {
-        focusInput(index - 1);
-      }
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      if (index > 0) focusInput(index - 1);
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      if (index < length - 1) focusInput(index + 1);
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      e.preventDefault();
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      focusInput(0);
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      focusInput(length - 1);
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const chars = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
-    if (chars.length > 0) applyValue(chars, 0);
+  const handleDigitsChange = (next: string[]) => {
+    setDigits(next);
+    onChange?.(next.join(''));
   };
 
   const handleResendClick = () => {
     if (disabled || isSubmitting || isResending || cooldown > 0) return;
     setCooldown(resendCooldown);
-    commitDigits(Array.from({ length }, () => ''));
-    completedRef.current = false;
+    setDigits(Array.from({ length }, () => ''));
     onResend?.();
   };
 
@@ -248,39 +137,19 @@ export function OtpVerification({
         </span>
         <p id={hintId} className="mt-1 text-sm text-muted-foreground">
           Enter the {length}-digit code sent to{' '}
-          <strong className="font-semibold text-foreground">{maskedEmail}</strong>. The code expires shortly.
+          <strong className="font-semibold text-foreground break-all">{maskedEmail}</strong>. The code expires shortly.
         </p>
 
-        <div className="mt-3 flex items-center gap-2">
-          {digits.map((digit, i) => {
-            const isLast = i === length - 1;
-            return (
-              <input
-                key={i}
-                ref={(el) => {
-                  inputRefs.current[i] = el;
-                }}
-                id={`${baseId}-digit-${i}`}
-                type="text"
-                inputMode="numeric"
-                autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                pattern="[0-9]*"
-                maxLength={1}
-                enterKeyHint={isLast ? 'done' : 'next'}
-                value={digit}
-                aria-label={`Digit ${i + 1} of ${length}`}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? errorId : undefined}
-                disabled={locked}
-                onChange={handleChange(i)}
-                onKeyDown={handleKeyDown(i)}
-                onPaste={handlePaste}
-                onFocus={(e) => e.target.select()}
-                className={cn(OTP_INPUT_CLASS, error && OTP_ERROR_CLASS)}
-              />
-            );
-          })}
-        </div>
+        <OtpDigitInputs
+          baseId={baseId}
+          length={length}
+          digits={digits}
+          locked={locked}
+          error={error}
+          errorId={errorId}
+          onChange={handleDigitsChange}
+          onComplete={onComplete}
+        />
       </div>
 
       {/* Verifying… — polite loading announcement */}
@@ -326,7 +195,7 @@ export function OtpVerification({
         )}
       </div>
 
-      {/* Resend success confirmation — polite, announced (page-held text) */}
+      {/* Resend success confirmation */}
       {resendConfirmation ? (
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
           {resendConfirmation}

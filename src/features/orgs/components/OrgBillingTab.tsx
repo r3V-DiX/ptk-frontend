@@ -14,15 +14,14 @@ import {
   Zap,
   Lock,
   ArrowUpRight,
-  RefreshCw,
   Sparkles,
   ShieldCheck,
-  AlertTriangle,
   Layers,
   Gauge,
   CheckCircle2,
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/design-system';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { QuotaProgressBar } from '@/features/entitlements/components/QuotaProgressBar';
 import { FeatureStatus } from '@/features/entitlements/components/FeatureStatus';
@@ -32,6 +31,7 @@ import type { Org } from '../services/org.service';
 import type { PlanTier } from '@/types/entitlements.types';
 
 import { ptkClient } from '@/lib/api/client';
+import { extractApiError } from '@/lib/utils/api-error';
 import { useToast } from '@/contexts/toast-context';
 import { useCurrency } from '@/contexts/currency-context';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
@@ -69,7 +69,7 @@ export function OrgBillingTab({ org, myRole }: Props) {
             await refetch();
           },
           onError: (errMsg) => {
-            showError(errMsg);
+            showError('Payment Failed', errMsg);
           },
           onDismiss: () => {
             setUpdatingPlan(null);
@@ -81,9 +81,8 @@ export function OrgBillingTab({ org, myRole }: Props) {
       await ptkClient.post(`/api/v2/organizations/${org.id}/plan`, { plan_id: targetPlanId });
       showSuccess(`Plan updated to ${planName} successfully!`);
       await refetch();
-    } catch (err: any) {
-      const msg = err?.response?.data?.error?.message || err?.message || 'Failed to update plan';
-      showError(msg);
+    } catch (err: unknown) {
+      showError('Plan Update Failed', extractApiError(err, 'Failed to update plan'));
     } finally {
       setUpdatingPlan(null);
     }
@@ -100,22 +99,11 @@ export function OrgBillingTab({ org, myRole }: Props) {
 
   if (isError || !policy) {
     return (
-      <div className="p-8 bg-[var(--bg-card)] border border-[var(--sev-critical-border)] rounded-xl flex flex-col items-center justify-center gap-3 text-center">
-        <div className="w-10 h-10 rounded-full bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] flex items-center justify-center">
-          <AlertTriangle size={20} />
-        </div>
-        <h3 className="text-sm font-bold text-[var(--text-primary)]">Unable to load organization policy</h3>
-        <p className="text-xs text-[var(--text-muted)] max-w-sm">
-          {error?.message || 'Failed to retrieve server-authoritative entitlements. Actions fail closed.'}
-        </p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-semibold rounded-lg border border-[var(--border-default)] transition-colors cursor-pointer"
-        >
-          <RefreshCw size={12} /> Retry
-        </button>
-      </div>
+      <ErrorRetryBanner
+        error={extractApiError(error, 'Unable to load your subscription plan details.')}
+        title="Unable to load organization policy"
+        onRetry={async () => { await refetch(); }}
+      />
     );
   }
 

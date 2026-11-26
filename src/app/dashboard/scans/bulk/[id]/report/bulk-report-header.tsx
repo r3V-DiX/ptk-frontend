@@ -21,6 +21,7 @@ import {
 import { formatDate } from '@/features/findings/services/findings.service';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { StatusIndicator } from '../bulk-scan-header';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export interface BulkReport {
   bulk_scan_id: string;
@@ -221,16 +222,20 @@ export function BulkReportHeader({
       </div>
 
       {exportError && (
-        <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs shadow-2xs flex items-center justify-between">
-          <span>{exportError}</span>
-          <button
-            type="button"
-            onClick={() => setExportError(null)}
-            className="text-rose-400 hover:text-rose-200 text-xs font-bold cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={exportError}
+          compact
+          showRequestId={false}
+          actions={
+            <button
+              type="button"
+              onClick={() => setExportError(null)}
+              className="text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          }
+        />
       )}
 
       {/* 2. Hero Header Card (System Health Telemetry Style) */}

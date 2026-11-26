@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, type CSSProperties } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Warning as AlertTriangle, Sparkle as Sparkles, ArrowSquareOut as ArrowUpRight } from '@phosphor-icons/react';
@@ -9,16 +9,20 @@ import type { ApiTarget } from './shared';
 import { scoreToGrade } from './shared';
 import BulkImportModal from '@/components/targets/BulkImportModal';
 import AddInventoryModal from '@/components/targets/AddInventoryModal';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import StatsStrip from '@/components/targets/StatsStrip';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import TargetOverview from '@/components/targets/TargetOverview';
 import FilterBar from '@/components/targets/FilterBar';
 import MultiSelectBar from '@/components/targets/MultiSelectBar';
 import TargetHeaderCard from '@/components/targets/TargetHeaderCard';
+import TargetInventoryHeader from '@/components/targets/TargetInventoryHeader';
+import FilterStatusRow from '@/components/targets/FilterStatusRow';
+import TargetDetailsDialog from '@/components/targets/TargetDetailsDialog';
 import TargetTableView from '@/components/targets/TargetTableView';
 import TargetGridView from '@/components/targets/TargetGridView';
 import ZeroState from '@/components/targets/ZeroState';
 import { useTargetFilters } from '@/components/targets/hooks/useTargetFilters';
 import { useTargetSelection } from '@/components/targets/hooks/useTargetSelection';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { extractApiError } from '@/lib/utils/api-error';
@@ -61,8 +65,29 @@ export default function TargetsPage() {
     const [quickAddHost, setQuickAddHost] = useState('');
     const [quickAdding, setQuickAdding] = useState(false);
     const [quickAddError, setQuickAddError] = useState('');
+    const [quickAdded, setQuickAdded] = useState(false);
+    const [quickAddAttention, setQuickAddAttention] = useState(0);
+    const quickAddRef = useRef<HTMLInputElement>(null);
+
+    const [peekId, setPeekId] = useState<string | null>(null);
+    const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
+    const [refreshing, setRefreshing] = useState(false);
+    const isNarrow = useMediaQuery('(max-width: 759px)');
+    const viewMode = isNarrow ? 'grid' : filters.viewMode;
 
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const freshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const markFresh = useCallback((ids: string[]) => {
+        setFreshIds(new Set(ids));
+        if (freshTimerRef.current) clearTimeout(freshTimerRef.current);
+        freshTimerRef.current = setTimeout(() => {
+            setFreshIds(new Set());
+            setQuickAdded(false);
+        }, 2000);
+    }, []);
+
+    useEffect(() => () => { if (freshTimerRef.current) clearTimeout(freshTimerRef.current); }, []);
 
     useEffect(() => {
         const addParam = searchParams.get('add') || searchParams.get('target');
@@ -95,12 +120,28 @@ export default function TargetsPage() {
         return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
     }, [fetchAll]);
 
+    const handleRefresh = useCallback(async () => {
+        setRefreshing(true);
+        try {
+            await fetchAll(true);
+        } finally {
+            setRefreshing(false);
+        }
+    }, [fetchAll]);
+
+    const focusQuickAdd = useCallback(() => {
+        quickAddRef.current?.focus({ preventScroll: true });
+        setQuickAddAttention(k => k + 1);
+    }, []);
+
     useEffect(() => {
         const handleGlobalKeyDown = (e: KeyboardEvent) => {
-            if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') {
-                if (e.key === 'Escape') (e.target as HTMLElement).blur();
+            const tag = (e.target as HTMLElement).tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+                if (e.key === 'Escape' && tag !== 'SELECT') (e.target as HTMLElement).blur();
                 return;
             }
+            if (e.metaKey || e.ctrlKey || e.altKey || peekId) return;
             if (e.key === 'n' || e.key === 'N') {
                 e.preventDefault();
                 setShowInventory(true);
@@ -112,24 +153,26 @@ export default function TargetsPage() {
                 filters.setViewMode(v => v === 'table' ? 'grid' : 'table');
             } else if (e.key === 'r' || e.key === 'R') {
                 e.preventDefault();
-                fetchAll(true);
+                handleRefresh();
             } else if (e.key === 'Escape') {
                 selection.clearSelection();
             }
         };
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, [filters, selection, fetchAll]);
+    }, [filters, selection, handleRefresh, peekId]);
 
     const handleCreated = useCallback((t: ApiTarget | ApiTarget[]) => {
         const targets = Array.isArray(t) ? t : [t];
         setApiTargets(prev => [...targets, ...prev]);
+        markFresh(targets.map(x => x.id));
         const msg = targets.length === 1 ? `${targets[0].host} added to your inventory.` : `${targets.length} targets added to your inventory.`;
         toastSuccess(targets.length === 1 ? 'Target added' : 'Targets added', msg);
-    }, [toastSuccess]);
+    }, [toastSuccess, markFresh]);
 
     const handleDeleted = useCallback((ids: string[]) => {
         setApiTargets(prev => prev.filter(t => !ids.includes(t.id)));
+        setPeekId(current => (current && ids.includes(current) ? null : current));
         selection.clearSelection();
     }, [selection]);
 
@@ -140,7 +183,10 @@ export default function TargetsPage() {
             const results = await Promise.allSettled(ids.map(id => ptkClient.delete(`/api/v2/targets/${id}`)));
             const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
             const failCount = ids.length - succeeded.length;
-            if (succeeded.length > 0) handleDeleted(succeeded);
+            if (succeeded.length > 0) {
+                handleDeleted(succeeded);
+                setBulkDeleteConfirm(false);
+            }
             if (failCount > 0) {
                 fetchAll(true);
                 if (succeeded.length === 0) toastError('Delete failed', `Failed to delete ${failCount} target${failCount !== 1 ? 's' : ''}.`);
@@ -150,7 +196,6 @@ export default function TargetsPage() {
             }
         } finally {
             setBulkDeleting(false);
-            setBulkDeleteConfirm(false);
         }
     };
 
@@ -162,6 +207,7 @@ export default function TargetsPage() {
             await ptkClient.delete(`/api/v2/targets/${singleDeleteId}`);
             handleDeleted([singleDeleteId]);
             setSingleDeleteId(null);
+            toastSuccess('Target deleted', 'The target was removed from your inventory.');
         } catch (err: unknown) {
             setSingleDeleteError(extractApiError(err, 'Failed to delete target.'));
         } finally {
@@ -179,6 +225,8 @@ export default function TargetsPage() {
             const data = res.data;
             if (data?.target) {
                 setApiTargets(prev => [data.target, ...prev]);
+                markFresh([data.target.id]);
+                setQuickAdded(true);
                 setQuickAddHost('');
                 toastSuccess('Target added', `${data.target.host} added to your inventory.`);
             }
@@ -188,7 +236,7 @@ export default function TargetsPage() {
         } finally {
             setQuickAdding(false);
         }
-    }, [quickAddHost, toastSuccess]);
+    }, [quickAddHost, toastSuccess, markFresh]);
 
     const handleBulkScanSelected = useCallback(() => {
         if (selection.selectedTargetsList.length === 0) return;
@@ -215,50 +263,51 @@ export default function TargetsPage() {
         toastSuccess('Export ready', 'Target inventory CSV successfully generated.');
     }, [selection.selectedTargetsList, apiTargets, toastSuccess]);
 
+    const peekTarget = peekId ? apiTargets.find(t => t.id === peekId) ?? null : null;
     const isFilterActive = Boolean(filters.search || filters.typeFilter || filters.riskFilter);
 
     return (
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4 font-sans animate-fadeIn">
+        <div className="flex flex-col gap-6 pb-20">
             {isTargetLimitReached && (
-                <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-amber-500/40 p-5 sm:p-6 shadow-xs relative overflow-hidden">
+                <div className="w-full rounded-xl bg-[var(--bg-card)] border border-amber-500/40 px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs relative overflow-hidden">
                     {/* Top ambient accent glow */}
                     <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 shadow-2xs shrink-0 mt-0.5 lg:mt-0">
-                                <AlertTriangle size={20} weight="bold" />
+                            <div className="size-8 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <AlertTriangle size={16} weight="bold" />
                             </div>
                             <div>
-                                <div className="flex items-center gap-3 flex-wrap">
-                                    <h2 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)] m-0">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                    <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] m-0">
                                         Target Inventory Capacity Reached
                                     </h2>
-                                    <span className="px-3 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-xs font-bold text-[var(--text-primary)] shadow-2xs">
+                                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-[var(--text-secondary)]">
                                         {targetUsed} / {targetLimit} Targets ({planTier} Plan)
                                     </span>
                                 </div>
-                                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 m-0 leading-relaxed max-w-3xl">
+                                <p className="text-xs text-[var(--text-muted)] mt-0.5 m-0 leading-relaxed max-w-3xl">
                                     You have utilized all allocated target slots on the <strong className="text-[var(--text-primary)] font-semibold">{planTier} Plan</strong>. To register new domains, IPs, or CIDR blocks, delete inactive targets or upgrade to <strong className="text-[var(--accent-primary)] font-semibold">Pro Researcher</strong> for higher capacity.
                                 </p>
                             </div>
                         </div>
 
                         {/* Action buttons */}
-                        <div className="flex items-center gap-2.5 shrink-0 self-end lg:self-center">
+                        <div className="flex items-center gap-2 shrink-0 self-end lg:self-center">
                             <Link
                                 href="/dashboard/billing"
-                                className="inline-flex items-center justify-center h-9 px-4 text-xs font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
+                                className="inline-flex items-center justify-center h-8 px-3 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
                                 Plan Details
                             </Link>
                             <Link
                                 href="/dashboard/billing"
-                                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--text-inverse)] transition-all no-underline shadow-2xs cursor-pointer"
                             >
-                                <Sparkles size={14} weight="bold" />
+                                <Sparkles size={13} weight="bold" />
                                 <span>Upgrade Plan</span>
-                                <ArrowUpRight size={13} weight="bold" />
+                                <ArrowUpRight size={12} weight="bold" />
                             </Link>
                         </div>
                     </div>
@@ -266,37 +315,109 @@ export default function TargetsPage() {
             )}
 
             <TargetHeaderCard
-                targets={apiTargets}
-                groupsCount={filters.groups.length}
-                tab={filters.tab}
-                onTabChange={filters.setTab}
+                totalCount={loading ? null : apiTargets.length}
                 onOpenAdd={() => setShowInventory(true)}
                 onOpenBulk={() => setShowBulk(true)}
-                quickAddHost={quickAddHost}
-                onQuickAddHostChange={setQuickAddHost}
-                onQuickAdd={handleQuickAdd}
-                quickAdding={quickAdding}
-                quickAddError={quickAddError}
+                selectedCount={selection.selectedIds.size}
+                onScanSelected={handleBulkScanSelected}
             />
 
             {!loading && apiTargets.length > 0 && (
-                <div className="flex flex-col gap-1 w-full">
-                    <StatsStrip targets={apiTargets} activeRiskFilter={filters.riskFilter} onSelectFilter={filters.setRiskFilter} />
-                    <FilterBar
-                        search={filters.search}
-                        onSearch={filters.setSearch}
-                        typeFilter={filters.typeFilter}
-                        onTypeFilter={filters.setTypeFilter}
-                        riskFilter={filters.riskFilter}
-                        onRiskFilter={filters.setRiskFilter}
-                        viewMode={filters.viewMode}
-                        onViewModeChange={filters.setViewMode}
-                        onRefresh={() => fetchAll(true)}
-                        loading={loading}
-                        targets={apiTargets}
-                    />
-                </div>
+                <TargetOverview
+                    targets={apiTargets}
+                    activeRiskFilter={filters.riskFilter}
+                    onSelectFilter={filters.setRiskFilter}
+                    onOpenTarget={setPeekId}
+                />
             )}
+
+            <section
+                aria-label="Target inventory"
+                className="ptk-rise w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden"
+                style={{ '--ptk-delay': '110ms' } as CSSProperties}
+            >
+                <TargetInventoryHeader
+                    totalCount={apiTargets.length}
+                    quickAddHost={quickAddHost}
+                    onQuickAddHostChange={setQuickAddHost}
+                    onQuickAdd={handleQuickAdd}
+                    quickAdding={quickAdding}
+                    quickAdded={quickAdded}
+                    quickAddError={quickAddError}
+                    quickAddRef={quickAddRef}
+                    quickAddAttention={quickAddAttention}
+                />
+
+                {!loading && apiTargets.length > 0 && (
+                    <>
+                        <FilterBar
+                            search={filters.search}
+                            onSearch={filters.setSearch}
+                            typeFilter={filters.typeFilter}
+                            onTypeFilter={filters.setTypeFilter}
+                            riskFilter={filters.riskFilter}
+                            onRiskFilter={filters.setRiskFilter}
+                            viewMode={filters.viewMode}
+                            onViewModeChange={filters.setViewMode}
+                            onRefresh={handleRefresh}
+                            refreshing={refreshing}
+                        />
+                        <FilterStatusRow
+                            shown={filters.sortedTargets.length}
+                            total={apiTargets.length}
+                            search={filters.search}
+                            typeFilter={filters.typeFilter}
+                            riskFilter={filters.riskFilter}
+                            onRemove={key => {
+                                if (key === 'search') filters.setSearch('');
+                                else if (key === 'type') filters.setTypeFilter('');
+                                else filters.setRiskFilter('');
+                            }}
+                            onClearAll={filters.clearFilters}
+                        />
+                        <div key={`${viewMode}|${filters.typeFilter}|${filters.riskFilter}`} className="ptk-fade">
+                            {viewMode === 'table' ? (
+                                <TargetTableView
+                                    sortedTargets={filters.sortedTargets}
+                                    childrenByGroup={filters.childrenByGroup}
+                                    tab="all"
+                                    sortKey={filters.sortKey}
+                                    sortDir={filters.sortDir}
+                                    onSort={filters.handleSort}
+                                    selectedIds={selection.selectedIds}
+                                    expandedGroups={selection.expandedGroups}
+                                    activeId={peekId}
+                                    freshIds={freshIds}
+                                    onToggleGroup={selection.toggleGroup}
+                                    onToggleSelect={selection.toggleSelect}
+                                    onToggleAll={(ids, checked) => selection.setSelectedIds(prev => {
+                                        const next = new Set(prev);
+                                        ids.forEach(id => (checked ? next.add(id) : next.delete(id)));
+                                        return next;
+                                    })}
+                                    onGroupClick={(id) => router.push(`/dashboard/targets/${encodeURIComponent(id)}`)}
+                                    onOpenTarget={setPeekId}
+                                    onDeleteTarget={(id) => setSingleDeleteId(id)}
+                                    isFilterActive={isFilterActive}
+                                    onClearFilters={filters.clearFilters}
+                                />
+                            ) : (
+                                <TargetGridView
+                                    sortedTargets={filters.sortedTargets}
+                                    selectedIds={selection.selectedIds}
+                                    activeId={peekId}
+                                    freshIds={freshIds}
+                                    onToggleSelect={selection.toggleSelect}
+                                    onOpenTarget={setPeekId}
+                                    onDeleteTarget={(id) => setSingleDeleteId(id)}
+                                    isFilterActive={isFilterActive}
+                                    onClearFilters={filters.clearFilters}
+                                />
+                            )}
+                        </div>
+                    </>
+                )}
+            </section>
 
             {error && (
                 <ErrorRetryBanner
@@ -318,45 +439,20 @@ export default function TargetsPage() {
                 <ZeroState onAdd={() => setShowInventory(true)} onImport={() => setShowBulk(true)} />
             )}
 
-            {!loading && apiTargets.length > 0 && (
-                <div className="w-full">
-                    <MultiSelectBar
-                        selectedTargets={selection.selectedTargetsList}
-                        onDelete={() => setBulkDeleteConfirm(true)}
-                        onClear={selection.clearSelection}
-                        onBulkScan={handleBulkScanSelected}
-                        onExportCsv={handleExportCsv}
-                    />
+            <MultiSelectBar
+                selectedTargets={selection.selectedTargetsList}
+                onDelete={() => setBulkDeleteConfirm(true)}
+                onClear={selection.clearSelection}
+                onBulkScan={handleBulkScanSelected}
+                onExportCsv={handleExportCsv}
+            />
 
-                    {filters.viewMode === 'table' ? (
-                        <TargetTableView
-                            sortedTargets={filters.sortedTargets}
-                            childrenByGroup={filters.childrenByGroup}
-                            tab={filters.tab}
-                            sortKey={filters.sortKey}
-                            sortDir={filters.sortDir}
-                            onSort={filters.handleSort}
-                            selectedIds={selection.selectedIds}
-                            expandedGroups={selection.expandedGroups}
-                            onToggleGroup={selection.toggleGroup}
-                            onToggleSelect={selection.toggleSelect}
-                            onRowClick={(id) => router.push(`/dashboard/targets/${id}`)}
-                            onDeleteTarget={(id) => setSingleDeleteId(id)}
-                            isFilterActive={isFilterActive}
-                            onClearFilters={filters.clearFilters}
-                        />
-                    ) : (
-                        <TargetGridView
-                            sortedTargets={filters.sortedTargets}
-                            selectedIds={selection.selectedIds}
-                            onToggleSelect={selection.toggleSelect}
-                            onRowClick={(id) => router.push(`/dashboard/targets/${id}`)}
-                            onDeleteTarget={(id) => setSingleDeleteId(id)}
-                            isFilterActive={isFilterActive}
-                            onClearFilters={filters.clearFilters}
-                        />
-                    )}
-                </div>
+            {peekTarget && (
+                <TargetDetailsDialog
+                    target={peekTarget}
+                    onClose={() => setPeekId(null)}
+                    onDelete={(id) => setSingleDeleteId(id)}
+                />
             )}
 
             {showInventory && (
@@ -383,39 +479,42 @@ export default function TargetsPage() {
                 />
             )}
 
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={bulkDeleteConfirm}
+                intent="danger"
                 title="Delete targets"
-                message={`Delete ${selection.selectedIds.size} selected target${selection.selectedIds.size !== 1 ? 's' : ''}? This will remove them and all associated scan data.`}
+                description={`Delete ${selection.selectedIds.size} selected target${selection.selectedIds.size !== 1 ? 's' : ''}? This will remove them and all associated scan data.`}
+                consequences={[
+                    { icon: 'lose', text: `${selection.selectedIds.size} target${selection.selectedIds.size !== 1 ? 's' : ''} will be permanently removed` },
+                    { icon: 'lose', text: 'All associated scans and findings will be deleted' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel="Delete"
-                variant="danger"
+                cancelLabel="Cancel"
                 loading={bulkDeleting}
                 onConfirm={handleBulkDelete}
                 onCancel={() => setBulkDeleteConfirm(false)}
+                onOpenChange={setBulkDeleteConfirm}
             />
 
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={!!singleDeleteId}
+                intent="danger"
                 title="Delete target"
-                message={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
-                error={singleDeleteError}
+                description={`Remove "${apiTargets.find(t => t.id === singleDeleteId)?.host ?? singleDeleteId}" from your inventory? Scans and findings are preserved.`}
+                consequences={[
+                    { icon: 'lose', text: 'The target will be removed from inventory' },
+                    { icon: 'gain', text: 'Scans and findings are preserved' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel={singleDeleting ? 'Deleting…' : 'Delete'}
-                variant="danger"
+                cancelLabel="Cancel"
+                error={singleDeleteError}
+                loading={singleDeleting}
                 onConfirm={handleSingleDelete}
                 onCancel={() => { setSingleDeleteId(null); setSingleDeleteError(null); }}
+                onOpenChange={() => setSingleDeleteId(null)}
             />
-
-            <style>{`
-                @media (max-width: 767px) {
-                    .tgt-tbl-hdr { grid-template-columns: 32px 1fr 70px 110px !important; }
-                    .tgt-col-lastscan { display: none !important; }
-                    .tgt-col-scans    { display: none !important; }
-                }
-                @media (max-width: 479px) {
-                    .tgt-tbl-hdr { grid-template-columns: 32px 1fr 70px !important; }
-                    .tgt-col-findings { display: none !important; }
-                }
-            `}</style>
         </div>
     );
 }

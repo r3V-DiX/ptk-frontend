@@ -5,50 +5,58 @@
 
 :root {
   /* Surfaces & Structural Tokens */
-  --admin-page-bg:         #F3F6FA;
-  --admin-sidebar-bg:      #E7ECF3;
+  --admin-page-bg:         #F1F5F9;
+  --admin-sidebar-bg:      #E8EEF6;
   --admin-surface:         #FFFFFF;
   --admin-surface-subtle:   #F8FAFC;
   --admin-surface-hover:    #F1F5F9;
 
   /* Border Tokens */
-  --admin-border:          #D8E0EA;
+  --admin-border:          #D7E0EA;
   --admin-border-subtle:   #E2E8F0;
   --admin-border-strong:   #CBD5E1;
 
-  /* Typography Tokens (Solid High-Contrast) */
-  --admin-text-primary:     #0F172A;
-  --admin-text-secondary:   #334155;
-  --admin-text-muted:       #475569;
+  /* Typography Tokens (Deep Navy & Slate) */
+  --admin-text-primary:     #172033;
+  --admin-text-secondary:   #475569;
+  --admin-text-muted:       #64748B;
   --admin-text-subtle:      #94A3B8;
 
-  /* Brand Colors (Indigo) */
-  --admin-brand:           #4F46E5;
-  --admin-brand-hover:     #4338CA;
-  --admin-brand-soft:      #EEF2FF;
+  /* Primary Brand Purple */
+  --admin-brand:           #5B4BDB;
+  --admin-brand-hover:     #4938C6;
+  --admin-brand-soft:      #F0EDFF;
   --admin-brand-border:    #C7D2FE;
   --admin-brand-text:      #4338CA;
+  --admin-focus-ring:      #7C6CF2;
 
-  /* Success / Active (Emerald) */
-  --admin-success:          #059669;
-  --admin-success-hover:    #047857;
-  --admin-success-soft:     #ECFDF5;
-  --admin-success-border:   #A7F3D0;
+  /* Success / Active / Healthy (Emerald) */
+  --admin-success:          #047857;
+  --admin-success-hover:    #065F46;
+  --admin-success-soft:     #D1FAE5;
+  --admin-success-border:   #6EE7B7;
   --admin-success-text:     #047857;
 
   /* Danger / Suspended (Red) */
-  --admin-danger:           #DC2626;
-  --admin-danger-hover:     #B91C1C;
-  --admin-danger-soft:      #FEF2F2;
-  --admin-danger-border:    #FECACA;
-  --admin-danger-text:      #DC2626;
+  --admin-danger:           #B91C1C;
+  --admin-danger-hover:     #991B1B;
+  --admin-danger-soft:      #FEE2E2;
+  --admin-danger-border:    #FCA5A5;
+  --admin-danger-text:      #B91C1C;
 
-  /* Warning / Custom Limits (Amber) */
-  --admin-warning:          #D97706;
-  --admin-warning-hover:    #B45309;
-  --admin-warning-soft:     #FFFBEB;
-  --admin-warning-border:   #FDE68A;
-  --admin-warning-text:     #B45309;
+  /* Warning / Restricted Access (Amber) */
+  --admin-warning:          #B45309;
+  --admin-warning-hover:    #92400E;
+  --admin-warning-soft:     #FEF3C7;
+  --admin-warning-border:   #F59E0B;
+  --admin-warning-text:     #92400E;
+
+  /* Informational / Administrative (Indigo) */
+  --admin-info:             #4338CA;
+  --admin-info-hover:       #3730A3;
+  --admin-info-soft:        #E0E7FF;
+  --admin-info-border:      #A5B4FC;
+  --admin-info-text:        #4338CA;
 
   /* Personal Workspace Tokens (Sky/Cyan) */
   --admin-personal-soft:    #EFF6FF;
@@ -314,4 +322,47 @@
 
 .admin-btn-success-solid:hover {
   background-color: var(--admin-success-hover);
+}
+
+/* ============================================================
+   ADMIN PORTAL LIGHT THEME ENFORCEMENT ([data-admin])
+   Guarantees that regardless of system or dark theme settings,
+   the admin portal layout, headers, cards, and text use the
+   exact enterprise light-theme palette.
+   ============================================================ */
+[data-admin] {
+  --bg-primary:            #F1F5F9 !important;
+  --bg-base:               #F1F5F9 !important;
+  --bg-app:                #F1F5F9 !important;
+  --bg-secondary:          #E8EEF6 !important;
+  --bg-card:               #FFFFFF !important;
+  --bg-elevated:           #F8FAFC !important;
+  --bg-hover:              #F1F5F9 !important;
+  --bg-subtle:             #EEF2F6 !important;
+  --bg-input:              #FFFFFF !important;
+  --text-primary:          #172033 !important;
+  --text-secondary:        #475569 !important;
+  --text-muted:            #64748B !important;
+  --border-default:        #D7E0EA !important;
+  --border-strong:         #CBD5E1 !important;
+  --border-subtle:         #E2E8F0 !important;
+  --accent-primary:        #5B4BDB !important;
+  --accent-primary-hover:  #4938C6 !important;
+  --accent-subtle:         #F0EDFF !important;
+  --accent-border:         #C7D2FE !important;
+  --accent-primary-text:   #5B4BDB !important;
+}
+
+[data-admin] .sh-shell-root {
+  background-color: #F1F5F9 !important;
+}
+
+[data-admin] .sh-topnav {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-bottom: 1px solid #D7E0EA !important;
+}
+
+[data-admin] .sh-sidebar {
+  background: rgba(232, 238, 246, 0.95) !important;
+  border-right: 1px solid #D7E0EA !important;
 }

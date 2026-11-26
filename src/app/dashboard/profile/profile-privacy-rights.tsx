@@ -17,6 +17,7 @@ import {
 import { API } from '@/config/api.config';
 import { ptkClient, resetConsentAccepted } from '@/lib/api/client';
 import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { formatDate } from './_components';
 
 export interface ConsentStatus {
@@ -67,9 +68,8 @@ export function ProfilePrivacyRights({
           : 'Privacy request submitted. We will process it within 30 days.'
       );
       await onRefreshPrivacy();
-    } catch (e: unknown) {
-      const ex = e as { error?: { detail?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.message ?? 'Failed to submit request.');
+    } catch (e) {
+      toastError(extractApiError(e, 'Failed to submit request.'));
     } finally {
       setSubmitting('');
     }
@@ -84,9 +84,8 @@ export function ProfilePrivacyRights({
       });
       success('Privacy consent granted successfully.');
       await onRefreshPrivacy();
-    } catch (e: unknown) {
-      const ex = e as { error?: { detail?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.message ?? 'Failed to grant consent.');
+    } catch (e) {
+      toastError(extractApiError(e, 'Failed to grant consent.'));
     } finally {
       setSubmitting('');
     }
@@ -99,9 +98,8 @@ export function ProfilePrivacyRights({
       resetConsentAccepted();
       success('Consent withdrawn successfully.');
       await onRefreshPrivacy();
-    } catch (e: unknown) {
-      const ex = e as { error?: { detail?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.message ?? 'Failed to withdraw consent.');
+    } catch (e) {
+      toastError(extractApiError(e, 'Failed to withdraw consent.'));
     } finally {
       setSubmitting('');
     }
@@ -119,9 +117,8 @@ export function ProfilePrivacyRights({
       a.click();
       URL.revokeObjectURL(url);
       success('Data export downloaded successfully.');
-    } catch (e: unknown) {
-      const ex = e as { error?: { detail?: string }; message?: string };
-      toastError(ex?.error?.detail ?? ex?.message ?? 'Failed to export data.');
+    } catch (e) {
+      toastError(extractApiError(e, 'Failed to export data.'));
     } finally {
       setExportLoading(false);
     }

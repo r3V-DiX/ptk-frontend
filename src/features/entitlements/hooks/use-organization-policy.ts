@@ -46,7 +46,7 @@ export function useOrganizationPolicy(orgId?: string | null, options?: { enabled
   const rawOrgId = orgId ?? sessionStore.getActiveOrgId();
   const effectiveOrgId = (rawOrgId && rawOrgId.trim()) ? rawOrgId : 'personal';
 
-  const hasAuthToken = Boolean(sessionStore.getBearerToken());
+  const hasSession = sessionStore.hasSession();
   const isExplicitlyEnabled = options?.enabled !== undefined ? options.enabled : true;
 
   const query = useQuery<EffectiveOrganizationPolicy, Error>({
@@ -54,7 +54,7 @@ export function useOrganizationPolicy(orgId?: string | null, options?: { enabled
     queryFn: async () => {
       return entitlementsService.getEffectivePolicy(effectiveOrgId);
     },
-    enabled: Boolean(hasAuthToken && effectiveOrgId && effectiveOrgId.trim() && isExplicitlyEnabled),
+    enabled: Boolean(hasSession && effectiveOrgId && effectiveOrgId.trim() && isExplicitlyEnabled),
     staleTime: 15 * 1000,          // 15 seconds for snappy updates
     refetchOnWindowFocus: true,    // Re-verify upon window focus
     retry: 1,

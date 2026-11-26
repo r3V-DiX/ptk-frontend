@@ -113,7 +113,12 @@ export function ReportQuickPreviewDrawer({
   const handleDownload = async (fmt: ReportFormat) => {
     setDownloadingFormat(fmt);
     try {
-      await downloadReport(reportItem.scan_id, fmt);
+      const target = reportItem.target?.display_name;
+      const date =
+        reportItem.latest_ready_report?.completed_at ||
+        reportItem.report.completed_at ||
+        reportItem.report.created_at;
+      await downloadReport(reportItem.scan_id, fmt, null, target, date);
       success(`${fmt.toUpperCase()} report downloaded`);
     } catch (err: unknown) {
       const e = err as { error?: { detail?: string }; message?: string };

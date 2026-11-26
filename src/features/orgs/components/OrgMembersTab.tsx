@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { type Org, type OrgMember } from '../services/org.service';
 import {
   useOrgMembers,
@@ -436,11 +436,11 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
     try {
       await removeMemberMutation.mutateAsync(membershipId);
       toast.success(`${removeTarget.user_email} removed from organization`);
+      setRemoveTarget(null);
     } catch (ex: unknown) {
       const e = ex as { error?: { detail?: string }; message?: string };
       toast.error(e?.error?.detail ?? e?.message ?? 'Failed to remove member');
-    } finally {
-      setRemoveTarget(null);
+      throw ex; // let the shared modal know this confirm failed — no success animation, stays open
     }
   }, [removeTarget, removeMemberMutation, toast]);
 
@@ -643,15 +643,25 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
         </div>
       )}
 
-      <ConfirmDialog
+      <ActionConfirmModal
         open={Boolean(removeTarget)}
+        intent="danger"
+        animation="person-out"
         title="Remove Member Access"
-        message={`Are you sure you want to remove ${removeTarget?.user_name || removeTarget?.user_email} from ${org.name}? They will immediately lose all workspace access.`}
+        description={`Remove ${removeTarget?.user_name || removeTarget?.user_email} from ${org.name}. They will immediately lose all workspace access and cannot rejoin without a new invitation.`}
+        consequences={[
+          { icon: 'lose' as const, text: 'Member will lose organization workspace access' },
+          { icon: 'lose' as const, text: 'Scan access and permissions will be revoked' },
+          { icon: 'lose' as const, text: 'Cannot access pending operations or review findings' },
+          { icon: 'neutral' as const, text: 'Historical findings and reports remain in system' },
+          { icon: 'neutral' as const, text: 'Member can be re-invited to workspace at any time' },
+        ]}
         confirmLabel="Remove Member"
-        variant="danger"
+        cancelLabel="Cancel"
         loading={removeMemberMutation.isPending}
         onConfirm={confirmRemove}
         onCancel={() => setRemoveTarget(null)}
+        onOpenChange={(open) => !open && setRemoveTarget(null)}
       />
     </div>
   );

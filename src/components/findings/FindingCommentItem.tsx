@@ -7,7 +7,7 @@ import { MoreHorizontal, Pencil, Trash2, Loader2 } from 'lucide-react';
 import type { FindingComment } from '@/lib/types/index';
 import { findingsAPI } from '@/features/findings/services/findings.service';
 import { timeAgo } from '@/lib/utils/time';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -208,11 +208,12 @@ export function CommentItem({
         setDelError(null);
         try {
             await findingsAPI.deleteComment(comment.id);
+            // onDeleted(comment.id) removes this row from the parent's list —
+            // deferred to onAfterClose so it doesn't unmount this component
+            // (and the modal inside it) before the close animation finishes.
             setConfirmDel(false);
-            onDeleted(comment.id);
         } catch (err) {
             setDelError(extractCommentError(err));
-            setConfirmDel(false);
         } finally {
             setDeleting(false);
         }
@@ -328,15 +329,23 @@ export function CommentItem({
                 )}
             </div>
 
-            <ConfirmDialog
+            <ActionConfirmModal
                 open={confirmDel}
+                intent="danger"
                 title="Delete comment?"
-                message="This comment will be permanently removed."
+                description="This comment will be permanently removed."
+                consequences={[
+                    { icon: 'lose', text: 'The comment will be permanently deleted' },
+                    { icon: 'neutral', text: 'This action cannot be undone' },
+                ]}
                 confirmLabel="Delete"
-                danger
+                cancelLabel="Cancel"
+                error={delError}
                 loading={deleting}
                 onConfirm={handleDeleteConfirm}
+                onAfterClose={() => onDeleted(comment.id)}
                 onCancel={() => setConfirmDel(false)}
+                onOpenChange={setConfirmDel}
             />
         </div>
     );

@@ -31,6 +31,7 @@ import type { InquiryStatus } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 
 function InquiryStatusBadge({ status }: { status: InquiryStatus | string }) {
   const s = (status || 'NEW').toUpperCase();
@@ -87,6 +88,8 @@ function AdminInquiriesContent() {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [page, setPage] = useState(0);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [inquiryToDelete, setInquiryToDelete] = useState<{ id: string; name: string } | null>(null);
   const limit = 20;
 
   const {
@@ -113,16 +116,23 @@ function AdminInquiriesContent() {
     return () => clearInterval(interval);
   }, [autoRefresh, refetch]);
 
-  const handleDelete = async (inquiryId: string) => {
-    if (!confirm('Are you sure you want to delete this inquiry record?')) return;
+  const handleDelete = (inquiryId: string, inquiryName: string) => {
+    setInquiryToDelete({ id: inquiryId, name: inquiryName });
+    setDeleteOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!inquiryToDelete) return;
     try {
-      await deleteMutation.mutateAsync(inquiryId);
+      await deleteMutation.mutateAsync(inquiryToDelete.id);
       toast.success('Inquiry record deleted');
+      setDeleteOpen(false);
+      setInquiryToDelete(null);
       refetch();
     } catch (err) {
       const msg = extractApiError(err, 'Failed to delete inquiry');
       const details = extractApiErrorDetails(err);
-      logger.error('[AdminInquiries] Failed to delete inquiry record', { inquiryId, error: details });
+      logger.error('[AdminInquiries] Failed to delete inquiry record', { inquiryId: inquiryToDelete.id, error: details });
       toast.error(msg, undefined, details.request_id ?? undefined);
     }
   };
@@ -436,7 +446,7 @@ function AdminInquiriesContent() {
                           </Link>
                           <button
                             type="button"
-                            onClick={() => handleDelete(inq.id)}
+                            onClick={() => handleDelete(inq.id, inq.name)}
                             className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                             title="Delete Record"
                           >
@@ -483,6 +493,23 @@ function AdminInquiriesContent() {
           </div>
         )}
       </div>
+
+      <ActionConfirmModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        intent="danger"
+        title="Delete inquiry"
+        description={inquiryToDelete ? `Delete the inquiry from "${inquiryToDelete.name}"?` : 'Delete this inquiry?'}
+        consequences={[
+          { icon: 'lose', text: 'The inquiry record will be permanently deleted' },
+          { icon: 'neutral', text: 'This action cannot be undone' },
+        ]}
+        confirmLabel="Delete inquiry"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmDelete}
+        loading={deleteMutation.isPending}
+        onCancel={() => setDeleteOpen(false)}
+      />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   Building2,
 } from 'lucide-react';
 import CountUp from '@/components/ui/CountUp';
+import { AdminBadge } from '@/components/ui/admin/AdminBadge';
 
 interface UserGovernanceGridProps {
   totalUsers: number;
@@ -31,7 +32,7 @@ export function UserGovernanceGrid({
   platformAdmins,
 }: UserGovernanceGridProps) {
   const standardUsers = Math.max(0, totalUsers - platformAdmins);
-  const activeRate = totalUsers > 0 ? ((activeUsers / totalUsers) * 100).toFixed(1) : '100.0';
+  const activeRate = totalUsers > 0 ? ((activeUsers / totalUsers) * 100).toFixed(1) : '0.0';
   const adminRate = totalUsers > 0 ? ((platformAdmins / totalUsers) * 100).toFixed(1) : '0.0';
 
   return (
@@ -39,127 +40,124 @@ export function UserGovernanceGrid({
       <div className="flex items-center justify-between px-0.5">
         <h2
           id="governance-grid-title"
-          className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0 flex items-center gap-2"
+          className="text-xs font-bold uppercase tracking-wider text-[#64748B] m-0 flex items-center gap-2"
         >
-          <span className="size-2 rounded-full bg-emerald-500" />
+          <span className="size-2 rounded-full bg-[#047857]" />
           Access Level Distribution &amp; Auth Subsystems
         </h2>
-        <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
+        <span className="text-[11px] font-mono text-[#64748B] hidden sm:inline">
           Security Controls
         </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* ── Left: Identity & Access Level Breakdown (5 Cols) ─────── */}
-        <div className="lg:col-span-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+        <div className="lg:col-span-5 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-md shadow-purple-500/25 flex items-center justify-center">
+              <div className="size-9 rounded-xl bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
                 <Shield size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                <h3 className="text-sm font-bold text-[#172033] m-0">
                   Access Level Breakdown
                 </h3>
-                <span className="text-xs text-[var(--text-muted)]">RBAC privilege tiers</span>
+                <span className="text-xs text-[#64748B]">RBAC privilege tiers</span>
               </div>
             </div>
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-              Pool: <strong className="text-[var(--text-primary)]">{totalUsers}</strong>
-            </span>
+            <AdminBadge variant="neutral">Pool: {totalUsers}</AdminBadge>
           </div>
 
           {/* 4 Clean Aligned Metric Boxes */}
           <div className="grid grid-cols-2 gap-3">
             {/* Platform Admins */}
-            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
-              <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+              <div className="flex items-center justify-between text-xs font-bold text-[#64748B] uppercase tracking-wider">
                 <span>Super Admins</span>
-                <span className="size-2 rounded-full bg-purple-500 shadow-sm shadow-purple-500/50" />
+                <span className="size-2 rounded-full bg-[#5B4BDB]" />
               </div>
-              <div className="text-2xl sm:text-3xl font-black tracking-tight text-purple-600 dark:text-purple-400 tabular-nums font-mono">
+              <div className="text-2xl sm:text-3xl font-black tracking-tight text-[#5B4BDB] tabular-nums font-mono">
                 <CountUp target={platformAdmins} />
               </div>
-              <span className="text-[11px] text-[var(--text-muted)] block truncate">
+              <span className="text-[11px] text-[#64748B] block truncate">
                 {adminRate}% of accounts
               </span>
             </div>
 
             {/* Standard Users */}
-            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
-              <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+              <div className="flex items-center justify-between text-xs font-bold text-[#64748B] uppercase tracking-wider">
                 <span>Tenant Users</span>
-                <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+                <span className="size-2 rounded-full bg-[#047857]" />
               </div>
-              <div className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono">
+              <div className="text-2xl sm:text-3xl font-black tracking-tight text-[#172033] tabular-nums font-mono">
                 <CountUp target={standardUsers} />
               </div>
-              <span className="text-[11px] text-[var(--text-muted)] block truncate">
+              <span className="text-[11px] text-[#64748B] block truncate">
                 Scoped to organizations
               </span>
             </div>
 
             {/* Active Rate */}
-            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
-              <div className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+              <div className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
                 Active Rate
               </div>
-              <div className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums font-mono">
+              <div className="text-2xl sm:text-3xl font-black tracking-tight text-[#047857] tabular-nums font-mono">
                 {activeRate}%
               </div>
-              <span className="text-[11px] text-[var(--text-muted)] block truncate">
+              <span className="text-[11px] text-[#64748B] block truncate">
                 Authorization pass
               </span>
             </div>
 
             {/* Suspended Accounts */}
-            <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/60 border border-[var(--border-subtle)] space-y-1">
-              <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+              <div className="flex items-center justify-between text-xs font-bold text-[#64748B] uppercase tracking-wider">
                 <span>Suspended</span>
                 <span
                   className={`size-2 rounded-full ${
-                    suspendedUsers > 0 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'
+                    suspendedUsers > 0 ? 'bg-[#B91C1C] animate-pulse' : 'bg-[#047857]'
                   }`}
                 />
               </div>
-              <div className="text-2xl sm:text-3xl font-black tracking-tight text-rose-600 dark:text-rose-400 tabular-nums font-mono">
+              <div className="text-2xl sm:text-3xl font-black tracking-tight text-[#B91C1C] tabular-nums font-mono">
                 <CountUp target={suspendedUsers} />
               </div>
-              <span className="text-[11px] text-[var(--text-muted)] block truncate">
+              <span className="text-[11px] text-[#64748B] block truncate">
                 Access revoked
               </span>
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-between text-xs">
-            <span className="text-xs text-purple-400 font-semibold flex items-center gap-1.5">
-              <Fingerprint size={14} />
+          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between text-xs">
+            <span className="text-xs text-[#172033] font-semibold flex items-center gap-1.5">
+              <Fingerprint size={14} className="text-[#5B4BDB]" />
               <span>Multi-Tenant Boundary</span>
             </span>
-            <span className="text-xs font-bold text-purple-300">RLS Enforced</span>
+            <AdminBadge variant="purple" size="sm">RLS Enforced</AdminBadge>
           </div>
         </div>
 
         {/* ── Right: Authentication & Security Subsystems (7 Cols) ──── */}
-        <div className="lg:col-span-7 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+        <div className="lg:col-span-7 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+              <div className="size-9 rounded-xl bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
                 <KeyRound size={18} strokeWidth={2.2} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+                <h3 className="text-sm font-bold text-[#172033] m-0">
                   Authentication &amp; Security Controls
                 </h3>
-                <span className="text-xs text-[var(--text-muted)] font-mono">
+                <span className="text-xs text-[#64748B] font-mono">
                   IAM subsystem probes
                 </span>
               </div>
             </div>
-            <span className="text-xs font-mono font-bold text-emerald-500 flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 animate-pulse" />
+            <AdminBadge variant="success" dot pulse size="sm">
               All Subsystems Nominal
-            </span>
+            </AdminBadge>
           </div>
 
           {/* Subsystem rows */}
@@ -208,37 +206,36 @@ export function UserGovernanceGrid({
             ].map((sub) => (
               <div
                 key={sub.id}
-                className="p-3 sm:px-4 rounded-xl bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs hover:bg-[var(--bg-elevated)] transition-colors"
+                className="p-3 sm:px-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-3 text-xs hover:bg-[#F1F5F9] transition-colors"
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
-                    <strong className="font-mono text-xs text-[var(--text-primary)]">
+                    <strong className="font-mono text-xs text-[#172033]">
                       {sub.name}
                     </strong>
-                    <span className="text-xs text-[var(--text-secondary)] font-medium hidden sm:inline">
+                    <span className="text-xs text-[#475569] font-medium hidden sm:inline">
                       — {sub.title}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] m-0 truncate">{sub.desc}</p>
+                  <p className="text-[11px] text-[#64748B] m-0 truncate">{sub.desc}</p>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono text-xs font-bold text-[var(--text-secondary)] hidden md:inline">
+                  <span className="font-mono text-xs font-bold text-[#475569] hidden md:inline">
                     {sub.latency}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                  <AdminBadge variant="success" dot size="sm">
                     {sub.status}
-                  </span>
+                  </AdminBadge>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <div className="pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
             <span>Centralized Security Audit Stream</span>
-            <span className="text-emerald-500 font-bold flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+            <span className="text-[#047857] font-bold flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-[#047857] shadow-sm animate-pulse" />
               Connected &amp; Auditing
             </span>
           </div>

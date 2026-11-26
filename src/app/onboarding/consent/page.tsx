@@ -10,6 +10,7 @@ import { AuthPanel, AuthSection, AuthActions } from '@/features/auth/layouts';
 import { FormAlert } from '@/features/auth/components/feedback';
 import { ptkClient, markConsentAccepted } from '@/lib/api/client';
 import { API } from '@/config/api.config';
+import { extractApiError } from '@/lib/utils/api-error';
 import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
@@ -65,8 +66,8 @@ export default function ConsentPage() {
       } else {
         router.push('/onboarding/plans');
       }
-    } catch (err: any) {
-      toastError(err?.error?.detail ?? 'Failed to record consent. Please try again.');
+    } catch (err) {
+      toastError(extractApiError(err, 'Failed to record consent. Please try again.'));
       setAccepting(false);
     }
   };
@@ -81,8 +82,8 @@ export default function ConsentPage() {
       success('Deletion request submitted.');
       await logout();
       router.push('/login');
-    } catch (err: any) {
-      toastError(err?.error?.detail ?? 'Failed to submit deletion request.');
+    } catch (err) {
+      toastError(extractApiError(err, 'Failed to submit deletion request.'));
       setDeleting(false);
     }
   };

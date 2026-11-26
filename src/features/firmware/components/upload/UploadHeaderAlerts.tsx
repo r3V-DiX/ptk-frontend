@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 interface UploadHeaderAlertsProps {
   error: string | null;
@@ -20,17 +21,21 @@ export function UploadHeaderAlerts({
     <>
       {/* Error Notification Alert */}
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2.5 animate-in fade-in shadow-2xs">
-          <AlertTriangle size={15} className="shrink-0 text-rose-600 dark:text-rose-400" />
-          <span className="flex-1 font-semibold text-xs leading-relaxed">{error}</span>
-          <button
-            type="button"
-            onClick={onClearError}
-            className="text-rose-700 dark:text-rose-400 hover:text-rose-900 dark:hover:text-rose-200 p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors cursor-pointer"
-          >
-            <X size={13} />
-          </button>
-        </div>
+        <ErrorRetryBanner
+          error={error}
+          compact
+          showRequestId={false}
+          actions={
+            <button
+              type="button"
+              onClick={onClearError}
+              aria-label="Dismiss"
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
+            >
+              <X size={13} />
+            </button>
+          }
+        />
       )}
 
       {/* Advisory / Non-blocking Warning Banner */}

@@ -7,6 +7,7 @@ import StatsBar        from './components/StatsBar';
 import HowItWorks      from './components/HowItWorks';
 import AIShowcase      from './components/AIShowcase';
 import ToolShowcase    from './components/ToolShowcase';
+import CvssShowcaseSection from './components/CvssShowcaseSection';
 import Features        from './components/Features';
 import { TeamTrust }     from './components/TeamTrust';
 import ComparisonTable from './components/ComparisonTable';
@@ -38,7 +39,10 @@ export default function LandingPage() {
       {/* 6 — Tool Ecosystem: 20+ Engines in 4 Security Disciplines */}
       <ToolShowcase />
 
-      {/* 7 — Platform Superpowers: Threat Graph, Report Studio & Celery Engine */}
+      {/* 7 — Free Security Utility: Interactive CVSS v3.1 Calculator */}
+      <CvssShowcaseSection />
+
+      {/* 8 — Platform Superpowers: Threat Graph, Report Studio & Celery Engine */}
       <Features />
 
       {/* 8 — Enterprise Pedigree & Social Proof: Rivedix Leadership & Credentials */}

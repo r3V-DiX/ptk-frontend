@@ -1,0 +1,147 @@
+name: Build and Push PTK Frontend (Staging)
+
+# Triggers manually via workflow_dispatch.
+# This workflow is completely separate from frontend-prod.yml.
+# It uses a dedicated staging GitHub environment, a dedicated ECR repository
+# (pentoolkit-frontend-staging), and a least-privilege OIDC role that has an
+# explicit Deny on the production frontend repository ARN.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit ref to build (defaults to staging branch HEAD)'
+        required: false
+        default: ''
+
+jobs:
+  build-and-push-staging:
+    runs-on: ubuntu-latest
+    environment: staging    # separate GitHub Actions environment — NOT 'production'
+
+    permissions:
+      contents: read
+      id-token: write       # required for OIDC credential exchange
+
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 1
+
+      - name: 🔐 Configure AWS Credentials (staging OIDC role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # STAGING_AWS_ROLE_ARN must be set in the 'staging' GitHub environment.
+          # This role has explicit Deny on pentoolkit-frontend (production) and
+          # Allow only on pentoolkit-frontend-staging.
+          role-to-assume: ${{ vars.STAGING_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: 🔑 Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: 🛠️ Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 📝 Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # DEDICATED STAGING REPOSITORY — never touches pentoolkit-frontend (prod)
+          images: ${{ steps.login-ecr.outputs.registry }}/pentoolkit-frontend-staging
+          tags: |
+            # Mutable tag: always points to the latest staging build
+            type=raw,value=latest
+            # Immutable tag: staging-<short-sha> for full traceability
+            type=sha,prefix=staging-,format=short
+            # Run-number for CI correlation
+            type=raw,value=staging-run-${{ github.run_number }}
+          # Explicitly absent (cannot be produced by this workflow):
+          #   prod-latest, prod-<sha>, prod-<run>, latest-prod, staging (without prefix)
+
+      - name: 🚀 Build and push staging image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          # Push only on branch pushes or workflow_dispatch without an explicit ref.
+          # A workflow_dispatch with inputs.ref is a validation build only.
+          push: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ref == '') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_PTK_URL=https://staging.pentoolkit.com
+            NEXT_PUBLIC_API_URL=https://staging.pentoolkit.com
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAFPOLA69R-ccC9fv
+            NODE_ENV=production
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: ✅ Build Summary
+        run: |
+          echo "### PTK Frontend Staging Build" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Repository:** \`${{ steps.login-ecr.outputs.registry }}/pentoolkit-frontend-staging\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Source commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Tags:**" >> $GITHUB_STEP_SUMMARY
+          echo "- \`latest\`" >> $GITHUB_STEP_SUMMARY
+          echo "- \`staging-$(echo ${{ github.sha }} | cut -c1-7)\`" >> $GITHUB_STEP_SUMMARY
+          echo "- \`staging-run-${{ github.run_number }}\`" >> $GITHUB_STEP_SUMMARY
+
+# ─── Required operator actions before this workflow is usable ──────────────────
+#
+# 1. Create 'pentoolkit-frontend-staging' ECR repository:
+#    aws ecr create-repository \
+#      --repository-name pentoolkit-frontend-staging \
+#      --region ap-south-1
+#
+# 2. Create 'ptk-staging-frontend-ecr-pusher' IAM role with OIDC trust for
+#    GitHub Actions (frontend repository), and attach this inline policy:
+#
+#    {
+#      "Version": "2012-10-17",
+#      "Statement": [
+#        {
+#          "Sid": "AllowStagingFrontendECRPush",
+#          "Effect": "Allow",
+#          "Action": [
+#            "ecr:GetAuthorizationToken",
+#            "ecr:BatchCheckLayerAvailability",
+#            "ecr:GetDownloadUrlForLayer",
+#            "ecr:BatchGetImage",
+#            "ecr:InitiateLayerUpload",
+#            "ecr:UploadLayerPart",
+#            "ecr:CompleteLayerUpload",
+#            "ecr:PutImage"
+#          ],
+#          "Resource": "arn:aws:ecr:ap-south-1:443370715886:repository/pentoolkit-frontend-staging"
+#        },
+#        {
+#          "Sid": "AllowECRTokenFetch",
+#          "Effect": "Allow",
+#          "Action": "ecr:GetAuthorizationToken",
+#          "Resource": "*"
+#        },
+#        {
+#          "Sid": "DenyProductionFrontendECRPush",
+#          "Effect": "Deny",
+#          "Action": [
+#            "ecr:PutImage",
+#            "ecr:CompleteLayerUpload"
+#          ],
+#          "Resource": "arn:aws:ecr:ap-south-1:443370715886:repository/pentoolkit-frontend"
+#        }
+#      ]
+#    }
+#
+# 3. Create a 'staging' GitHub environment in the FRONTEND repository settings.
+#    Add environment variables:
+#      STAGING_AWS_ROLE_ARN = arn:aws:iam::443370715886:role/ptk-staging-frontend-ecr-pusher
+#      AWS_REGION            = ap-south-1
+#
+# 4. Update docker-compose.staging.yml image reference:
+#      pentoolkit-frontend:staging
+#    → pentoolkit-frontend-staging:latest
+#    (change is in the BACKEND repository's docker-compose.staging.yml)

@@ -92,6 +92,8 @@ export default function FirmwareDashboardPage() {
         onUploadClick={() => setUploadOpen(true)}
         onRefresh={handleRefresh}
         loading={statsLoading || assetsLoading}
+        assets={assets}
+        error={statsError || assetsError}
       />
 
       {/* ── 2. Operational Readiness Banner ────────────────────────────── */}

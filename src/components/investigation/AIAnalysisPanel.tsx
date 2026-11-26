@@ -14,6 +14,8 @@ import {
   HardDrives,
 } from '@phosphor-icons/react';
 import { findingsAPI } from '@/features/findings/services/findings.service';
+import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -530,14 +532,12 @@ function LegacyContent({ data, compact }: { data: RemediationData; compact: bool
 // ── Error message mapper ──────────────────────────────────────────────────────
 
 function mapError(e: unknown): string {
-  const ax = e as { response?: { status?: number; data?: { detail?: string; error?: { message?: string } } } };
-  const status = ax?.response?.status;
-  const detail = ax?.response?.data?.detail ?? ax?.response?.data?.error?.message;
+  const details = extractApiErrorDetails(e);
+  const status = details.status_code;
+  const detail = details.detail ?? details.message;
   if (status === 429 || detail?.toLowerCase().includes('quota')) return 'Daily AI quota reached. Try again tomorrow.';
   if (status === 503) return 'AI is temporarily unavailable.';
-  if (detail) return detail;
-  if (e instanceof Error) return e.message;
-  return 'Failed to generate. Please try again.';
+  return extractApiError(e, 'Failed to generate. Please try again.');
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -643,18 +643,8 @@ export function AIAnalysisPanel({ findingId, initialData = null, compact = false
 
       {/* Error */}
       {error && (
-        <div
-          style={{
-            padding: '8px 12px',
-            marginBottom: 12,
-            background: 'var(--sev-critical-bg)',
-            border: '1px solid var(--sev-critical-border)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 12,
-            color: 'var(--sev-critical)',
-          }}
-        >
-          {error}
+        <div style={{ marginBottom: 12 }}>
+          <ErrorRetryBanner error={error} compact showRequestId={false} onRetry={() => generate()} />
         </div>
       )}
 

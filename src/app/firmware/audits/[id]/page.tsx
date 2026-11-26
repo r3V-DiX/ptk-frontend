@@ -31,6 +31,9 @@ import {
   type SeverityFilterType,
 } from '@/features/firmware/components';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { FeatureErrorBoundary } from '@/components/ui/FeatureErrorBoundary';
+import { useToast } from '@/contexts/toast-context';
+import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 
 function normalizeTab(tabParam?: string | null): AuditDetailTab {
@@ -103,6 +106,8 @@ export default function FirmwareAuditDetailPage() {
     return 'ALL';
   }, []);
   const initialFilePath = useMemo(() => searchParams.get('path') || null, []);
+
+  const toast = useToast();
 
   const [activeTab, setActiveTab] = useState<AuditDetailTab>(initialTab);
   const [findingSeverity, setFindingSeverity] = useState<SeverityFilterType>(initialSeverity);
@@ -232,7 +237,9 @@ export default function FirmwareAuditDetailPage() {
       const newAudit = await firmwareService.launchAudit(audit.asset_id, audit.profile || 'deep');
       router.push(`/firmware/audits/${newAudit.id}`);
     } catch (err) {
+      const msg = extractApiError(err, 'Failed to rerun firmware audit');
       logger.error('Failed to rerun firmware audit', { auditId, assetId: audit?.asset_id, err });
+      toast.error(msg);
     } finally {
       setReRunning(false);
     }
@@ -412,12 +419,14 @@ export default function FirmwareAuditDetailPage() {
 
       {/* ── 5. Interactive Copilot Slide-over Drawer ──────────────────── */}
       {audit && (
-        <FirmwareCopilotDrawer
-          isOpen={isCopilotOpen}
-          onClose={() => setIsCopilotOpen(false)}
-          audit={audit}
-          initialPrompt={copilotInitialPrompt}
-        />
+        <FeatureErrorBoundary fallbackTitle="AI Copilot unavailable">
+          <FirmwareCopilotDrawer
+            isOpen={isCopilotOpen}
+            onClose={() => setIsCopilotOpen(false)}
+            audit={audit}
+            initialPrompt={copilotInitialPrompt}
+          />
+        </FeatureErrorBoundary>
       )}
 
       {/* ── 6. In-App Executive Report Modal ──────────────────────────── */}

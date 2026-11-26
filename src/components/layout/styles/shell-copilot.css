@@ -4,38 +4,26 @@
    ============================================================ */
 
 /* ──────────────────────────────────────────────────────────────
-   COPILOT FLOATING WINDOW + LAUNCHER
+   COPILOT NAVBAR DROPDOWN
+   Anchored directly beneath the "Ask Copilot" navbar trigger
+   (.sh-copilot-trigger-wrap is its position:relative parent) —
+   not a fixed sidebar or full-page panel.
    ────────────────────────────────────────────────────────────── */
 
-.sh-copilot-backdrop {
-  position:        fixed;
-  inset:           0;
-  z-index:         var(--z-backdrop, 450);
-  background:      rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  transition:      opacity var(--duration-200, 150ms) ease;
-}
-
-@media (min-width: 641px) {
-  .sh-copilot-backdrop {
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    pointer-events: none;
-  }
+.sh-copilot-trigger-wrap {
+  position: static; /* no longer a positioning parent */
 }
 
 .sh-copilot-drawer {
   position:        fixed;
-  right:           max(var(--space-xl, 24px), env(safe-area-inset-right, 24px));
-  bottom:          max(var(--space-xl, 24px), env(safe-area-inset-bottom, 24px));
-  z-index:         var(--z-drawer, 500);
+  bottom:          24px;
+  right:           24px;
+  top:             auto;
+  z-index:         9998;
   width:           450px;
-  max-width:       calc(100vw - 32px);
+  max-width:       calc(100vw - 48px);
   height:          650px;
-  /* Never taller than viewport minus topnav + bottom gap */
-  max-height:      calc(100vh - var(--topnav-height, 64px) - 48px);
+  max-height:      calc(100vh - 48px);
   background:      var(--bg-card);
   border:          1px solid var(--border-strong);
   border-radius:   var(--radius-xl, 16px);
@@ -44,7 +32,6 @@
   flex-direction:  column;
   font-family:     var(--font-sans);
   overflow:        hidden;
-  animation:       sh-floating-pop-in var(--duration-300, 250ms) cubic-bezier(0.16, 1, 0.3, 1);
   transition:      width var(--duration-200, 150ms) ease, height var(--duration-200, 150ms) ease, transform var(--duration-200, 150ms) ease;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -52,14 +39,23 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Hidden during pre-animation wait and while genie rAF loop takes over via inline style */
+.sh-copilot-drawer--animating {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .sh-copilot-drawer--expanded {
   width:           660px;
   height:          840px;
-  max-height:      calc(100vh - var(--topnav-height, 64px) - 36px);
+  max-height:      calc(100vh - var(--topnav-height, 64px) - 24px);
 }
 
 @media (max-width: 640px) {
   .sh-copilot-drawer {
+    position:      fixed;
+    top:           auto;
     right:         8px;
     bottom:        8px;
     left:          8px;
@@ -81,38 +77,30 @@
   background:      transparent !important;
 }
 
-.sh-floating-copilot {
-  position:        fixed;
-  right:           max(var(--space-xl, 24px), env(safe-area-inset-right, 24px));
-  bottom:          max(var(--space-xl, 24px), env(safe-area-inset-bottom, 24px));
-  z-index:         var(--z-popover);
-  display:         flex;
-  align-items:     center;
-  justify-content: center;
-  gap:             8px;
-  height:          48px;
-  padding:         0 18px;
-  border-radius:   var(--radius-pill);
-  border:          1px solid var(--accent-border);
-  background:      var(--accent-primary);
-  color:           var(--text-inverse);
-  cursor:          pointer;
-  font-family:     var(--font-sans);
-  font-size:       13px;
-  font-weight:     600;
-  box-shadow:      var(--shadow-lg);
-  transition:      background var(--duration-150) var(--ease-standard),
-                   transform var(--duration-150) var(--ease-standard),
-                   box-shadow var(--duration-150) var(--ease-standard);
+@keyframes sh-bot-bob {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-9px); }
+}
+@keyframes sh-bot-eye-blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  93%           { transform: scaleY(0.07); }
+}
+@keyframes sh-bot-arm-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30%      { transform: rotate(24deg); }
+  60%      { transform: rotate(-9deg); }
+}
+@keyframes sh-bubble-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes sh-chips-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.sh-floating-copilot:hover {
-  background: var(--accent-primary-hover);
-  transform:  translateY(-2px);
-  box-shadow: var(--shadow-xl);
-}
+.sh-bot-eye      { animation: sh-bot-eye-blink 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sh-bot-eye-r    { animation: sh-bot-eye-blink 3.5s ease-in-out infinite 0.12s; transform-box: fill-box; transform-origin: center; }
+.sh-bot-arm-wave { animation: sh-bot-arm-wave 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
 
-.sh-floating-copilot__label {
-  white-space: nowrap;
-}
 

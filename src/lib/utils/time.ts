@@ -64,3 +64,14 @@ export function formatDateTime(dateStr: string | null | undefined): string {
         hour: '2-digit', minute: '2-digit',
     });
 }
+
+/** "Oct 28, 2026, 12:40 PM GMT+5:30" in the viewer's locale and timezone. `null` for missing or invalid input. */
+export function formatDateTimeZone(dateStr: string | null | undefined): string | null {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return null;
+    return new Intl.DateTimeFormat(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    }).format(d);
+}

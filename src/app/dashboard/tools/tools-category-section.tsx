@@ -43,28 +43,28 @@ export function ToolsCategorySection({
   const icon = CATEGORY_ICONS[name] || <Wrench size={18} className="text-indigo-400" />;
 
   return (
-    <section aria-labelledby={`category-${name.toLowerCase().replace(/\s+/g, '-')}`} className="space-y-4">
+    <section aria-labelledby={`category-${name.toLowerCase().replace(/\s+/g, '-')}`} className="space-y-2.5">
       {/* Category Section Header */}
       <div className="flex items-center justify-between px-0.5">
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center shadow-2xs">
+        <div className="flex items-center gap-2">
+          <div className="size-7 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center shadow-2xs">
             {icon}
           </div>
           <h2
             id={`category-${name.toLowerCase().replace(/\s+/g, '-')}`}
-            className="text-sm sm:text-base font-bold uppercase tracking-wider text-[var(--text-primary)] m-0"
+            className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-primary)] m-0"
           >
             {name}
           </h2>
         </div>
 
-        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+        <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
           {activeCount}/{totalCount} active
         </span>
       </div>
 
       {/* Grid of Tool Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         {tools.map((tool) => (
           <ToolCard
             key={tool.id}

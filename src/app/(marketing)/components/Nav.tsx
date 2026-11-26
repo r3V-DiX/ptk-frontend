@@ -4,15 +4,19 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 
-const NAV_LINKS = [
-  { label: 'Workflow', hash: 'workflow' },
-  { label: 'AI', hash: 'ai' },
-  { label: 'Tools', hash: 'tools' },
+interface NavLinkItem {
+  label: string;
+  hash?: string;
+  href?: string;
+  badge?: string;
+}
+
+const NAV_LINKS: NavLinkItem[] = [
   { label: 'Platform', hash: 'features' },
-  { label: 'About Us', hash: 'about' },
+  { label: 'Tools', hash: 'tools' },
+  { label: 'CVSS Calculator', href: '/utilities/cvss-calculator', badge: 'FREE' },
   { label: 'Compare', hash: 'comparison' },
   { label: 'Pricing', href: '/pricing' },
-  { label: 'Contact', hash: 'contact' },
 ];
 
 export default function Nav() {
@@ -91,9 +95,23 @@ export default function Nav() {
                   fontFamily: 'var(--mk-font-sans)', fontSize: 14, fontWeight: 500,
                   color: 'var(--mk-text-muted)', textDecoration: 'none',
                   padding: '7px 14px', borderRadius: 6,
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
                   transition: 'color 0.15s, background 0.15s',
                 }}>
                   {link.label}
+                  {link.badge && (
+                    <span style={{
+                      fontSize: 9, fontWeight: 800,
+                      background: 'rgba(16, 185, 129, 0.12)',
+                      color: '#059669',
+                      border: '1px solid rgba(16, 185, 129, 0.3)',
+                      borderRadius: 4, padding: '1px 5px',
+                      letterSpacing: '0.04em',
+                      lineHeight: 1.2,
+                    }}>
+                      {link.badge}
+                    </span>
+                  )}
                 </a>
               </li>
             ))}
@@ -196,7 +214,9 @@ export default function Nav() {
                 onClick={() => setMenuOpen(false)}
                 className="mk-nav-link"
                 style={{
-                  display: 'block',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
                   fontFamily: 'var(--mk-font-sans)',
                   fontSize: 14,
                   fontWeight: 500,
@@ -207,7 +227,20 @@ export default function Nav() {
                   transition: 'color 0.15s, background 0.15s',
                 }}
               >
-                {link.label}
+                <span>{link.label}</span>
+                {link.badge && (
+                  <span style={{
+                    fontSize: 9, fontWeight: 800,
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    color: '#059669',
+                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                    borderRadius: 4, padding: '1px 5px',
+                    letterSpacing: '0.04em',
+                    lineHeight: 1.2,
+                  }}>
+                    {link.badge}
+                  </span>
+                )}
               </a>
             ))}
 

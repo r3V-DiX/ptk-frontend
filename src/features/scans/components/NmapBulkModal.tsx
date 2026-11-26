@@ -9,6 +9,8 @@ import { X } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
+import { extractApiError, getBillingRecoveryAction, type RecoveryAction } from '@/lib/utils/api-error';
+import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 
 const NMAP_PROFILES = [
@@ -44,16 +46,6 @@ interface Props {
   onLaunched?: (bulkScanId: string) => void;
 }
 
-function extractErrorMessage(err: unknown): string {
-  const e = err as { error?: { detail?: unknown }; message?: string };
-  const detail = e?.error?.detail;
-  if (Array.isArray(detail)) {
-    return (detail as Array<{ msg?: string }>).map(d => d?.msg ?? JSON.stringify(d)).join(', ');
-  }
-  if (typeof detail === 'string') return detail;
-  return e?.message ?? (err instanceof Error ? err.message : 'Failed to launch bulk scan');
-}
-
 export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLaunched }: Props) {
   const router = useRouter();
   const { isPlatformAdmin } = useAuth();
@@ -64,6 +56,7 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
   const [editText, setEditText] = useState(subdomains.join('\n'));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recoveryAction, setRecoveryAction] = useState<RecoveryAction | null>(null);
 
   const applyEdits = () => {
     const parsed = editText
@@ -77,6 +70,7 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
   const handleLaunch = async () => {
     if (!targets.length) return;
     setError(null);
+    setRecoveryAction(null);
     setLoading(true);
     try {
       const res = await bulkScansAPI.create({
@@ -89,8 +83,9 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
       const id = res.bulk_scan_id ?? res.id;
       if (onLaunched && id) onLaunched(id);
       router.push(id ? `/dashboard/scans/bulk/${id}` : '/dashboard/scans');
-    } catch (e) {
-      setError(extractErrorMessage(e));
+    } catch (e: unknown) {
+      setError(extractApiError(e, 'Failed to launch bulk scan'));
+      setRecoveryAction(getBillingRecoveryAction(e));
     } finally {
       setLoading(false);
     }
@@ -344,35 +339,25 @@ export default function NmapBulkModal({ subdomains, parentTarget, onClose, onLau
 
           {/* Error */}
           {error && (
-            <div
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-                padding: '10px 14px', borderRadius: 'var(--radius-sm)',
-                fontSize: 11,
-                backgroundColor: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)', color: 'var(--sev-critical-text)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ flexShrink: 0 }}>
-                  <circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.2" />
-                  <path d="M6 4v2.2M6 7.8h.01" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                </svg>
-                <span style={{ lineHeight: 1.4 }}>{error}</span>
-              </div>
-              {!isPlatformAdmin && (error.toLowerCase().includes('quota') || error.toLowerCase().includes('limit') || error.toLowerCase().includes('upgrade')) && (
-                <Link
-                  href="/dashboard/billing"
-                  style={{
-                    flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-xs)',
-                    backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
-                    fontSize: 11, fontWeight: 700, textDecoration: 'none',
-                  }}
-                >
-                  Upgrade
-                </Link>
-              )}
-
-            </div>
+            <ErrorRetryBanner
+              error={error}
+              compact
+              showRequestId={false}
+              actions={
+                !isPlatformAdmin && recoveryAction ? (
+                  <Link
+                    href={recoveryAction.href}
+                    style={{
+                      flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--accent-primary)', color: 'var(--text-inverse)',
+                      fontSize: 11, fontWeight: 700, textDecoration: 'none',
+                    }}
+                  >
+                    {recoveryAction.label}
+                  </Link>
+                ) : null
+              }
+            />
           )}
         </div>
 

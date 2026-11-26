@@ -1,24 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple, SquaresFour, Buildings } from '@phosphor-icons/react';
+import { Plus, CaretLeft, CaretRight, X, SignOut as LogOut, SidebarSimple, SquaresFour } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/auth-context';
 import { getFullName } from '@/features/auth/services/auth.service';
 import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { useWorkspaceStore } from '@/lib/store/workspaceStore';
 import { getWorkspaceMeta } from '@/lib/shell/workspaces';
 import { LogoutConfirmModal } from '@/components/ui/GlobalModals';
-import { CreateOrgModal } from '@/components/shell/CreateOrgModal';
-import {
-  NAV_MAIN, NAV_ASSETS, NAV_VULNS, NAV_REPORTING, NAV_REPORTS, NAV_CONFIG, NAV_ADMIN,
-  NavLink, SectionLabel, findNavItem, type NavItem, type NavWorkspace,
-} from './Sidebar-nav';
+import { NavLink, SectionLabel, type NavItem, type NavWorkspace } from './Sidebar-nav';
+import { NavGroup } from './Sidebar-group';
+import { toNavItem } from './nav-icons';
+import { SIDEBAR_NAV, findNavLink, findNavEntry, flattenNavLinks, getActiveHref, isNavGroup, type NavLinkConfig, type NavEntryConfig } from './nav-config';
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
-import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -56,19 +54,18 @@ export function SidebarInner({
   showBackToDashboard = false,
   allowPinning = true,
 }: SidebarInnerProps) {
-  const { user, isPlatformAdmin, logout } = useAuth();
-  const isAdmin = isPlatformAdmin;
-  const isPublicEmail = isPublicEmailDomain(user?.email);
-  const canCreateOrg = !isPublicEmail || isAdmin;
+  const { user, logout, completeLogout } = useAuth();
   const { isOrgMember, isPersonalContext } = usePersonalContext();
-  const { activeOrg, switchOrg } = useOrgs();
+  const { activeOrg } = useOrgs();
   const { data: policy } = useOrganizationPolicy();
-  const entitlements = policy?.entitlements;
   const isSuspended = policy?.is_suspended ?? false;
 
   const pathname = usePathname();
-  const isActive = (href: string, exact?: boolean) =>
-    exact ? pathname === href : (pathname === href || pathname.startsWith(href + '/'));
+  // One owner per route: the longest-matching link wins (see getActiveHref).
+  const activeHref = getActiveHref(
+    pathname,
+    navWorkspaces ? navWorkspaces.flatMap(w => w.items) : flattenNavLinks(),
+  );
 
   const fullName  = getFullName(user);
   const initials  = fullName.trim().split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '??';
@@ -89,7 +86,11 @@ export function SidebarInner({
   const activeWs     = useWorkspaceStore(s => s.active);
 
   const [showLogout, setShowLogout] = useState(false);
-  const [showCreateOrg, setShowCreateOrg] = useState(false);
+
+  const handleLogoutConfirm = async () => {
+    await logout(undefined, { redirect: false });
+    setShowLogout(false);
+  };
 
   // Escape closes the mobile drawer.
   useEffect(() => {
@@ -114,9 +115,14 @@ export function SidebarInner({
   // Favorites section only renders when the rail is expanded enough
   // to read them (mobile drawer or hover-expanded overlay).
   const showExtras = isMobile || expanded;
-  const favItems = favorites
-    .map(findNavItem)
-    .filter((i): i is NavItem => i !== undefined);
+  // Saved favorites that no longer map to a sidebar link are skipped quietly.
+  const favEntries: NavEntryConfig[] = favorites
+    .map(href => findNavEntry(href))
+    .filter((e): e is NavEntryConfig => {
+      if (!e) return false;
+      if ('orgMemberOnly' in e && e.orgMemberOnly && !isOrgMember) return false;
+      return true;
+    });
 
   const currentWsLabel = getWorkspaceMeta(activeWs).label;
   const groupIsCurrent = (label: string) => label === currentWsLabel;
@@ -178,7 +184,7 @@ export function SidebarInner({
 
       {/* ── CTA ─────────────────────────────────────────────── */}
       {!hideCta && (
-        <Link href="/dashboard/scans/new" onClick={onNavigate} className="sh-sidebar__cta">
+        <Link href="/dashboard/scans/new" onClick={onNavigate} className="sh-sidebar__cta" data-tour="nav-new-scan">
           <Plus size={15} strokeWidth={2} />
           <span className="sh-sidebar__label">New Scan</span>
         </Link>
@@ -193,12 +199,32 @@ export function SidebarInner({
       {/* ── Navigation ──────────────────────────────────────── */}
       <nav className="sh-sidebar__nav" aria-label="Primary">
         {/* Favorites — pinned from any nav row's star */}
-        {!hideFavoritesRecents && showExtras && favItems.length > 0 && (
+        {!hideFavoritesRecents && showExtras && favEntries.length > 0 && (
           <>
             <SectionLabel label="Favorites" />
-            {favItems.map(item => (
-              <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} allowPinning={allowPinning} />
-            ))}
+            {favEntries.map(entry => {
+              if (isNavGroup(entry)) {
+                return (
+                  <NavGroup
+                    key={`fav-${entry.id}`}
+                    group={entry}
+                    activeHref={activeHref}
+                    collapsed={collapsed}
+                    onNavigate={onNavigate}
+                    allowPinning={allowPinning}
+                  />
+                );
+              }
+              return (
+                <NavLink
+                  key={`fav-${entry.href}`}
+                  item={toNavItem(entry)}
+                  active={entry.href === activeHref}
+                  onNavigate={onNavigate}
+                  allowPinning={allowPinning}
+                />
+              );
+            })}
           </>
         )}
 
@@ -210,7 +236,7 @@ export function SidebarInner({
                 <NavLink
                   key={item.href}
                   item={item}
-                  active={isActive(item.href, item.exact)}
+                  active={item.href === activeHref}
                   onNavigate={onNavigate}
                   allowPinning={allowPinning}
                 />
@@ -218,92 +244,35 @@ export function SidebarInner({
             </div>
           ))
         ) : (
-          <>
-            {/* Overview */}
-            <SectionLabel label="Overview" current={groupIsCurrent('Overview')} />
-            {NAV_MAIN.map(item => (
-              <NavLink key={item.href} item={item} active={isActive(item.href, item.exact)} onNavigate={onNavigate} allowPinning={allowPinning} />
-            ))}
-            {isOrgMember && (
-              <NavLink
-                item={{ href: '/dashboard/org-settings', label: 'Organization', icon: <Buildings size={18} weight="regular" /> }}
-                active={isActive('/dashboard/org-settings')}
-                onNavigate={onNavigate}
-                allowPinning={allowPinning}
-              />
-            )}
-
-            {/* Assets & Operations — Targets + Scans + Bulk + Scheduled + Tools */}
-            <SectionLabel label="Assets & Operations" current={groupIsCurrent('Assets & Operations')} />
-            {NAV_ASSETS.map(item => {
-              let locked = false;
-              if (!isAdmin) {
-                if (item.href.includes('bulk-scans') && entitlements) locked = !entitlements.bulk_scans;
-                if (item.href.includes('scheduled-scans') && entitlements) locked = !entitlements.scheduled_scans;
-              }
-              return (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  active={isActive(item.href)}
-                  onNavigate={onNavigate}
-                  locked={locked}
-                  allowPinning={allowPinning}
-                />
-              );
-            })}
-
-            {/* Vulnerabilities — Findings + Threat Graph */}
-            <SectionLabel label="Vulnerabilities" current={groupIsCurrent('Vulnerabilities')} />
-            {NAV_VULNS.map(item => {
-              let locked = false;
-              if (!isAdmin) {
-                if (item.href.includes('graph') && entitlements) locked = !entitlements.threat_graph;
-              }
-              return (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  active={isActive(item.href)}
-                  onNavigate={onNavigate}
-                  locked={locked}
-                  allowPinning={allowPinning}
-                />
-              );
-            })}
-
-            {/* Reporting — Reports */}
-            <SectionLabel label="Reporting" current={groupIsCurrent('Reporting')} />
-            {NAV_REPORTING.map(item => (
-              <NavLink
-                key={item.href}
-                item={item}
-                active={isActive(item.href)}
-                onNavigate={onNavigate}
-                allowPinning={allowPinning}
-              />
-            ))}
-
-            {/* Configuration — Plans, Profile, Settings, Org */}
-            <SectionLabel label="Configuration" current={groupIsCurrent('Configuration')} />
-            {NAV_CONFIG.map(item => (
-              <NavLink key={item.href} item={item} active={isActive(item.href)} onNavigate={onNavigate} allowPinning={allowPinning} />
-            ))}
-            {!isOrgMember && canCreateOrg && (
-              <button
-                type="button"
-                onClick={() => setShowCreateOrg(true)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[var(--accent-primary-text)] hover:bg-[var(--accent-subtle)] transition-colors w-full text-left cursor-pointer border-0 bg-transparent"
-                title="Create an organization"
-              >
-                <Buildings size={18} weight="regular" />
-                <span className="truncate">Create Organization</span>
-              </button>
-            )}
-            {isAdmin && (
-              <NavLink item={NAV_ADMIN} active={isActive('/admin')} onNavigate={onNavigate} allowPinning={allowPinning} />
-            )}
-          </>
+          SIDEBAR_NAV.map(section => (
+            <Fragment key={section.id}>
+              <SectionLabel label={section.label} current={groupIsCurrent(section.label)} />
+              {section.entries.map(entry => {
+                if (isNavGroup(entry)) {
+                  return (
+                    <NavGroup
+                      key={entry.id}
+                      group={entry}
+                      activeHref={activeHref}
+                      collapsed={collapsed}
+                      onNavigate={onNavigate}
+                      allowPinning={allowPinning}
+                    />
+                  );
+                }
+                if (entry.orgMemberOnly && !isOrgMember) return null;
+                return (
+                  <NavLink
+                    key={entry.href}
+                    item={toNavItem(entry)}
+                    active={entry.href === activeHref}
+                    onNavigate={onNavigate}
+                    allowPinning={allowPinning}
+                  />
+                );
+              })}
+            </Fragment>
+          ))
         )}
 
         <div style={{ minHeight: 12 }} />
@@ -379,21 +348,12 @@ export function SidebarInner({
         </button>
       </div>
 
-      {showCreateOrg && (
-        <CreateOrgModal
-          onClose={() => setShowCreateOrg(false)}
-          onCreated={async (newOrgId) => {
-            setShowCreateOrg(false);
-            await switchOrg(newOrgId);
-          }}
-        />
-      )}
-
       {/* Reused GlobalModals confirmation — no duplicate modal code here */}
       <LogoutConfirmModal
         open={showLogout}
         onCancel={() => setShowLogout(false)}
-        onLogout={logout}
+        onLogout={handleLogoutConfirm}
+        onAfterClose={() => completeLogout()}
       />
     </div>
   );

@@ -21,28 +21,11 @@ import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/u
 import { ToolPolicyBadge } from '@/features/entitlements/components/ToolPolicyBadge';
 import { AlertTriangle } from 'lucide-react';
 import type { EnrichedToolDefinition } from '@/types/entitlements.types';
+import { extractApiError } from '@/lib/utils/api-error';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
 
 type ScanMode = 'single' | 'bulk';
-
-function extractErrorMessage(err: unknown): string {
-    if (!err) return 'An unknown error occurred';
-    const e = err as any;
-    if (e?.response?.data) {
-        const d = e.response.data;
-        if (Array.isArray(d?.detail))
-            return d.detail.map((x: any) => {
-                const f = Array.isArray(x.loc) ? x.loc.join(' → ') : '';
-                return f ? `${f}: ${x.msg}` : x.msg;
-            }).join('\n');
-        if (typeof d?.detail === 'string') return d.detail;
-        if (typeof d?.message === 'string') return d.message;
-        if (typeof d === 'string') return d;
-    }
-    if (err instanceof Error) return err.message;
-    return 'Failed to create scan';
-}
 
 // ── Field renderers ───────────────────────────────────────────────────────────
 
@@ -348,6 +331,13 @@ export default function ScanForm() {
         const tparam = searchParams.get('tools');
         const m      = searchParams.get('mode');
         if (m === 'bulk') setMode('bulk');
+        // Pre-fill bulk targets from ?targets=a,b,c (e.g. "Bulk scan all" on a target's subdomains)
+        const bulkParam = searchParams.get('targets');
+        if (m === 'bulk' && bulkParam) {
+            const list = [...new Set(bulkParam.split(',').map(h => h.trim()).filter(Boolean))];
+            setBulkText(list.join('\n'));
+            setBulkTargets(list);
+        }
         if (!t && !tparam && m !== 'bulk') return;
         if (t) setTarget(t);
         if (tparam) {
@@ -447,7 +437,7 @@ export default function ScanForm() {
             const data = res.data?.data ?? res.data;
             const sid = data?.id ?? data?.scan_id ?? res.data?.scan_id ?? res.data?.id;
             router.push(sid ? `/dashboard/scans/${sid}` : '/dashboard/scans');
-        } catch (e) { setError(extractErrorMessage(e)); }
+        } catch (e) { setError(extractApiError(e, 'Failed to create scan')); }
         finally { setLoading(false); }
     };
 
@@ -472,7 +462,7 @@ export default function ScanForm() {
             });
             const id = res.bulk_scan_id ?? res.id;
             router.push(id ? `/dashboard/scans/bulk/${id}` : '/dashboard/scans');
-        } catch (e) { setError(extractErrorMessage(e)); }
+        } catch (e) { setError(extractApiError(e, 'Failed to create scan')); }
         finally { setLoading(false); }
     };
 

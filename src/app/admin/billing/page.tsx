@@ -217,122 +217,122 @@ export default function AdminBillingPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
           {/* Total Volume */}
-          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 flex items-center justify-center shrink-0">
                   <CurrencyInr size={22} weight="bold" />
                 </div>
-                <div>
-                  <span className="text-base font-bold text-[var(--text-primary)] block">Total Volume</span>
-                  <span className="text-xs text-[var(--text-muted)]">Gross transaction volume</span>
+                <div className="min-w-0">
+                  <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] block truncate">Total Volume</span>
+                  <span className="text-xs text-[var(--text-muted)] block truncate">Gross transaction volume</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 shrink-0">
                 INR / USD
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-400 tabular-nums font-mono mb-1">
+            <div className="min-w-0">
+              <div className="text-2xl sm:text-3xl xl:text-[28px] 2xl:text-3xl font-black tracking-tight text-emerald-600 tabular-nums font-mono mb-1 truncate" title={`₹${(metrics?.total_volume_inr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}>
                 ₹{(metrics?.total_volume_inr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </div>
-              <div className="text-xs font-mono font-semibold text-emerald-400/80 mb-1">
+              <div className="text-xs font-mono font-semibold text-emerald-700 mb-1 truncate">
                 ≈ ${(metrics?.total_volume_usd ?? ((metrics?.total_volume_inr ?? 0) / 95)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
               </div>
-              <span className="text-sm text-[var(--text-muted)] block">Captured payment receipts</span>
+              <span className="text-xs text-[var(--text-muted)] block truncate">Captured payment receipts</span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] gap-2">
               <span>Settlement Status</span>
-              <span className="text-emerald-400 font-bold text-xs">● Captured</span>
+              <span className="text-emerald-600 font-bold text-xs shrink-0">● Captured</span>
             </div>
           </div>
 
           {/* Estimated MRR */}
-          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-500/40 transition-all min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
                   <TrendUp size={22} weight="bold" />
                 </div>
-                <div>
-                  <span className="text-base font-bold text-[var(--text-primary)] block">Estimated MRR</span>
-                  <span className="text-xs text-[var(--text-muted)]">Monthly run-rate</span>
+                <div className="min-w-0">
+                  <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] block truncate">Estimated MRR</span>
+                  <span className="text-xs text-[var(--text-muted)] block truncate">Monthly run-rate</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 shrink-0">
                 RUN-RATE
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-black tracking-tight text-indigo-400 tabular-nums font-mono mb-1">
+            <div className="min-w-0">
+              <div className="text-2xl sm:text-3xl xl:text-[28px] 2xl:text-3xl font-black tracking-tight text-indigo-600 tabular-nums font-mono mb-1 truncate" title={`₹${(metrics?.estimated_mrr_inr ?? 0).toLocaleString('en-IN')}`}>
                 ₹{(metrics?.estimated_mrr_inr ?? 0).toLocaleString('en-IN')}
               </div>
-              <div className="text-xs font-mono font-semibold text-indigo-400/80 mb-1">
+              <div className="text-xs font-mono font-semibold text-indigo-700 mb-1 truncate">
                 ≈ ${(metrics?.estimated_mrr_usd ?? ((metrics?.estimated_mrr_inr ?? 0) / 95)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD/mo
               </div>
-              <span className="text-sm text-[var(--text-muted)] block">Recurring active subscriptions</span>
+              <span className="text-xs text-[var(--text-muted)] block truncate">Recurring active subscriptions</span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] gap-2">
               <span>Billing Cycle</span>
-              <span className="text-indigo-400 font-bold text-xs">Monthly Automated</span>
+              <span className="text-indigo-600 font-bold text-xs shrink-0">Monthly Automated</span>
             </div>
           </div>
 
           {/* Total Payments */}
-          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-blue-500/40 transition-all min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/25 flex items-center justify-center shrink-0">
                   <CreditCard size={22} weight="bold" />
                 </div>
-                <div>
-                  <span className="text-base font-bold text-[var(--text-primary)] block">Total Payments</span>
-                  <span className="text-xs text-[var(--text-muted)]">Gateway transactions</span>
+                <div className="min-w-0">
+                  <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] block truncate">Total Payments</span>
+                  <span className="text-xs text-[var(--text-muted)] block truncate">Gateway transactions</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 border border-blue-500/20 shrink-0">
                 CHECKOUTS
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)] tabular-nums font-mono mb-1">
+            <div className="min-w-0">
+              <div className="text-2xl sm:text-3xl xl:text-[28px] 2xl:text-3xl font-black tracking-tight text-[#172033] tabular-nums font-mono mb-1">
                 {metrics?.total_transactions ?? 0}
               </div>
-              <span className="text-sm text-[var(--text-muted)] block">Processed gateway checkout orders</span>
+              <span className="text-xs text-[var(--text-muted)] block truncate">Processed checkout orders</span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] gap-2">
               <span>Integration</span>
-              <span className="text-cyan-400 font-bold text-xs">Razorpay Multi-Currency</span>
+              <span className="text-blue-600 font-bold text-xs shrink-0 truncate max-w-[150px]">Razorpay Multi-Currency</span>
             </div>
           </div>
 
           {/* Paid Subscriptions */}
-          <div className="p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-purple-500/40 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-purple-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center">
+          <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col justify-between space-y-4 hover:border-purple-500/40 transition-all min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-purple-600 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
                   <Crown size={22} weight="bold" />
                 </div>
-                <div>
-                  <span className="text-base font-bold text-[var(--text-primary)] block">Paid Subscriptions</span>
-                  <span className="text-xs text-[var(--text-muted)]">Paying tenant accounts</span>
+                <div className="min-w-0">
+                  <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] block truncate">Paid Subscriptions</span>
+                  <span className="text-xs text-[var(--text-muted)] block truncate">Paying tenant accounts</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/20">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 border border-purple-500/20 shrink-0">
                 SUBSCRIBERS
               </span>
             </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-black tracking-tight text-purple-400 tabular-nums font-mono mb-1">
+            <div className="min-w-0">
+              <div className="text-2xl sm:text-3xl xl:text-[28px] 2xl:text-3xl font-black tracking-tight text-purple-600 tabular-nums font-mono mb-1">
                 {metrics?.active_paying_organizations ?? 0}
               </div>
-              <span className="text-sm text-[var(--text-muted)] block">
+              <span className="text-xs text-[var(--text-muted)] block truncate">
                 {metrics?.pro_tier_subscribers ?? 0} Pro · {metrics?.enterprise_tier_subscribers ?? 0} Enterprise
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] gap-2">
               <span>Account Types</span>
-              <span className="text-purple-400 font-bold text-xs">Tier Enforced</span>
+              <span className="text-purple-600 font-bold text-xs shrink-0">Tier Enforced</span>
             </div>
           </div>
         </div>
@@ -512,79 +512,74 @@ export default function AdminBillingPage() {
 
         {/* ── 4. Tab Content: Transactions Table ─────────────────────────────────── */}
         {activeTab === 'transactions' && (
-          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+          <div className="rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs overflow-hidden">
             {loadingTransactions ? (
-              <div className="p-20 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
-                <SpinnerGap size={32} className="animate-spin text-indigo-500" />
-                <span className="text-base font-bold text-[var(--text-primary)]">Loading billing transactions...</span>
+              <div className="p-20 flex flex-col items-center justify-center gap-3 text-[#64748B]">
+                <SpinnerGap size={32} className="animate-spin text-[#5B4BDB]" />
+                <span className="text-base font-bold text-[#172033]">Loading billing transactions...</span>
               </div>
             ) : (transactionData?.items ?? []).length === 0 ? (
               <div className="p-20 text-center">
-                <CreditCard size={48} className="mx-auto text-[var(--text-muted)] opacity-50 mb-3" />
-                <h3 className="text-base font-bold text-[var(--text-primary)] m-0">No Transactions Found</h3>
-                <p className="text-sm text-[var(--text-muted)] mt-1.5 mb-0">
+                <CreditCard size={48} className="mx-auto text-[#94A3B8] opacity-50 mb-3" />
+                <h3 className="text-base font-bold text-[#172033] m-0">No Transactions Found</h3>
+                <p className="text-sm text-[#64748B] mt-1.5 mb-0">
                   {search ? 'Try adjusting your search query or status filter.' : 'When users purchase subscriptions, transactions will appear here.'}
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm border-collapse">
-                  <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#475569] uppercase tracking-wider">
                     <tr>
-                      <th className="px-6 py-4">Date (UTC)</th>
-                      <th className="px-6 py-4">Customer &amp; Account</th>
-                      <th className="px-6 py-4">Workspace / Scope</th>
-                      <th className="px-6 py-4">Plan Tier</th>
-                      <th className="px-6 py-4">Amount</th>
-                      <th className="px-6 py-4">Payment ID</th>
-                      <th className="px-6 py-4">Status</th>
-                      <th className="px-6 py-4 text-right">Actions</th>
+                      <th className="py-3.5 px-4 sm:px-5 w-[22%] min-w-[170px]">Customer &amp; Account</th>
+                      <th className="py-3.5 px-3 sm:px-4 hidden md:table-cell w-[16%] min-w-[130px]">Workspace / Scope</th>
+                      <th className="py-3.5 px-3 sm:px-4 hidden sm:table-cell w-[13%] min-w-[100px]">Plan Tier</th>
+                      <th className="py-3.5 px-3 sm:px-4 w-[14%] min-w-[110px]">Amount</th>
+                      <th className="py-3.5 px-3 sm:px-4 hidden lg:table-cell w-[13%] min-w-[110px]">Date (UTC)</th>
+                      <th className="py-3.5 px-3 sm:px-4 w-[11%] min-w-[90px]">Status</th>
+                      <th className="py-3.5 px-4 sm:px-5 text-right w-[11%] min-w-[90px]">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                  <tbody className="divide-y divide-[#E2E8F0]">
                     {transactionData?.items.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-[var(--bg-hover)] transition-colors">
-                        <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                          {tx.created_at ? new Date(tx.created_at).toLocaleString() : '—'}
-                        </td>
-
-                        <td className="px-6 py-4.5">
+                      <tr key={tx.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="py-3.5 px-4 sm:px-5">
                           <div className="flex items-center gap-3">
-                            <div className="size-8 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center text-xs font-bold shrink-0">
+                            <div className="size-8 rounded-full bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center text-xs font-bold shrink-0">
                               {tx.user_email?.[0]?.toUpperCase() || 'U'}
                             </div>
                             <div className="min-w-0">
-                              <span className="font-bold text-[var(--text-primary)] block truncate text-sm">
+                              <span className="font-bold text-[#172033] block truncate text-xs sm:text-[13px]">
                                 {tx.user_email}
                               </span>
-                              <span className="text-xs text-[var(--text-muted)] block truncate">
-                                {tx.user_name}
+                              <span className="text-[11px] text-[#64748B] block truncate font-mono">
+                                {tx.payment_id}
                               </span>
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-6 py-4.5">
-                          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)] truncate">
+                        <td className="py-3.5 px-3 sm:px-4 hidden md:table-cell">
+                          <div className="flex items-center gap-2 text-xs text-[#334155] truncate">
                             {tx.org_id && !tx.org_id.startsWith('org_personal_') ? (
-                              <Buildings size={16} className="text-indigo-400 shrink-0" />
+                              <Buildings size={14} className="text-[#5B4BDB] shrink-0" />
                             ) : (
-                              <User size={16} className="text-[var(--text-muted)] shrink-0" />
+                              <User size={14} className="text-[#64748B] shrink-0" />
                             )}
-                            <span className="truncate font-medium">{formatOrgName(tx.org_name)}</span>
+                            <span className="truncate font-semibold">{formatOrgName(tx.org_name)}</span>
                           </div>
                         </td>
 
-                        <td className="px-6 py-4.5">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold font-mono bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                        <td className="py-3.5 px-3 sm:px-4 hidden sm:table-cell">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
                             {tx.plan_id.includes('enterprise') ? (
-                              <Crown size={13} className="text-purple-400" weight="fill" />
+                              <Crown size={12} className="text-[#7C3AED]" weight="fill" />
                             ) : tx.plan_id.includes('business') ? (
-                              <Buildings size={13} className="text-indigo-400" weight="fill" />
+                              <Buildings size={12} className="text-[#4F46E5]" weight="fill" />
                             ) : tx.plan_id.includes('pro') ? (
-                              <Sparkle size={13} className="text-amber-400" weight="fill" />
+                              <Sparkle size={12} className="text-[#D97706]" weight="fill" />
                             ) : (
-                              <ShieldCheck size={13} />
+                              <ShieldCheck size={12} className="text-[#64748B]" />
                             )}
                             <span className="capitalize">
                               {tx.plan_id.replace(/^plan_/, '').replace(/_/g, ' ')}
@@ -592,8 +587,7 @@ export default function AdminBillingPage() {
                           </span>
                         </td>
 
-
-                        <td className="px-6 py-4.5 font-mono font-black text-sm text-[var(--text-primary)] whitespace-nowrap">
+                        <td className="py-3.5 px-3 sm:px-4 font-mono font-black text-xs sm:text-sm text-[#172033] whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <span>
                               {(() => {
@@ -613,57 +607,57 @@ export default function AdminBillingPage() {
                                 return `${symbol}${formattedNum}`;
                               })()}
                             </span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B]">
                               {(tx.currency || 'INR').toUpperCase()}
                             </span>
                           </div>
                         </td>
 
-                        <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
-                          {tx.payment_id}
+                        <td className="py-3.5 px-3 sm:px-4 hidden lg:table-cell font-mono text-xs text-[#64748B] whitespace-nowrap">
+                          {tx.created_at ? new Date(tx.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}
                         </td>
 
-                        <td className="px-6 py-4.5">
+                        <td className="py-3.5 px-3 sm:px-4">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                               tx.status === 'captured'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                                ? 'bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0]'
                                 : tx.status === 'refunded'
-                                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                                : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                                ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
+                                : 'bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA]'
                             }`}
                           >
                             {tx.status === 'captured' ? (
-                              <CheckCircle size={13} weight="fill" />
+                              <CheckCircle size={12} weight="fill" className="text-[#047857]" />
                             ) : (
-                              <WarningCircle size={13} weight="fill" />
+                              <WarningCircle size={12} weight="fill" className="text-[#D97706]" />
                             )}
                             <span className="capitalize">{tx.status}</span>
                           </span>
                         </td>
 
-                        <td className="px-6 py-4.5 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => setSelectedTransaction(tx)}
-                              className="p-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shadow-2xs"
+                              className="p-1.5 rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#475569] hover:text-[#172033] transition-colors cursor-pointer shadow-2xs"
                               title="Inspect details"
                             >
-                              <Eye size={16} />
+                              <Eye size={15} />
                             </button>
 
                             <button
                               type="button"
                               onClick={() => handleDownloadPdf(tx.payment_id)}
                               disabled={downloadingId === tx.payment_id}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#172033] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
                               title="Download official PDF invoice"
                             >
                               {downloadingId === tx.payment_id ? (
-                                <SpinnerGap size={14} className="animate-spin text-indigo-400" />
+                                <SpinnerGap size={13} className="animate-spin text-[#5B4BDB]" />
                               ) : (
-                                <DownloadSimple size={14} className="text-indigo-400" />
+                                <DownloadSimple size={13} className="text-[#5B4BDB]" />
                               )}
                               <span>PDF</span>
                             </button>
@@ -708,94 +702,93 @@ export default function AdminBillingPage() {
 
         {/* ── 5. Tab Content: Billing Audit Stream ─────────────────────────────────── */}
         {activeTab === 'logs' && (
-          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
+          <div className="rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs overflow-hidden">
             {loadingLogs ? (
-              <div className="p-20 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
-                <SpinnerGap size={32} className="animate-spin text-indigo-500" />
-                <span className="text-base font-bold text-[var(--text-primary)]">Loading billing audit stream...</span>
+              <div className="p-20 flex flex-col items-center justify-center gap-3 text-[#64748B]">
+                <SpinnerGap size={32} className="animate-spin text-[#5B4BDB]" />
+                <span className="text-base font-bold text-[#172033]">Loading billing audit stream...</span>
               </div>
             ) : (logsData?.items ?? []).length === 0 ? (
               <div className="p-20 text-center">
-                <Receipt size={48} className="mx-auto text-[var(--text-muted)] opacity-50 mb-3" />
-                <h3 className="text-base font-bold text-[var(--text-primary)] m-0">No Billing Logs Found</h3>
-                <p className="text-sm text-[var(--text-muted)] mt-1.5 mb-0">
+                <Receipt size={48} className="mx-auto text-[#94A3B8] opacity-50 mb-3" />
+                <h3 className="text-base font-bold text-[#172033] m-0">No Billing Logs Found</h3>
+                <p className="text-sm text-[#64748B] mt-1.5 mb-0">
                   Billing activations, upgrades, and cancellations will be recorded here in real-time.
                 </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm border-collapse">
-                  <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#475569] uppercase tracking-wider">
                     <tr>
-                      <th className="px-6 py-4">Timestamp</th>
-                      <th className="px-6 py-4">Event Action</th>
-                      <th className="px-6 py-4">Actor / User</th>
-                      <th className="px-6 py-4">Message / Lifecycle Event</th>
-                      <th className="px-6 py-4">Target Organization</th>
-                      <th className="px-6 py-4 text-right">Details</th>
+                      <th className="py-3.5 px-4 sm:px-5 w-[15%] min-w-[120px]">Timestamp</th>
+                      <th className="py-3.5 px-3 sm:px-4 w-[14%] min-w-[110px]">Action</th>
+                      <th className="py-3.5 px-3 sm:px-4 w-[18%] min-w-[140px]">Actor / User</th>
+                      <th className="py-3.5 px-3 sm:px-4 w-[31%] min-w-[200px]">Lifecycle Message</th>
+                      <th className="py-3.5 px-3 sm:px-4 hidden md:table-cell w-[14%] min-w-[120px]">Target Org</th>
+                      <th className="py-3.5 px-4 sm:px-5 text-right w-[8%] min-w-[60px]">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                  <tbody className="divide-y divide-[#E2E8F0]">
                     {logsData?.items.map((log) => (
-                      <tr key={log.id} className="hover:bg-[var(--bg-hover)] transition-colors">
-                        <td className="px-6 py-4.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                          {log.created_at ? new Date(log.created_at).toLocaleString() : '—'}
+                      <tr key={log.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="py-3.5 px-4 sm:px-5 font-mono text-xs text-[#64748B] whitespace-nowrap">
+                          {log.created_at ? new Date(log.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
                         </td>
 
-                        <td className="px-6 py-4.5">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        <td className="py-3.5 px-3 sm:px-4">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE]">
                             {log.action}
                           </span>
                         </td>
 
-                        <td className="px-6 py-4.5">
-                          <div className="flex items-center gap-3">
-                            <div className="size-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                        <td className="py-3.5 px-3 sm:px-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="size-7 rounded-full bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                               {(log.user_name || log.user_email || 'U').charAt(0).toUpperCase()}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="text-sm font-bold text-[var(--text-primary)] truncate">
+                              <span className="text-xs font-bold text-[#172033] truncate">
                                 {log.user_name || log.user_email || 'System'}
                               </span>
                               {log.user_email && log.user_name !== log.user_email && (
-                                <span className="text-xs text-[var(--text-muted)] truncate">{log.user_email}</span>
+                                <span className="text-[11px] font-mono text-[#64748B] truncate">{log.user_email}</span>
                               )}
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-6 py-4.5 text-sm text-[var(--text-secondary)] max-w-md">
-                          <div className="font-medium text-[var(--text-primary)]">{log.message}</div>
+                        <td className="py-3.5 px-3 sm:px-4 text-xs text-[#334155] max-w-md">
+                          <div className="font-semibold text-[#172033] truncate">{log.message}</div>
                           {log.ip_address && (
-                            <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">IP: {log.ip_address}</div>
+                            <div className="text-[10px] font-mono text-[#64748B] mt-0.5">IP: {log.ip_address}</div>
                           )}
                         </td>
 
-                        <td className="px-6 py-4.5">
+                        <td className="py-3.5 px-3 sm:px-4 hidden md:table-cell">
                           <div className="flex flex-col">
-                            <span className="text-sm font-semibold text-[var(--text-primary)]">
+                            <span className="text-xs font-semibold text-[#172033] truncate">
                               {formatOrgName(log.org_name) || 'Personal Workspace'}
                             </span>
                             {log.org_id && !log.org_id.startsWith('org_personal_') && (
-                              <span className="text-xs font-mono text-[var(--text-muted)]">{log.org_id}</span>
+                              <span className="text-[10px] font-mono text-[#64748B] truncate">{log.org_id}</span>
                             )}
                           </div>
                         </td>
 
-                        <td className="px-6 py-4.5 text-right">
+                        <td className="py-3.5 px-4 sm:px-5 text-right">
                           <button
                             type="button"
                             onClick={() => setSelectedLog(log)}
-                            className="p-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shadow-2xs"
+                            className="p-1.5 rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#475569] hover:text-[#172033] transition-colors cursor-pointer shadow-2xs"
                             title="Inspect raw audit payload"
                           >
-                            <Eye size={16} />
+                            <Eye size={15} />
                           </button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-
                 </table>
               </div>
             )}

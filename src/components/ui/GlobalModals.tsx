@@ -5,7 +5,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LogOut,
   UserX,
   AlertTriangle,
   AlertOctagon,
@@ -13,12 +12,12 @@ import {
   Clock3,
   Loader2,
   X,
-  ShieldCheck,
   Lock,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { SESSION_CLEARED_EVENT } from '@/lib/api/client';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
+import ActionConfirmModal from './ActionConfirmModal';
 
 // ─── Backdrop ─────────────────────────────────────────────────────────────────
 
@@ -236,56 +235,47 @@ export function ConfirmDialog({
     <>
       <Backdrop onClick={() => { if (!loading) onCancel(); }} zIndex={1100} />
       <ModalShell zIndex={1101} maxWidth="max-w-[480px]" titleId="confirm-dialog-title">
-        <div
-          className={`h-1 w-full ${
-            variant === 'danger'
-              ? 'bg-gradient-to-r from-rose-500 to-red-600'
-              : variant === 'warning'
-              ? 'bg-gradient-to-r from-amber-400 to-orange-500'
-              : 'bg-gradient-to-r from-indigo-500 to-violet-500'
-          }`}
-        />
-
-        <div className="p-6 sm:p-7 space-y-5">
+        <div className="p-5 sm:p-6 space-y-4">
           {/* Header */}
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
               <div
-                className={`size-11 rounded-2xl flex items-center justify-center shrink-0 border ${
+                className={`size-10 rounded-xl flex items-center justify-center shrink-0 border ${
                   variant === 'danger'
-                    ? 'bg-rose-500/10 text-rose-500 border-rose-500/20 shadow-xs'
+                    ? 'bg-rose-500/10 text-rose-500 dark:text-rose-400 border-rose-500/20'
                     : variant === 'warning'
-                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/20 shadow-xs'
-                    : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20 shadow-xs'
+                    ? 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/20'
+                    : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
                 }`}
               >
                 {variant === 'danger' ? (
-                  <AlertOctagon size={22} strokeWidth={2.2} />
+                  <AlertOctagon size={18} strokeWidth={2.2} />
                 ) : variant === 'warning' ? (
-                  <AlertTriangle size={22} strokeWidth={2.2} />
+                  <AlertTriangle size={18} strokeWidth={2.2} />
                 ) : (
-                  <Info size={22} strokeWidth={2.2} />
+                  <Info size={18} strokeWidth={2.2} />
                 )}
               </div>
 
               <div className="space-y-1">
                 <h3
                   id="confirm-dialog-title"
-                  className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight m-0"
+                  className="text-base font-bold text-[var(--text-primary)] tracking-tight m-0"
                 >
                   {title}
                 </h3>
-                <span
-                  className={`inline-flex items-center text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                    variant === 'danger'
-                      ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
-                      : variant === 'warning'
-                      ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-                      : 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20'
-                  }`}
-                >
+                <span className="inline-flex items-center text-[10px] font-mono font-medium px-2 py-0.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                  <span
+                    className={`size-1.5 rounded-full mr-1.5 ${
+                      variant === 'danger'
+                        ? 'bg-rose-500'
+                        : variant === 'warning'
+                        ? 'bg-amber-500'
+                        : 'bg-indigo-500'
+                    }`}
+                  />
                   {variant === 'danger'
-                    ? 'Emergency Action'
+                    ? 'Destructive Action'
                     : variant === 'warning'
                     ? 'Confirmation Required'
                     : 'Action Notice'}
@@ -297,7 +287,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="size-8 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-40"
+              className="size-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-40 border border-transparent hover:border-[var(--border-default)]"
               aria-label="Close dialog"
             >
               <X size={16} />
@@ -305,10 +295,10 @@ export function ConfirmDialog({
           </div>
 
           {/* Body */}
-          <div className="space-y-3.5 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+          <div className="space-y-3 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p className="m-0 font-normal">{message}</p>
             {detail && (
-              <div className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-start gap-2.5 text-xs text-[var(--text-muted)] font-mono">
+              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-start gap-2.5 text-xs text-[var(--text-muted)] font-mono">
                 <span className="text-[var(--text-secondary)] shrink-0 font-bold">Note:</span>
                 <span className="leading-normal text-[var(--text-secondary)]">{detail}</span>
               </div>
@@ -316,12 +306,12 @@ export function ConfirmDialog({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-1">
+          <div className="flex items-center justify-end gap-2.5 pt-1">
             <button
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all shadow-xs cursor-pointer disabled:opacity-40"
+              className="h-9 px-4 text-xs font-semibold rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer disabled:opacity-40"
             >
               {cancelLabel}
             </button>
@@ -329,17 +319,17 @@ export function ConfirmDialog({
               type="button"
               onClick={onConfirm}
               disabled={loading}
-              className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl text-white shadow-md transition-all cursor-pointer disabled:opacity-50 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg text-white shadow-2xs transition-all cursor-pointer disabled:opacity-50 ${
                 variant === 'danger'
-                  ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/25 border border-rose-500/30'
+                  ? 'bg-rose-600 hover:bg-rose-500 active:bg-rose-700 shadow-sm shadow-rose-600/20'
                   : variant === 'warning'
-                  ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/25 border border-amber-500/30'
-                  : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/25 border border-indigo-500/30'
+                  ? 'bg-amber-600 hover:bg-amber-500 active:bg-amber-700 shadow-sm shadow-amber-600/20'
+                  : 'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 shadow-sm shadow-indigo-600/20'
               }`}
             >
               {loading ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin" />
                   <span>Processing…</span>
                 </>
               ) : (
@@ -364,77 +354,24 @@ export interface UnsavedChangesModalProps {
 }
 
 export function UnsavedChangesModal({ open, onLeave, onStay }: UnsavedChangesModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onStay();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [open, onStay]);
-
-  if (!open) return null;
-
   return (
-    <>
-      <Backdrop onClick={onStay} zIndex={1200} />
-      <ModalShell zIndex={1201} maxWidth="max-w-[480px]" titleId="unsaved-changes-title">
-        <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500" />
-
-        <div className="p-6 sm:p-7 space-y-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="size-11 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 shadow-xs flex items-center justify-center shrink-0">
-                <AlertTriangle size={22} strokeWidth={2.2} />
-              </div>
-              <div className="space-y-1">
-                <h3
-                  id="unsaved-changes-title"
-                  className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight m-0"
-                >
-                  Leave without saving?
-                </h3>
-                <span className="inline-flex items-center text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                  Unsaved Configuration
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onStay}
-              className="size-8 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
-              aria-label="Close dialog"
-            >
-              <X size={16} />
-            </button>
-          </div>
-
-          <div className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-            <p className="m-0">
-              Your modifications and configured parameters will be discarded if you leave this page now.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onLeave}
-              className="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-rose-500 hover:text-rose-400 transition-all shadow-xs cursor-pointer"
-            >
-              Discard &amp; Leave
-            </button>
-            <button
-              type="button"
-              onClick={onStay}
-              className="px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] shadow-md shadow-[var(--accent-primary)]/20 transition-all cursor-pointer"
-            >
-              Keep Editing
-            </button>
-          </div>
-        </div>
-      </ModalShell>
-    </>
+    <ActionConfirmModal
+      open={open}
+      intent="warning"
+      animation="trash"
+      title="Leave without saving?"
+      description="Your modifications and configured parameters will be discarded if you leave this page now."
+      consequences={[
+        { icon: 'lose' as const, text: 'All unsaved changes will be permanently discarded' },
+        { icon: 'lose' as const, text: 'Configuration will not be applied' },
+        { icon: 'neutral' as const, text: 'You can return to this page to re-enter changes' },
+      ]}
+      confirmLabel="Discard & Leave"
+      cancelLabel="Keep Editing"
+      onConfirm={onLeave}
+      onCancel={onStay}
+      onOpenChange={(isOpen) => !isOpen && onStay()}
+    />
   );
 }
 
@@ -446,23 +383,15 @@ export interface LogoutConfirmModalProps {
   open: boolean;
   onCancel: () => void;
   onLogout: () => Promise<void> | void;
+  /** Fires after a successful sign-out has finished closing (see
+   * ActionConfirmModal's onAfterClose). Put navigation here — `onLogout`
+   * should only clear the session, not redirect, or the close animation
+   * never gets to play. */
+  onAfterClose?: () => void;
 }
 
-export function LogoutConfirmModal({ open, onCancel, onLogout }: LogoutConfirmModalProps) {
+export function LogoutConfirmModal({ open, onCancel, onLogout, onAfterClose }: LogoutConfirmModalProps) {
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) onCancel();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [open, onCancel, loading]);
-
-  useEffect(() => {
-    if (!open) setLoading(false);
-  }, [open]);
 
   const handleLogout = async () => {
     setLoading(true);
@@ -473,96 +402,26 @@ export function LogoutConfirmModal({ open, onCancel, onLogout }: LogoutConfirmMo
     }
   };
 
-  if (!open) return null;
-
   return (
-    <>
-      <Backdrop onClick={() => { if (!loading) onCancel(); }} zIndex={1400} />
-      <ModalShell zIndex={1401} maxWidth="max-w-[480px]" titleId="logout-dialog-title">
-        {/* Top subtle highlight */}
-        <div className="h-1 w-full bg-gradient-to-r from-rose-500 via-red-500 to-amber-500" />
-
-        <div className="p-6 sm:p-7 space-y-5">
-          {/* Top Bar with Badge and Close button */}
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 shadow-2xs">
-              <span className="size-1.5 rounded-full bg-rose-500 animate-pulse" />
-              Session Termination
-            </span>
-
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={loading}
-              className="size-8 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer disabled:opacity-40"
-              aria-label="Close dialog"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Hero Content */}
-          <div className="flex flex-col items-center text-center space-y-3 pt-0.5">
-            {/* Ambient frosted icon container */}
-            <div className="size-14 rounded-2xl bg-rose-500/10 dark:bg-rose-500/15 text-rose-500 border border-rose-500/20 flex items-center justify-center shadow-md shadow-rose-500/10">
-              <LogOut size={26} strokeWidth={2.2} />
-            </div>
-
-            <div className="space-y-1.5 max-w-sm">
-              <h2
-                id="logout-dialog-title"
-                className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] m-0"
-              >
-                Sign out of Pentoolkit?
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--text-secondary)] m-0 leading-relaxed">
-                You will need to authenticate again to access your secure scans, reports, and tenant workspace.
-              </p>
-            </div>
-          </div>
-
-          {/* Security & Active Tasks Reassurance Note */}
-          <div className="p-3.5 rounded-2xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center gap-3 text-left">
-            <div className="size-8 rounded-xl bg-[var(--status-success)]/10 text-[var(--status-success)] border border-[var(--status-success)]/20 flex items-center justify-center shrink-0">
-              <ShieldCheck size={16} strokeWidth={2.2} />
-            </div>
-            <div className="text-xs text-[var(--text-secondary)] leading-snug">
-              <strong className="text-[var(--text-primary)] font-semibold">Telemetry protected:</strong> Active scan pipelines and scheduled fleets continue running safely on the server.
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={loading}
-              className="flex-1 py-2.5 px-4 text-xs sm:text-sm font-semibold rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all shadow-xs cursor-pointer disabled:opacity-40 text-center"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loading}
-              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-md shadow-rose-600/25 border border-rose-500/30 transition-all cursor-pointer disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  <span>Signing out…</span>
-                </>
-              ) : (
-                <>
-                  <LogOut size={15} strokeWidth={2.2} />
-                  <span>Sign out</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </ModalShell>
-    </>
+    <ActionConfirmModal
+      open={open}
+      intent="info"
+      title="Sign out of Pentoolkit?"
+      description="You will need to authenticate again to access your secure scans, reports, and tenant workspace. Active scan pipelines and scheduled fleets will continue running safely on the server."
+      consequences={[
+        { icon: 'lose' as const, text: 'Your session will be terminated' },
+        { icon: 'lose' as const, text: 'You will need to log back in to access your workspace' },
+        { icon: 'gain' as const, text: 'Active scans and scheduled jobs continue on the server' },
+        { icon: 'neutral' as const, text: 'Your workspace data is preserved' },
+      ]}
+      confirmLabel="Sign out"
+      cancelLabel="Cancel"
+      loading={loading}
+      onConfirm={handleLogout}
+      onAfterClose={onAfterClose}
+      onCancel={onCancel}
+      onOpenChange={(isOpen) => !isOpen && onCancel()}
+    />
   );
 }
 
