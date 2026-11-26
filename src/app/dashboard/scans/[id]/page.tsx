@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { Layers, Clock, Building2 } from 'lucide-react';
+import { ArrowRight, Layers, Clock, Building2 } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
@@ -312,9 +312,10 @@ export default function ScanDetailPage() {
                         {scan.bulk_scan_id && (
                             <Link
                                 href={`/dashboard/scans/bulk/${scan.bulk_scan_id}`}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs text-[var(--text-secondary)] no-underline transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)]"
+                                className="group/bulk inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--bg-card)] px-3 text-[13px] font-semibold text-[var(--accent-primary-text)] no-underline shadow-xs transition-[background-color,box-shadow] duration-200 hover:bg-[var(--accent-subtle)] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
                             >
-                                <Layers size={11} /> Part of bulk scan →
+                                <Layers size={14} aria-hidden /> Part of bulk scan
+                                <ArrowRight size={14} aria-hidden className="transition-transform duration-300 group-hover/bulk:translate-x-0.5" />
                             </Link>
                         )}
                         {scan.schedule_id && !scan.bulk_scan_id && (

@@ -225,9 +225,11 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
           role="img"
           aria-label={finishedChecks === null ? 'Tool status not loaded' : `${finishedChecks} of ${tools.length} tools finished`}
         >
-          <span className="bs-strip" aria-hidden>
+          <span className="bs-strip">
             {tools.map((tool, position) => (
-              <i key={tool.id} title={`${tool.label} · ${CELL_TEXT[states[position]]}`} style={{ backgroundColor: STATE_COLOR[states[position]] }} />
+              <i key={tool.id} data-state={states[position]} data-tip={tool.label} data-status={CELL_TEXT[states[position]]} style={{ backgroundColor: STATE_COLOR[states[position]] }}>
+                {states[position] === 'run' && <b className="bs-dot-arc" aria-hidden />}
+              </i>
             ))}
           </span>
         </div>

@@ -25,7 +25,7 @@ export default function ScanLiveRing({ percent, caption }: Props) {
 
     return (
         <div
-            className="relative mx-auto size-40 shrink-0 sm:mx-0 sm:size-44"
+            className="relative mx-auto size-28 shrink-0 sm:mx-0 sm:size-[7.5rem]"
             role="progressbar"
             aria-label="Scan progress"
             aria-valuemin={0}
@@ -60,9 +60,9 @@ export default function ScanLiveRing({ percent, caption }: Props) {
                 </g>
             </svg>
             <div className="sr-ring-text pointer-events-none absolute inset-0 grid place-content-center text-center leading-none">
-                <b className="font-mono text-[44px] font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
+                <b className="font-mono text-[30px] font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
                     {shown}
-                    <sup className="relative top-1.5 ml-px align-top text-lg font-semibold text-[var(--text-faint)]">%</sup>
+                    <sup className="relative top-1.5 ml-px align-top text-sm font-semibold text-[var(--text-faint)]">%</sup>
                 </b>
                 <small className="mt-1.5 text-xs font-medium text-[var(--text-muted)]">{caption}</small>
             </div>

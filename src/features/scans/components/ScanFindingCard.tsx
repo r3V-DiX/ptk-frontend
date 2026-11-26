@@ -1,6 +1,7 @@
 'use client';
 // src/features/scans/components/ScanFindingCard.tsx
-// One finding: severity tile, title, deadline, area and status, plus expandable technical details.
+// One finding: severity tile, title, source tool, deadline, area, risk score, times seen and status,
+// plus expandable technical details.
 // Clicking the card opens the existing finding details modal.
 
 import { useId, useState, useSyncExternalStore } from 'react';
@@ -17,7 +18,7 @@ import {
 import type { Finding } from '@/features/findings/services/findings.service';
 import { useReveal } from '@/hooks/use-reveal';
 import { getToolDisplayName } from '@/lib/config/tools';
-import type { SevKey } from '@/lib/utils/severity';
+import { cvssToSeverity, getSeverityConfig, type SevKey } from '@/lib/utils/severity';
 import {
     PRIORITY_CONFIG,
     SEVERITY_COLOR,
@@ -54,21 +55,11 @@ export const SEVERITY_LABEL: Record<SevKey, string> = {
     info: 'Notice',
 };
 
-type StatusTone = 'open' | 'fixed' | 'notice';
-
-function statusOf(finding: Finding, severity: SevKey): { label: string; tone: StatusTone } {
-    const status = (finding.status || 'open').toLowerCase();
-    if (status === 'fixed') return { label: 'Fixed', tone: 'fixed' };
-    if (status === 'open') return severity === 'info' ? { label: 'Notice', tone: 'notice' } : { label: 'Open', tone: 'open' };
-    const readable = status.replace(/_/g, ' ');
-    return { label: readable.charAt(0).toUpperCase() + readable.slice(1), tone: 'notice' };
+/** Real CVSS only. Findings the scanner did not score show "Not scored", never an estimate. */
+function readScore(finding: Finding): number | null {
+    const raw = finding.cvss_score;
+    return typeof raw === 'number' && Number.isFinite(raw) ? Math.min(10, Math.max(0, raw)) : null;
 }
-
-const STATUS_CLASS: Record<StatusTone, string> = {
-    open: 'bg-[color-mix(in_srgb,var(--warn)_11%,var(--bg-card))] text-[var(--warn)]',
-    fixed: 'bg-[color-mix(in_srgb,var(--status-success)_11%,var(--bg-card))] text-[var(--status-success)]',
-    notice: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]',
-};
 
 export default function ScanFindingCard({ finding, index, onSelectFinding, strict = false }: Props) {
     const [open, setOpen] = useState(false);
@@ -83,7 +74,9 @@ export default function ScanFindingCard({ finding, index, onSelectFinding, stric
     const color = SEVERITY_COLOR[severity];
     const Icon = SEVERITY_ICON[severity];
     const priority = PRIORITY_CONFIG[priorityOf(severity)];
-    const status = statusOf(finding, severity);
+    const score = readScore(finding);
+    const rating = score === null ? null : score === 0 ? 'None' : getSeverityConfig(cvssToSeverity(score)).label;
+    const occurrences = Math.max(1, finding.occurrence_count || 1);
 
     const toggleDetails = () => {
         if (!open) {
@@ -102,11 +95,11 @@ export default function ScanFindingCard({ finding, index, onSelectFinding, stric
             <button
                 type="button"
                 onClick={() => onSelectFinding(finding)}
-                className="sr-main grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3.5 px-5 pb-2 pt-4 text-left group-data-[density=compact]/list:items-center group-data-[density=compact]/list:py-3 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-3"
+                className="sr-main grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-3.5 px-5 pb-2 pt-4 text-left group-data-[density=compact]/list:items-center group-data-[density=compact]/list:py-3 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-3"
             >
                 <span
-                    className="sr-tile grid size-10 place-items-center rounded-[11px] group-data-[density=compact]/list:size-8"
-                    style={{ color, backgroundColor: `color-mix(in srgb, ${color} 11%, var(--bg-card))` }}
+                    className="sr-tile grid size-10 place-items-center rounded-[11px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] group-data-[density=compact]/list:size-8"
+                    style={{ color }}
                 >
                     <Icon size={20} />
                 </span>
@@ -117,7 +110,11 @@ export default function ScanFindingCard({ finding, index, onSelectFinding, stric
                     <span className="block text-[15px] font-semibold leading-snug tracking-[-0.005em] break-words text-[var(--text-primary)] transition-colors group-hover/card:text-[var(--accent-primary-text)] group-data-[density=compact]/list:inline">
                         {finding.title}
                     </span>
-                    <span className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-[var(--text-muted)]">
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-[var(--text-muted)]">
+                        <span>
+                            Found by <span className="font-medium text-[var(--text-secondary)]">{getToolDisplayName(finding.tool)}</span>
+                        </span>
+                        <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)]" />
                         <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color }}>
                             <Clock size={13} />
                             {strict && priority.deadline.startsWith('Fix') ? (
@@ -128,19 +125,38 @@ export default function ScanFindingCard({ finding, index, onSelectFinding, stric
                                 priority.deadline
                             )}
                         </span>
-                        <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)] max-sm:hidden" />
+                        <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)]" />
                         <span className="min-w-0 truncate">{findingArea(finding)}</span>
                     </span>
                 </span>
-                <span className="flex flex-col items-end gap-2 max-sm:col-span-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
-                    <span className={`inline-flex h-[25px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold ${STATUS_CLASS[status.tone]}`}>
-                        <i className="size-1.5 rounded-full bg-current" />
-                        {status.label}
+                <span className="flex items-start self-center max-sm:col-span-full max-sm:pl-[54px] group-data-[density=compact]/list:hidden">
+                    <span className="grid w-[116px] gap-0.5 max-sm:w-auto max-sm:pr-8">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-faint)]">CVSS</span>
+                        <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                            {score === null ? (
+                                <span className="font-medium text-[var(--text-muted)]">Not scored</span>
+                            ) : (
+                                <>
+                                    {score.toFixed(1)} <span className="font-medium text-[var(--text-muted)]">{rating}</span>
+                                </>
+                            )}
+                        </span>
                     </span>
-                    <span className="inline-flex -translate-x-1.5 items-center gap-1 text-[12.5px] font-semibold text-[var(--accent-primary-text)] opacity-0 transition-[opacity,transform] duration-300 [transition-timing-function:var(--sr-ease)] group-hover/card:translate-x-0 group-hover/card:opacity-100 group-focus-within/card:translate-x-0 group-focus-within/card:opacity-100 max-sm:hidden">
+                    <span className="grid w-[96px] gap-0.5 max-sm:w-auto" title="How many times this issue has been seen across scans of the same target">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-faint)]">Seen</span>
+                        <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                            {occurrences} <span className="font-medium text-[var(--text-muted)]">{occurrences === 1 ? 'time' : 'times'}</span>
+                        </span>
+                    </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 self-center whitespace-nowrap text-[12.5px] font-semibold text-[var(--accent-primary-text)] max-sm:col-span-full max-sm:self-start max-sm:pl-[54px]">
+                    <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat pb-px transition-[background-size] duration-300 [transition-timing-function:var(--sr-ease)] group-hover/card:bg-[length:100%_1px] group-focus-within/card:bg-[length:100%_1px]">
                         Full details
-                        <ChevronRight size={14} />
                     </span>
+                    <ChevronRight
+                        size={14}
+                        className="transition-transform duration-300 [transition-timing-function:var(--sr-ease)] group-hover/card:translate-x-[3px] group-focus-within/card:translate-x-[3px]"
+                    />
                 </span>
             </button>
 
@@ -160,14 +176,11 @@ export default function ScanFindingCard({ finding, index, onSelectFinding, stric
                     Technical details
                     {unseen && <i aria-hidden className="sr-blink size-1.5 rounded-full bg-[var(--accent-primary)]" />}
                 </button>
-                <small className="ml-auto min-w-0 truncate text-xs text-[var(--text-faint)] max-sm:ml-1">
-                    Found by <span className="font-medium text-[var(--text-muted)]">{getToolDisplayName(finding.tool)}</span>
-                </small>
             </div>
 
             <div id={detailsId} className="sr-collapse sr-comfy" data-open={open} inert={!open}>
                 <div>
-                    <div className="sr-collapse-in px-5 pb-4">{opens > 0 && <ScanFindingDetails finding={finding} cycle={opens} strict={strict} />}</div>
+                    <div className="sr-collapse-in px-5 pb-4">{opens > 0 && <ScanFindingDetails finding={finding} strict={strict} />}</div>
                 </div>
             </div>
         </article>

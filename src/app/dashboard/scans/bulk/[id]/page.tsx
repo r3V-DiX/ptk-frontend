@@ -26,7 +26,6 @@ import { BulkScanHeader } from './bulk-scan-header';
 import { BulkScanConsole, VIEW_COLOR, type ToolProgress } from './bulk-scan-console';
 import { BulkScanTargetsPanel } from './bulk-scan-targets-panel';
 import { BulkScanOverview } from './bulk-scan-overview';
-import { BulkScanSeverityCards } from './bulk-scan-severity-cards';
 import { BulkScanTargets, type RowFocus } from './bulk-scan-targets';
 import { ALL_TARGETS, BulkToolResults } from './bulk-tool-results';
 import { BulkScanFindings } from './bulk-scan-findings';
@@ -380,7 +379,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         elapsedSeconds={elapsedSeconds(bulk, now)}
         canExport={canExport}
         canCancel={canCancel}
-        isFetching={data.findingsLoading}
+        isFetching={data.refreshing || data.findingsLoading}
         scheduleId={bulk.schedule_id}
         scheduleLabel={bulk.schedule_label}
         onRefresh={data.refresh}
@@ -413,7 +412,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         }
       />
 
-      <BulkScanOverview counts={counts} issues={groups.length} occurrences={findingsShown} childrenLoaded={children.length} />
+      <BulkScanOverview counts={counts} issues={groups.length} occurrences={findingsShown} childrenLoaded={children.length} live={active} />
 
       <BulkScanTargets
         childScans={children}
@@ -434,13 +433,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         onViewTools={setToolsScope}
       />
 
-      <BulkScanSeverityCards
-        counts={severityCounts}
-        severityFilter={severityFilter}
-        partialNote={findingsComplete ? null : `Counts from ${findings.length} of ${data.findingsTotal} loaded findings`}
-        onSeverityFilter={setSeverityFilter}
-      />
-
       {data.findingsError && (
         <ErrorRetryBanner error="Failed to load findings stream." compact showRequestId={false} onRetry={data.refetchFindings} />
       )}
@@ -451,9 +443,12 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         findingsReady={data.findingsReady}
         totalTargets={counts.total}
         severityFilter={severityFilter}
+        severityCounts={severityCounts}
+        severityPartialNote={findingsComplete ? null : `Counts from ${findings.length} of ${data.findingsTotal} loaded findings`}
+        onSeverityFilter={setSeverityFilter}
         isLive={data.isLive}
-        loading={data.findingsLoading}
-        onRefresh={data.refetchFindings}
+        loading={data.findingsLoading || data.findingsRefreshing}
+        onRefresh={data.refreshFindings}
         onLoadMore={data.loadMoreFindings}
         onSelectFinding={(finding, scope) => setSelected({ finding, scope })}
       />

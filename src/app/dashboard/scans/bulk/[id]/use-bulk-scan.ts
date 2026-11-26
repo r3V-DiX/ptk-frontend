@@ -130,10 +130,20 @@ export function useBulkScan(bulkId: string) {
         setFindings(previous => previous.map(finding => (finding.id === updated.id ? updated : finding)));
     }, []);
 
+    /** User-triggered refresh: keeps the loader visible for a minimum time so the click is always noticeable. */
+    const [refreshing, setRefreshing] = useState(false);
+    const [findingsRefreshing, setFindingsRefreshing] = useState(false);
+    const minDelay = () => new Promise<void>(resolve => window.setTimeout(resolve, 700));
+
     const refresh = useCallback(() => {
-        void fetchBulk();
-        void fetchFindings();
+        setRefreshing(true);
+        void Promise.all([fetchBulk(), fetchFindings(), minDelay()]).finally(() => setRefreshing(false));
     }, [fetchBulk, fetchFindings]);
+
+    const refreshFindings = useCallback(() => {
+        setFindingsRefreshing(true);
+        void Promise.all([fetchFindings(), minDelay()]).finally(() => setFindingsRefreshing(false));
+    }, [fetchFindings]);
 
     useEffect(() => {
         openedAt.current = Date.now();
@@ -221,6 +231,9 @@ export function useBulkScan(bulkId: string) {
         refreshCount,
         isLive,
         refresh,
+        refreshing,
+        refreshFindings,
+        findingsRefreshing,
         refetchFindings: fetchFindings,
         loadMoreFindings,
         replaceFinding,

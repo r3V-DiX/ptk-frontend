@@ -1,17 +1,13 @@
 'use client';
 // src/features/scans/components/ScanFindingDetails.tsx
-// Technical panel of a finding card: one facts strip (risk score, CWE, OWASP, first seen,
-// times seen), then evidence and fix steps. Mounted the first time the card is expanded,
+// Technical panel of a finding card: one facts strip (CWE, OWASP, first seen), then evidence and
+// fix steps. The risk score and times seen live in the card header, so they are not repeated here. Mounted the first time the card is expanded,
 // so long lists stay cheap. All scan text is rendered as React text, never as HTML.
 
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, WrapText } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
-import { useAfterMount } from '@/hooks/use-after-mount';
-import { useCountUp } from '@/hooks/use-count-up';
 import { ageLabelVerbose } from '@/lib/utils/time';
-import { cvssToSeverity, getSeverityConfig } from '@/lib/utils/severity';
-import { SEVERITY_COLOR } from '@/features/scans/lib/scan-metrics';
 import {
     cleanEvidence,
     copyText,
@@ -23,85 +19,14 @@ import {
 } from '@/features/scans/lib/scan-findings-utils';
 import { cssVars } from './scan-report-style';
 
-const METER_RADIUS = 38;
-const METER_CIRCUMFERENCE = 2 * Math.PI * METER_RADIUS;
-const MAX_CVSS = 10;
-const SCALE_BANDS: readonly { flex: number; color: string }[] = [
-    { flex: 4, color: SEVERITY_COLOR.low },
-    { flex: 3, color: SEVERITY_COLOR.medium },
-    { flex: 2, color: SEVERITY_COLOR.high },
-    { flex: 1, color: SEVERITY_COLOR.critical },
-];
-
 const CELL = 'sr-stag min-w-0 bg-[var(--bg-elevated)] px-4 py-3 transition-colors hover:bg-[color-mix(in_srgb,var(--sr-c)_6%,var(--bg-elevated))]';
 const LABEL = 'text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-faint)]';
 const VALUE = 'm-0 mt-0.5 break-words text-[13.5px] font-semibold text-[var(--text-primary)]';
 
-/** Real CVSS only. Findings the scanner did not score show "Not scored", never an estimate. */
-function readScore(finding: Finding): number | null {
-    const raw = finding.cvss_score;
-    return typeof raw === 'number' && Number.isFinite(raw) ? Math.min(MAX_CVSS, Math.max(0, raw)) : null;
-}
-
-/** Remounted on every open (keyed by the card), so the ring, marker and count-up replay. */
-function RiskCell({ score }: { score: number | null }) {
-    const animateIn = useAfterMount();
-    const shown = useCountUp(Math.round((score ?? 0) * 10), 900, 250) / 10;
-    const scored = score !== null;
-    const band = cvssToSeverity(score ?? 0);
-    const color = !scored || score === 0 ? 'var(--text-faint)' : SEVERITY_COLOR[band];
-    const rating = !scored ? 'Not scored' : score === 0 ? 'None' : getSeverityConfig(band).label;
-
+function FactsStrip({ finding, strict }: { finding: Finding; strict: boolean }) {
     return (
-        <div className="sr-stag col-span-2 grid min-w-0 grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3.5 bg-[var(--bg-elevated)] px-4 py-3 @3xl:col-span-1" style={cssVars({ '--n': 0 })}>
-            <dd className="relative col-start-1 row-span-2 row-start-1 m-0 size-14" aria-hidden>
-                <svg viewBox="0 0 96 96" className="size-full -rotate-90">
-                    <circle cx="48" cy="48" r={METER_RADIUS} fill="none" strokeWidth="9" style={{ stroke: 'var(--border-default)' }} />
-                    {scored && (
-                        <circle
-                            cx="48" cy="48" r={METER_RADIUS} fill="none" strokeWidth="9" strokeLinecap="round"
-                            className="transition-[stroke-dasharray] duration-1000 [transition-delay:150ms] [transition-timing-function:var(--sr-ease)]"
-                            style={{ stroke: color }}
-                            strokeDasharray={`${animateIn ? (score / MAX_CVSS) * METER_CIRCUMFERENCE : 0} ${METER_CIRCUMFERENCE}`}
-                        />
-                    )}
-                </svg>
-                <b className="absolute inset-0 grid place-items-center font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                    {scored ? shown.toFixed(1) : '–'}
-                </b>
-            </dd>
-            <dt className={`${LABEL} col-start-2 row-start-1 self-end`}>Risk score (CVSS)</dt>
-            <dd className="col-start-2 row-start-2 m-0 grid min-w-0 gap-0.5 self-start">
-                <span className="sr-only">{scored ? `${score.toFixed(1)} out of 10, ` : ''}{rating}</span>
-                <b className="text-sm" style={{ color }} aria-hidden>{rating}</b>
-                {scored ? (
-                    <span className="mt-1 block w-full max-w-[132px]" aria-hidden>
-                        <span className="flex h-1.5 gap-0.5">
-                            {SCALE_BANDS.map(({ flex, color: bandColor }) => (
-                                <i key={bandColor} className="rounded-[3px] opacity-35" style={{ flex, backgroundColor: bandColor }} />
-                            ))}
-                        </span>
-                        <span className="relative block h-[9px]">
-                            <u
-                                className="absolute top-0.5 -translate-x-[5px] border-x-[5px] border-b-[6px] border-x-transparent border-b-[var(--text-primary)] transition-[left] duration-[1100ms] [transition-delay:250ms] [transition-timing-function:var(--sr-ease)]"
-                                style={{ left: animateIn ? `${(score / MAX_CVSS) * 100}%` : '0%' }}
-                            />
-                        </span>
-                    </span>
-                ) : (
-                    <small className="text-[11.5px] text-[var(--text-muted)]">Not scored by this check</small>
-                )}
-        </dd>
-        </div>
-    );
-}
-
-function FactsStrip({ finding, cycle, strict }: { finding: Finding; cycle: number; strict: boolean }) {
-    const occurrences = Math.max(1, finding.occurrence_count || 1);
-    return (
-        <dl className="m-0 mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--border-subtle)] @3xl:grid-cols-[minmax(230px,1.5fr)_repeat(4,minmax(0,1fr))]">
-            <RiskCell key={cycle} score={readScore(finding)} />
-            <div className={CELL} style={cssVars({ '--n': 1 })}>
+        <dl className="m-0 mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--border-subtle)] @3xl:grid-cols-3">
+            <div className={CELL} style={cssVars({ '--n': 0 })}>
                 <dt className={LABEL}>Weakness (CWE)</dt>
                 <dd className={`${VALUE} font-mono`}>
                     {(() => {
@@ -124,21 +49,17 @@ function FactsStrip({ finding, cycle, strict }: { finding: Finding; cycle: numbe
                     })()}
                 </dd>
             </div>
-            <div className={CELL} style={cssVars({ '--n': 2 })}>
+            <div className={CELL} style={cssVars({ '--n': 1 })}>
                 <dt className={LABEL}>OWASP category</dt>
                 <dd className={`${VALUE} font-mono`}>{normaliseCategory(finding.owasp_category) ?? '—'}</dd>
             </div>
-            <div className={CELL} style={cssVars({ '--n': 3 })}>
+            <div className={CELL} style={cssVars({ '--n': 2 })}>
                 <dt className={LABEL}>First seen</dt>
                 <dd className={VALUE}>
                     {strict
                         ? finding.first_seen ? ageLabelVerbose(finding.first_seen) : <span className="font-medium text-[var(--text-muted)]">Not recorded</span>
                         : ageLabelVerbose(finding.first_seen ?? finding.created_at)}
                 </dd>
-            </div>
-            <div className={CELL} style={cssVars({ '--n': 4 })}>
-                <dt className={LABEL}>Times seen</dt>
-                <dd className={VALUE}>{occurrences} {occurrences === 1 ? 'time' : 'times'}</dd>
             </div>
         </dl>
     );
@@ -245,13 +166,11 @@ function FixSteps({ steps }: { steps: string[] }) {
 
 interface Props {
     finding: Finding;
-    /** Increments on every open; remounts the animated risk cell so it replays. */
-    cycle: number;
     /** Bulk Scan: show only what the API recorded (no substituted dates, no line numbers) and say what it does not tell. */
     strict?: boolean;
 }
 
-export default function ScanFindingDetails({ finding, cycle, strict = false }: Props) {
+export default function ScanFindingDetails({ finding, strict = false }: Props) {
     const steps = getFixSteps(finding);
     const evidence = typeof finding.evidence === 'string' ? finding.evidence.trim() : '';
     const hasEvidence = evidence !== '';
@@ -259,11 +178,11 @@ export default function ScanFindingDetails({ finding, cycle, strict = false }: P
 
     return (
         <div className="@container border-t border-dashed border-[var(--border-strong)] pt-3.5">
-            <FactsStrip finding={finding} cycle={cycle} strict={strict} />
+            <FactsStrip finding={finding} strict={strict} />
             {strict && (
                 <p className="m-0 -mt-2 mb-4 text-[11.5px] leading-snug text-[var(--text-muted)]">
-                    CVSS, CWE and OWASP are taken from the finding record; the scan data does not say whether the scanner reported them or the
-                    platform filled them in. Times seen counts this issue across all scans of the same target.
+                    CWE and OWASP are taken from the finding record; the scan data does not say whether the scanner reported them or the
+                    platform filled them in.
                 </p>
             )}
             {(hasEvidence || hasFix) && (

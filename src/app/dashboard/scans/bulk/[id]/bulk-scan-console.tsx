@@ -4,6 +4,7 @@
 // and the targets panel.
 
 import React from 'react';
+import { Sparkles } from 'lucide-react';
 import { getScoreBand, formatClock, pluralise } from '@/features/scans/lib/scan-metrics';
 import type { AverageScore, BulkCounts, BulkView, ConsolidationProgress, ToolOutcome } from './bulk-scan-model';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -284,23 +285,24 @@ export function BulkScanConsole({
             <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
               Active tools
             </div>
-            <div className="bs-tools mt-2 grid gap-x-5 gap-y-2.5 text-left">
+            <div className="bs-tools mt-2.5 grid gap-x-7 gap-y-2.5 text-left">
               {tools.map((tool) => {
                 const complete = tool.total > 0 && tool.finished >= tool.total;
                 return (
-                  <div key={tool.tool} className="grid gap-1.5">
-                    <span className="flex justify-between gap-2 text-xs font-semibold text-[var(--text-muted)]">
-                      <span className="min-w-0 [overflow-wrap:anywhere]" title={tool.label}>{tool.label}</span>
-                      <b className="shrink-0 font-semibold tabular-nums" style={{ color: complete ? 'var(--status-success)' : 'var(--text-primary)' }}>
+                  <div key={tool.tool} className="grid min-w-0 gap-1">
+                    <span className="flex min-w-0 items-baseline justify-between gap-2 text-[11.5px] font-medium text-[var(--text-muted)]">
+                      <span className="min-w-0 truncate" title={tool.label}>{tool.label}</span>
+                      <b className="shrink-0 text-[11px] font-semibold tabular-nums" style={{ color: complete ? 'var(--accent-primary)' : 'var(--text-primary)' }}>
                         {tool.finished}/{tool.total}
                       </b>
                     </span>
-                    <span className="bs-tool-bar h-[5px] overflow-hidden rounded-[3px] bg-[color-mix(in_srgb,var(--text-primary)_8%,transparent)]" aria-hidden>
+                    <span className="bs-tool-bar h-[3px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--text-primary)_8%,transparent)]" aria-hidden>
                       <i
-                        className="bs-tool-fill block h-full w-full rounded-[3px]"
+                        className="bs-tool-fill block h-full w-full rounded-full"
+                        data-state={complete ? 'done' : tool.finished > 0 ? 'active' : 'idle'}
                         style={{
                           transform: `scaleX(${tool.total > 0 ? tool.finished / tool.total : 0})`,
-                          backgroundColor: complete ? 'var(--status-success)' : 'var(--c)',
+                          backgroundColor: 'var(--accent-primary)',
                         }}
                       />
                     </span>
@@ -313,7 +315,10 @@ export function BulkScanConsole({
 
         {showConsolidation && consolidation && (
           <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3 text-left" data-testid="bulk-ai-consolidation">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">AI Finding Consolidation</div>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              <Sparkles size={13} className={consolidation.running > 0 ? 'bs-ai-spark text-[var(--accent-primary)]' : 'text-[var(--text-faint)]'} aria-hidden />
+              AI Finding Consolidation
+            </div>
             <div className="mt-2 grid gap-1.5">
               <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs font-semibold text-[var(--text-muted)]">
                 <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -330,19 +335,17 @@ export function BulkScanConsole({
                 </span>
                 <b
                   className="shrink-0 font-semibold tabular-nums"
-                  style={{ color: consolidation.finished >= consolidation.total ? 'var(--status-success)' : 'var(--text-primary)' }}
+                  style={{ color: consolidation.finished >= consolidation.total ? 'var(--accent-primary)' : 'var(--text-primary)' }}
                 >
                   {consolidation.finished}/{consolidation.total}
                 </b>
               </span>
-              <span className="bs-tool-bar h-[5px] overflow-hidden rounded-[3px] bg-[color-mix(in_srgb,var(--text-primary)_8%,transparent)]" aria-hidden>
+              <span className="bs-ai-bar" data-working={consolidation.running > 0 && consolidation.finished < consolidation.total} aria-hidden>
                 <i
-                  className="bs-tool-fill block h-full w-full rounded-[3px]"
-                  style={{
-                    transform: `scaleX(${consolidation.total > 0 ? consolidation.finished / consolidation.total : 0})`,
-                    backgroundColor: consolidation.finished >= consolidation.total ? 'var(--status-success)' : 'var(--c)',
-                  }}
+                  className="bs-ai-fill"
+                  style={{ transform: `scaleX(${consolidation.total > 0 ? consolidation.finished / consolidation.total : 0})` }}
                 />
+                <i className="bs-ai-flow" />
               </span>
             </div>
           </div>

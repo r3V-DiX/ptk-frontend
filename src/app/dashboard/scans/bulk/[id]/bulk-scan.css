@@ -116,8 +116,54 @@
   0%, 60%, 100% { transform: none; opacity: 0.35; }
   30%           { transform: translateY(-4px); opacity: 1; }
 }
-.bs-strip { display: flex; gap: 2px; }
-.bs-strip i { flex: 1 1 0; height: 6px; min-width: 2px; border-radius: 3px; }
+.bs-strip { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, 16px); justify-content: start; gap: 9px 8px; }
+.bs-strip i {
+  position: relative; display: block; width: 16px; height: 16px; border-radius: 50%;
+  box-sizing: border-box; border: 1.5px solid transparent;
+  transition: background-color 0.5s var(--bs-ease), border-color 0.5s var(--bs-ease), transform 0.4s var(--bs-ease);
+}
+/* waiting / skipped / not loaded: hollow ring */
+.bs-strip i:is([data-state="wait"], [data-state="unknown"], [data-state="skip"]) { background: transparent !important; border-color: var(--border-strong); }
+/* running: ring with a soft inner dot */
+.bs-strip i[data-state="run"] { background: transparent !important; border-color: color-mix(in srgb, var(--accent-primary) 22%, transparent); animation: bs-dot-pulse 2s ease-out infinite; }
+.bs-strip i[data-state="run"]::after {
+  content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--accent-primary);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--accent-primary) 70%, transparent);
+  animation: bs-dot-breathe 1.6s ease-in-out infinite;
+}
+/* A tapered arc spinning on the circle's own edge. */
+.bs-dot-arc {
+  position: absolute; inset: -1.5px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 30%, color-mix(in srgb, var(--accent-primary) 35%, transparent) 62%, var(--accent-primary) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation: bs-dot-spin 1s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+@keyframes bs-dot-spin { to { transform: rotate(360deg); } }
+@keyframes bs-dot-breathe { 0%, 100% { transform: scale(0.8); opacity: 0.75; } 50% { transform: scale(1.2); opacity: 1; } }
+/* done: filled with a check */
+.bs-strip i[data-state="done"] { animation: bs-dot-pop 0.5s var(--bs-ease); }
+.bs-strip i[data-state="done"]::after {
+  content: ""; position: absolute; left: 4.5px; top: 2px; width: 3px; height: 6px;
+  border: solid #fff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+/* failed: filled with a cross */
+.bs-strip i[data-state="fail"]::after { content: "\00d7"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 600 12px/1 var(--font-sans); }
+/* Instant tooltip with the tool name and its status. */
+.bs-strip i::before {
+  content: attr(data-tip) " · " attr(data-status);
+  position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 20;
+  padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+  font: 500 11.5px/1.2 var(--font-sans); color: var(--bg-card); background: var(--text-primary);
+  opacity: 0; transform: translate(-50%, 4px); transition: opacity 0.15s var(--bs-ease), transform 0.2s var(--bs-ease);
+}
+.bs-strip i:hover::before { opacity: 1; transform: translate(-50%, 0); }
+@keyframes bs-dot-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes bs-dot-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-primary) 28%, transparent); }
+  100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-primary) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .bs-strip i, .bs-strip i::after, .bs-dot-arc { animation: none !important; transition: none; } }
 .bs-tool-bar { position: relative; }
 .bs-console[data-phase="start"] .bs-tool-bar::after {
   content: "";
@@ -127,7 +173,18 @@
   background-size: 200% 100%;
   animation: bs-shim 1.4s linear infinite;
 }
-.bs-tool-fill { transition: transform 0.7s var(--bs-ease); transform-origin: left; }
+.bs-tool-fill { position: relative; overflow: hidden; transition: transform 0.9s var(--bs-ease), background-color 0.5s; transform-origin: left; }
+/* In progress: a soft light glides along the filled part. */
+.bs-tool-fill[data-state="active"]::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  transform: translateX(-100%); animation: bs-tool-glide 1.8s var(--bs-ease) infinite;
+}
+/* Just finished: one brief brightening. */
+.bs-tool-fill[data-state="done"] { animation: bs-tool-done 0.9s var(--bs-ease) 1; }
+@keyframes bs-tool-glide { 0% { transform: translateX(-100%); } 70%, 100% { transform: translateX(100%); } }
+@keyframes bs-tool-done { 0% { filter: brightness(1.35); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .bs-tool-fill[data-state] , .bs-tool-fill[data-state]::after { animation: none; } }
 
 /* ── Target matrix ────────────────────────────────────────────────────────── */
 .bs-mx { --bs-cell: 30px; container: bs-mx / inline-size; }
@@ -434,4 +491,51 @@
 @container bs-mid (min-width: 520px) {
   .bs-top { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
   .bs-stats { align-self: auto; }
+}
+
+/* ── AI finding consolidation: a distinct, calmer "thinking" bar ─────────── */
+.bs-ai-bar {
+  position: relative; display: block; height: 4px; overflow: hidden; border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--border-subtle));
+}
+.bs-ai-fill {
+  position: absolute; inset: 0; display: block; transform-origin: left; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-primary), color-mix(in srgb, var(--accent-primary) 45%, white));
+  transition: transform 0.9s var(--bs-ease);
+}
+.bs-ai-flow {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: inherit; opacity: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-primary) 70%, white), transparent);
+  filter: blur(0.5px);
+}
+.bs-ai-bar[data-working="true"] .bs-ai-flow { opacity: 1; animation: bs-ai-flow 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.bs-ai-bar[data-working="true"] { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent-primary) 40%, transparent); }
+@keyframes bs-ai-flow { 0% { transform: translateX(-100%); } 100% { transform: translateX(263%); } }
+.bs-ai-spark { animation: bs-ai-spark 2.4s ease-in-out infinite; transform-origin: center; }
+@keyframes bs-ai-spark {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.75; }
+  50% { transform: scale(1.18) rotate(14deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .bs-ai-flow, .bs-ai-spark { animation: none !important; } .bs-ai-fill { transition: none; } }
+
+/* ── Overview cards while the scan is in progress ────────────────────────── */
+/* A hairline of light travels along the top edge of the whole card. */
+.bs-ov[data-live="true"]::before {
+  content: ""; position: absolute; top: 0; left: 0; z-index: 2; width: 30%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+  animation: bs-ov-travel 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes bs-ov-travel { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+/* Live cells: a soft glow breathes along the bottom edge. */
+.bs-ov-cell[data-live="true"]::after {
+  content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-primary) 55%, transparent), transparent);
+  animation: bs-ov-breathe 2.6s ease-in-out infinite;
+}
+@keyframes bs-ov-breathe { 0%, 100% { opacity: 0.25; transform: scaleX(0.6); } 50% { opacity: 1; transform: scaleX(1); } }
+/* A figure that just changed lifts briefly. */
+.bs-ov-cell[data-live="true"] .bs-ov-num { animation: bs-ov-bump 0.7s var(--bs-ease); }
+@keyframes bs-ov-bump { 0% { transform: translateY(5px); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .bs-ov[data-live="true"]::before, .bs-ov-cell[data-live="true"]::after, .bs-ov-cell[data-live="true"] .bs-ov-num { animation: none; }
 }

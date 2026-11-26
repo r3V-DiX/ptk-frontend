@@ -68,7 +68,7 @@ function Stat({ label, value, bump = false }: { label: string; value: string | n
     return (
         <div className="grid gap-0.5 border-l border-[var(--border-subtle)] px-4 first:border-l-0 first:pl-0 sm:px-6">
             <small className="text-[11.5px] font-medium text-[var(--text-muted)]">{label}</small>
-            <b key={bump ? value : undefined} className={`${bump ? 'sr-bump ' : ''}font-mono text-xl font-bold leading-tight tracking-tight text-[var(--text-primary)] tabular-nums`}>
+            <b key={bump ? value : undefined} className={`${bump ? 'sr-bump ' : ''}font-mono text-lg font-bold leading-tight tracking-tight text-[var(--text-primary)] tabular-nums`}>
                 {value}
             </b>
         </div>
@@ -101,7 +101,7 @@ export default function ScanLiveConsole({
             data-mode={summary.mode}
             data-paused={hidden}
             aria-label="Scan progress"
-            className={`sr-live sr-rv grid grid-cols-1 items-center gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8 sm:p-7 xl:grid-cols-[auto_minmax(0,1fr)_18rem] ${leaving ? 'sr-live-leave' : ''}`}
+            className={`sr-live sr-rv grid grid-cols-1 items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-5 sm:px-6 sm:py-3 xl:grid-cols-[auto_minmax(0,1fr)_18rem] ${leaving ? 'sr-live-leave' : ''}`}
         >
             <ScanLiveRing percent={percent} caption={caption} />
 
@@ -114,18 +114,18 @@ export default function ScanLiveConsole({
                     </span>
                 </div>
                 <div aria-live="polite" aria-atomic="true">
-                    <h2 className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-xl font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-2xl">
+                    <h2 className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-lg font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-[22px]">
                         <span>{summary.lead}</span>
                         {summary.subject && (
                             <span className="sr-now"><span key={summary.subject} title={summary.subject}>{summary.subject}</span></span>
                         )}
                         {summary.mode === 'running' && <span className="sr-dotz" aria-hidden><i /><i /><i /></span>}
                     </h2>
-                    <p key={summary.activity} className="sr-activity mt-2 min-h-[22px] text-sm text-[var(--text-secondary)]">
+                    <p key={summary.activity} className="sr-activity mt-1 min-h-[20px] text-sm text-[var(--text-secondary)]">
                         {summary.activity}
                     </p>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-y-3">
+                <div className="mt-2.5 flex flex-wrap gap-y-2">
                     <Stat label="Elapsed" value={elapsedSeconds === null ? '—' : formatClock(elapsedSeconds)} />
                     <Stat label="Checks done" value={`${finishedChecks} / ${totalChecks}`} bump />
                     <Stat label="Findings so far" value={findingsCount ?? '—'} bump />
@@ -134,14 +134,14 @@ export default function ScanLiveConsole({
 
             <div
                 data-ready={ready}
-                className="sr-side min-h-[9.5rem] border-t border-[var(--border-subtle)] pt-5 sm:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0 xl:py-1 xl:pl-7 xl:pt-1"
+                className="sr-side min-h-[6.5rem] border-t border-[var(--border-subtle)] pt-4 sm:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0 xl:py-1 xl:pl-7 xl:pt-1"
             >
                 <div className="sr-side-lock" inert={ready}>
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                         <Lock size={13} className="text-[var(--text-faint)]" aria-hidden />
                         Your security score
                     </span>
-                    <div className="font-mono text-[40px] font-bold leading-none tracking-tight text-[var(--border-default)]" aria-hidden>––</div>
+                    <div className="font-mono text-[32px] font-bold leading-none tracking-tight text-[var(--border-default)]" aria-hidden>––</div>
                     <div className="sr-shimmer h-2.5 rounded-md bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)] shadow-[inset_0_0_0_1px_var(--border-subtle)]" aria-hidden />
                     <p className="m-0 text-[12.5px] text-[var(--text-muted)]">{lockedMessage(summary, scoreUnavailable)}</p>
                     {canViewPartial && (

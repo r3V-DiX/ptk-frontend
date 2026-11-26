@@ -30,9 +30,9 @@ export default function ScanChecksCard({ checks, consolidation, finishedChecks, 
             style={stagger(2)}
             data-paused={hidden}
             aria-labelledby="scan-checks-title"
-            className={`sr-rv rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs ${leaving ? 'sr-live-leave' : ''}`}
+            className={`sr-rv rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs ${leaving ? 'sr-live-leave' : ''}`}
         >
-            <div className="mb-3.5 flex items-center gap-2.5">
+            <div className="mb-3 flex items-center gap-2.5">
                 <h3 id="scan-checks-title" className="m-0 text-sm font-semibold text-[var(--text-primary)]">Checks</h3>
                 <small className="text-[12.5px] text-[var(--text-muted)]">{finishedChecks} of {totalChecks} finished</small>
                 <span className="ml-auto hidden h-1 w-36 overflow-hidden rounded-sm bg-[var(--border-subtle)] sm:block" aria-hidden>
@@ -46,7 +46,7 @@ export default function ScanChecksCard({ checks, consolidation, finishedChecks, 
                 <p className="m-0 text-[13px] text-[var(--text-muted)]">Waiting for the check list…</p>
             ) : (
                 <ul
-                    className="m-0 grid list-none gap-2.5 p-0 [grid-template-columns:repeat(auto-fit,minmax(12.5rem,1fr))]"
+                    className="m-0 grid list-none gap-2 p-0 [grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))]"
                     style={{ maxWidth: `${steps.length * MAX_STEP_REM}rem` }}
                 >
                     {steps.map((check, index) => (

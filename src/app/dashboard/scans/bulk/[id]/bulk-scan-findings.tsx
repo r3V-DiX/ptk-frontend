@@ -5,10 +5,11 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Radar, RefreshCw, Search } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
-import { findingSeverity, pluralise } from '@/features/scans/lib/scan-metrics';
+import { findingSeverity, pluralise, type SeverityCounts } from '@/features/scans/lib/scan-metrics';
 import { useFlipList } from '@/features/scans/hooks/use-flip-list';
 import { useNewFindingIds } from '@/features/scans/hooks/use-new-finding-ids';
 import { consolidateFindings, findingScanId, scanLabels, type FindingGroup } from './bulk-scan-model';
+import { BulkSeverityFilter } from './bulk-scan-severity-cards';
 import { onSpotlightMove } from './use-page-utils';
 import ScanFindingCard from '@/features/scans/components/ScanFindingCard';
 import '@/features/scans/components/scan-report.css';
@@ -22,6 +23,9 @@ interface BulkScanFindingsProps {
   findingsReady: boolean;
   totalTargets: number;
   severityFilter: string;
+  severityCounts: SeverityCounts;
+  severityPartialNote: string | null;
+  onSeverityFilter: (severity: string) => void;
   isLive: boolean;
   loading: boolean;
   onRefresh: () => void;
@@ -81,6 +85,9 @@ export function BulkScanFindings({
   findingsReady,
   totalTargets,
   severityFilter,
+  severityCounts,
+  severityPartialNote,
+  onSeverityFilter,
   isLive,
   loading,
   onRefresh,
@@ -161,6 +168,15 @@ export function BulkScanFindings({
             ))}
           </select>
         )}
+        <BulkSeverityFilter
+          counts={severityCounts}
+          severityFilter={severityFilter}
+          partialNote={severityPartialNote}
+          onSeverityFilter={(severity) => {
+            onSeverityFilter(severity);
+            setLimit(PAGE_ROWS);
+          }}
+        />
         <button
           type="button"
           onClick={onRefresh}

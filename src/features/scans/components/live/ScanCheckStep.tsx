@@ -32,43 +32,41 @@ function StateIcon({ state, index, internal }: { state: CheckState; index: numbe
     }
 }
 
+// Neutral tiles with a hairline border; only the glyph carries the state, so nothing competes with the findings count.
 const TILE_CLASS: Record<CheckState, string> = {
-    queued: 'text-[var(--text-faint)] bg-[color-mix(in_srgb,var(--text-primary)_6%,transparent)]',
-    skipped: 'text-[var(--text-faint)] bg-[color-mix(in_srgb,var(--text-primary)_6%,transparent)]',
-    running: 'text-[var(--accent-primary)] bg-[var(--accent-subtle)]',
-    done: 'text-[var(--status-success)] bg-[color-mix(in_srgb,var(--status-success)_12%,var(--bg-card))]',
-    failed: 'text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,var(--bg-card))]',
-    timed_out: 'text-[var(--status-error)] bg-[color-mix(in_srgb,var(--status-error)_12%,var(--bg-card))]',
+    queued: 'text-[var(--text-faint)] border-[var(--border-subtle)] bg-transparent',
+    skipped: 'text-[var(--text-faint)] border-[var(--border-subtle)] bg-transparent',
+    running: 'text-[var(--accent-primary)] border-[color-mix(in_srgb,var(--accent-primary)_30%,var(--border-subtle))] bg-[var(--bg-card)]',
+    done: 'text-[var(--accent-primary)] border-[var(--border-default)] bg-[var(--bg-card)]',
+    failed: 'text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,var(--border-subtle))] bg-[var(--bg-card)]',
+    timed_out: 'text-[var(--status-error)] border-[color-mix(in_srgb,var(--status-error)_30%,var(--border-subtle))] bg-[var(--bg-card)]',
 };
 
 export default function ScanCheckStep({ check, index }: { check: LiveCheck; index: number }) {
     const { state } = check;
     const hasFindings = check.findings > 0;
+    const showResult = state === 'done' && !check.internal;
     return (
         <li
             data-state={state}
-            className="sr-step grid min-h-[6.75rem] content-start gap-2.5 rounded-[13px] border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5"
+            className="sr-step grid min-h-[3.75rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
         >
-            <span className={`sr-step-tile relative grid size-[30px] place-items-center ${state === 'running' ? 'rounded-full' : 'rounded-[10px]'} text-xs font-bold ${TILE_CLASS[state]}`}>
+            <span className={`sr-step-tile relative grid size-[30px] place-items-center ${state === 'running' ? 'rounded-full' : 'rounded-[10px]'} border text-xs font-bold ${TILE_CLASS[state]}`}>
                 <StateIcon state={state} index={index} internal={Boolean(check.internal)} />
             </span>
-            {state === 'done' && !check.internal && (
-                <span
-                    className={`sr-step-badge absolute right-3 top-3 rounded-full px-2 py-px text-[11px] font-bold ${
-                        hasFindings
-                            ? 'bg-[color-mix(in_srgb,var(--sev-high)_12%,transparent)] text-[var(--sev-high)]'
-                            : 'bg-[color-mix(in_srgb,var(--status-success)_11%,transparent)] text-[var(--status-success)]'
-                    }`}
-                >
-                    {hasFindings ? pluralise(check.findings, 'finding') : 'Clear'}
-                </span>
-            )}
-            <div className="grid min-w-0 gap-0.5">
-                <b title={check.name} className="line-clamp-2 break-words text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+            <div className="grid min-w-0 gap-px">
+                <b title={check.name} className="truncate text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
                     {check.name}
                 </b>
-                <small className={`text-xs ${state === 'running' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}`}>
+                <small className={`flex items-center gap-1.5 truncate text-xs ${state === 'running' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}`}>
                     {STATE_LABEL[state]}
+                    {showResult && (
+                        <span className="sr-step-badge inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                            <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)]" />
+                            {hasFindings && <i aria-hidden className="size-[5px] rounded-full bg-[var(--sev-high)]" />}
+                            {hasFindings ? pluralise(check.findings, 'finding') : 'Clear'}
+                        </span>
+                    )}
                 </small>
             </div>
             <span className="sr-only">
