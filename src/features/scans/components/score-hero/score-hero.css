@@ -1,0 +1,121 @@
+/* src/features/scans/components/score-hero/score-hero.css
+   Motion for the score hero card. Colours come from theme tokens; layout lives in the components.
+   Animates transform, opacity and stroke-dash only. Easing tokens and the reduced-motion reset
+   come from scan-report.css (.sr-root). The .sh-go class is added one frame after mount. */
+
+/* ── Card ─────────────────────────────────────────────────────────────────── */
+.sh-card { position: relative; overflow: hidden; }
+
+/* ── Ring ─────────────────────────────────────────────────────────────────── */
+.sh-ring { transition: transform 0.5s var(--sr-spring); }
+.sh-ring:hover { transform: scale(1.06); }
+.sh-ring-ticks { transform-box: fill-box; transform-origin: center; animation: sh-orbit 120s linear infinite reverse; transition: stroke 0.3s; }
+.sh-ring:hover .sh-ring-ticks { animation-duration: 25s; }
+.sh-ring-cap { transition: transform 1.7s var(--sr-ease) 0.25s; filter: drop-shadow(0 0 5px var(--gc)); }
+.sh-ring-cap circle { animation: sh-cap 2.8s var(--sr-ease) 2s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sh-cap { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+.sh-ring-arc { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gc) 40%, transparent)); }
+.sh-ring-label { transition: transform 0.4s var(--sr-spring); }
+.sh-ring:hover .sh-ring-label { transform: scale(1.08); }
+.sh-ring-dash {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sh-orbit 40s linear infinite;
+  transition: stroke 0.3s;
+}
+.sh-ring:hover .sh-ring-dash { animation-duration: 9s; stroke: var(--gc); }
+@keyframes sh-orbit { to { transform: rotate(360deg); } }
+.sh-ring-arc { transition: stroke-dasharray 1.7s var(--sr-ease) 0.25s, stroke-width 0.3s; }
+.sh-ring:hover .sh-ring-arc { stroke-width: 11; }
+.sh-halo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--gc);
+  opacity: 0;
+  pointer-events: none;
+  animation: sh-halo 3.2s var(--sr-ease) 2s infinite;
+}
+@keyframes sh-halo {
+  0%   { transform: scale(0.92); opacity: 0.3; }
+  100% { transform: scale(1.16); opacity: 0; }
+}
+
+/* ── Risk dot ─────────────────────────────────────────────────────────────── */
+.sh-risk-dot { animation: sh-risk 2.4s infinite; }
+@keyframes sh-risk {
+  0%   { transform: scale(1); opacity: 1; }
+  70%  { transform: scale(1.5); opacity: 0.55; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── Impact bars ──────────────────────────────────────────────────────────── */
+.sh-row { transition: background-color 0.25s, transform 0.3s var(--sr-ease), opacity 0.25s; }
+.sh-row:is(:hover, :focus-visible) { transform: translateX(3px); background-color: var(--bg-elevated); }
+.sh-rows:is(:hover, :has(.sh-row:focus-visible)) .sh-row:not(:hover, :focus-visible) { opacity: 0.45; }
+.sh-dot { transition: transform 0.3s var(--sr-spring); }
+.sh-row:is(:hover, :focus-visible) .sh-dot { transform: scale(1.4); }
+.sh-bar {
+  position: relative;
+  overflow: hidden;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.1s var(--sr-ease) calc(var(--k) * 140ms + 600ms);
+}
+.sh-go .sh-bar { transform: none; }
+.sh-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.5) 50%, transparent 70%);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+.sh-go .sh-bar::after { animation: sh-shine 1.4s var(--sr-ease) calc(var(--k) * 140ms + 1.5s) both; }
+@keyframes sh-shine {
+  0%   { transform: translateX(-100%); opacity: 1; }
+  100% { transform: translateX(100%); opacity: 1; }
+}
+
+/* ── Score history chart ──────────────────────────────────────────────────── */
+.sh-area { opacity: 0; transition: opacity 1.2s var(--sr-ease) 1s; }
+.sh-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.8s var(--sr-ease) 0.4s;
+  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--accent-primary) 30%, transparent));
+}
+.sh-node {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.6s var(--sr-ease), transform 0.7s var(--sr-spring);
+  transition-delay: calc(0.5s + var(--i) * var(--step));
+}
+.sh-go .sh-area { opacity: 1; }
+.sh-go .sh-line { stroke-dashoffset: 0; }
+.sh-go .sh-node { opacity: 1; transform: none; }
+.sh-node-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.3s, transform 0.4s var(--sr-spring);
+}
+.sh-node[data-active] .sh-node-ring { opacity: 0.18; transform: none; }
+.sh-chip { animation: sh-pop 0.6s var(--sr-spring) 1.6s both; }
+@keyframes sh-pop {
+  from { opacity: 0; transform: scale(0.7); }
+  to   { opacity: 1; transform: none; }
+}
+.sh-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  max-width: 100%;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s var(--sr-ease), transform 0.2s var(--sr-ease);
+  pointer-events: none;
+}
+.sh-tip[data-on] { opacity: 1; transform: none; }
+.sh-tip[data-align="mid"] { translate: -50% 0; }

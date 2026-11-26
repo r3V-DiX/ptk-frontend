@@ -1,39 +1,67 @@
 'use client';
 // src/app/dashboard/scans/[id]/page.tsx
 // Scan Workspace — Sprint 5.2 information architecture.
-// Layout: Breadcrumbs → Unified Command Card (Header + Progress + 3-KPI & 5-Sev Grid) → Workspace Tabs
+// Layout: Header → Score hero → Results by area → Workspace tabs → Active tab panel
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import Link from 'next/link';
-import { ArrowLeft, Layers, Clock, Building2 } from 'lucide-react';
+import { ArrowRight, Layers, Clock, Building2 } from 'lucide-react';
 import { enterIn } from '@/lib/animations';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { useScanDetail } from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
+import {
+    computeScore,
+    countBySeverity,
+    formatClock,
+    type PriorityId,
+} from '@/features/scans/lib/scan-metrics';
+import { countDoneChecks, deriveChecks, deriveConsolidationStep, resolvePercent, summariseLiveScan } from '@/features/scans/lib/scan-live';
+import { useElapsedSeconds } from '@/features/scans/hooks/use-elapsed';
+import { useScanHandoff } from '@/features/scans/hooks/use-scan-handoff';
+import type { SevKey } from '@/lib/utils/severity';
 import ScanDetailPageModals from '@/features/scans/components/ScanDetailPageModals';
 import SubfinderNmapBanner from '@/features/scans/components/SubfinderNmapBanner';
 import ScanHeader from '@/features/scans/components/ScanHeader';
 import ScanRiskOverviewCard from '@/features/scans/components/ScanRiskOverviewCard';
+import ScanAreaCard from '@/features/scans/components/ScanAreaCard';
 import ScanFindingsWorkspace from '@/features/scans/components/ScanFindingsWorkspace';
+import ScanReportLoader from '@/features/scans/components/ScanReportLoader';
 import { ScanExploitsTab } from '@/features/scans/components/ScanExploitsTab';
-import ScanDetailTabs, { type ScanWorkspaceTab } from '@/features/scans/components/ScanDetailTabs';
+import ScanDetailTabs, {
+    getTabLockReason,
+    panelElementId,
+    tabElementId,
+    type ScanWorkspaceTab,
+} from '@/features/scans/components/ScanDetailTabs';
 import ScanOpsTabContent from '@/features/scans/components/ScanOpsTabContent';
 import ScanInsightsCard from '@/components/scans/ScanInsightsCard';
 import {
-    ScanProgressBar,
     ScanErrorBanners,
     ScanComplianceCard,
 } from '@/features/scans/components/scan-detail-components';
-import {
-    ScanLiveFindings,
-} from '@/components/scans/ops';
+import ScanLiveConsole from '@/features/scans/components/live/ScanLiveConsole';
+import ScanChecksCard from '@/features/scans/components/live/ScanChecksCard';
+import ScanLiveFeed from '@/features/scans/components/live/ScanLiveFeed';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import NotFound from '@/app/not-found';
 import { useAccountMismatch } from '@/features/auth/hooks/useAccountMismatch';
 import { AccountMismatchBanner, AccountMismatchNotFoundCard } from '@/features/auth/components';
+import { stagger } from '@/features/scans/components/scan-report-style';
+import '@/features/scans/components/scan-report.css';
+import '@/features/scans/components/scan-live.css';
+
+function TabPanel({ tab, children }: { tab: ScanWorkspaceTab; children: React.ReactNode }) {
+    return (
+        <div role="tabpanel" id={panelElementId(tab)} aria-labelledby={tabElementId(tab)} tabIndex={-1} className="sr-panel flex min-w-0 flex-col gap-4">
+            {children}
+        </div>
+    );
+}
 
 export default function ScanDetailPage() {
     const params = useParams();
@@ -71,24 +99,86 @@ export default function ScanDetailPage() {
         return 'findings';
     });
 
-    const handleTabChange = (tab: ScanWorkspaceTab) => {
+    const {
+        scan, scanLoading, scanFetchError, findings, findingsLoading, findingsError, currentStatus,
+        currentProgress, currentTool, toolStatuses, tools, preset,
+        isCompleted, isLive, scanData, findingsByTool,
+        severityFilter, setSeverityFilter, showNmapBanner,
+        setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
+        findingsLoaded, resultsFinal, statusError, retryStatus,
+    } = detail;
+
+    useSetBreadcrumb(scanId, scan?.target ?? undefined);
+
+    const reduceMotion = useReducedMotion();
+    const [priorityFilter, setPriorityFilter] = useState<PriorityId | null>(null);
+    const severityCounts = useMemo(() => countBySeverity(findings), [findings]);
+    const findingsUnavailable = Boolean(findingsError) && findings.length === 0;
+    const issueCount = findings.length - severityCounts.info;
+    const checks = deriveChecks({ tools, toolStatuses, currentTool, scanStatus: currentStatus, findingsByTool });
+    // AI consolidation is the final stage, so it counts as a step everywhere (header, counters, progress).
+    const consolidation = deriveConsolidationStep(currentStatus, currentTool);
+    const totalChecks = checks.length > 0 ? checks.length + 1 : 1;
+    const finishedChecks = countDoneChecks(checks) + (checks.length > 0 && consolidation.state === 'done' ? 1 : 0);
+    const liveScore = isCompleted && resultsFinal && !findingsUnavailable ? computeScore(severityCounts) : null;
+    const elapsed = useElapsedSeconds({
+        startedAt: scanData?.started_at || scan?.started_at,
+        endedAt: scanData?.completed_at ?? scan?.completed_at,
+        durationSeconds: scan?.duration_seconds,
+        live: isLive && currentStatus !== 'queued',
+    });
+    const handoff = useScanHandoff({
+        scanId,
+        // Before the scan loads, status falls back to "queued" (live). That placeholder must not count
+        // as watching a run, or an already-completed scan opens on the live view.
+        isLive: isLive && scan !== null,
+        isCompleted,
+        // Final data has landed (score or "score unavailable"); a failed findings fetch must not block the hand-off.
+        resultsReady: isCompleted && resultsFinal,
+        paused: actions.selectedFinding !== null,
+    });
+    const { showLive, leaving, autoOpening, openResults, markInteracted } = handoff;
+    const liveSummary = summariseLiveScan({
+        status: currentStatus,
+        checks,
+        currentTool,
+        findingsCount: findings.length,
+        resultsReady: resultsFinal,
+    });
+    const livePercent = resolvePercent(currentStatus, currentProgress, finishedChecks, totalChecks);
+
+    // Switching tabs must not cancel the automatic hand-off to the results view; only "Stay here" does.
+    const handleTabChange = useCallback((tab: ScanWorkspaceTab) => {
         setActiveTab(tab);
         if (typeof window !== 'undefined') {
             const url = new URL(window.location.href);
             url.searchParams.set('tab', tab);
             window.history.replaceState({}, '', url.toString());
         }
-    };
+    }, []);
+    // A tab that is locked (e.g. ?tab=insights on a running scan) falls back to Issues Found.
+    const visibleTab: ScanWorkspaceTab = getTabLockReason(activeTab, { isCompleted, isLive, findingsCount: findings.length })
+        ? 'findings'
+        : activeTab;
 
-    const {
-        scan, scanLoading, scanFetchError, findings, findingsLoading, findingsError, currentStatus,
-        currentProgress, currentTool, toolStatuses, tools, preset,
-        isCompleted, scanData, findingsByTool, filteredFindings,
-        severityFilter, setSeverityFilter, showNmapBanner,
-        setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,
-    } = detail;
+    const showFindings = useCallback(() => {
+        handleTabChange('findings');
+        requestAnimationFrame(() => {
+            document.getElementById('findings-workspace')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+        });
+    }, [handleTabChange, reduceMotion]);
 
-    useSetBreadcrumb(scanId, scan?.target ?? undefined);
+    const filterBySeverity = useCallback((severity: SevKey) => {
+        setPriorityFilter(null);
+        setSeverityFilter(severityFilter === severity ? 'all' : severity);
+        showFindings();
+    }, [severityFilter, setSeverityFilter, showFindings]);
+
+    const showPriority = useCallback((priority: PriorityId) => {
+        setSeverityFilter('all');
+        setPriorityFilter(priority);
+        showFindings();
+    }, [setSeverityFilter, showFindings]);
 
     const {
         cancelling, rescanning, rescanError, actionError,
@@ -99,18 +189,11 @@ export default function ScanDetailPage() {
         selectedFinding, setSelectedFinding,
         handleCancel, handleForceCancel, handleDelete, handleDeleted, handleRescan,
         handleRescanInScanOrg, handleRescanInActiveOrg,
-        handleStatusChange, handleToggleExclusion,
+        handleStatusChange,
         dismissActionError, dismissRescanError,
     } = actions;
 
-    if (scanLoading) {
-        return (
-            <div className="flex flex-col items-center justify-center gap-3 py-20">
-                <div className="size-6 animate-spin rounded-full border-2 border-border border-t-primary" />
-                <span className="text-xs text-text-muted">Loading scan...</span>
-            </div>
-        );
-    }
+    if (scanLoading) return <ScanReportLoader />;
 
     if (!scan) {
         if (scanFetchError === 'load_error') {
@@ -175,7 +258,7 @@ export default function ScanDetailPage() {
 
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: 40 }}>
+        <div className="sr-root mx-auto flex w-full min-w-0 max-w-[1680px] flex-col gap-4 px-1 pb-10 sm:px-2 lg:px-4">
 
             {/* ── Account Mismatch Notification Banner ── */}
             {hasAccountMismatch && !isDismissed && targetEmail && currentEmail && (
@@ -187,46 +270,6 @@ export default function ScanDetailPage() {
                     onDismiss={dismiss}
                 />
             )}
-
-            {/* ── Breadcrumb ────────────────────────────────────────────── */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', ...enterIn('fade-in', 200) }}>
-                <Link
-                    href="/dashboard/scans"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-muted)', textDecoration: 'none' }}
-                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'}
-                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'}
-                >
-                    <ArrowLeft size={14} /> Back to Scans
-                </Link>
-
-                {scan.bulk_scan_id && (
-                    <>
-                        <span style={{ color: 'var(--border-strong)', fontSize: 12 }}>·</span>
-                        <Link
-                            href={`/dashboard/scans/bulk/${scan.bulk_scan_id}`}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, padding: '3px 8px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', textDecoration: 'none' }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
-                        >
-                            <Layers size={11} /> Part of bulk scan →
-                        </Link>
-                    </>
-                )}
-
-                {scan.schedule_id && !scan.bulk_scan_id && (
-                    <>
-                        <span style={{ color: 'var(--border-strong)', fontSize: 12 }}>·</span>
-                        <Link
-                            href={`/dashboard/scheduled-scans/${scan.schedule_id}`}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, padding: '3px 8px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', textDecoration: 'none' }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--accent-primary)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-default)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
-                        >
-                            <Clock size={11} /> Scheduled scan →
-                        </Link>
-                    </>
-                )}
-            </div>
 
             {/* ── Context Mismatch Banner ─────────────────────────────── */}
             {scan.org_mismatch && (
@@ -262,8 +305,29 @@ export default function ScanDetailPage() {
                 </div>
             )}
 
-            {/* ══ REPORT / SCAN HEADER ═══════════════════════════════ */}
-            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-4 sm:p-5 shadow-xs flex flex-col gap-4">
+            {/* ══ HEADER ═════════════════════════════════════════════════ */}
+            <div style={stagger(0)} className="sr-rv flex flex-col gap-3">
+                {(scan.bulk_scan_id || (scan.schedule_id && !scan.bulk_scan_id)) && (
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {scan.bulk_scan_id && (
+                            <Link
+                                href={`/dashboard/scans/bulk/${scan.bulk_scan_id}`}
+                                className="group/bulk inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--bg-card)] px-3 text-[13px] font-semibold text-[var(--accent-primary-text)] no-underline shadow-xs transition-[background-color,box-shadow] duration-200 hover:bg-[var(--accent-subtle)] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                            >
+                                <Layers size={14} aria-hidden /> Part of bulk scan
+                                <ArrowRight size={14} aria-hidden className="transition-transform duration-300 group-hover/bulk:translate-x-0.5" />
+                            </Link>
+                        )}
+                        {scan.schedule_id && !scan.bulk_scan_id && (
+                            <Link
+                                href={`/dashboard/scheduled-scans/${scan.schedule_id}`}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs text-[var(--text-secondary)] no-underline transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)]"
+                            >
+                                <Clock size={11} /> Scheduled scan →
+                            </Link>
+                        )}
+                    </div>
+                )}
                 <ScanHeader
                     scanId={scanId}
                     target={scan.target}
@@ -274,9 +338,11 @@ export default function ScanDetailPage() {
                     rescanning={rescanning}
                     rescanError={rescanError}
                     onDismissRescanError={dismissRescanError}
-                    hasReport={scan.has_report || !!scan.report_path}
                     targetId={scan.target_id ?? undefined}
                     durationSeconds={scan.duration_seconds}
+                    liveElapsed={isLive && elapsed !== null ? formatClock(elapsed) : null}
+                    finishedChecks={finishedChecks}
+                    totalChecks={totalChecks}
                     onCancelClick={() => setShowCancelConfirm(true)}
                     onForceCancelClick={handleForceCancel}
                     onDeleteClick={() => setShowDeleteConfirm(true)}
@@ -289,125 +355,142 @@ export default function ScanDetailPage() {
                     actionError={actionError}
                     onDismissActionError={dismissActionError}
                 />
-                {currentStatus === 'running' && (
-                    <ScanProgressBar
-                        currentStatus={currentStatus}
-                        currentProgress={currentProgress}
-                        currentTool={currentTool}
-                        toolStatuses={toolStatuses}
-                        scanMode={scan.scan_mode ?? null}
-                        currentPhase={scanData?.current_phase ?? scan?.current_phase ?? null}
-                        phases={scanData?.phases ?? scan?.phases ?? null}
-                        tools={tools}
-                        startedAt={scan.started_at}
-                        findingsCount={findings.length}
-                        durationSeconds={scan.duration_seconds}
+                {isLive && statusError && (
+                    <ErrorRetryBanner
+                        error={statusError}
+                        title="Live updates interrupted"
+                        variant="warning"
+                        compact
+                        showRequestId={false}
+                        onRetry={retryStatus}
+                        retryLabel="Retry now"
                     />
                 )}
             </div>
 
-            {/* ══ RISK OVERVIEW CARD (SCORE RING + SUMMARY + DISTRIBUTION + FACTS) ═════ */}
-            <ScanRiskOverviewCard
-                target={scan.target}
-                preset={preset}
-                durationSeconds={scan.duration_seconds}
-                tools={tools}
-                toolStatuses={toolStatuses as Record<string, string> | undefined}
-                findings={findings}
-                findingsLoading={findingsLoading}
-                severityFilter={severityFilter}
-                onSeverityFilter={setSeverityFilter}
-                isCompleted={isCompleted}
-                onViewFindings={() => {
-                    handleTabChange('findings');
-                    const el = document.getElementById('findings-workspace');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                }}
-            />
+            {showLive ? (
+                <>
+                    {/* ══ LIVE CONSOLE + CHECKS ══════════════════════════════ */}
+                    <ScanLiveConsole
+                        summary={liveSummary}
+                        percent={livePercent}
+                        finishedChecks={finishedChecks}
+                        totalChecks={totalChecks}
+                        elapsedSeconds={elapsed}
+                        findingsCount={currentStatus === 'merging' && findings.length === 0 ? null : findings.length}
+                        score={liveScore}
+                        scoreUnavailable={isCompleted && resultsFinal && findingsUnavailable}
+                        autoOpening={autoOpening}
+                        leaving={leaving}
+                        onOpenResults={openResults}
+                        onStay={markInteracted}
+                    />
+                    <ScanChecksCard checks={checks} consolidation={consolidation} finishedChecks={finishedChecks} totalChecks={totalChecks} percent={livePercent} leaving={leaving} />
+                </>
+            ) : (
+                <>
+                    {/* ══ SCORE HERO + RESULTS BY AREA ═══════════════════════ */}
+                    <ScanRiskOverviewCard
+                        scanId={scan.id ?? scanId}
+                        targetId={scan.target_id}
+                        completedAt={scan.completed_at ?? scan.started_at}
+                        target={scan.target}
+                        tools={tools}
+                        toolStatuses={toolStatuses as Record<string, string> | undefined}
+                        findings={findings}
+                        findingsLoading={findingsLoading}
+                        severityFilter={severityFilter}
+                        isCompleted={isCompleted}
+                        isLive={isLive}
+                        unavailable={findingsUnavailable}
+                        onFilterSeverity={filterBySeverity}
+                        onSeeWhatToFix={showPriority}
+                    />
+                    {findings.length > 0 && <ScanAreaCard findings={findings} />}
+                </>
+            )}
 
             {/* ══ WORKSPACE TABS NAVIGATION ══════════════════════════════ */}
             <ScanDetailTabs
-                activeTab={activeTab}
+                activeTab={visibleTab}
                 onTabChange={handleTabChange}
+                issueCount={issueCount}
                 findingsCount={findings.length}
                 isCompleted={isCompleted}
-                hasAiInsights={!!scan.ai_insights}
-                toolsCount={tools.length}
-                currentStatus={currentStatus}
+                isLive={isLive}
             />
 
-            {/* ══ TAB 1: FINDINGS & VULNERABILITIES WORKSPACE (Full-Width) ══ */}
-            {activeTab === 'findings' && (
-                <div id="findings-workspace" className="w-full flex flex-col gap-4 min-w-0" style={enterIn('slide-up', 250, 40)}>
-                    {currentStatus === 'running' && (
-                        <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-                            <ScanLiveFindings
+            {/* ══ TAB 1: ISSUES FOUND ═══════════════════════════════════ */}
+            {visibleTab === 'findings' && (
+                <div id="findings-workspace" className="scroll-mt-20">
+                    <TabPanel tab="findings">
+                        {showLive ? (
+                            <ScanLiveFeed
+                                findings={findings}
+                                findingsLoaded={findingsLoaded}
+                                findingsError={findingsError}
+                                mode={liveSummary.mode}
+                                leaving={leaving}
+                                onRetry={detail.fetchFindings}
+                                onSelectFinding={setSelectedFinding}
+                            />
+                        ) : (
+                            <ScanFindingsWorkspace
+                                scanId={scanId}
+                                target={scan.target}
                                 findings={findings}
                                 findingsLoading={findingsLoading}
-                                scanStatus={currentStatus}
+                                findingsError={findingsError}
+                                isLive={isLive}
                                 severityFilter={severityFilter}
-                                onSeverityFilter={setSeverityFilter}
-                                onStatusChange={handleStatusChange}
-                                maxVisible={10}
+                                priorityFilter={priorityFilter}
+                                onPriorityFilter={setPriorityFilter}
+                                onClearSeverityFilter={() => setSeverityFilter('all')}
+                                onRefresh={detail.fetchFindings}
+                                onSelectFinding={setSelectedFinding}
                             />
-                        </div>
-                    )}
-
-                    <ScanFindingsWorkspace
-                        scanId={scanId}
-                        target={scan.target}
-                        findings={findings}
-                        filteredFindings={filteredFindings}
-                        findingsLoading={findingsLoading}
-                        findingsError={findingsError}
-                        severityFilter={severityFilter}
-                        currentStatus={currentStatus}
-                        toolStatuses={toolStatuses as Record<string, string> | undefined}
-                        tools={tools}
-                        onClearFilter={() => setSeverityFilter('all')}
-                        onSeverityFilter={setSeverityFilter}
-                        onRefresh={detail.fetchFindings}
-                        onSelectFinding={setSelectedFinding}
-                        onExclusionChange={handleToggleExclusion}
-                    />
+                        )}
+                    </TabPanel>
                 </div>
             )}
 
-            {/* ══ TAB 2: AI SECURITY BRIEFING ═══════════════════════════ */}
-            {activeTab === 'insights' && isCompleted && (
-                <div style={enterIn('slide-up', 250, 40)}>
+            {/* ══ TAB 2: AI SUMMARY ═════════════════════════════════════ */}
+            {visibleTab === 'insights' && isCompleted && (
+                <TabPanel tab="insights">
                     <ScanInsightsCard scanId={scanId} initialInsights={scan.ai_insights ?? null} />
-                </div>
+                </TabPanel>
             )}
 
-            {/* ══ TAB 3: EXPLOIT INTELLIGENCE ═══════════════════════════ */}
-            {activeTab === 'exploits' && (
-                <div style={enterIn('slide-up', 250, 40)}>
+            {/* ══ TAB 3: ATTACK RISK (EXPLOIT INTELLIGENCE) ═════════════ */}
+            {visibleTab === 'exploits' && (
+                <TabPanel tab="exploits">
                     <ScanExploitsTab scan={scan} findings={findings} onSelectFinding={setSelectedFinding} />
-                </div>
+                </TabPanel>
             )}
 
             {/* ══ TAB 4: COMPLIANCE & FRAMEWORKS MATRIX ═════════════════ */}
-            {activeTab === 'compliance' && isCompleted && (
-                <div style={enterIn('slide-up', 250, 40)}>
+            {visibleTab === 'compliance' && isCompleted && (
+                <TabPanel tab="compliance">
                     <ScanComplianceCard scanId={scanId} findings={findings} />
-                </div>
+                </TabPanel>
             )}
 
-            {/* ══ TAB 5: ENGINES, LOGS & DELTA ══════════════════════════ */}
-            {activeTab === 'ops' && (
-                <ScanOpsTabContent
-                    scanId={scanId}
-                    scan={scan}
-                    findings={findings}
-                    findingsLoading={findingsLoading}
-                    tools={tools}
-                    toolStatuses={toolStatuses as Record<string, string> | null}
-                    currentTool={currentTool}
-                    currentStatus={currentStatus}
-                    findingsByTool={findingsByTool}
-                    isCompleted={isCompleted}
-                />
+            {/* ══ TAB 5: SCAN LOGS (ENGINES, LOGS & DELTA) ══════════════ */}
+            {visibleTab === 'ops' && (
+                <TabPanel tab="ops">
+                    <ScanOpsTabContent
+                        scanId={scanId}
+                        scan={scan}
+                        findings={findings}
+                        findingsLoading={findingsLoading}
+                        tools={tools}
+                        toolStatuses={toolStatuses as Record<string, string> | null}
+                        currentTool={currentTool}
+                        currentStatus={currentStatus}
+                        findingsByTool={findingsByTool}
+                        isCompleted={isCompleted}
+                    />
+                </TabPanel>
             )}
 
             {/* ── Modals & Dialogs ────────────────────────────────────── */}

@@ -1,0 +1,356 @@
+/* src/features/scans/components/scan-live.css
+   Motion for the Scan In Progress view. Layout and colour live in utility classes and theme
+   tokens; this file only holds keyframes, pseudo-elements and the hand-off transitions.
+   Everything animates transform / opacity / stroke-dasharray only. Relies on the --sr-ease /
+   --sr-spring tokens from scan-report.css (.sr-root). */
+
+/* ── Console ──────────────────────────────────────────────────────────────── */
+.sr-live {
+  --c: var(--accent-primary);
+  position: relative;
+  overflow: hidden;
+}
+.sr-live[data-mode="done"] { --c: var(--status-success); }
+.sr-live[data-mode="failed"] { --c: var(--status-error); }
+.sr-live[data-mode="stopped"],
+.sr-live[data-mode="idle"] { --c: var(--text-muted); }
+.sr-live::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(520px circle at 18% 50%, color-mix(in srgb, var(--c) 7%, transparent), transparent 65%);
+}
+.sr-live > * { position: relative; }
+
+/* Hidden tab: pause every running animation inside. */
+[data-paused="true"] *,
+[data-paused="true"] *::before,
+[data-paused="true"] *::after { animation-play-state: paused !important; }
+
+@keyframes sr-spin { to { transform: rotate(360deg); } }
+@keyframes sr-spin-r { to { rotate: 360deg; } }
+@keyframes sr-halo {
+  0%   { transform: scale(0.86); opacity: 0.35; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+@keyframes sr-draw { to { stroke-dashoffset: 0; } }
+@keyframes sr-swap {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes sr-bump {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.25); color: var(--c); }
+  100% { transform: none; }
+}
+@keyframes sr-dotz {
+  0%, 60%, 100% { transform: none; opacity: 0.35; }
+  30%           { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes sr-slide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+/* ── Progress ring ────────────────────────────────────────────────────────── */
+.sr-ring-arc-live {
+  transition: stroke-dasharray 0.7s var(--sr-ease);
+  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--c) 40%, transparent));
+}
+.sr-ring-orb {
+  transform-origin: 88px 88px;
+  transition: transform 0.7s var(--sr-ease);
+}
+.sr-ring-orb circle { fill: var(--bg-card); stroke: var(--c); stroke-width: 3; }
+.sr-halo {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  opacity: 0;
+  animation: sr-halo 2.8s var(--sr-ease) infinite;
+}
+.sr-halo-2 { animation-delay: 1.4s; }
+.sr-sweep {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--c) 22%, transparent) 100%);
+  -webkit-mask: radial-gradient(circle, transparent 0 38%, #000 39%);
+  mask: radial-gradient(circle, transparent 0 38%, #000 39%);
+  animation: sr-spin 3.2s linear infinite;
+}
+.sr-dots {
+  position: absolute;
+  inset: 20px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--c) 30%, transparent);
+  animation: sr-spin 50s linear infinite reverse;
+}
+.sr-live:not([data-mode="running"]) .sr-halo,
+.sr-live:not([data-mode="running"]) .sr-sweep,
+.sr-live:not([data-mode="running"]) .sr-dots { display: none; }
+
+.sr-ring-text { transition: opacity 0.4s var(--sr-ease); }
+.sr-ring-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.6s var(--sr-spring), transform 0.6s var(--sr-spring);
+}
+.sr-ring-check svg {
+  width: 58px;
+  height: 58px;
+  stroke: var(--c);
+  stroke-width: 2.2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+}
+.sr-live[data-mode="done"] .sr-ring-text { opacity: 0; }
+.sr-live[data-mode="done"] .sr-ring-check { opacity: 1; transform: none; }
+.sr-live[data-mode="done"] .sr-ring-check svg { animation: sr-draw 0.8s var(--sr-ease) 0.3s forwards; }
+
+/* ── Headline ─────────────────────────────────────────────────────────────── */
+.sr-now {
+  display: inline-block;
+  max-width: 100%;
+  height: 1.25em;
+  overflow: hidden;
+  vertical-align: bottom;
+  color: var(--c);
+}
+.sr-now > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: sr-swap 0.6s var(--sr-ease) both;
+}
+.sr-activity { animation: sr-swap 0.5s var(--sr-ease) both; }
+.sr-dotz { display: inline-flex; gap: 3px; margin-left: 2px; transform: translateY(-3px); }
+.sr-dotz i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c);
+  animation: sr-dotz 1.2s var(--sr-ease) infinite;
+}
+.sr-dotz i:nth-child(2) { animation-delay: 0.15s; }
+.sr-dotz i:nth-child(3) { animation-delay: 0.3s; }
+.sr-bump { display: inline-block; animation: sr-bump 0.5s var(--sr-spring); }
+.sr-pulse-dot { position: relative; }
+.sr-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: sr-ping 1.8s var(--sr-ease) infinite;
+}
+@keyframes sr-ping {
+  0%       { transform: scale(1); opacity: 0.5; }
+  80%, 100% { transform: scale(3.4); opacity: 0; }
+}
+
+/* ── Score panel: locked → result cross-fade ──────────────────────────────── */
+.sr-side { display: grid; }
+.sr-side > div {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  transition: opacity 0.6s var(--sr-ease), transform 0.6s var(--sr-ease);
+}
+.sr-side-result { opacity: 0; transform: translateY(10px); pointer-events: none; }
+.sr-side[data-ready="true"] .sr-side-lock { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+.sr-side[data-ready="true"] .sr-side-result { opacity: 1; transform: none; pointer-events: auto; }
+.sr-shimmer { position: relative; overflow: hidden; }
+.sr-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--bg-card) 80%, transparent) 50%, transparent 70%);
+  animation: sr-slide 2.2s ease-in-out infinite;
+}
+.sr-live:not([data-mode="running"]):not([data-mode="idle"]) .sr-shimmer::after { display: none; }
+
+/* Hand-off countdown on "View full results". */
+.sr-handoff::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.24);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: sr-handoff-fill var(--sr-handoff-ms, 1000ms) linear forwards;
+}
+@keyframes sr-handoff-fill { to { transform: scaleX(1); } }
+
+/* Running view leaves before the completed view enters (.sr-rv on its blocks). */
+.sr-live-leave { animation: sr-leave 0.65s var(--sr-ease) forwards; pointer-events: none; }
+@keyframes sr-leave {
+  to { opacity: 0; transform: translateY(-14px) scale(0.995); }
+}
+
+/* ── Check steps ──────────────────────────────────────────────────────────── */
+.sr-step {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.35s var(--sr-spring), box-shadow 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s;
+}
+.sr-step:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.sr-step[data-state="queued"],
+.sr-step[data-state="skipped"] { border-style: dashed; background: transparent; opacity: 0.8; }
+.sr-step[data-state="failed"],
+.sr-step[data-state="timed_out"] { border-color: color-mix(in srgb, var(--status-error) 40%, var(--border-subtle)); background: color-mix(in srgb, var(--status-error) 4%, var(--bg-card)); }
+
+/* Running: static accent edge + soft glow (no border animation). */
+.sr-step[data-state="running"] {
+  border-color: color-mix(in srgb, var(--accent-primary) 45%, var(--border-subtle));
+  background: var(--bg-card);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--accent-primary) 60%, transparent);
+}
+
+.sr-step-tile { transition: background-color 0.4s, color 0.4s; }
+.sr-step[data-state="done"] .sr-step-tile { animation: sr-pop 0.55s var(--sr-spring); }
+/* Running orb (matches the bulk-scan cell): accent halo, a tapered arc spinning on the circle's own edge,
+   and a breathing core. Transform/opacity only; the tile keeps its 30px footprint. */
+.sr-step[data-state="running"] .sr-step-tile {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 10%, transparent),
+              0 6px 16px -6px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+}
+.sr-step[data-state="running"] .sr-step-tile::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent-primary) 40%, transparent);
+  animation: sr-orb-halo 2s ease-out infinite;
+  pointer-events: none;
+}
+.sr-step-orb { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; }
+.sr-step-orb::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 30%,
+    color-mix(in srgb, var(--accent-primary) 35%, transparent) 62%, var(--accent-primary) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation: sr-spin 1s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+  will-change: transform;
+}
+.sr-step-orb::after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-primary) 70%, transparent);
+  animation: sr-orb-breathe 1.6s ease-in-out infinite;
+}
+@keyframes sr-orb-breathe {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50%      { transform: scale(1.5);  opacity: 1; }
+}
+@keyframes sr-orb-halo {
+  0%   { transform: scale(0.92); opacity: 0.6; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.sr-step-tick { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sr-draw 0.5s var(--sr-ease) 0.1s forwards; }
+.sr-step-badge { animation: sr-badge-in 0.45s var(--sr-spring) both; }
+@keyframes sr-badge-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── Live findings feed ───────────────────────────────────────────────────── */
+.sr-feed-row { animation: sr-feed-in 0.6s var(--sr-ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes sr-feed-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+.sr-feed-row[data-new="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sr-c) 18%, transparent), transparent 70%);
+  animation: sr-flash 1.8s var(--sr-ease) forwards;
+  pointer-events: none;
+}
+@keyframes sr-flash { to { opacity: 0; transform: translateX(30%); } }
+.sr-sev-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid var(--sr-c);
+  animation: sr-hit 1.2s var(--sr-ease) forwards;
+  pointer-events: none;
+}
+@keyframes sr-hit {
+  from { opacity: 0.7; transform: scale(1); }
+  to   { opacity: 0; transform: scale(1.25); }
+}
+.sr-skeleton-row { overflow: hidden; position: relative; }
+.sr-skeleton-row i {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: var(--border-subtle);
+}
+.sr-skeleton-row i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--bg-elevated) 50%, transparent 80%);
+  animation: sr-slide 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-halo,
+  .sr-sweep,
+  .sr-dots,
+  .sr-skeleton-row i::after,
+  .sr-shimmer::after { display: none; }
+  .sr-step-orb::before,
+  .sr-step-orb::after,
+  .sr-step[data-state="running"] .sr-step-tile::before { animation: none; }
+}
+
+/* ── Scan view hand-off (View Transitions) ────────────────────────────────────
+   Only the scan page morphs; the shell (sidebar, header) is left untouched. The attribute is set by
+   useScanHandoff for the duration of the transition, so nothing else on the site is affected. */
+html[data-sr-vt] .sr-root { view-transition-name: sr-page; }
+/* The cross-fade replaces the staggered entrance. Entrances are flattened (not disabled) and stay flat
+   until they have all finished, so nothing restarts from invisible when the transition ends. */
+html[data-sr-flat] { --sr-in-o: 1; --sr-in-y: 0px; --sr-in-y-s: 0px; }
+html[data-sr-flat] .sr-reveal { opacity: 1; transform: none; }
+html[data-sr-vt]::view-transition-old(root),
+html[data-sr-vt]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-sr-vt]::view-transition-group(sr-page) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-sr-vt]::view-transition-image-pair(sr-page) { isolation: auto; }
+html[data-sr-vt]::view-transition-old(sr-page),
+html[data-sr-vt]::view-transition-new(sr-page) { mix-blend-mode: normal; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+html[data-sr-vt]::view-transition-old(sr-page) { animation: sr-vt-out 0.35s both; }
+html[data-sr-vt]::view-transition-new(sr-page) { animation: sr-vt-in 0.6s 0.12s both; }
+@keyframes sr-vt-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes sr-vt-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-sr-vt]::view-transition-group(*),
+  html[data-sr-vt]::view-transition-old(*),
+  html[data-sr-vt]::view-transition-new(*) { animation: none; }
+}

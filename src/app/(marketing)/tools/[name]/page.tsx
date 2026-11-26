@@ -709,6 +709,8 @@ const ALIASES: Record<string, string> = {
   dns:              'dns-scanner',
   takeover:         'subdomain-takeover',
   dmarc:            'email-security',
+  email_headers:    'email-security',
+  'email-headers':  'email-security',
   wpscan:           'wordpress-scanner',
   dalfox:           'xss-scanner',
   whatweb:          'tech-detector',

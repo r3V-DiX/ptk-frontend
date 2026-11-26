@@ -17,7 +17,8 @@ import { processLogoImageFile } from '@/lib/utils/image';
 
 interface CreateOrgModalProps {
   onClose:   () => void;
-  onCreated: (orgId: string) => void;
+  /** Receives the created org's real name/logo so the switch animation never relies on stale list data. */
+  onCreated: (orgId: string, org: { name: string; logoUrl: string | null }) => void;
 }
 
 export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
@@ -62,7 +63,10 @@ export function CreateOrgModal({ onClose, onCreated }: CreateOrgModalProps) {
         plan: null,
         data_residency: null,
       });
-      onCreated(result.orgId);
+      onCreated(result.orgId, {
+        name: result.org.name || name.trim(),
+        logoUrl: result.org.logo_url ?? logoUrl,
+      });
     } catch (ex: unknown) {
       setErr(extractApiError(ex, 'Failed to create organization'));
     } finally {

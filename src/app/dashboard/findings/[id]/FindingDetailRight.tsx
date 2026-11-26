@@ -259,29 +259,33 @@ export default function FindingDetailRight({ finding, status, onFindingUpdate }:
                   </span>
                 ),
               },
-              finding.cwe_id && {
-                label: 'CWE',
-                el: (
-                  <a
-                    href={`https://cwe.mitre.org/data/definitions/${finding.cwe_id.replace(/\D/g, '')}.html`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      fontFamily: 'var(--font-mono)',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--status-info-bg)',
-                      color: 'var(--status-info)',
-                      border: '1px solid var(--status-info-border)',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    {finding.cwe_id}
-                  </a>
-                ),
-              },
+              finding.cwe_id && (() => {
+                const cweNum = finding.cwe_id.replace(/\D/g, '');
+                const cweUrl = cweNum ? `https://cwe.mitre.org/data/definitions/${cweNum}.html` : 'https://cwe.mitre.org';
+                return {
+                  label: 'CWE',
+                  el: (
+                    <a
+                      href={cweUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        fontFamily: 'var(--font-mono)',
+                        padding: '2px 8px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--status-info-bg)',
+                        color: 'var(--status-info)',
+                        border: '1px solid var(--status-info-border)',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      {finding.cwe_id}
+                    </a>
+                  ),
+                };
+              })(),
               (finding.cve_ids?.length ?? 0) > 0 && {
                 label: 'CVE',
                 el: (

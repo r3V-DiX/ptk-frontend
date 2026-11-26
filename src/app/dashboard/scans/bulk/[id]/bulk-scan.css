@@ -1,0 +1,636 @@
+/* src/app/dashboard/scans/bulk/[id]/bulk-scan.css
+   Motion and state styling for the Bulk Scan page. Colours come from theme tokens; layout lives in the
+   components. Animates transform, opacity and stroke-dash only. */
+
+.bs-root {
+  --bs-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --bs-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* ── Entrance ─────────────────────────────────────────────────────────────── */
+@keyframes bs-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.bs-rv { animation: bs-rise 0.7s var(--bs-ease) backwards; animation-delay: calc(var(--d, 0) * 70ms); }
+@keyframes bs-pop {
+  0%   { transform: scale(0.6); }
+  60%  { transform: scale(1.18); }
+  100% { transform: none; }
+}
+@keyframes bs-spin { to { transform: rotate(360deg); } }
+@keyframes bs-draw { to { stroke-dashoffset: 0; } }
+@keyframes bs-blink { 50% { opacity: 0.25; } }
+
+/* ── Primary button shine ─────────────────────────────────────────────────── */
+.bs-shine { position: relative; overflow: hidden; }
+.bs-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.8s var(--bs-ease);
+  pointer-events: none;
+}
+.bs-shine:hover::after { left: 140%; }
+
+/* ── Spotlight ────────────────────────────────────────────────────────────── */
+.bs-spot { position: relative; }
+.bs-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent-primary) 8%, transparent), transparent 65%);
+}
+.bs-spot:hover::before { opacity: 1; }
+
+/* ── Console ring ─────────────────────────────────────────────────────────── */
+.bs-arc {
+  stroke-linecap: round;
+  transition: stroke 0.5s;
+  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--c) 40%, transparent));
+}
+.bs-orb { transition: opacity 0.4s; }
+.bs-orb circle { fill: var(--bg-card); stroke: var(--c); stroke-width: 3; }
+.bs-halo {
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--c);
+  opacity: 0;
+  animation: bs-halo 2.8s var(--bs-ease) infinite;
+}
+.bs-halo.bs-h2 { animation-delay: 1.4s; }
+@keyframes bs-halo {
+  0%   { transform: scale(0.86); opacity: 0.35; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+.bs-sweep {
+  position: absolute;
+  inset: 16px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--c) 22%, transparent) 100%);
+  animation: bs-spin 3.2s linear infinite;
+  -webkit-mask: radial-gradient(circle, transparent 0 38%, #000 39%);
+  mask: radial-gradient(circle, transparent 0 38%, #000 39%);
+}
+.bs-dots {
+  position: absolute;
+  inset: 20px;
+  border-radius: 9999px;
+  border: 1px dashed color-mix(in srgb, var(--c) 30%, transparent);
+  animation: bs-spin 50s linear infinite reverse;
+}
+.bs-console:not([data-view="running"], [data-view="queued"]) :is(.bs-halo, .bs-sweep) { display: none; }
+.bs-ring-num, .bs-ring-start, .bs-ring-score { opacity: 0; transition: opacity 0.4s ease; }
+.bs-console[data-phase="run"] .bs-ring-num,
+.bs-console[data-phase="start"] .bs-ring-start,
+.bs-console[data-phase="final"] .bs-ring-score { opacity: 1; }
+.bs-indet { opacity: 0; transition: opacity 0.4s ease; }
+.bs-console[data-phase="start"] .bs-indet { opacity: 1; }
+.bs-live-dot { position: relative; }
+.bs-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: bs-ping 1.8s var(--bs-ease) infinite;
+}
+@keyframes bs-ping {
+  0%   { transform: scale(1); opacity: 0.5; }
+  80%, 100% { transform: scale(3.4); opacity: 0; }
+}
+.bs-dotz i { animation: bs-dz 1.2s var(--bs-ease) infinite; }
+.bs-dotz i:nth-child(2) { animation-delay: 0.15s; }
+.bs-dotz i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bs-dz {
+  0%, 60%, 100% { transform: none; opacity: 0.35; }
+  30%           { transform: translateY(-4px); opacity: 1; }
+}
+.bs-strip { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, 16px); justify-content: start; gap: 9px 8px; }
+.bs-strip i {
+  position: relative; display: block; width: 16px; height: 16px; border-radius: 50%;
+  box-sizing: border-box; border: 1.5px solid transparent;
+  transition: background-color 0.5s var(--bs-ease), border-color 0.5s var(--bs-ease), transform 0.4s var(--bs-ease);
+}
+/* waiting / skipped / not loaded: hollow ring */
+.bs-strip i:is([data-state="wait"], [data-state="unknown"], [data-state="skip"]) { background: transparent !important; border-color: var(--border-strong); }
+/* running: ring with a soft inner dot */
+.bs-strip i[data-state="run"] { background: transparent !important; border-color: color-mix(in srgb, var(--accent-primary) 22%, transparent); animation: bs-dot-pulse 2s ease-out infinite; }
+.bs-strip i[data-state="run"]::after {
+  content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--accent-primary);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--accent-primary) 70%, transparent);
+  animation: bs-dot-breathe 1.6s ease-in-out infinite;
+}
+/* A tapered arc spinning on the circle's own edge. */
+.bs-dot-arc {
+  position: absolute; inset: -1.5px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 30%, color-mix(in srgb, var(--accent-primary) 35%, transparent) 62%, var(--accent-primary) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation: bs-dot-spin 1s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+@keyframes bs-dot-spin { to { transform: rotate(360deg); } }
+@keyframes bs-dot-breathe { 0%, 100% { transform: scale(0.8); opacity: 0.75; } 50% { transform: scale(1.2); opacity: 1; } }
+/* done: filled with a check */
+.bs-strip i[data-state="done"] { animation: bs-dot-pop 0.5s var(--bs-ease); }
+.bs-strip i[data-state="done"]::after {
+  content: ""; position: absolute; left: 4.5px; top: 2px; width: 3px; height: 6px;
+  border: solid #fff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+/* failed: filled with a cross */
+.bs-strip i[data-state="fail"]::after { content: "\00d7"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 600 12px/1 var(--font-sans); }
+/* Instant tooltip with the tool name and its status. */
+.bs-strip i::before {
+  content: attr(data-tip) " · " attr(data-status);
+  position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 20;
+  padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+  font: 500 11.5px/1.2 var(--font-sans); color: var(--bg-card); background: var(--text-primary);
+  opacity: 0; transform: translate(-50%, 4px); transition: opacity 0.15s var(--bs-ease), transform 0.2s var(--bs-ease);
+}
+.bs-strip i:hover::before { opacity: 1; transform: translate(-50%, 0); }
+@keyframes bs-dot-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes bs-dot-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-primary) 28%, transparent); }
+  100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-primary) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .bs-strip i, .bs-strip i::after, .bs-dot-arc { animation: none !important; transition: none; } }
+.bs-tool-bar { position: relative; }
+.bs-console[data-phase="start"] .bs-tool-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--c) 35%, transparent) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: bs-shim 1.4s linear infinite;
+}
+.bs-tool-fill { position: relative; overflow: hidden; transition: transform 0.9s var(--bs-ease), background-color 0.5s; transform-origin: left; }
+/* In progress: a soft light glides along the filled part. */
+.bs-tool-fill[data-state="active"]::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  transform: translateX(-100%); animation: bs-tool-glide 1.8s var(--bs-ease) infinite;
+}
+/* Just finished: one brief brightening. */
+.bs-tool-fill[data-state="done"] { animation: bs-tool-done 0.9s var(--bs-ease) 1; }
+@keyframes bs-tool-glide { 0% { transform: translateX(-100%); } 70%, 100% { transform: translateX(100%); } }
+@keyframes bs-tool-done { 0% { filter: brightness(1.35); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .bs-tool-fill[data-state] , .bs-tool-fill[data-state]::after { animation: none; } }
+
+/* ── Target matrix ────────────────────────────────────────────────────────── */
+.bs-mx { --bs-cell: 30px; container: bs-mx / inline-size; }
+@media (pointer: coarse) { .bs-mx { --bs-cell: 34px; } }
+.bs-mx-head,
+.bs-mx-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.8fr) repeat(var(--bs-m), minmax(38px, 1fr)) 128px 44px 30px;
+  column-gap: 8px;
+  align-items: center;
+}
+.bs-mx-head {
+  padding: 0 13px 8px; /* row padding 12px + its 1px border, so header and row cells line up */
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.bs-mx[data-mode="strip"] :is(.bs-mx-head, .bs-mx-row) { grid-template-columns: minmax(200px, 1.6fr) minmax(220px, 2fr) 128px 44px 30px; }
+/* Finished: Target | Tool results | Findings | Scan details | Score. */
+.bs-mx[data-mode="done"] :is(.bs-mx-head, .bs-mx-row) { grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) minmax(120px, 0.8fr) 56px; column-gap: 20px; padding-right: 24px; }
+@container bs-mx (min-width: 900px) {
+  .bs-mx[data-mode="done"] .bs-mx-head > :nth-child(2) { text-align: left; }
+  .bs-mx[data-mode="done"] .bs-mc { justify-content: flex-start; }
+}
+.bs-mx-head > span { min-width: 0; }
+.bs-mx-head .bs-th { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.bs-mx-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  transition: background-color 0.3s, box-shadow 0.3s, transform 0.3s var(--bs-ease);
+}
+.bs-mx-row:hover { transform: translateY(-1px); background: var(--bg-card); box-shadow: var(--shadow-sm, 0 4px 14px -8px rgb(0 0 0 / 0.25)); }
+.bs-mx-row[data-phase="running"] { background: var(--bg-card); border-color: color-mix(in srgb, var(--accent-primary) 30%, var(--border-subtle)); }
+.bs-mx-row[data-phase="failed"] { background: color-mix(in srgb, var(--status-error) 4%, var(--bg-card)); border-color: color-mix(in srgb, var(--status-error) 30%, var(--border-subtle)); }
+.bs-mx-row[data-phase="done"] { background: var(--bg-card); }
+.bs-mx-row.bs-hit { animation: bs-hit 1.8s var(--bs-ease); }
+@keyframes bs-hit {
+  0%, 35% { box-shadow: 0 0 0 2px var(--accent-primary), 0 10px 26px -14px var(--accent-primary); }
+  100%    { box-shadow: 0 0 0 0 transparent; }
+}
+.bs-cells, .bs-cw { display: contents; }
+.bs-cov { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bs-strip { flex: 1 1 auto; min-width: 0; }
+.bs-cov-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text-secondary); }
+
+/* Text buttons and the stretched "Scan details" link: the link's ::after covers the row, so a click anywhere opens the
+   scan; controls that must stay clickable are lifted above it. */
+.bs-lift { position: relative; z-index: 1; }
+.bs-vt {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.bs-vt:hover { background: var(--accent-subtle); }
+.bs-vt:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.bs-sdl { display: inline-flex; align-items: center; gap: 2px; color: var(--accent-primary); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.bs-sdl svg { transition: transform 0.2s var(--bs-ease); }
+.bs-sdl:hover svg { transform: translateX(2px); }
+.bs-sdl::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.bs-sdl:focus-visible { outline: none; }
+.bs-sdl:focus-visible::after { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.bs-mx-row[data-linked]:hover { background: color-mix(in srgb, var(--accent-primary) 3%, var(--bg-card)); }
+.bs-cw em { display: none; font-style: normal; font-size: 9.5px; color: var(--text-muted); white-space: nowrap; }
+
+.bs-ph-bar { width: 120px; height: 4px; overflow: hidden; border-radius: 3px; background: var(--border-subtle); }
+.bs-ph-bar i { display: block; width: 100%; height: 100%; border-radius: 3px; background: var(--c); transform-origin: left; transition: transform 0.7s linear, background-color 0.4s; }
+@media (max-width: 640px) { .bs-ph-bar { display: none; } }
+
+/* Narrow container: header hides, cells wrap into a grid with the tool name under each. */
+.bs-mx[data-compact="true"] .bs-mx-head { display: none; }
+.bs-mx[data-compact="true"] .bs-mx-row { --bs-cell: 34px; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+.bs-mx[data-compact="true"] .bs-tg { grid-column: 1; grid-row: 1; }
+.bs-mx[data-compact="true"] .bs-sc { grid-column: 2; grid-row: 1; }
+.bs-mx[data-compact="true"] .bs-cov { grid-column: 1 / -1; grid-row: 2; }
+.bs-mx[data-compact="true"] .bs-cells { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px 6px; }
+.bs-mx[data-compact="true"] .bs-cw { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.bs-mx[data-compact="true"] .bs-cw em { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.bs-mx[data-compact="true"] .bs-mc { grid-column: 1; grid-row: 3; justify-content: flex-start; }
+.bs-mx[data-compact="true"] .bs-dt { grid-column: 2; grid-row: 3; }
+
+/* Finished, narrow container: target and score, coverage with "View tools", findings, then "Scan details". */
+@container bs-mx (max-width: 899px) {
+  .bs-mx[data-mode="done"] .bs-mx-head { display: none; }
+  .bs-mx[data-mode="done"] .bs-mx-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+  .bs-mx[data-mode="done"] .bs-tg { grid-column: 1; grid-row: 1; }
+  .bs-mx[data-mode="done"] .bs-sc { grid-column: 2; grid-row: 1; }
+  .bs-mx[data-mode="done"] .bs-mc { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+  .bs-mx[data-mode="done"] .bs-dt { grid-column: 2; grid-row: 2; justify-self: end; }
+  .bs-vt { padding-block: 7px; }
+}
+
+.bs-cell {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: var(--bs-cell);
+  height: var(--bs-cell);
+  border-radius: 9999px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1.5px dashed var(--border-default);
+  transition: background-color 0.5s var(--bs-ease), color 0.5s var(--bs-ease), border-color 0.5s var(--bs-ease), transform 0.4s var(--bs-ease), box-shadow 0.5s var(--bs-ease), opacity 0.5s;
+}
+.bs-cell:hover { transform: scale(1.1); z-index: 3; }
+.bs-cell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.bs-cell[data-s="run"] { color: var(--accent-primary); background: var(--accent-subtle); border: 1.5px solid transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 10%, transparent); }
+/* The spinner runs along the cell's own edge, so it can never be clipped or touch a neighbour. */
+.bs-cell[data-s="run"]::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 2px solid transparent;
+  border-top-color: var(--accent-primary);
+  border-right-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  animation: bs-spin 1s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+  pointer-events: none;
+}
+.bs-cell[data-s="run"] circle { animation: bs-breathe 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes bs-breathe { 50% { transform: scale(1.5); opacity: 0.55; } }
+.bs-cell[data-s="done"],
+.bs-cell[data-s="fail"] { border: 1.5px solid transparent; animation: bs-cell-in 0.6s var(--bs-ease); }
+.bs-cell[data-s="done"] { color: var(--status-success); background: color-mix(in srgb, var(--status-success) 12%, var(--bg-card)); }
+.bs-cell[data-s="fail"] { color: var(--status-error); background: color-mix(in srgb, var(--status-error) 12%, var(--bg-card)); }
+.bs-cell[data-s="done"] path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: bs-draw 0.5s var(--bs-ease) 0.15s forwards; }
+/* One soft ring leaves the cell when it settles. */
+.bs-cell[data-s="done"]::after,
+.bs-cell[data-s="fail"]::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 2px solid currentColor;
+  opacity: 0;
+  animation: bs-ring-out 0.8s ease-out;
+  pointer-events: none;
+}
+@keyframes bs-cell-in { 0% { transform: scale(0.7); opacity: 0.4; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: none; } }
+@keyframes bs-ring-out { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(1.55); opacity: 0; } }
+.bs-cell[data-s="skip"] { opacity: 0.45; }
+.bs-sd {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--bg-card);
+  animation: bs-cell-in 0.5s var(--bs-ease);
+}
+.bs-cell[data-tip]::before {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translate(-50%, 0);
+  background: var(--text-primary);
+  color: var(--bg-card);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 5px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  display: none; /* a hidden box would still widen the scroll area on narrow screens */
+  pointer-events: none;
+  z-index: 5;
+}
+.bs-cell:is(:hover, :focus-visible)::before { display: block; animation: bs-tip 0.2s var(--bs-ease); }
+@keyframes bs-tip { from { opacity: 0; transform: translate(-50%, 4px); } }
+
+/* ── Targets panel (hero, right) ──────────────────────────────────────────── */
+.bs-tp-in { display: flex; flex-direction: column; min-width: 0; width: 100%; }
+.bs-tp-scroll {
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+.bs-tp-scroll::-webkit-scrollbar { width: 6px; }
+.bs-tp-scroll::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 9999px; }
+.bs-tp-item { animation: bs-rise 0.5s var(--bs-ease) backwards; animation-delay: calc(var(--d, 0) * 40ms); }
+.bs-tp-more {
+  margin-top: 6px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.bs-tp-more:hover { background: var(--bg-hover); }
+.bs-pop { animation: bs-pop 0.5s var(--bs-spring); }
+.bs-row-live { animation: bs-blink 1.2s infinite; }
+
+/* ── Targets section collapse ─────────────────────────────────────────────── */
+.bs-tg-sec { transition: border-color 0.3s, box-shadow 0.35s var(--bs-ease), transform 0.35s var(--bs-ease); }
+.bs-tg-sec:not([data-open]):hover { border-color: color-mix(in srgb, var(--accent-primary) 40%, var(--border-subtle)); box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent-primary) 45%, transparent); transform: translateY(-1px); }
+.bs-tg-head { flex-wrap: nowrap; }
+@media (max-width: 639px) { .bs-tg-head { flex-wrap: wrap; } }
+.bs-tg-toggle {
+  position: relative; flex: 1 1 0; min-width: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  margin: -8px -10px; padding: 8px 10px; border: 0; border-radius: 12px; overflow: hidden;
+  background: transparent; color: inherit; text-align: left; cursor: pointer;
+  transition: background-color 0.3s;
+}
+.bs-tg-toggle::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--accent-primary) 8%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%); transition: transform 0.7s var(--bs-ease);
+}
+.bs-tg-toggle:hover { background: color-mix(in srgb, var(--bg-elevated) 70%, transparent); }
+.bs-tg-toggle:hover::before { transform: translateX(100%); }
+.bs-tg-toggle:active { background: var(--bg-elevated); }
+.bs-tg-toggle:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.bs-tg-toggle > * { position: relative; }
+.bs-tg-hint {
+  margin-left: auto; display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  transition: color 0.25s, background-color 0.25s, border-color 0.25s, transform 0.3s var(--bs-ease);
+}
+.bs-tg-toggle:hover .bs-tg-hint { color: var(--accent-primary); background: var(--accent-subtle); border-color: var(--accent-primary); transform: translateX(-2px); }
+.bs-tg-search { flex: none; }
+/* The global :focus-visible rule resets border-radius; keep the pill and the bar shapes while focused. */
+.bs-tg-search input:focus,
+.bs-tg-search input:focus-visible { border-radius: 9999px; }
+.bs-tg-toggle:focus-visible { border-radius: 12px; }
+.bs-pill:focus, .bs-pill:focus-visible { border-radius: 9999px; }
+.bs-tg-search:not([data-open]) { display: none; }
+.bs-tg-chev {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
+  color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  transition: transform 0.35s var(--bs-ease), color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.bs-tg-toggle:hover .bs-tg-chev { color: var(--accent-primary); border-color: var(--accent-primary); background: var(--accent-subtle); }
+.bs-tg-toggle[aria-expanded="false"] .bs-tg-chev { transform: rotate(-90deg); }
+.bs-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); transition: grid-template-rows 0.45s var(--bs-ease), opacity 0.35s ease, transform 0.45s var(--bs-ease); }
+.bs-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; transform: none; }
+.bs-collapse-in { min-height: 0; overflow: hidden; }
+.bs-collapse[data-open] .bs-collapse-in { animation: bs-collapse-ov 0s 0.4s forwards; }
+@keyframes bs-collapse-ov { to { overflow: visible; } }
+@media (prefers-reduced-motion: reduce) { .bs-collapse, .bs-tg-chev, .bs-tg-search { transition: none; } }
+
+/* ── Findings filter panel ────────────────────────────────────────────────── */
+.bs-fp-scroll { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
+.bs-fp { transform-origin: top right; animation: bs-fp-in 0.22s var(--bs-ease); scrollbar-width: thin; }
+.bs-fp[data-up] { transform-origin: bottom right; animation-name: bs-fp-in-up; }
+@keyframes bs-fp-in-up { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+@keyframes bs-fp-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .bs-fp { animation: none; } }
+
+/* ── View tools dropdown ──────────────────────────────────────────────────── */
+.bs-vt-chev { transition: transform 0.25s var(--bs-ease); }
+.bs-vt[data-open] { background: var(--accent-subtle); }
+.bs-vt[data-open] .bs-vt-chev { transform: rotate(180deg); }
+.bs-dd {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px -14px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.08);
+}
+.bs-dd-in { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; transform-origin: top center; animation: bs-dd-in 0.22s var(--bs-ease); }
+.bs-dd[data-up] .bs-dd-in { transform-origin: bottom center; animation-name: bs-dd-in-up; }
+@keyframes bs-dd-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@keyframes bs-dd-in-up { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+.bs-dd-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; padding: 12px 14px 8px; }
+.bs-dd-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.bs-dd-pills { display: inline-flex; gap: 8px; font-size: 11.5px; font-weight: 600; }
+.bs-dd-search { display: flex; align-items: center; gap: 8px; margin: 0 10px 6px; padding: 0 10px; height: 34px; border-radius: 9px; border: 1px solid var(--border-default); background: var(--bg-elevated); color: var(--text-muted); transition: border-color 0.2s, box-shadow 0.2s; }
+.bs-dd-search:focus-within { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-subtle); }
+.bs-dd-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-size: 12.5px; }
+.bs-dd-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 8px; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
+.bs-dd-gh { display: flex; align-items: center; gap: 6px; margin: 8px 8px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.bs-dd-gh b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bs-dd-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 0.18s, transform 0.18s var(--bs-ease);
+  animation: bs-dd-row 0.3s var(--bs-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 22ms + 60ms);
+}
+.bs-dd-row:hover { background: var(--bg-elevated); transform: translateX(2px); }
+.bs-dd-row small { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.bs-dd-ic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; }
+@keyframes bs-dd-row { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bs-dd-in, .bs-dd-row { animation: none; }
+}
+
+/* ── Findings ─────────────────────────────────────────────────────────────── */
+@keyframes bs-enter {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+.bs-enter { animation: bs-enter 0.6s var(--bs-ease); }
+.bs-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%);
+  animation: bs-fl 1.8s var(--bs-ease) forwards;
+}
+@keyframes bs-fl { to { opacity: 0; transform: translateX(30%); } }
+.bs-finding { transition: box-shadow 0.3s var(--bs-ease), transform 0.3s var(--bs-ease); }
+.bs-finding:hover { transform: translateY(-1px); }
+.bs-tile { transition: transform 0.4s var(--bs-spring); }
+.bs-finding:hover .bs-tile { transform: scale(1.08) rotate(-5deg); }
+.bs-sev-btn { transition: transform 0.3s var(--bs-spring), box-shadow 0.3s, background-color 0.3s; }
+.bs-sev-btn:hover { transform: translateY(-2px); }
+.bs-sev-fill { transition: transform 1s var(--bs-ease); transform-origin: left; }
+@keyframes bs-shim { to { background-position: -200% 0; } }
+.bs-skel { background: linear-gradient(100deg, var(--border-subtle) 20%, var(--bg-elevated) 40%, var(--border-subtle) 60%); background-size: 200% 100%; animation: bs-shim 1.4s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-root *, .bs-root *::before, .bs-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* ── Hero layout: driven by the card's own width, never the viewport ─────── */
+.bs-hero { container: bs-hero / inline-size; }
+.bs-console { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 16px; padding: 16px; }
+.bs-ring { justify-self: center; }
+.bs-mid { min-width: 0; text-align: center; container: bs-mid / inline-size; }
+.bs-top { display: flex; flex-direction: column; gap: 12px; }
+.bs-top > div:first-child { min-width: 0; }
+.bs-eyebrow, .bs-h2 { justify-content: center; }
+.bs-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bs-tp { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+
+@container bs-hero (min-width: 560px) {
+  .bs-console { grid-template-columns: auto minmax(0, 1fr); column-gap: 26px; padding: 14px 24px; }
+  .bs-ring { justify-self: start; }
+  .bs-mid { text-align: left; }
+  .bs-eyebrow, .bs-h2 { justify-content: flex-start; }
+  .bs-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container bs-hero (min-width: 860px) {
+  .bs-console { grid-template-columns: auto minmax(0, 1fr) 290px; }
+  /* Cut to cut: the panel cancels the hero's vertical padding so its divider spans the full card height. */
+  .bs-tp { display: flex; align-items: center; grid-column: auto; align-self: stretch; margin-block: -14px; padding: 14px 0 14px 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
+  .bs-tp-scroll { max-height: 128px; }
+}
+/* Stats box with the scan profile chip under it. The chip row adds no width, so the box sets the column and a long name ellipsizes. */
+.bs-aside { display: grid; gap: 10px; align-self: center; flex-shrink: 0; }
+.bs-profile-row { display: flex; justify-content: center; contain: inline-size; }
+.bs-profile {
+  display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 24px;
+  padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 600; line-height: 1;
+  color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  animation: bs-rise 0.7s var(--bs-ease) backwards; animation-delay: 140ms;
+}
+.bs-profile > svg { flex: none; }
+.bs-profile > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The stats box sits beside the heading only when the middle column is wide enough. */
+@container bs-mid (min-width: 520px) {
+  .bs-top { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
+  .bs-aside { align-self: auto; position: relative; }
+  /* Hangs under the box, out of flow, so the box stays level with the heading. */
+  .bs-profile-row { position: absolute; top: 100%; left: 0; right: 0; margin-top: 10px; }
+}
+
+/* ── AI finding consolidation: a distinct, calmer "thinking" bar ─────────── */
+.bs-ai-bar {
+  position: relative; display: block; height: 4px; overflow: hidden; border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--border-subtle));
+}
+.bs-ai-fill {
+  position: absolute; inset: 0; display: block; transform-origin: left; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-primary), color-mix(in srgb, var(--accent-primary) 45%, white));
+  transition: transform 0.9s var(--bs-ease);
+}
+.bs-ai-flow {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: inherit; opacity: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-primary) 70%, white), transparent);
+  filter: blur(0.5px);
+}
+.bs-ai-bar[data-working="true"] .bs-ai-flow { opacity: 1; animation: bs-ai-flow 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.bs-ai-bar[data-working="true"] { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent-primary) 40%, transparent); }
+@keyframes bs-ai-flow { 0% { transform: translateX(-100%); } 100% { transform: translateX(263%); } }
+.bs-ai-spark { animation: bs-ai-spark 2.4s ease-in-out infinite; transform-origin: center; }
+@keyframes bs-ai-spark {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.75; }
+  50% { transform: scale(1.18) rotate(14deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .bs-ai-flow, .bs-ai-spark { animation: none !important; } .bs-ai-fill { transition: none; } }
+
+/* ── Overview cards while the scan is in progress ────────────────────────── */
+/* A hairline of light travels along the top edge of the whole card. */
+.bs-ov[data-live="true"]::before {
+  content: ""; position: absolute; top: 0; left: 0; z-index: 2; width: 30%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+  animation: bs-ov-travel 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes bs-ov-travel { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+/* Live cells: a soft glow breathes along the bottom edge. */
+.bs-ov-cell[data-live="true"]::after {
+  content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-primary) 55%, transparent), transparent);
+  animation: bs-ov-breathe 2.6s ease-in-out infinite;
+}
+@keyframes bs-ov-breathe { 0%, 100% { opacity: 0.25; transform: scaleX(0.6); } 50% { opacity: 1; transform: scaleX(1); } }
+/* A figure that just changed lifts briefly. */
+.bs-ov-cell[data-live="true"] .bs-ov-num { animation: bs-ov-bump 0.7s var(--bs-ease); }
+@keyframes bs-ov-bump { 0% { transform: translateY(5px); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .bs-ov[data-live="true"]::before, .bs-ov-cell[data-live="true"]::after, .bs-ov-cell[data-live="true"] .bs-ov-num { animation: none; }
+}

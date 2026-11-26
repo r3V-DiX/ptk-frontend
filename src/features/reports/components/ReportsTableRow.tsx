@@ -95,7 +95,7 @@ export function ReportsTableRow({
             <Globe size={15} strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-xs sm:text-[13px] text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors duration-150 truncate max-w-[270px]">
+            <div className="font-sans font-semibold text-[13.5px] sm:text-sm text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors duration-150 truncate max-w-[270px]">
               {item.target.display_name}
             </div>
             <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 truncate">
@@ -118,7 +118,7 @@ export function ReportsTableRow({
       </TableCell>
 
       {/* Findings */}
-      <TableCell className={`py-2.5 px-4 font-mono text-xs font-semibold text-[var(--text-primary)] ${REPORT_COLUMN_CLASSES.findings}`}>
+      <TableCell className={`py-2.5 px-4 font-mono text-[13px] font-semibold text-[var(--text-primary)] ${REPORT_COLUMN_CLASSES.findings}`}>
         {item.findings_count.toLocaleString()}
       </TableCell>
 

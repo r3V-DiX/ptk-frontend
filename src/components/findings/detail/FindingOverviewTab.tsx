@@ -565,6 +565,14 @@ export function FindingOverviewTab({
               </div>
             </div>
 
+            {/* Last Seen: only when the backend recorded one */}
+            {finding.last_seen && (
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[var(--text-muted)] font-medium shrink-0">Last Seen</span>
+                <span className="font-mono text-[var(--text-secondary)]">{formatDate(finding.last_seen)}</span>
+              </div>
+            )}
+
             {/* Dynamic Status Dropdown Selector */}
             <div className="py-2.5 flex items-center justify-between gap-3">
               <span className="text-[var(--text-muted)] font-medium shrink-0">Status</span>

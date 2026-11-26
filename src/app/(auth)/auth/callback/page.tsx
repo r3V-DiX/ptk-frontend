@@ -106,8 +106,8 @@ function AuthCallbackContent() {
                         : undefined);
 
                     const res = provider === 'microsoft'
-                        ? await authServiceV2.oauthMicrosoft({ code, redirect_uri })
-                        : await authServiceV2.oauthGoogle({ code, redirect_uri });
+                        ? await authServiceV2.oauthMicrosoft({ code, redirect_uri, state: state || undefined })
+                        : await authServiceV2.oauthGoogle({ code, redirect_uri, state: state || undefined });
 
                     sessionStore.applySession({
                         identity_id: res.identity_id,

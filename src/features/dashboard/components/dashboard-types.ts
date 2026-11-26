@@ -90,13 +90,23 @@ export interface ReportScan {
 // ─── Findings feed (backend /api/v2/findings/) ────────────────────────────────
 
 export interface DashboardFinding {
-  id:       string;
-  title:    string;
-  severity: string;
-  tool:     string;
-  target:   string;
-  scan_id:  string;
-  status:   string;
+  id:                string;
+  title:             string;
+  severity:          string;
+  tool:              string;
+  target:            string;
+  scan_id:           string;
+  status:            string;
+  evidence?:         string | null;
+  meta_info?:        Record<string, unknown> | null;
+  curl_poc?:         string | null;
+  cwe_id?:           string | null;
+  owasp_category?:   string | null;
+  cvss_score?:       number | null;
+  created_at?:       string | null;
+  retest_result?:    string | null;
+  description?:      string | null;
+  is_false_positive?: boolean;
 }
 
 // ─── Severity config — single source for label/dot/color/bar tokens ─────────
@@ -144,3 +154,68 @@ export const TREND_LABEL = (trend?: string): string =>
 
 export const TREND_COLOR = (trend?: string): string =>
   trend === 'improving' ? 'var(--score-up)' : trend === 'declining' || trend === 'worsening' ? 'var(--score-down)' : 'var(--text-muted)';
+
+// ─── Score helpers ──────────────────────────────────────────────────────────
+
+/** Whole numbers stay whole, everything else shows one decimal. */
+export const fmtScore = (v: number): string => {
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+};
+
+/** Signed delta with one decimal ("+1.0", "−2.5", "0.0"). */
+export const fmtDelta = (d: number): string => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toFixed(1)}`;
+
+export const DELTA_LABEL = (delta: number): string => (delta > 0 ? 'Up' : delta < 0 ? 'Down' : 'Stable');
+
+/** One real point on the trend chart. `live` marks today's current score (not yet a recorded snapshot). */
+export interface SeriesPoint {
+  score: number;
+  /** Epoch ms. */
+  t:     number;
+  live?: boolean;
+}
+
+/** A gap wider than this between two real points is drawn dashed and both ends are dated. */
+export const SERIES_GAP_MS = 2 * 86_400_000;
+
+const dayKey = (ms: number): string => new Date(ms).toDateString();
+
+/**
+ * Real score series: valid recorded points (oldest first) plus a live "today"
+ * point from the current dashboard score. The live point is skipped when today
+ * already has a recorded snapshot. Nothing is estimated or back-filled.
+ */
+export function buildScoreSeries(history: ScorePoint[], liveScore: number | null, now = Date.now()): SeriesPoint[] {
+  const series: SeriesPoint[] = history
+    .map((p) => ({ score: p.score, t: Date.parse(p.recorded_at) }))
+    .filter((p) => Number.isFinite(p.score) && Number.isFinite(p.t));
+  if (liveScore != null && !series.some((p) => dayKey(p.t) === dayKey(now))) {
+    series.push({ score: liveScore, t: now, live: true });
+  }
+  return series.sort((a, b) => a.t - b.t);
+}
+
+/** First → last movement across real points (needs ≥ 2). */
+export function trendDelta(series: { score: number }[]): { first: number; last: number; delta: number } | null {
+  if (series.length < 2) return null;
+  const first = series[0].score;
+  const last = series[series.length - 1].score;
+  return { first, last, delta: Math.round((last - first) * 10) / 10 };
+}
+
+/** Smooth cubic path through [x, y] points (horizontal-tangent curves). */
+export function smoothPath(p: [number, number][]): string {
+  if (p.length === 0) return '';
+  return (
+    `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}` +
+    p
+      .slice(1)
+      .map((q, i) => {
+        const a = p[i];
+        const m = (a[0] + q[0]) / 2;
+        return ` C${m.toFixed(1)},${a[1].toFixed(1)} ${m.toFixed(1)},${q[1].toFixed(1)} ${q[0].toFixed(1)},${q[1].toFixed(1)}`;
+      })
+      .join('')
+  );
+}

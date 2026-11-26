@@ -19,11 +19,12 @@ export interface TargetAccessTabProps {
     view: AccessView;
     onViewChange: (view: AccessView) => void;
     onVerified: () => void;
+    onRevoked?: () => void;
     onCredentialsCountChange: (count: number) => void;
 }
 
 export function TargetAccessTab({
-    targetId, targetHost, view, onViewChange, onVerified, onCredentialsCountChange,
+    targetId, targetHost, view, onViewChange, onVerified, onRevoked, onCredentialsCountChange,
 }: TargetAccessTabProps) {
     return (
         <div className="flex flex-col gap-4">
@@ -31,7 +32,7 @@ export function TargetAccessTab({
 
             <div id="target-access-panel" role="tabpanel" aria-labelledby={`target-access-tab-${view}`}>
                 {view === 'ownership' ? (
-                    <OwnershipVerificationPanel targetId={targetId} targetHost={targetHost} onVerified={onVerified} />
+                    <OwnershipVerificationPanel targetId={targetId} targetHost={targetHost} onVerified={onVerified} onRevoked={onRevoked} />
                 ) : (
                     <TargetCredentialsTab targetId={targetId} targetHost={targetHost} onCountChange={onCredentialsCountChange} />
                 )}

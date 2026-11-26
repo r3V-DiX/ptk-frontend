@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect, useMemo } from 'react';
-import { Globe, Layers, Tag, FolderGit2, Loader2, Check } from 'lucide-react';
+import { Globe, Layers, Tag, FolderGit2, Loader2, Check, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { ApiTarget } from '@/features/targets/services/targets.service';
@@ -421,6 +421,22 @@ export default function ScheduleTargetStep({
             </p>
           </div>
         )}
+
+        {/* ── Domain Verification Allowance Notice ────────────────── */}
+        <div className="flex items-start gap-3 p-3.5 rounded-xl border border-blue-500/25 bg-blue-500/5 text-xs">
+          <ShieldCheck size={16} className="text-blue-500 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <span>Domain Verification Allowance</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/25">
+                Up to 2 Unverified Targets
+              </span>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] m-0 leading-relaxed">
+              Organizations can schedule scans for up to <strong>2 unverified domains or URLs</strong>. Any targets beyond this allowance require domain ownership verification (via DNS TXT or HTTP challenge) in Target settings. Public IPs and CIDR ranges do not require ownership verification.
+            </p>
+          </div>
+        </div>
 
         {/* ── Error Banner ──────────────────────────────────────────── */}
         {error && <ErrorRetryBanner error={error} compact showRequestId={false} />}

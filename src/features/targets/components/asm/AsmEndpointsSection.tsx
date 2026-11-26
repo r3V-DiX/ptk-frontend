@@ -8,7 +8,7 @@ import { timeAgo } from '@/lib/utils/time';
 import type { DiscoveredEndpoint } from '../attack-surface-data';
 import { Search, Copy, Check, Route, ExternalLink, ChevronLeft, ChevronRight, ShieldCheck, ShieldAlert } from 'lucide-react';
 
-const CARD = 'w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+const CARD = 'w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
 
 const fadeIn = (i: number): React.CSSProperties => ({
     animation: 'ptk-fade-in 300ms ease-out both',

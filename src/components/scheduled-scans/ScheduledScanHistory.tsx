@@ -17,6 +17,7 @@ import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanHistoryItemV2 as HistoryItem } from '@/features/scheduled-scans/types';
 import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
+import { DriftPostureBadge } from '@/components/scheduled-scans/detail/DriftPostureBadge';
 import { cn } from '@/lib/cn';
 
 interface Props {
@@ -192,6 +193,7 @@ export default function ScheduledScanHistory({
                 <th className="py-3 px-4">Scope &amp; Target</th>
                 <th className="py-3 px-4">Duration</th>
                 <th className="py-3 px-4">Findings Breakdown</th>
+                <th className="py-3 px-4">Alert Posture</th>
                 <th className="py-3 px-4 sm:px-5 text-right">Actions</th>
               </tr>
             </thead>
@@ -295,7 +297,17 @@ export default function ScheduledScanHistory({
                       )}
                     </td>
 
-                    {/* 6. Action Button */}
+                    {/* 6. Alert Posture */}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <DriftPostureBadge
+                        status={item.status}
+                        driftSummary={item.drift_summary}
+                        alertOutcome={item.alert_outcome}
+                        findingsCount={totalFindings}
+                      />
+                    </td>
+
+                    {/* 7. Action Button */}
                     <td className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link

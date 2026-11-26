@@ -190,7 +190,7 @@ export default function ReportsPage() {
   );
 
   return (
-    <div className="space-y-4 pb-12 animate-fadeUp">
+    <div className="space-y-4 pb-12 animate-fadeUp font-sans text-[14px]">
       {/* 1. Page Header */}
       <ReportsHeader
         onRefresh={handleRefreshAll}

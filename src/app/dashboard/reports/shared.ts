@@ -82,7 +82,7 @@ function inferPreset(tools: string[]): string | null {
 
     const TOOL_PRESETS: Record<string, string[]> = {
         quick:     ['httpx', 'headers', 'cors', 'dmarc'],
-        email:     ['dmarc', 'dns'],
+        email:     ['dmarc', 'email_headers', 'dns'],
         recon:     ['subfinder', 'dns', 'httpx', 'headers', 'takeover'],
         network:   ['nmap', 'tlsinfo'],
         vuln:      ['nuclei', 'nikto', 'wpscan', 'waf'],
@@ -149,7 +149,7 @@ export function getAssessmentTitle(preset?: string, tools: string[] = [], isBulk
     if (toolSet.has('nmap') || toolSet.has('tlsinfo')) {
         return 'Network & Infrastructure Audit';
     }
-    if (toolSet.has('headers') || toolSet.has('cors') || toolSet.has('dmarc')) {
+    if (toolSet.has('headers') || toolSet.has('cors') || toolSet.has('dmarc') || toolSet.has('email_headers')) {
         return 'HTTP Configuration & Posture Audit';
     }
     if (toolSet.has('subfinder') || toolSet.has('dns') || toolSet.has('httpx')) {

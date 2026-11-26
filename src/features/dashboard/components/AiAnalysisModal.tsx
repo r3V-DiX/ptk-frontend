@@ -20,6 +20,17 @@ import type { BriefingData } from '@/components/shell/copilot-types';
 import { timeAgo } from '@/lib/utils/time';
 import { useShellStore } from '@/lib/store/shellStore';
 
+function formatModelName(model?: string): string {
+  if (!model) return 'AI Engine';
+  if (model.includes('claude-3-5-sonnet') || model.includes('claude-3.5-sonnet')) return 'Claude 3.5 Sonnet';
+  if (model.includes('claude-3-sonnet')) return 'Claude 3 Sonnet';
+  if (model.includes('claude-3-haiku')) return 'Claude 3 Haiku';
+  if (model.includes('claude-3-opus')) return 'Claude 3 Opus';
+  if (model.includes('gpt-4o')) return 'GPT-4o';
+  if (model.includes('gpt-4')) return 'GPT-4';
+  return model.replace(/^us\.anthropic\./, '').replace(/^anthropic\./, '');
+}
+
 interface AiAnalysisModalProps {
   open: boolean;
   onClose: () => void;
@@ -168,13 +179,17 @@ export function AiAnalysisModal({ open, onClose, briefing, triggerRef }: AiAnaly
                   <span className="font-bold text-sm text-[var(--text-primary)]">
                     {scoreLabel(score)} Posture
                   </span>
-                  <span
-                    className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold"
-                    style={{ color: deltaColor, backgroundColor: `color-mix(in srgb, ${deltaColor} 12%, transparent)` }}
-                  >
-                    <DeltaIcon size={12} strokeWidth={2.2} />
-                    {up ? '+' : ''}{delta} vs last briefing
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-mono font-bold text-white shadow-xs ${
+                        up ? 'bg-[var(--status-success)]' : 'bg-[var(--status-error)]'
+                      }`}
+                    >
+                      <DeltaIcon size={12} strokeWidth={2.6} className="text-white" />
+                      <span>{up ? '+' : ''}{delta}</span>
+                    </span>
+                    <span className="font-medium text-[var(--text-muted)] text-xs">vs last briefing</span>
+                  </div>
                 </div>
                 <span className="text-xs text-[var(--text-muted)] mt-0.5 block">
                   Security rating derived from active scan findings and asset exposure
@@ -291,7 +306,7 @@ export function AiAnalysisModal({ open, onClose, briefing, triggerRef }: AiAnaly
           <div className="flex items-center gap-3 text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
               <Cpu size={12} />
-              <span>Model: <strong className="font-mono text-[var(--text-secondary)]">{briefing.model}</strong></span>
+              <span>Model: <strong className="font-mono text-[var(--text-secondary)]">{formatModelName(briefing.model)}</strong></span>
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">

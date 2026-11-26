@@ -4,10 +4,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Radar, Sparkles, Terminal, Layers, ArrowRight } from 'lucide-react';
+import { Radar, Sparkles, Terminal, Layers, ArrowRight, Trash2, X } from 'lucide-react';
 import ScanRow from '@/features/scans/components/ScanRow';
-import { SkeletonRow } from '@/features/scans/components/ScanBadges';
-import { TABLE_COLS, type UnifiedScan } from '@/features/scans/components/scans-shared';
+import { SkeletonRow, ScanCheckbox } from '@/features/scans/components/ScanBadges';
+import { TABLE_COLS, TABLE_SELECT_COLS, type UnifiedScan } from '@/features/scans/components/scans-shared';
 import { staggerIn as libStaggerIn } from '@/lib/animations';
 
 interface ScansTableContainerProps {
@@ -22,6 +22,15 @@ interface ScansTableContainerProps {
   onClearFilters: () => void;
   onLoadMore: () => void;
   onDelete: (key: string, isBulk: boolean) => void;
+  isSelectionMode?: boolean;
+  selectedKeys?: Set<string>;
+  selectedCount?: number;
+  allSelected?: boolean;
+  someSelected?: boolean;
+  onToggleSelect?: (key: string) => void;
+  onToggleSelectAll?: () => void;
+  onCancelSelection?: () => void;
+  onDeleteSelected?: () => void;
 }
 
 export function ScansTableContainer({
@@ -36,14 +45,82 @@ export function ScansTableContainer({
   onClearFilters,
   onLoadMore,
   onDelete,
+  isSelectionMode = false,
+  selectedKeys,
+  selectedCount = 0,
+  allSelected = false,
+  someSelected = false,
+  onToggleSelect,
+  onToggleSelectAll,
+  onCancelSelection,
+  onDeleteSelected,
 }: ScansTableContainerProps) {
   return (
     <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+      {/* Bulk Selection Action Bar */}
+      {isSelectionMode && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+          {/* Left: Select All / Deselect All + Count */}
+          <div className="flex items-center gap-3">
+            <ScanCheckbox
+              checked={Boolean(allSelected)}
+              indeterminate={Boolean(someSelected && !allSelected)}
+              label={allSelected ? 'Deselect all scans' : 'Select all scans'}
+              onChange={onToggleSelectAll || (() => {})}
+            />
+            <button
+              type="button"
+              onClick={onToggleSelectAll}
+              className="text-xs sm:text-sm font-bold text-[var(--text-primary)] hover:text-indigo-400 transition-colors cursor-pointer bg-transparent border-none p-0"
+            >
+              {allSelected ? 'Deselect All' : 'Select All'}
+            </button>
+            <span className="text-[var(--border-strong)] text-xs">·</span>
+            <span className="text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
+              <strong className="text-[var(--text-primary)] font-mono">{selectedCount}</strong> of{' '}
+              <span className="font-mono">{filtered.length}</span> selected
+            </span>
+          </div>
+
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2.5">
+            {selectedCount > 0 && (
+              <button
+                type="button"
+                onClick={onDeleteSelected}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer shadow-2xs"
+              >
+                <Trash2 size={14} />
+                <span>Delete Selected ({selectedCount})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onCancelSelection}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)] transition-all cursor-pointer shadow-2xs"
+            >
+              <X size={14} />
+              <span>Cancel Selection</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Table header — desktop */}
       <div
         className="scans-table-header hidden md:grid items-center gap-4 px-6 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]"
-        style={{ gridTemplateColumns: TABLE_COLS }}
+        style={{ gridTemplateColumns: isSelectionMode ? TABLE_SELECT_COLS : TABLE_COLS }}
       >
+        {isSelectionMode && (
+          <div className="flex items-center justify-center">
+            <ScanCheckbox
+              checked={Boolean(allSelected)}
+              indeterminate={Boolean(someSelected && !allSelected)}
+              label={allSelected ? 'Deselect all' : 'Select all'}
+              onChange={onToggleSelectAll || (() => {})}
+            />
+          </div>
+        )}
         {['TARGET', 'TYPE', 'STATUS', 'TOOLS', 'FINDINGS', 'STARTED', ''].map((h, i) => (
           <div key={i} className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
             {h}
@@ -151,7 +228,14 @@ export function ScansTableContainer({
       {!loading &&
         filtered.map((item, idx) => (
           <div key={item.key} style={libStaggerIn(idx, 'slide-up', 25)}>
-            <ScanRow item={item} onDelete={onDelete} isLast={idx === filtered.length - 1} />
+            <ScanRow
+              item={item}
+              onDelete={onDelete}
+              isLast={idx === filtered.length - 1}
+              isSelectionMode={isSelectionMode}
+              isSelected={selectedKeys?.has(item.key)}
+              onToggleSelect={onToggleSelect}
+            />
           </div>
         ))}
 

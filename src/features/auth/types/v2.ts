@@ -101,6 +101,7 @@ export interface OAuthUrlResponse {
 export interface OAuthLoginRequest {
   code: string;
   redirect_uri?: string | null;
+  state?: string | null;
   user_agent?: string | null;
   ip_address?: string | null;
 }

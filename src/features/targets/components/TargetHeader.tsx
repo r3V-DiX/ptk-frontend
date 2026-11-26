@@ -124,7 +124,7 @@ const TAB_ICONS: Record<VisibleTab, React.ComponentType<{ size?: number; classNa
     reports:      FileText,
 };
 
-const ACTION_BTN = 'inline-flex items-center justify-center w-11 h-11 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';
+const ACTION_BTN = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';
 
 export function TargetHeader({
     target,
@@ -151,8 +151,8 @@ export function TargetHeader({
             ? { kind: 'group', id: target.id, childHosts }
             : { kind: 'target', id: target.id, host: target.host },
         {
-            requireVerified: false,
-            isVerified: target.is_verified ?? true,
+            requireVerified: !isGroup,
+            isVerified: target.is_verified ?? false,
             completedCount: completedLoaded,
             refreshKey: completedLoaded,
         },
@@ -169,7 +169,7 @@ export function TargetHeader({
         const nav = navRef.current;
         const el = nav?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
         if (!nav || !el) { setIndicator(null); return; }
-        setIndicator({ left: el.offsetLeft + 16, width: Math.max(0, el.offsetWidth - 32) });
+        setIndicator({ left: el.offsetLeft + 12, width: Math.max(0, el.offsetWidth - 24) });
     }, []);
 
     useEffect(() => {
@@ -198,18 +198,18 @@ export function TargetHeader({
     return (
         <>
             {/* Header Body Card */}
-            <div className="w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
-                <div className="relative p-6 sm:p-7 flex flex-col gap-5"
+            <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+                <div className="relative px-5 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-3.5"
                     style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 5%, var(--bg-card)) 0%, var(--bg-card) 70%)' }}>
                     {/* Upper Row: Host Info + Grade Badge + Action CTAs */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
                         {/* Left: Host Info */}
-                        <div className="flex items-center gap-5 min-w-0 flex-1">
+                        <div className="flex items-center gap-4 min-w-0 flex-1">
                             <div className="min-w-0 flex-1">
                                 {/* One wrapping row, one centre line: identity | status chips */}
-                                <div className="flex items-center flex-wrap gap-x-3 gap-y-2.5 min-w-0">
+                                <div className="flex items-center flex-wrap gap-x-2.5 gap-y-2 min-w-0">
                                     {isGroup && <span className="text-[var(--accent-primary)] font-bold text-sm">⊕</span>}
-                                    <h1 className="text-base sm:text-xl leading-none font-bold font-mono tracking-tight text-[var(--text-primary)] m-0">
+                                    <h1 className="text-base sm:text-lg leading-none font-bold font-mono tracking-tight text-[var(--text-primary)] m-0">
                                         <button
                                             ref={nameRef}
                                             type="button"
@@ -218,7 +218,7 @@ export function TargetHeader({
                                             aria-label={`Open target details for ${target.host}`}
                                             title={'Target details\nWho added it, times, ownership and score'}
                                             data-hint={hint && !reduce}
-                                            className="ptk-ti-name inline-flex items-center gap-2 cursor-pointer border-0 bg-transparent font-[inherit] tracking-[inherit] text-left text-[var(--text-primary)] px-2.5 py-1 -mx-2.5 -my-1 rounded-[12px] transition-colors hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary-text)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary-text)]"
+                                            className="ptk-ti-name inline-flex items-center gap-2 cursor-pointer border-0 bg-transparent font-[inherit] tracking-[inherit] text-left text-[var(--text-primary)] px-2 py-1 -mx-2 -my-1 rounded-[10px] transition-colors hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary-text)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary-text)]"
                                         >
                                             <span className="relative whitespace-nowrap">
                                                 {target.host}
@@ -229,18 +229,18 @@ export function TargetHeader({
                                                     style={{ background: 'linear-gradient(90deg, var(--accent-primary), var(--accent-primary-text))' }}
                                                 />
                                             </span>
-                                            <Info size={17} aria-hidden="true" className="ptk-ti-info shrink-0 opacity-60" />
+                                            <Info size={15} aria-hidden="true" className="ptk-ti-info shrink-0 opacity-60" />
                                         </button>
                                     </h1>
                                     {isGroup ? (
-                                        <span className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-xs font-mono font-bold">
+                                        <span className="px-2 py-0.5 rounded-lg bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] text-[11px] font-mono font-bold">
                                             GROUP
                                         </span>
                                     ) : (
-                                        target.type && <TypeBadge type={target.type} size="md" />
+                                        target.type && <TypeBadge type={target.type} size="sm" />
                                     )}
 
-                                                                    {target.parent && (
+                                    {target.parent && (
                                         <Link
                                             href={`/dashboard/targets/${target.parent.id}`}
                                             className={`${META_CHIP} font-mono text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]`}
@@ -253,7 +253,7 @@ export function TargetHeader({
                         </div>
 
                         {/* Right: Actions Group */}
-                        <div className="flex items-center gap-2.5 flex-wrap self-start lg:self-center">
+                        <div className="flex items-center gap-2 flex-wrap self-start lg:self-center">
                             <div ref={scanRef} className="contents">
                             <ScanButton
                                 targetHost={target.host}
@@ -267,7 +267,7 @@ export function TargetHeader({
                             />
                             </div>
                             <AddScheduleButton
-                                size="md"
+                                size="sm"
                                 pulse={schedulePulse}
                                 href={buildAddScheduleHref(isGroup ? { kind: 'group', id: target.id } : { kind: 'target', host: target.host, id: target.id })}
                             />
@@ -279,7 +279,7 @@ export function TargetHeader({
                                     aria-label="Edit target info"
                                     className={`${ACTION_BTN} bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-default)]`}
                                 >
-                                    <Pencil size={15} />
+                                    <Pencil size={14} />
                                 </button>
                             )}
                             <button
@@ -289,7 +289,7 @@ export function TargetHeader({
                                 aria-label="Delete target"
                                 className={`${ACTION_BTN} bg-[var(--sev-critical-bg)] hover:bg-[var(--sev-critical)] text-[var(--sev-critical-text)] hover:text-white border-[var(--sev-critical-border)]`}
                             >
-                                <Trash2 size={15} />
+                                <Trash2 size={14} />
                             </button>
                         </div>
                     </div>
@@ -318,12 +318,21 @@ export function TargetHeader({
 
             {/* Tab navigation — sticky directly below the global navbar */}
             <div className="sticky top-0 z-20 w-full rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-xs overflow-hidden backdrop-blur-md">
+                <style>{`
+                    .ptk-target-tablist {
+                        scrollbar-width: none;
+                        -ms-overflow-style: none;
+                    }
+                    .ptk-target-tablist::-webkit-scrollbar {
+                        display: none;
+                    }
+                `}</style>
                 <div
                     ref={navRef}
                     role="tablist"
                     aria-label="Target sections"
                     onKeyDown={onTabKeyDown}
-                    className="relative flex items-stretch overflow-x-auto scrollbar-none px-2 bg-[var(--bg-elevated)]"
+                    className="ptk-target-tablist relative flex items-stretch justify-between flex-nowrap overflow-x-auto px-1.5 bg-[var(--bg-elevated)]"
                 >
                     {tabs.map(t => {
                         const isActive = activeTab === t.key;
@@ -336,7 +345,7 @@ export function TargetHeader({
                                 aria-selected={isActive}
                                 tabIndex={isActive ? 0 : -1}
                                 onClick={() => onTabChange(t.key)}
-                                className={`group relative flex-1 inline-flex items-center justify-center gap-2 min-w-[132px] px-4 py-3.5 cursor-pointer border-0 bg-transparent whitespace-nowrap rounded-t-xl transition-colors duration-200 ${
+                                className={`group relative flex-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-3 xl:px-3.5 py-3.5 cursor-pointer border-0 bg-transparent whitespace-nowrap rounded-t-xl transition-colors duration-200 ${
                                     isActive
                                         ? 'text-[var(--accent-primary)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
@@ -347,7 +356,7 @@ export function TargetHeader({
                                         isActive ? '' : 'group-hover:scale-110 group-hover:-translate-y-px motion-reduce:group-hover:transform-none'
                                     }`} />
                                 )}
-                                <span className="truncate text-[13px] font-semibold tracking-tight">{t.label}</span>
+                                <span className="text-[13px] font-semibold tracking-tight">{t.label}</span>
 
                                 {t.badgeText && (
                                     <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider font-mono border transition-colors duration-200 ${

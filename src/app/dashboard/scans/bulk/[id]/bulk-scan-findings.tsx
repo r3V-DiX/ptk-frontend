@@ -1,236 +1,237 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-findings.tsx
-// Authoritative Pentoolkit V2 Bulk Scan Findings Table
+// Consolidated findings: the same issue on several targets is one row. New findings animate in as they arrive.
 
-import React, { useState, useMemo } from 'react';
-import {
-  ShieldAlert,
-  Search,
-  RefreshCw,
-  X,
-  ChevronRight,
-  CheckCircle2,
-} from 'lucide-react';
-import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
-import { Finding, extractCVE } from '@/features/findings/services/findings.service';
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, Radar, Search } from 'lucide-react';
+import type { Finding } from '@/features/findings/services/findings.service';
+import { findingSeverity, pluralise, type SeverityCounts } from '@/features/scans/lib/scan-metrics';
+import { useFlipList } from '@/features/scans/hooks/use-flip-list';
+import { useNewFindingIds } from '@/features/scans/hooks/use-new-finding-ids';
+import { consolidateFindings, findingScanId, scanLabels, type FindingGroup } from './bulk-scan-model';
+import { BulkSeverityFilter } from './bulk-scan-severity-cards';
+import { onSpotlightMove } from './use-page-utils';
+import ScanFindingCard from '@/features/scans/components/ScanFindingCard';
+import '@/features/scans/components/scan-report.css';
+
+const PAGE_ROWS = 30;
+const MAX_CHIPS = 4;
 
 interface BulkScanFindingsProps {
-  findings: Finding[];
-  filteredFindings: Finding[];
+  findings: readonly Finding[];
+  findingsTotal: number;
+  findingsReady: boolean;
+  totalTargets: number;
   severityFilter: string;
-  targetFilter: string;
-  targets: string[];
-  isActive: boolean;
-  findLoading: boolean;
-  onSeverityFilter: (sev: string) => void;
-  onTargetFilter: (t: string) => void;
-  onClearFilters: () => void;
-  onRefresh: () => void;
-  onSelectFinding: (f: Finding) => void;
+  severityCounts: SeverityCounts;
+  severityPartialNote: string | null;
+  onSeverityFilter: (severity: string) => void;
+  isLive: boolean;
+  loading: boolean;
+  onLoadMore: () => void;
+  onSelectFinding: (finding: Finding, scope: readonly Finding[]) => void;
+}
+
+/** One consolidated issue, shown as the Single Scan finding card. A group spanning targets picks one target's real finding. */
+function GroupRow({
+  group,
+  totalTargets,
+  fresh,
+  onSelect,
+}: {
+  group: FindingGroup;
+  totalTargets: number;
+  fresh: boolean;
+  onSelect: (finding: Finding) => void;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const finding = group.findings.find((item) => item.id === picked) ?? group.findings[0];
+  const multi = group.findings.length > 1;
+  const labels = useMemo(() => scanLabels(group.findings, (item) => item.target ?? 'Unknown target'), [group.findings]);
+  return (
+    <div data-flip-id={group.key} className={`grid gap-1.5 ${fresh ? 'bs-enter bs-flash' : ''}`}>
+      {multi && (
+        <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-[var(--text-muted)]" role="group" aria-label="Show this issue on target">
+          <span className="whitespace-nowrap">
+            <b className="font-bold tabular-nums text-[var(--text-primary)]">{group.scanIds.length || group.findings.length}</b> of {totalTargets} targets
+          </span>
+          {group.findings.slice(0, MAX_CHIPS * 2).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={item.id === finding.id}
+              onClick={() => setPicked(item.id)}
+              className={`inline-flex max-w-full cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-xs [overflow-wrap:anywhere] ${
+                item.id === finding.id
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] font-semibold text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
+              }`}
+            >
+              {labels.get(item.id)}
+            </button>
+          ))}
+          {group.findings.length > MAX_CHIPS * 2 && <span>+{group.findings.length - MAX_CHIPS * 2} more</span>}
+        </div>
+      )}
+      <ScanFindingCard key={finding.id} finding={finding} index={0} onSelectFinding={onSelect} strict />
+    </div>
+  );
 }
 
 export function BulkScanFindings({
   findings,
-  filteredFindings,
+  findingsTotal,
+  findingsReady,
+  totalTargets,
   severityFilter,
-  targetFilter,
-  targets,
-  isActive,
-  findLoading,
+  severityCounts,
+  severityPartialNote,
   onSeverityFilter,
-  onTargetFilter,
-  onClearFilters,
-  onRefresh,
+  isLive,
+  loading,
+  onLoadMore,
   onSelectFinding,
 }: BulkScanFindingsProps) {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [targetFilter, setTargetFilter] = useState('all');
+  const [limit, setLimit] = useState(PAGE_ROWS);
+  const fresh = useNewFindingIds(findings, findingsReady);
 
-  const displayFindings = useMemo(() => {
-    if (!searchQuery.trim()) return filteredFindings;
-    const q = searchQuery.toLowerCase();
-    return filteredFindings.filter((f) => {
-      const titleMatch = f.title?.toLowerCase().includes(q);
-      const targetMatch = (f as any).target?.toLowerCase().includes(q);
-      const toolMatch = f.tool?.toLowerCase().includes(q);
-      const cve = extractCVE(f.evidence);
-      const cveMatch = cve ? cve.toLowerCase().includes(q) : false;
-      return titleMatch || targetMatch || toolMatch || cveMatch;
+  // Filter by child scan id: a hostname shared by two child scans is two targets, labelled apart.
+  const targets = useMemo(() => {
+    const labels = scanLabels(findings, (finding) => finding.target ?? 'Unknown target');
+    const byScan = new Map<string, string>();
+    for (const finding of findings) {
+      const id = findingScanId(finding);
+      if (id && !byScan.has(id)) byScan.set(id, labels.get(finding.id) ?? 'Unknown target');
+    }
+    return [...byScan].map(([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [findings]);
+
+  const groups = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const visible = findings.filter((finding) => {
+      if (severityFilter !== 'all' && findingSeverity(finding) !== severityFilter) return false;
+      if (targetFilter !== 'all' && findingScanId(finding) !== targetFilter) return false;
+      if (!query) return true;
+      return [finding.title, finding.target, finding.tool].some((value) => value?.toLowerCase().includes(query));
     });
-  }, [filteredFindings, searchQuery]);
+    return consolidateFindings(visible);
+  }, [findings, severityFilter, targetFilter, search]);
+
+  const shown = groups.slice(0, limit);
+  const listRef = useFlipList<HTMLDivElement>(`${groups.length}|${shown.slice(0, 24).map((group) => group.key).join('|')}`);
+  const filtered = severityFilter !== 'all' || targetFilter !== 'all' || search.trim() !== '';
 
   return (
-    <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-      {/* Header & Controls bar */}
-      <div className="p-5 sm:p-6 border-b border-[var(--border-default)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="size-10 rounded-xl bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-md shadow-violet-500/25 flex items-center justify-center shrink-0">
-            <ShieldAlert size={20} strokeWidth={2.2} />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 flex items-center gap-2.5">
-              <span>Consolidated Security Findings</span>
-              <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-                {displayFindings.length}
-              </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5 m-0">
-              AI-merged, deduplicated security findings across all target runners
-            </p>
-          </div>
-        </div>
-
-        {/* Filter Toolbar */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Search query */}
-          <div className="relative w-full sm:w-64">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search findings, CVEs..."
-              className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs font-sans"
-            />
-          </div>
-
-          {/* Target Filter dropdown */}
-          {targets.length > 1 && (
-            <select
-              value={targetFilter}
-              onChange={(e) => onTargetFilter(e.target.value)}
-              className="px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer font-sans"
-            >
-              <option value="all">All Targets ({targets.length})</option>
-              {targets.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {/* Clear Filters indicator */}
-          {(severityFilter !== 'all' || targetFilter !== 'all' || searchQuery.trim()) && (
-            <button
-              type="button"
-              onClick={() => {
-                onClearFilters();
-                setSearchQuery('');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition-all shadow-2xs cursor-pointer"
-            >
-              <X size={14} />
-              <span>Clear</span>
-            </button>
-          )}
-
-          {/* Refresh Button */}
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={findLoading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-            title="Refresh findings"
-          >
-            <RefreshCw size={14} className={findLoading ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        </div>
+    <section id="bulk-findings" aria-label="Consolidated findings" style={{ '--d': 4 } as React.CSSProperties} className="bs-rv scroll-mt-20">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        <h2 className="m-0 flex items-center gap-2.5 text-xl font-bold tracking-tight text-[var(--text-primary)]">
+          Consolidated findings
+          <span className="inline-grid h-[21px] min-w-[22px] place-items-center rounded-full bg-[var(--accent-subtle)] px-2 text-xs font-bold tabular-nums text-[var(--accent-primary)]">
+            {groups.length}
+          </span>
+        </h2>
+        <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[var(--text-muted)]" role="status">
+          <i className={`size-1.5 rounded-full bg-[var(--accent-primary)] ${isLive ? 'animate-pulse' : 'opacity-40'}`} aria-hidden />
+          {isLive ? 'Streaming' : 'Up to date'}
+        </span>
+        <label className="relative ml-auto min-w-[200px] flex-1 sm:max-w-[340px] sm:flex-none">
+          <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setLimit(PAGE_ROWS);
+            }}
+            placeholder="Search findings, CVEs…"
+            aria-label="Search findings"
+            data-no-focus-outline
+            className="bs-pill h-10 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] pl-10 pr-4 text-[13px] shadow-2xs transition-[border-color,box-shadow] duration-200 hover:border-[var(--text-faint)] focus:shadow-[0_0_0_3px_var(--accent-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+          />
+        </label>
+        <BulkSeverityFilter
+          counts={severityCounts}
+          severityFilter={severityFilter}
+          partialNote={severityPartialNote}
+          targets={targets}
+          targetFilter={targetFilter}
+          onTargetFilter={(target) => {
+            setTargetFilter(target);
+            setLimit(PAGE_ROWS);
+          }}
+          onSeverityFilter={(severity) => {
+            onSeverityFilter(severity);
+            setLimit(PAGE_ROWS);
+          }}
+        />
       </div>
 
-      {/* Findings Content */}
-      {findLoading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-3 text-[var(--text-muted)]">
-          <div className="size-8 rounded-full border-2 border-indigo-500/20 border-t-indigo-500 animate-spin" />
-          <span className="text-xs sm:text-sm font-medium">Loading and deduplicating findings...</span>
-        </div>
-      ) : displayFindings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-          <div className="size-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)] mb-3 shadow-2xs">
-            {isActive ? <RefreshCw size={22} className="animate-spin text-amber-400" /> : <CheckCircle2 size={22} className="text-emerald-400" />}
-          </div>
-          <p className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
-            {isActive ? 'Execution in progress' : 'No findings detected'}
-          </p>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 max-w-sm m-0">
-            {isActive
-              ? 'Findings will populate dynamically as child scanner tasks finish merging.'
-              : 'No vulnerability records match your selected target and severity filters.'}
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)]">
-                <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs w-32">Severity</th>
-                <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs">Vulnerability Title</th>
-                <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs hidden md:table-cell">Target Host</th>
-                <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs hidden sm:table-cell">Tool</th>
-                <th className="px-6 py-3.5 text-left font-semibold uppercase tracking-wider text-xs hidden lg:table-cell">CVE / ID</th>
-                <th className="px-6 py-3.5 text-right font-semibold uppercase tracking-wider text-xs">Inspect</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {displayFindings.map((finding) => {
-                const cve = extractCVE(finding.evidence);
-                const target = (finding as any).target;
+      <div ref={listRef} className="relative grid gap-2.5" onPointerMove={onSpotlightMove}>
+        {shown.map((group) => (
+          <GroupRow
+            key={group.key}
+            group={group}
+            totalTargets={totalTargets}
+            fresh={group.findings.some((finding) => fresh.has(finding.id))}
+            onSelect={(finding) => onSelectFinding(finding, group.findings)}
+          />
+        ))}
+      </div>
 
-                return (
-                  <tr
-                    key={finding.id}
-                    onClick={() => onSelectFinding(finding)}
-                    className="hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer group"
-                  >
-                    {/* Severity */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <FindingSeverityBadge severity={finding.severity} size="sm" />
-                    </td>
-
-                    {/* Title */}
-                    <td className="px-6 py-4 font-semibold text-[var(--text-primary)] text-xs sm:text-sm">
-                      <span className="line-clamp-1 group-hover:text-indigo-400 transition-colors">
-                        {finding.title}
-                      </span>
-                    </td>
-
-                    {/* Target Host */}
-                    <td className="px-6 py-4 hidden md:table-cell font-mono text-[var(--text-muted)] whitespace-nowrap text-xs sm:text-sm">
-                      {target || '—'}
-                    </td>
-
-                    {/* Tool */}
-                    <td className="px-6 py-4 hidden sm:table-cell">
-                      <span className="px-2.5 py-0.5 rounded-md font-mono text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                        {finding.tool}
-                      </span>
-                    </td>
-
-                    {/* CVE */}
-                    <td className="px-6 py-4 hidden lg:table-cell whitespace-nowrap">
-                      {cve ? (
-                        <span className="px-2.5 py-0.5 rounded-md font-mono text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                          {cve}
-                        </span>
-                      ) : (
-                        <span className="text-[var(--text-muted)] font-mono text-xs sm:text-sm">—</span>
-                      )}
-                    </td>
-
-                    {/* Action */}
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span>Details</span>
-                        <ChevronRight size={14} />
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {groups.length === 0 && (
+        <div className="grid justify-items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-9 text-center shadow-2xs">
+          {!findingsReady || (isLive && findings.length === 0) ? (
+            <>
+              {[1, 0.6, 0.3].map((opacity) => (
+                <div key={opacity} className="grid w-full grid-cols-[auto_1fr] items-center gap-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3.5" style={{ opacity }} aria-hidden>
+                  <i className="bs-skel block size-[38px] rounded-[11px]" />
+                  <div className="grid gap-2">
+                    <i className="bs-skel block h-[11px] w-1/2 rounded-md" />
+                    <i className="bs-skel block h-[9px] w-3/4 rounded-md" />
+                  </div>
+                </div>
+              ))}
+              <p className="m-0 mt-1 inline-flex items-center gap-2 text-[13px] text-[var(--text-muted)]">
+                <Radar size={17} className="animate-spin text-[var(--accent-primary)] [animation-duration:3s]" aria-hidden />
+                Waiting for the first finding…
+              </p>
+            </>
+          ) : filtered ? (
+            <>
+              <b className="text-[var(--text-primary)]">No findings match</b>
+              <span className="text-sm text-[var(--text-muted)]">Try another search or clear the filters.</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 size={22} className="text-[var(--status-success)]" aria-hidden />
+              <b className="text-[var(--text-primary)]">No findings detected</b>
+              <span className="text-sm text-[var(--text-muted)]">None of the targets reported a finding.</span>
+            </>
+          )}
         </div>
       )}
-    </div>
+
+      {groups.length > limit && (
+        <button
+          type="button"
+          onClick={() => setLimit((current) => current + PAGE_ROWS)}
+          className="mt-3 inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-card)] text-[13px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
+        >
+          Show more · {pluralise(groups.length - limit, 'finding')} remaining
+        </button>
+      )}
+      {findings.length < findingsTotal && (
+        <button
+          type="button"
+          onClick={onLoadMore}
+          disabled={loading}
+          className="mt-3 inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-card)] text-[13px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
+        >
+          Load more from the server · {findings.length} of {findingsTotal} loaded
+        </button>
+      )}
+    </section>
   );
 }

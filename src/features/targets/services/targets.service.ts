@@ -116,6 +116,19 @@ export interface VerificationStatusResponse {
 export type DiscoveredAssetType = 'subdomain' | 'cloud_bucket' | 'ip' | 'service';
 export type DiscoveredAssetStatus = 'DISCOVERED' | 'APPROVED' | 'DISMISSED' | 'DORMANT';
 
+export interface DiscoveredAssetTechItem {
+    name: string;
+    version?: string;
+    cpe?: string;
+}
+
+export interface DiscoveredAssetPortItem {
+    port: number;
+    service?: string;
+    state?: string;
+    protocol?: string;
+}
+
 export interface DiscoveredAsset {
     id:                   string;
     org_id:               string;
@@ -128,8 +141,8 @@ export interface DiscoveredAsset {
     asn:                  string | null;
     http_status:          number | null;
     http_title:           string | null;
-    technologies:         string[];
-    open_ports:           number[];
+    technologies:         (string | DiscoveredAssetTechItem)[];
+    open_ports:           (number | DiscoveredAssetPortItem)[];
     takeover_risk:        boolean;
     takeover_service:     string | null;
     discovery_source:     string;
@@ -143,10 +156,12 @@ export interface DiscoveredAsset {
 export interface AsmSummary {
     target_id:         string;
     root_domain:       string;
+    is_verified?:      boolean;
     asm_enabled:       boolean;
     asm_last_run_at:   string | null;
     total_assets:      number;
     staged_for_review: number;
+    staged_count?:     number;
     approved_targets:  number;
     cloud_buckets:     number;
     takeover_risks:    number;

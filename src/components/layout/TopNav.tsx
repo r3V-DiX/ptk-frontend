@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -63,6 +64,17 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   const { overrides, trail } = useBreadcrumb();
   const collapsed     = useSidebarStore(s => s.collapsed);
   const toggleSidebar = useSidebarStore(s => s.toggle);
+  const [scrolled, setScrolled] = useState(false);
+
+  // <main> is the shell's scroll container; scroll events don't bubble, so listen in capture.
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const el = e.target as HTMLElement;
+      if (el.id === 'main-content') setScrolled(el.scrollTop > 8);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
 
   const allSegments     = pathname.split('/').filter(Boolean);
   const isSubRoute      = allSegments.length > 1 && (allSegments[0] === 'dashboard' || allSegments[0] === 'admin');
@@ -87,14 +99,14 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
       }));
 
   return (
-    <header role="banner" className="sh-topnav">
+    <header role="banner" className="sh-topnav" data-scrolled={scrolled || undefined}>
       {/* ── Left: brand + hamburger + sidebar-toggle + breadcrumb ── */}
-      <div className="sh-topnav__left">
+      <div className="sh-topnav__left tn-in">
         {/* Mobile Brand & Navigation Drawer Trigger — unified interactive pill */}
         <button
           type="button"
           onClick={onMenuClick}
-          className="flex md:hidden items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-2xs group flex-shrink-0"
+          className="tn-chip flex md:hidden items-center gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer group flex-shrink-0"
           aria-label="Open navigation menu"
           title="Open navigation menu"
         >
@@ -103,14 +115,14 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
         </button>
 
         {/* Breadcrumb — hidden on mobile so header does not overflow */}
-        <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex">
+        <nav aria-label="Breadcrumb" className="sh-breadcrumb hidden md:flex items-center min-w-0 flex-shrink">
           {crumbs.map((c, i) => (
-            <span key={`${c.key}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexShrink: 0, minWidth: 'max-content' }}>
-              {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep">·</span>}
+            <span key={`${c.key}-${i}`} className="flex items-center gap-1.5 flex-shrink min-w-0">
+              {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep flex-shrink-0">·</span>}
               {c.href === undefined ? (
                 <span
                   aria-current="page"
-                  className={`sh-breadcrumb__current${c.isId ? ' sh-breadcrumb__current--mono' : ''}`}
+                  className={`sh-breadcrumb__current truncate max-w-[110px] lg:max-w-[160px] xl:max-w-none${c.isId ? ' sh-breadcrumb__current--mono' : ''}`}
                   title={c.key}
                 >
                   {c.label}
@@ -118,7 +130,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
               ) : (
                 <Link
                   href={c.href}
-                  className={`sh-breadcrumb__link${c.isId ? ' sh-breadcrumb__link--mono' : ''}`}
+                  className={`sh-breadcrumb__link truncate max-w-[90px] lg:max-w-[130px] xl:max-w-none${c.isId ? ' sh-breadcrumb__link--mono' : ''}`}
                   title={c.isId ? c.key : undefined}
                 >
                   {c.label}

@@ -9,19 +9,29 @@ import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
-import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar } from './ScanBadges';
-import { mono, relativeTime, calcDuration, TABLE_COLS } from './scans-shared';
+import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar, ScanCheckbox } from './ScanBadges';
+import { mono, relativeTime, calcDuration, TABLE_COLS, TABLE_SELECT_COLS } from './scans-shared';
 import type { UnifiedScan } from './scans-shared';
 import { ToolPill, FindingsPills } from './ScanRowParts';
 import { deriveExecutionSummary, coverageCompactLabel } from '@/lib/utils/execution-coverage';
 
 interface Props {
-    item:     UnifiedScan;
-    onDelete: (key: string, isBulk: boolean) => void;
-    isLast:   boolean;
+    item:             UnifiedScan;
+    onDelete:         (key: string, isBulk: boolean) => void;
+    isLast:           boolean;
+    isSelectionMode?: boolean;
+    isSelected?:      boolean;
+    onToggleSelect?:  (key: string) => void;
 }
 
-export default function ScanRow({ item, onDelete, isLast }: Props) {
+export default function ScanRow({
+    item,
+    onDelete,
+    isLast,
+    isSelectionMode = false,
+    isSelected = false,
+    onToggleSelect,
+}: Props) {
     const router = useRouter();
     const [hovered,     setHovered]     = useState(false);
     const [deleting,    setDeleting]    = useState(false);
@@ -118,10 +128,22 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
         return (
             <>
                 {/* Mobile card view (< 768px) */}
-                <div className="flex md:hidden scan-mobile-card flex-col gap-1.5 px-4 py-3" onClick={() => router.push(href)}
+                <div className="flex md:hidden scan-mobile-card flex-col gap-1.5 px-4 py-3" onClick={() => isSelectionMode ? onToggleSelect?.(item.key) : router.push(href)}
                     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={rowBase}>
+                    style={{
+                        ...rowBase,
+                        backgroundColor: isSelected ? 'rgba(99, 102, 241, 0.08)' : hovered ? 'var(--bg-elevated)' : 'transparent',
+                    }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                        {isSelectionMode && (
+                            <div onClick={e => e.stopPropagation()} style={{ marginRight: 6, display: 'flex', alignItems: 'center' }}>
+                                <ScanCheckbox
+                                    checked={Boolean(isSelected)}
+                                    label={`Select ${target}`}
+                                    onChange={() => onToggleSelect?.(item.key)}
+                                />
+                            </div>
+                        )}
                         <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                             {target}
                         </span>
@@ -149,9 +171,23 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                 </div>
 
                 {/* Desktop grid view (>= 768px) */}
-                <div className="hidden md:grid scan-row-grid items-center gap-4 px-5 py-4" onClick={() => router.push(href)}
+                <div className="hidden md:grid scan-row-grid items-center gap-4 px-5 py-4" onClick={() => isSelectionMode ? onToggleSelect?.(item.key) : router.push(href)}
                     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                    style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+                    style={{
+                        ...rowBase,
+                        gridTemplateColumns: isSelectionMode ? TABLE_SELECT_COLS : TABLE_COLS,
+                        borderLeft: isSelected ? '2px solid var(--accent-primary)' : isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent',
+                        backgroundColor: isSelected ? 'rgba(99, 102, 241, 0.08)' : hovered ? 'var(--bg-elevated)' : 'transparent',
+                    }}>
+                    {isSelectionMode && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={e => e.stopPropagation()}>
+                            <ScanCheckbox
+                                checked={Boolean(isSelected)}
+                                label={`Select ${target}`}
+                                onChange={() => onToggleSelect?.(item.key)}
+                            />
+                        </div>
+                    )}
                     <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...mono }}>
@@ -187,8 +223,12 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
                         </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                        {hovered && deleteBtn('bulk')}
-                        <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
+                        {!isSelectionMode && hovered && deleteBtn('bulk')}
+                        <div
+                            style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}
+                            onClick={() => router.push(href)}
+                            title="View bulk scan details"
+                        >
                             <ArrowRight size={15} />
                         </div>
                     </div>
@@ -249,20 +289,34 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
     return (
         <>
             {/* Mobile card view (< 768px) */}
-            <div className="flex md:hidden scan-mobile-card flex-col gap-1.5 px-4 py-3" onClick={() => router.push(href)}
+            <div className="flex md:hidden scan-mobile-card flex-col gap-1.5 px-4 py-3" onClick={() => isSelectionMode ? onToggleSelect?.(item.key) : router.push(href)}
                 onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                style={rowBase}>
+                style={{
+                    ...rowBase,
+                    backgroundColor: isSelected ? 'rgba(99, 102, 241, 0.08)' : hovered ? 'var(--bg-elevated)' : 'transparent',
+                }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    {isSelectionMode && (
+                        <div onClick={e => e.stopPropagation()} style={{ marginRight: 6, display: 'flex', alignItems: 'center' }}>
+                            <ScanCheckbox
+                                checked={Boolean(isSelected)}
+                                label={`Select ${s.target}`}
+                                onChange={() => onToggleSelect?.(item.key)}
+                            />
+                        </div>
+                    )}
                     <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, ...mono }}>
                         {s.target}
                     </span>
                     <CategoryBadge category={item.category} />
                     {Boolean(s.ai_insights) && <AiBadge />}
                     <StatusPill status={s.status} />
-                    <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
-                        <Trash2 size={13} />
-                    </button>
+                    {!isSelectionMode && (
+                        <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
+                            <Trash2 size={13} />
+                        </button>
+                    )}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <FindingsPills
@@ -284,9 +338,24 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
             </div>
 
             {/* Desktop grid view (>= 768px) */}
-            <div className="hidden md:grid scan-row-grid items-center gap-4 px-6 py-4" onClick={() => router.push(href)}
+            <div className="hidden md:grid scan-row-grid items-center gap-4 px-6 py-4" onClick={() => isSelectionMode ? onToggleSelect?.(item.key) : router.push(href)}
                 onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-                style={{ ...rowBase, gridTemplateColumns: TABLE_COLS, borderLeft: isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent' }}>
+                style={{
+                    ...rowBase,
+                    gridTemplateColumns: isSelectionMode ? TABLE_SELECT_COLS : TABLE_COLS,
+                    borderLeft: isSelected ? '2px solid var(--accent-primary)' : isRunning ? '2px solid var(--accent-primary)' : '2px solid transparent',
+                    backgroundColor: isSelected ? 'rgba(99, 102, 241, 0.08)' : hovered ? 'var(--bg-elevated)' : 'transparent',
+                }}>
+
+                {isSelectionMode && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={e => e.stopPropagation()}>
+                        <ScanCheckbox
+                            checked={Boolean(isSelected)}
+                            label={`Select ${s.target}`}
+                            onChange={() => onToggleSelect?.(item.key)}
+                        />
+                    </div>
+                )}
 
                 {/* TARGET */}
                 <div style={{ minWidth: 0 }}>
@@ -338,8 +407,12 @@ export default function ScanRow({ item, onDelete, isLast }: Props) {
 
                 {/* ACTIONS */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }} onClick={e => e.stopPropagation()}>
-                    {hovered && deleteBtn()}
-                    <div style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}>
+                    {!isSelectionMode && hovered && deleteBtn()}
+                    <div
+                        style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)' }}
+                        onClick={() => router.push(href)}
+                        title="View scan details"
+                    >
                         <ArrowRight size={15} />
                     </div>
                 </div>

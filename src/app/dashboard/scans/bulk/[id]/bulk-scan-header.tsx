@@ -1,18 +1,11 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-header.tsx
-// Authoritative Pentoolkit V2 Bulk Scan Header (Modern Telemetry UI)
+// Page header: title, status line, and the page actions.
 
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Layers3,
-  FileText,
-  Target,
-  Ban,
-  RefreshCw,
-  Wrench,
-} from 'lucide-react';
+import { Ban, Download, FileText, Layers3, RefreshCw, Target, ChevronDown } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
@@ -69,37 +62,44 @@ export function StatusIndicator({
   );
 }
 
+const EXPORT_FORMATS = [
+  { id: 'pdf', hint: 'Print ready' },
+  { id: 'html', hint: 'Web page' },
+  { id: 'csv', hint: 'Spreadsheet' },
+  { id: 'json', hint: 'Data' },
+] as const;
+
 interface BulkScanHeaderProps {
   bulkId: string;
-  status: string;
-  totalTargets: number;
-  completedTargets: number;
-  failedTargets: number;
-  runningCount: number;
-  findingsCount: number;
-  tools: string[];
-  isActive: boolean;
-  completedPct: number;
-  startedAt?: string | null;
-  completedAt?: string | null;
-  isFetching?: boolean;
+  active: boolean;
+  canExport: boolean;
+  canCancel: boolean;
+  isFetching: boolean;
   scheduleId?: string | null;
   scheduleLabel?: string | null;
-  onRefresh?: () => void;
+  onRefresh: () => void;
   onCancelClick: () => void;
+  canRescan?: boolean;
+  rescanning?: boolean;
+  onRescan?: () => void;
 }
+
+const ghostButton =
+  'inline-flex bs-pill h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 
 export function BulkScanHeader({
   bulkId,
-  status,
-  totalTargets,
-  tools,
-  isActive,
+  active,
+  canExport,
+  canCancel,
   isFetching,
   scheduleId,
   scheduleLabel,
   onRefresh,
   onCancelClick,
+  canRescan = false,
+  rescanning = false,
+  onRescan,
 }: BulkScanHeaderProps) {
   const router = useRouter();
   const [exportOpen, setExportOpen] = React.useState(false);
@@ -108,12 +108,17 @@ export function BulkScanHeader({
 
   React.useEffect(() => {
     if (!exportOpen) return;
-    const handler = () => setExportOpen(false);
-    document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
+    const close = () => setExportOpen(false);
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [exportOpen]);
 
-  const handleExport = async (fmt: 'pdf' | 'html' | 'csv' | 'json') => {
+  const handleExport = async (fmt: (typeof EXPORT_FORMATS)[number]['id']) => {
     setExporting(fmt);
     setExportOpen(false);
     setExportError(null);
@@ -129,104 +134,76 @@ export function BulkScanHeader({
   };
 
   return (
-    <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs flex flex-col gap-6">
+    <div className="bs-rv flex flex-col gap-3" style={{ '--d': 0 } as React.CSSProperties}>
       {exportError && <ErrorRetryBanner error={exportError} compact showRequestId={false} />}
 
-      {/* Top row: Title + Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3.5">
-            <div className="size-12 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
-              <Layers3 size={24} strokeWidth={2.4} />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-[30px] font-black tracking-tight text-[var(--text-primary)] m-0 flex items-center gap-3.5 flex-wrap">
-                <span>Bulk Scan Execution</span>
-                <StatusIndicator status={status} />
-                {(scheduleId || scheduleLabel) && (
-                  <Link
-                    href="/dashboard/scheduled-scans"
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-2xs hover:bg-indigo-500/20 transition-colors no-underline"
-                    title={`Spawned by scheduled scan: ${scheduleId}`}
-                  >
-                    <span>🗓️ Scheduled Run{scheduleLabel ? `: ${scheduleLabel}` : ''}</span>
-                  </Link>
-                )}
-              </h1>
-            </div>
-          </div>
-
-          <p className="text-sm sm:text-[14.5px] text-[var(--text-muted)] font-mono m-0 flex flex-wrap items-center gap-x-3 pt-0.5">
-            <span className="text-[var(--text-secondary)] font-semibold">{bulkId}</span>
-            <span>·</span>
-            <span>{totalTargets} Target{totalTargets !== 1 ? 's' : ''}</span>
-            <span>·</span>
-            <span>{tools.length} Scanner{tools.length !== 1 ? 's' : ''}</span>
-            {scheduleLabel && (
-              <>
-                <span>·</span>
-                <span className="text-indigo-400 font-sans font-medium">{scheduleLabel}</span>
-              </>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0">
+          <h1 className="m-0 flex flex-wrap items-center gap-2.5 text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
+            <Layers3 size={22} className="text-[var(--accent-primary)]" aria-hidden />
+            Bulk Scan
+          </h1>
+          <div className="mt-2 flex empty:hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--text-muted)]">
+            {(scheduleId || scheduleLabel) && (
+              <Link
+                href="/dashboard/scheduled-scans"
+                className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 no-underline transition-colors hover:bg-indigo-500/20"
+                title={scheduleId ? `Spawned by scheduled scan: ${scheduleId}` : undefined}
+              >
+                Scheduled run{scheduleLabel ? `: ${scheduleLabel}` : ''}
+              </Link>
             )}
-          </p>
+          </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-3 flex-wrap self-start lg:self-auto shrink-0 relative">
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isFetching}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
-              title="Refresh telemetry"
-            >
-              <RefreshCw
-                size={15}
-                strokeWidth={2.4}
-                className={isFetching ? 'animate-spin text-indigo-500' : 'text-[var(--text-muted)]'}
-              />
-              <span>Refresh</span>
-            </button>
-          )}
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+          <button type="button" onClick={onRefresh} disabled={isFetching} className={ghostButton} title="Refresh telemetry">
+            <RefreshCw size={15} className={isFetching ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} aria-hidden />
+            <span className="max-sm:sr-only">Refresh</span>
+          </button>
 
-          {status === 'completed' && (
+          {!active && canExport && (
             <div className="relative">
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); setExportOpen((v) => !v); }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setExportOpen((open) => !open);
+                }}
                 disabled={Boolean(exporting)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] transition-all text-[var(--text-primary)] shadow-2xs cursor-pointer disabled:opacity-50"
+                aria-haspopup="menu"
+                aria-expanded={exportOpen}
+                className={ghostButton}
               >
                 {exporting ? (
                   <>
-                    <span className="size-3.5 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
-                    <span>Exporting {exporting.toUpperCase()}...</span>
+                    <span className="size-3.5 animate-spin rounded-full border-2 border-[var(--accent-primary)] border-t-transparent" />
+                    <span className="max-sm:sr-only">Exporting {exporting.toUpperCase()}...</span>
                   </>
                 ) : (
                   <>
-                    <FileText size={15} strokeWidth={2.2} />
-                    <span>Export Report ▾</span>
+                    <Download size={15} aria-hidden />
+                    <span className="max-sm:sr-only">Export report</span>
+                    <ChevronDown size={15} aria-hidden className={`text-[var(--text-muted)] transition-transform duration-200 ${exportOpen ? 'rotate-180' : ''}`} />
                   </>
                 )}
               </button>
-
               {exportOpen && (
                 <div
-                  className="absolute right-0 top-full mt-1.5 z-30 min-w-[170px] rounded-xl overflow-hidden shadow-lg border border-[var(--border-default)] bg-[var(--bg-card)] py-1.5"
-                  onClick={(e) => e.stopPropagation()}
+                  role="menu"
+                  className="absolute right-0 top-full z-30 mt-1.5 min-w-[180px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] py-1.5 shadow-lg"
+                  onClick={(event) => event.stopPropagation()}
                 >
-                  {(['pdf', 'html', 'csv', 'json'] as const).map((fmt) => (
+                  {EXPORT_FORMATS.map(({ id, hint }) => (
                     <button
-                      key={fmt}
+                      key={id}
                       type="button"
-                      onClick={() => handleExport(fmt)}
-                      className="w-full px-4 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer flex items-center justify-between"
+                      role="menuitem"
+                      onClick={() => handleExport(id)}
+                      className="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                     >
-                      <span>{fmt.toUpperCase()} Report</span>
-                      <span className="text-[10px] text-[var(--text-muted)] font-normal uppercase">
-                        {fmt === 'pdf' ? 'Print ready' : fmt === 'html' ? 'Web page' : fmt === 'csv' ? 'Spreadsheet' : 'Data'}
-                      </span>
+                      <span>{id.toUpperCase()} Report</span>
+                      <span className="text-[10px] font-normal uppercase text-[var(--text-muted)]">{hint}</span>
                     </button>
                   ))}
                 </div>
@@ -234,55 +211,58 @@ export function BulkScanHeader({
             </div>
           )}
 
-          {status === 'completed' && (
+          {!active && (
+            <Link href="/dashboard/targets" className={`${ghostButton} no-underline`}>
+              <Target size={15} aria-hidden />
+              <span className="max-sm:sr-only">View targets</span>
+            </Link>
+          )}
+
+          {!active && canRescan && onRescan && (
             <button
               type="button"
-              onClick={() => router.push(`/dashboard/scans/bulk/${bulkId}/report`)}
-              className="inline-flex items-center gap-2 px-4.5 py-2.5 text-sm font-bold rounded-xl text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
+              onClick={onRescan}
+              disabled={rescanning}
+              title="Re-scan with the same targets and tools"
+              className={ghostButton}
             >
-              <FileText size={15} strokeWidth={2.2} />
-              <span>View Full Report</span>
+              {rescanning ? (
+                <>
+                  <span className="size-3.5 animate-spin rounded-full border-2 border-[var(--accent-primary)] border-t-transparent" />
+                  <span className="max-sm:sr-only">Rescanning...</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw size={15} className="text-[var(--text-muted)]" aria-hidden />
+                  <span className="max-sm:sr-only">Re-scan</span>
+                </>
+              )}
             </button>
           )}
 
-          <Link
-            href="/dashboard/targets"
-            className="inline-flex items-center gap-2 px-4.5 py-2.5 text-sm font-bold rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] shadow-2xs transition-all no-underline"
-          >
-            <Target size={15} strokeWidth={2.2} />
-            <span>View Targets</span>
-          </Link>
+          {!active && canExport && (
+            <button
+              type="button"
+              onClick={() => router.push(`/dashboard/scans/bulk/${bulkId}/report`)}
+              className="bs-shine inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
+            >
+              <FileText size={15} aria-hidden />
+              <span className="max-sm:sr-only">View full report</span>
+            </button>
+          )}
 
-          {isActive && (
+          {active && canCancel && (
             <button
               type="button"
               onClick={onCancelClick}
-              className="inline-flex items-center gap-2 px-4.5 py-2.5 text-sm font-bold rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-all shadow-2xs cursor-pointer"
+              className="inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
             >
-              <Ban size={15} strokeWidth={2.2} />
-              <span>Cancel Scan</span>
+              <Ban size={15} aria-hidden />
+              Cancel scan
             </button>
           )}
         </div>
       </div>
-
-      {/* Tool Chips Row */}
-      {tools.length > 0 && (
-        <div className="flex items-center gap-2.5 pt-4 border-t border-[var(--border-subtle)] flex-wrap">
-          <span className="text-[13px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5 mr-1">
-            <Wrench size={14} className="text-indigo-400" />
-            Active Tools:
-          </span>
-          {tools.map((t) => (
-            <span
-              key={t}
-              className="px-3 py-1 rounded-lg text-xs sm:text-[13px] font-mono font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] shadow-2xs"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

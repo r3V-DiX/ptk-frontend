@@ -195,7 +195,7 @@ export function NotificationBell() {
           role="dialog"
           aria-label="Activity center"
           aria-modal="true"
-          className="fixed left-3 right-3 top-16 sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:absolute sm:w-[440px] max-h-[85vh] sm:max-h-[540px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] shadow-2xl overflow-hidden flex flex-col z-[1000] animate-in fade-in zoom-in-95 duration-150"
+          className="fixed left-3 right-3 top-16 sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:absolute sm:w-[440px] max-h-[85vh] sm:max-h-[540px] rounded-2xl bg-[var(--bg-card)] shadow-[0_0_0_1px_var(--border-default),var(--shadow-dropdown)] overflow-hidden flex flex-col z-[1000] tn-anim"
         >
           {/* Header */}
           <div className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">

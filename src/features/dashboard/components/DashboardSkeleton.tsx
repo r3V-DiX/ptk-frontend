@@ -4,26 +4,7 @@
 // executive layout and are built purely from Tailwind utilities + FI-1
 // tokens (animate-pulse is reduced-motion gated by the global block).
 
-import { useState, useRef, type FormEvent } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import {
-  Play,
-  Plus,
-  Users,
-  Calendar,
-  CheckCircle2,
-  Circle,
-  Sparkles,
-  Sliders,
-  Crosshair,
-  ScanSearch,
-  FileText,
-  Layers,
-  ChevronRight,
-} from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { useAuth } from '@/contexts/auth-context';
 
 function SkeletonBlock({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-[var(--bg-elevated)]', className)} />;
@@ -31,47 +12,29 @@ function SkeletonBlock({ className }: { className?: string }) {
 
 export function DashboardSkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading dashboard">
-      {/* 1 · Executive hero */}
-      <SkeletonBlock className="h-64 rounded-2xl" />
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12" aria-busy="true" aria-label="Loading dashboard">
+      <SkeletonBlock className="h-72 rounded-2xl md:col-span-2 xl:col-span-6" />
+      <div className="grid gap-4 md:col-span-2 md:grid-cols-2 xl:col-span-6 xl:grid-cols-1">
+        <SkeletonBlock className="h-44 rounded-2xl" />
+        <SkeletonBlock className="h-44 rounded-2xl" />
+      </div>
 
-      {/* Quick actions toolbar */}
-      <SkeletonBlock className="h-12 rounded-xl" />
-
-      {/* 2 · Needs attention (tri-column panel) */}
-      <SkeletonBlock className="h-56 rounded-2xl" />
-
-      {/* 3 · KPI strip */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:col-span-2 xl:col-span-12 xl:grid-cols-6">
         {Array.from({ length: 6 }).map((_, i) => (
-          <SkeletonBlock key={`kpi-${i}`} className="h-24 rounded-2xl" />
+          <SkeletonBlock key={`kpi-${i}`} className="h-28 rounded-2xl" />
         ))}
       </div>
 
-      {/* Scan Health & Coverage */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <SkeletonBlock className="h-48 rounded-2xl" />
-        <SkeletonBlock className="h-48 rounded-2xl" />
-      </div>
-
-      {/* 4 · Risk distribution */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <SkeletonBlock className="h-64 rounded-2xl md:col-span-2 xl:col-span-8" />
+      <SkeletonBlock className="h-64 rounded-2xl xl:col-span-4" />
+      <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-8">
+        <SkeletonBlock className="h-52 rounded-2xl" />
         <SkeletonBlock className="h-64 rounded-2xl" />
-        <SkeletonBlock className="h-64 rounded-2xl" />
-        <SkeletonBlock className="h-56 rounded-2xl lg:col-span-2" />
       </div>
-
-      {/* 5 · Activity + Intelligence */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SkeletonBlock className="h-80 rounded-2xl" />
-        <SkeletonBlock className="h-80 rounded-2xl" />
-      </div>
-
-      {/* 6 · Recent Reports */}
-      <SkeletonBlock className="h-44 rounded-2xl" />
-
-      {/* 7 · Plan & Usage */}
-      <SkeletonBlock className="h-36 rounded-2xl" />
+      <SkeletonBlock className="h-[30rem] rounded-2xl md:col-span-2 xl:col-span-4" />
+      <SkeletonBlock className="h-60 rounded-2xl md:col-span-2 xl:col-span-8" />
+      <SkeletonBlock className="h-60 rounded-2xl md:col-span-2 xl:col-span-4" />
+      <SkeletonBlock className="h-16 rounded-2xl md:col-span-2 xl:col-span-12" />
     </div>
   );
 }

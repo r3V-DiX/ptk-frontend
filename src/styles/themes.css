@@ -311,11 +311,11 @@
   --accent-subtle:        rgba(91, 76, 240, 0.08);
   --accent-border:        rgba(91, 76, 240, 0.25);
   --accent-primary-muted: rgba(91, 76, 240, 0.08);
-  --accent-primary-text:  #5B4CF0;
+  --accent-primary-text:  #2E1E96;
   --accent:               #5B4CF0;
   --accent-hover:         #4938E6;
   --accent-dim:           rgba(91, 76, 240, 0.08);
-  --accent-text:          #5B4CF0;
+  --accent-text:          #2E1E96;
 
   /* ── Borders ─────────────────────────────────────────────── */
   --border-default: #DCE3EC;

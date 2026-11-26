@@ -271,7 +271,7 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     assert.match(md, /## 3\. Verified Vulnerabilities & Exploits \(Proof-of-Concept\)/);
     assert.match(md, /### 1\. \[HIGH\] Broken Object-Level Authorization \(BOLA\)/);
     assert.match(md, /\* \*\*Endpoint:\*\* `GET \/api\/v1\/users\/user_victim_123`/);
-    assert.match(md, /\* \*\*CVSS Score:\*\* 8\.5/);
+    assert.match(md, /\* \*\*CVSS (?:3\.1 )?Score:\*\* 8\.5/);
     assert.match(md, /curl -H "Authorization: Bearer attacker_token"/);
 
     // Section 4: Test Registry Audit Trail

@@ -18,6 +18,7 @@ interface Props {
   created_by?: string | null;
   onSwitchMethod: () => void;
   switchDisabled?: boolean;
+  onExpired?: () => void;
 }
 
 function relativeExpiry(iso: string): string {
@@ -32,16 +33,22 @@ function relativeExpiry(iso: string): string {
   return `in ${days} day${days !== 1 ? 's' : ''}`;
 }
 
-export function OwnershipChallengeDetails({ challenge_type, attempts, max_attempts, expires_at, created_at, created_by, onSwitchMethod, switchDisabled }: Props) {
+export function OwnershipChallengeDetails({ challenge_type, attempts, max_attempts, expires_at, created_at, created_by, onSwitchMethod, switchDisabled, onExpired }: Props) {
   const [expiry, setExpiry] = useState(() => relativeExpiry(expires_at));
   const spot = useSpotlight<HTMLElement>();
   const swapFx = useButtonFx<HTMLButtonElement>(true);
 
   useEffect(() => {
-    setExpiry(relativeExpiry(expires_at));
-    const id = setInterval(() => setExpiry(relativeExpiry(expires_at)), 60000);
+    const cur = relativeExpiry(expires_at);
+    setExpiry(cur);
+    if (cur === 'expired' && onExpired) onExpired();
+    const id = setInterval(() => {
+      const next = relativeExpiry(expires_at);
+      setExpiry(next);
+      if (next === 'expired' && onExpired) onExpired();
+    }, 60000);
     return () => clearInterval(id);
-  }, [expires_at]);
+  }, [expires_at, onExpired]);
 
   const methodLabel = challenge_type === 'DNS_TXT' ? 'DNS TXT Record' : 'HTTP File';
   const otherLabel  = challenge_type === 'DNS_TXT' ? 'HTTP File' : 'DNS TXT Record';

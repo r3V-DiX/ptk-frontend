@@ -2,7 +2,6 @@
 // src/features/scans/components/scan-detail-components.tsx
 // Barrel re-export — implementation split into focused files.
 
-export { ScanProgressBar } from './ScanProgressBar';
 export { ScanFindingsTable } from './ScanFindingsTable';
 export { ScanReportButton } from './ScanReportButton';
 export { ScanComplianceCard } from './ScanComplianceCard';

@@ -11,6 +11,7 @@ import {
     resolveProgress,
     getCurrentTool,
     getToolStatuses,
+    isLiveScanStatus,
 } from '@/features/scans/hooks/use-scan-polling';
 import type { ScanCapabilities, ScanLinks, ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import type { Finding } from '@/features/findings/services/findings.service';
@@ -53,6 +54,10 @@ export interface ScanDetail {
     org_mismatch?:     boolean;
 }
 
+/** Backend maximum for GET /scans/{id}/findings. */
+const FINDINGS_PAGE_SIZE = 500;
+const MAX_FINDINGS_PAGES = 40;
+
 function extractSubdomains(findings: Finding[]): string[] {
     const seen = new Set<string>();
     const results: string[] = [];
@@ -77,6 +82,9 @@ export function useScanDetail(scanId: string) {
     const [findings,        setFindings]        = useState<Finding[]>([]);
     const [findingsError,   setFindingsError]   = useState('');
     const [findingsLoading, setFindingsLoading] = useState(false);
+    // Scan ids whose findings have been fetched at least once / re-fetched after completion.
+    const [findingsLoadedFor, setFindingsLoadedFor] = useState<string | null>(null);
+    const [finalizedFor, setFinalizedFor] = useState<string | null>(null);
     const [severityFilter,  setSeverityFilter]  = useState<string>('all');
     const [showNmapBanner,      setShowNmapBanner]      = useState(false);
     const [subfinderSubdomains, setSubfinderSubdomains]  = useState<string[]>([]);
@@ -126,17 +134,26 @@ export function useScanDetail(scanId: string) {
         }
         setFindingsLoading(true); setFindingsError('');
         try {
-            const res  = await ptkClient.get(`/api/v2/scans/${scanId}/findings`);
-            const data = res.data?.data ?? res.data;
-            const extracted =
-                Array.isArray(data)           ? data          :
-                Array.isArray(data?.findings) ? data.findings :
-                Array.isArray(data?.items)    ? data.items    :
-                Array.isArray(data?.results)  ? data.results  :
-                [];
-            setFindings(extracted);
+            // The endpoint is paginated (default 50): page through it so scores and counts see every finding.
+            const collected: Finding[] = [];
+            for (let page = 0; page < MAX_FINDINGS_PAGES; page++) {
+                const res  = await ptkClient.get(`/api/v2/scans/${scanId}/findings`, {
+                    params: { limit: FINDINGS_PAGE_SIZE, offset: collected.length },
+                });
+                const data = res.data?.data ?? res.data;
+                const extracted: Finding[] =
+                    Array.isArray(data)           ? data          :
+                    Array.isArray(data?.findings) ? data.findings :
+                    Array.isArray(data?.items)    ? data.items    :
+                    Array.isArray(data?.results)  ? data.results  :
+                    [];
+                collected.push(...extracted);
+                const total = typeof data?.total === 'number' ? data.total : null;
+                if (extracted.length === 0 || total === null || collected.length >= total) break;
+            }
+            setFindings(collected);
         } catch { setFindings([]); setFindingsError('Failed to load findings.'); }
-        finally { setFindingsLoading(false); }
+        finally { setFindingsLoading(false); setFindingsLoadedFor(scanId); }
     }, [scanId]);
 
     useEffect(() => {
@@ -162,12 +179,31 @@ export function useScanDetail(scanId: string) {
         return () => { isMounted = false; };
     }, [fetchScan, fetchFindings]);
 
+    // Post-completion refresh: re-read the scan and its findings, then mark results final.
+    // Runs once per scan, from whichever path notices completion first (poll, WebSocket, or the
+    // state-driven effect below), so a missed callback can never leave the page unfinalised.
+    const finalizeStartedFor = useRef<string | null>(null);
+    const finalizeResults = useCallback(async () => {
+        if (finalizeStartedFor.current === scanId) return;
+        finalizeStartedFor.current = scanId;
+        try {
+            await Promise.all([fetchScan(), fetchFindings()]);
+        } finally {
+            setFinalizedFor(scanId);
+        }
+    }, [scanId, fetchScan, fetchFindings]);
+
     const isActive = scan?.status === 'running' || scan?.status === 'queued' ||
-                     scan?.status === 'initializing' || scan?.status === 'cancelling';
-    const { status: liveStatus, scanData } = useScanPolling({
+                     scan?.status === 'initializing' || scan?.status === 'cancelling' || scan?.status === 'merging';
+    const { status: liveStatus, scanData, error: statusError, fetchStatus: retryStatus } = useScanPolling({
         scanId:     isActive ? scanId : null,
         intervalMs: 3000,
-        onComplete: () => { fetchScan(); fetchFindings(); },
+        // Results are final only once the post-completion refresh has landed, so a score shown
+        // while watching never differs from the completed view.
+        onComplete: () => { void finalizeResults(); },
+        // Failed / cancelled / timed-out: refresh the persisted scan so `scan.status`
+        // leaves the active set, otherwise loaders and the cancel button stay stuck.
+        onFailed:   () => { fetchScan(); fetchFindings(); },
     });
 
     // Auto-refresh findings if new findings are discovered mid-scan
@@ -181,7 +217,17 @@ export function useScanDetail(scanId: string) {
     }, [scanData?.findings_count, findings.length, fetchFindings]);
 
     const currentStatus   = liveStatus ?? scan?.status ?? 'queued';
-    const currentProgress = resolveProgress(scanData?.progress ?? scan?.progress);
+    // Progress never moves backwards while the scan is live (poll/WS sources report different values
+    // during AI merging). Terminal states report the server value as-is.
+    const rawProgress     = resolveProgress(scanData?.progress ?? scan?.progress);
+    const [maxProgress, setMaxProgress] = useState<{ id: string; value: number }>({ id: scanId, value: 0 });
+    const maxSoFar        = maxProgress.id === scanId ? maxProgress.value : 0;
+    const isLiveNow       = isLiveScanStatus(currentStatus);
+    if (isLiveNow && rawProgress !== undefined && rawProgress > maxSoFar) {
+        setMaxProgress({ id: scanId, value: rawProgress });
+    }
+    // 100% is reserved for a backend-confirmed COMPLETED scan; live scans never display more than 99%.
+    const currentProgress = isLiveNow && rawProgress !== undefined ? Math.min(99, Math.max(rawProgress, maxSoFar)) : rawProgress;
     const currentTool     = getCurrentTool(scanData?.progress ?? scan?.progress) ?? null;
     // Prefer top-level tool_statuses (Sprint 4.6B contract), fall back to progress.tool_statuses
     const toolStatuses    = getToolStatuses(
@@ -191,6 +237,14 @@ export function useScanDetail(scanId: string) {
     const tools           = scan?.tools ?? scan?.tools_used ?? [];
     const preset          = scan?.preset ?? null;
     const isCompleted     = currentStatus === 'completed';
+
+    // A scan watched while live that reads as completed always gets finalised, even if the
+    // polling callback never fired (polling stops as soon as the persisted scan turns terminal).
+    const sawLive = useRef<string | null>(null);
+    useEffect(() => {
+        if (isLiveScanStatus(currentStatus)) sawLive.current = scanId;
+        else if (currentStatus === 'completed' && sawLive.current === scanId) void finalizeResults();
+    }, [currentStatus, scanId, finalizeResults]);
 
     // Canonical scan id — prefer id, fallback to scan_id for backward compat
     const resolvedScanId  = scan?.id ?? scan?.scan_id ?? scanId;
@@ -238,8 +292,11 @@ export function useScanDetail(scanId: string) {
     return {
         scan, scanLoading, scanFetchError, fetchScan, findings, setFindings,
         findingsLoading, findingsError, fetchFindings,
+        findingsLoaded: findingsLoadedFor === scanId,
+        resultsFinal: finalizedFor === scanId,
+        statusError, retryStatus,
         currentStatus, currentProgress, currentTool, toolStatuses,
-        tools, preset, isCompleted, scanData,
+        tools, preset, isCompleted, isLive: isLiveScanStatus(currentStatus), scanData,
         resolvedScanId, capabilities,
         severityCounts, findingsByTool, filteredFindings, severityFilter, setSeverityFilter,
         showNmapBanner, setShowNmapBanner, subfinderSubdomains, dismissNmapBanner,

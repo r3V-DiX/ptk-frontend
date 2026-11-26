@@ -24,6 +24,8 @@ interface Props {
   onStatusChange: (id: string, status: Finding['status']) => Promise<{ success: boolean; error?: string }>;
   findingsList?: Finding[];
   onNavigateFinding?: (finding: Finding) => void;
+  /** Optional context shown above the tab content (e.g. which target a bulk finding belongs to). */
+  scopeBanner?: React.ReactNode;
 }
 
 export default function FindingDetailModal({
@@ -32,6 +34,7 @@ export default function FindingDetailModal({
   onStatusChange,
   findingsList,
   onNavigateFinding,
+  scopeBanner,
 }: Props) {
   const router = useRouter();
   const [updating, setUpdating] = useState(false);
@@ -257,6 +260,8 @@ export default function FindingDetailModal({
             scrollbarColor: 'var(--border-default) transparent',
           }}
         >
+          {scopeBanner}
+
           {activeTab === 'overview' && (
             <FindingOverviewTab
               finding={finding}

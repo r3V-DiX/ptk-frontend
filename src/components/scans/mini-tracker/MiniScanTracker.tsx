@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMiniScanTracker, type MiniTrackerScan } from './use-mini-scan-tracker';
+import { useMiniScanTracker, type MiniTrackerScan, type MiniTrackerBulk } from './use-mini-scan-tracker';
+import { isBulkItem, type MiniTrackerItem, type TargetRowState } from './tracker-helpers';
 import { useCopilotDocking } from './use-copilot-docking';
 import './mini-scan-tracker.css';
 
@@ -138,12 +139,24 @@ function checkIsMobile(): boolean {
   return window.innerWidth < BP_MOBILE;
 }
 
+const TARGET_STATE_LABEL: Record<TargetRowState, string> = {
+  queued: 'Queued',
+  running: 'Running',
+  done: 'Done',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
+
 export function MiniScanTracker() {
   const router = useRouter();
-  const { scans, runningCount, isScansPage } = useMiniScanTracker();
+  const [expanded, setExpanded] = useState(false);
+  const [expandedBulkIds, setExpandedBulkIds] = useState<string[]>([]);
+  const { items, bulkTargets, runningCount, isScansPage } = useMiniScanTracker({
+    panelOpen: expanded,
+    expandedBulkIds,
+  });
   const { copilotOpen, bounds: copilotBounds } = useCopilotDocking();
 
-  const [expanded, setExpanded] = useState(false);
   const [pos, setPos] = useState<CornerPos>(readStoredPos);
   const [isMobile, setIsMobile] = useState(checkIsMobile);
   const [snapToast, setSnapToast] = useState<string | null>(null);
@@ -166,7 +179,7 @@ export function MiniScanTracker() {
     expandedRef.current = expanded;
   }, [expanded]);
 
-  const activeScans = scans.filter((s) => s.state === 'running');
+  const activeScans = items.filter((s) => s.state === 'running');
   const hasRunning = activeScans.length > 0;
 
   // Calculate overall percentage of running scans
@@ -389,6 +402,35 @@ export function MiniScanTracker() {
     [router]
   );
 
+  const handleBulkRowClick = useCallback(
+    (bulkId: string) => {
+      router.push(`/dashboard/scans/bulk/${encodeURIComponent(bulkId)}`);
+    },
+    [router]
+  );
+
+  const handleBulkResults = useCallback(
+    (e: React.MouseEvent, bulkId: string) => {
+      e.stopPropagation();
+      router.push(`/dashboard/scans/bulk/${encodeURIComponent(bulkId)}/report`);
+    },
+    [router]
+  );
+
+  // Bring a freshly expanded targets list into view inside the scrollable panel
+  const prevExpandedBulkIdsRef = useRef<string[]>([]);
+  useEffect(() => {
+    const added = expandedBulkIds.find((id) => !prevExpandedBulkIdsRef.current.includes(id));
+    prevExpandedBulkIdsRef.current = expandedBulkIds;
+    if (added) document.getElementById(`mst-targets-${added}`)?.scrollIntoView({ block: 'nearest' });
+  }, [expandedBulkIds]);
+
+  const toggleBulkTargets = useCallback((bulkId: string) => {
+    setExpandedBulkIds((prev) =>
+      prev.includes(bulkId) ? prev.filter((id) => id !== bulkId) : [...prev, bulkId]
+    );
+  }, []);
+
   const handleClosePanel = useCallback(() => {
     setExpanded(false);
     if (!hasRunning) {
@@ -405,8 +447,164 @@ export function MiniScanTracker() {
     return null;
   }
 
+  // Bulk scan row: one item per bulk scan, with its targets listed on demand
+  const renderBulkRow = (bulk: MiniTrackerBulk) => {
+    const isRunning = bulk.state === 'running';
+    const view = bulkTargets[bulk.id];
+    const isOpen = expandedBulkIds.includes(bulk.id);
+    const targetsId = `mst-targets-${bulk.id}`;
+    const targetLabel = `${bulk.targetCount} target${bulk.targetCount === 1 ? '' : 's'}`;
+
+    let icon = <CheckIcon />;
+    if (isRunning) icon = <SpinnerIcon />;
+    else if (bulk.state === 'partial') icon = <AlertIcon />;
+    else if (bulk.state === 'failed') icon = <CloseIcon />;
+    else if (bulk.state === 'cancelled') icon = <BanIcon />;
+
+    const currentHost = view?.current[0];
+    const currentExtra = view ? view.currentTotal - 1 : 0;
+
+    return (
+      <div key={bulk.id} className={`mst-srow mst-bulk mst-state-${bulk.state}`}>
+        <div
+          className={`mst-bulk-main ${isRunning ? 'is-clickable' : ''}`}
+          onClick={isRunning ? () => handleBulkRowClick(bulk.id) : undefined}
+          role={isRunning ? 'button' : undefined}
+          tabIndex={isRunning ? 0 : undefined}
+          onKeyDown={
+            isRunning
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleBulkRowClick(bulk.id);
+                  }
+                }
+              : undefined
+          }
+          aria-label={isRunning ? `View bulk scan details, ${targetLabel}, ${bulk.pct}% complete` : undefined}
+        >
+          <div className="mst-srow-top">
+            <span className="mst-srow-ic" aria-hidden="true">
+              {icon}
+            </span>
+            <span className="mst-srow-name mst-bulk-name">Bulk scan</span>
+            <span className="mst-srow-type mst-bulk-type">
+              {targetLabel} · {bulk.tools}
+            </span>
+            {isRunning && <span className="mst-srow-pct">{bulk.pct}%</span>}
+          </div>
+
+          <div className="mst-pbar" aria-hidden="true">
+            <i style={{ width: `${bulk.pct}%` }} />
+          </div>
+
+          {isRunning && (
+            <>
+              <div className="mst-srow-foot">
+                <span className="mst-activity">{bulk.activity}</span>
+                <span className="mst-time">{bulk.elapsed}</span>
+                <span className="mst-chev" aria-hidden="true">
+                  <ChevronRightIcon />
+                </span>
+              </div>
+              {currentHost && (
+                <div className="mst-srow-foot mst-bulk-now">
+                  <span className="mst-activity">
+                    Scanning {currentHost}
+                    {currentExtra > 0 ? ` +${currentExtra} more` : ''}
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {!isRunning && (
+          <div className={bulk.state === 'done' ? 'mst-srow-foot' : 'mst-srow-msg'}>
+            {bulk.state === 'partial' && <AlertIcon />}
+            {bulk.state === 'failed' && <AlertIcon />}
+            {bulk.state === 'cancelled' && <BanIcon />}
+            <span className={bulk.state === 'done' ? 'mst-activity' : undefined}>{bulk.activity}</span>
+          </div>
+        )}
+
+        <div className="mst-bulk-actions">
+          {(bulk.state === 'done' || bulk.state === 'partial') && (
+            <button
+              type="button"
+              className={`mst-srow-cta ${bulk.state === 'done' ? 'mst-ok' : 'mst-warn'}`}
+              onClick={(e) => handleBulkResults(e, bulk.id)}
+              aria-label={`View results for bulk scan of ${targetLabel}`}
+            >
+              <DocumentIcon />
+              <span>View results</span>
+            </button>
+          )}
+          {(bulk.state === 'failed' || bulk.state === 'cancelled') && (
+            <button
+              type="button"
+              className="mst-srow-cta"
+              onClick={() => handleBulkRowClick(bulk.id)}
+              aria-label={`View details for ${bulk.state} bulk scan of ${targetLabel}`}
+            >
+              <ExternalLinkIcon />
+              <span>View details</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={`mst-srow-cta mst-bulk-toggle ${isOpen ? 'is-open' : ''}`}
+            onClick={() => toggleBulkTargets(bulk.id)}
+            aria-expanded={isOpen}
+            aria-controls={targetsId}
+            aria-label={`${isOpen ? 'Hide' : 'Show'} targets of bulk scan`}
+          >
+            <span>Targets</span>
+            <span className="mst-bulk-caret" aria-hidden="true">
+              <ChevronRightIcon />
+            </span>
+          </button>
+        </div>
+
+        {isOpen && (
+          <div id={targetsId} className="mst-tgts-wrap">
+            {!view ? (
+              <div className="mst-tgts-note" role="status">Loading targets…</div>
+            ) : view.rows.length === 0 ? (
+              <div className="mst-tgts-note">No targets yet</div>
+            ) : (
+              <ul className="mst-tgts" aria-label="Bulk scan targets">
+                {view.rows.map((t) => (
+                  <li key={t.id} className={`mst-tgt mst-tgt-${t.state}`}>
+                    <span className="mst-tgt-dot" aria-hidden="true" />
+                    <span className="mst-tgt-host" title={t.host}>{t.host}</span>
+                    <span className="mst-tgt-state">{TARGET_STATE_LABEL[t.state]}</span>
+                    <span className="mst-tgt-bar" aria-hidden="true">
+                      <i />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {view && bulk.targetCount > view.rows.length && (
+              <Link
+                href={`/dashboard/scans/bulk/${encodeURIComponent(bulk.id)}`}
+                className="mst-tgts-more"
+                onClick={() => setExpanded(false)}
+              >
+                +{bulk.targetCount - view.rows.length} more targets · View all
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Row Renderer per Concept A
-  const renderRow = (scan: MiniTrackerScan) => {
+  const renderRow = (item: MiniTrackerItem) => {
+    if (isBulkItem(item)) return renderBulkRow(item);
+    const scan: MiniTrackerScan = item;
     let icon = <CheckIcon />;
     if (scan.state === 'running') icon = <SpinnerIcon />;
     else if (scan.state === 'failed') icon = <CloseIcon />;
@@ -551,16 +749,16 @@ export function MiniScanTracker() {
 
       {/* Scan List */}
       <div className="mst-scanlist" role="region" aria-label="Active and recent scans">
-        {scans.length === 0 ? (
+        {items.length === 0 ? (
           <div className="mst-empty">No recent scans</div>
         ) : (
-          scans.map(renderRow)
+          items.map(renderRow)
         )}
       </div>
 
       {/* Footer */}
       <div className="mst-panel-f">
-        <span>{scans.length} total</span>
+        <span>{items.length} total</span>
         <Link
           href="/dashboard/scans"
           onClick={() => {

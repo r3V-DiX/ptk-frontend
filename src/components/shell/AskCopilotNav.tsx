@@ -23,15 +23,15 @@ export function AskCopilotNav() {
     <div className="sh-copilot-trigger-wrap">
       <button
         type="button"
-        className="sh-copilot-pill"
+        className="sh-copilot-pill px-2 xl:px-2.5"
         onClick={toggleCopilot}
         aria-haspopup="dialog"
         aria-expanded={copilotOpen}
         aria-label="Ask Copilot — AI Security Assistant"
         title="Ask Copilot — AI Security Assistant"
       >
-        <Sparkles size={14} strokeWidth={2} />
-        <span className="sh-copilot-label">Ask Copilot</span>
+        <Sparkles size={14} strokeWidth={2} className="flex-shrink-0" />
+        <span className="sh-copilot-label hidden xl:inline">Ask Copilot</span>
       </button>
 
       <CopilotDrawer />

@@ -40,6 +40,7 @@ const TOOL_CAPABILITIES: Record<string, string[]> = {
   nikto: ['Server Misconfigs', 'Dangerous Endpoints', 'Outdated Daemons', 'CGI Checks'],
   sqlmap: ['SQL Injection', 'DB Exfiltration', 'Blind Time/Boolean', 'DBMS Fingerprint'],
   dmarc: ['SPF Validation', 'DMARC Enforcement', 'DKIM Record Checks', 'Spoofing Risk'],
+  email_headers: ['MTA-STS Policy', 'TLS-RPT Reports', 'BIMI Verification', 'SMTP STARTTLS'],
   whois: ['Registrar Data', 'Nameservers', 'Creation Date', 'ASN Geolocation'],
   paramspider: ['Parameter Mining', 'Hidden Endpoints', 'URL Crawl'],
   cors: ['Origin Reflection', 'Null Origin Trust', 'Wildcard Credentials', 'Subdomain Trust'],

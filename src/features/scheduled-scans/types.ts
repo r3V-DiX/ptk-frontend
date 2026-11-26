@@ -66,6 +66,26 @@ export interface ScheduledScanV2 {
 // Alias for backward-compatibility with UI components
 export type ScheduledScan = ScheduledScanV2;
 
+export interface DriftSummary {
+  has_changes: boolean;
+  new_ports_count: number;
+  closed_ports_count: number;
+  new_findings_count: number;
+  resolved_findings_count: number;
+  persistent_findings_count: number;
+  previous_scan_id: string | null;
+  is_baseline: boolean;
+}
+
+export interface AlertOutcome {
+  alert_dispatched: boolean;
+  suppression_reason: string | null;
+  is_alert: boolean;
+  high_risk_count?: number;
+  vulnerable_count?: number;
+  clean_count?: number;
+}
+
 export interface ScheduledScanHistoryItemV2 {
   scan_id: string;
   schedule_id?: string;
@@ -81,6 +101,8 @@ export interface ScheduledScanHistoryItemV2 {
   findings_count: number;
   severity_summary: SeveritySummary;
   tool_statuses?: Record<string, string> | null;
+  drift_summary?: DriftSummary | null;
+  alert_outcome?: AlertOutcome | null;
   created_at?: string | null;
 }
 

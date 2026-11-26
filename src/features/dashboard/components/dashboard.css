@@ -1,0 +1,974 @@
+/* src/features/dashboard/components/dashboard.css
+   Dashboard motion + surface layer. Colors come from the app theme tokens;
+   only layout, animation and hover behaviour live here. Everything that
+   moves uses transform/opacity (stroke-dashoffset for SVG line draws), and
+   every animation/transform is gated behind prefers-reduced-motion. */
+
+:root {
+  --db-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --db-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.db-root {
+  --db-hero: color-mix(in srgb, var(--accent-primary) 30%, black);
+  --db-hero-accent: color-mix(in srgb, var(--accent-primary) 45%, white);
+  --db-hero-ok: color-mix(in srgb, var(--status-success) 55%, white);
+  --db-hero-bad: color-mix(in srgb, var(--sev-critical) 55%, white);
+}
+
+/* ── Card surface ─────────────────────────────────────────────────────────── */
+.db-card {
+  position: relative;
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.6s var(--db-ease), border-color 0.3s, background-color 0.4s;
+}
+
+/* Hover shadow cross-fades on a pseudo layer so only opacity animates. */
+.db-card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transition: opacity 0.6s var(--db-ease);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Cursor-following border glow (--mx/--my are set by the grid container). */
+.db-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px),
+      color-mix(in srgb, var(--accent-primary) 90%, transparent),
+      transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.6s var(--db-ease);
+}
+
+.db-grid:hover .db-card::before {
+  opacity: 1;
+}
+
+.db-card:hover {
+  border-color: var(--border-strong);
+}
+
+.db-card:hover::after {
+  opacity: 1;
+}
+
+/* ── Header link: arrow slides on hover ───────────────────────────────────── */
+.db-lnk {
+  transition: color 0.3s;
+}
+
+.db-lnk .db-arr {
+  transition: transform 0.5s var(--db-ease);
+}
+
+.db-lnk:hover .db-arr {
+  transform: translateX(4px);
+}
+
+/* ── Row hover (lists, timeline events, table rows) ───────────────────────── */
+.db-row {
+  border-radius: 10px;
+  transition: background-color 0.3s, transform 0.5s var(--db-ease);
+}
+
+.db-row:hover,
+.db-row:focus-visible {
+  background: var(--bg-elevated);
+}
+
+/* ── KPI icon hover ───────────────────────────────────────────────────────── */
+.db-kpi .db-kpi-ico {
+  transition: transform 0.7s var(--db-ease), color 0.4s;
+}
+
+.db-kpi:hover .db-kpi-ico {
+  transform: translate3d(0, -2px, 0) scale(1.12);
+  color: var(--accent-primary);
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────────── */
+.db-btn {
+  transition: transform 0.5s var(--db-ease), box-shadow 0.5s var(--db-ease), background-color 0.3s, color 0.3s;
+}
+
+.db-btn:active {
+  transform: scale(0.96);
+  transition-duration: 0.1s;
+}
+
+.db-btn .db-arr {
+  transition: transform 0.5s var(--db-ease);
+}
+
+.db-btn:hover .db-arr {
+  transform: translateX(3px);
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+.db-hero {
+  color: white;
+  border-color: transparent;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--accent-primary) 38%, transparent), transparent 60%),
+    var(--db-hero);
+}
+
+.db-hero:hover {
+  border-color: transparent;
+}
+
+.db-hero-grid {
+  position: absolute;
+  inset: -24px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask: linear-gradient(120deg, transparent 30%, #000);
+  mask: linear-gradient(120deg, transparent 30%, #000);
+  will-change: transform;
+}
+
+.db-hero-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.13), transparent);
+  opacity: 0;
+  transition: opacity 0.8s var(--db-ease);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.db-hero-muted {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.db-ring {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  flex: none;
+}
+
+.db-ring>svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.db-ring-sweep,
+.db-ring-pulse {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.db-ring-sweep {
+  inset: 6px;
+  background: conic-gradient(from 0deg, transparent 0 280deg, color-mix(in srgb, var(--db-hero-accent) 42%, transparent) 358deg, transparent 360deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 40%, #000 42%);
+  mask: radial-gradient(closest-side, transparent 40%, #000 42%);
+  opacity: 0;
+}
+
+.db-ring-pulse {
+  inset: 20px;
+  border: 1px solid color-mix(in srgb, var(--db-hero-accent) 45%, transparent);
+  opacity: 0;
+}
+
+.db-tick {
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.db-tick.is-lit {
+  stroke: var(--db-hero-accent);
+}
+
+.db-arc-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 3;
+}
+
+.db-arc {
+  fill: none;
+  stroke: var(--db-hero-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--db-hero-accent) 60%, transparent));
+}
+
+/* ── Progress bars + severity segments ────────────────────────────────────── */
+.db-track {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.db-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 9px;
+  transform-origin: left center;
+}
+
+.db-seg {
+  transition: opacity 0.4s var(--db-ease);
+}
+
+.db-segbar.is-dim .db-seg {
+  opacity: 0.2;
+}
+
+.db-segbar.is-dim .db-seg.is-on {
+  opacity: 1;
+}
+
+/* ── Timeline ─────────────────────────────────────────────────────────────── */
+.db-tl-line {
+  position: absolute;
+  left: 5px;
+  top: 16px;
+  bottom: 22px;
+  width: 1px;
+  background: var(--border-strong);
+  transform-origin: top;
+}
+
+.db-tl-ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+
+/* ── Chart ────────────────────────────────────────────────────────────────── */
+.db-chart {
+  position: relative;
+}
+
+.db-chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.db-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s var(--db-spring), opacity 0.3s;
+}
+
+/* Legend-chip highlight: the chart carries data-hl="rec|live|gap"; the matching parts stay lit. */
+.db-hl:not(.db-dot) {
+  transition: opacity 0.3s;
+}
+
+.db-chart[data-hl] .db-hl {
+  opacity: 0.18;
+}
+
+.db-chart[data-hl='rec'] .db-hl-rec,
+.db-chart[data-hl='live'] .db-hl-live,
+.db-chart[data-hl='gap'] .db-hl-gap {
+  opacity: 1;
+}
+
+.db-glow {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-primary) 45%, transparent));
+}
+
+/* Ring that pulses around today's live dot (visible only when motion is allowed). */
+.db-live-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.db-dot.is-hv {
+  transform: scale(1.7);
+}
+
+.db-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--text-primary);
+  color: var(--bg-card);
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(var(--x, 0), var(--y, 0), 0) translate(-50%, -135%);
+  transition: opacity 0.25s, transform 0.45s var(--db-ease);
+}
+
+.db-tip.is-below {
+  transform: translate3d(var(--x, 0), var(--y, 0), 0) translate(-50%, 45%);
+}
+
+.db-chart:hover .db-tip {
+  opacity: 1;
+}
+
+/* Full / Zoom segmented control */
+.db-seg-ctl {
+  position: relative;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.db-seg-ctl::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 6px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs);
+  transform: translateX(calc(var(--k, 0) * 100%));
+  transition: transform 0.6s var(--db-ease);
+}
+
+/* ── AI typing caret ──────────────────────────────────────────────────────── */
+.db-caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--accent-primary);
+}
+
+/* ── Odometer (rolling digits) ────────────────────────────────────────────── */
+.db-od {
+  display: inline-flex;
+  height: 1.12em;
+  overflow: hidden;
+  vertical-align: -0.2em;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+
+.db-dg {
+  display: flex;
+  flex-direction: column;
+  transform: translate3d(0, calc(var(--v) * -1.12em), 0);
+  transition: transform 0.8s var(--db-ease);
+}
+
+.db-dg>i {
+  display: block;
+  height: 1.12em;
+  font-style: normal;
+  line-height: 1.12;
+}
+
+/* ── Donut ────────────────────────────────────────────────────────────────── */
+.db-donut-seg {
+  transition: opacity 0.4s var(--db-ease);
+}
+
+.db-donut.is-dim .db-donut-seg {
+  opacity: 0.2;
+}
+
+.db-donut.is-dim .db-donut-seg.is-on {
+  opacity: 1;
+}
+
+/* Severity ring (SeverityDistributionCard): glow, hover grow, dim the rest. */
+.db-sev-seg {
+  cursor: pointer;
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--seg) 55%, transparent));
+  transition: opacity 0.35s var(--db-ease), stroke-width 0.35s var(--db-ease);
+}
+
+.db-sev-ring.is-dim .db-sev-seg {
+  opacity: 0.22;
+}
+
+.db-sev-seg.is-on {
+  stroke-width: 11.5;
+}
+
+.db-sev-ring.is-dim .db-sev-seg.is-on {
+  opacity: 1;
+}
+
+.db-sev-row {
+  border-radius: 8px;
+  transition: opacity 0.3s;
+}
+
+.db-sev-row.is-none:not(.is-on) {
+  opacity: 0.62;
+}
+
+.db-sev-list.is-dim .db-sev-row:not(.is-on) {
+  opacity: 0.45;
+}
+
+.db-sev-fill {
+  transform-origin: left;
+}
+
+/* ── Magnetic buttons ─────────────────────────────────────────────────────── */
+.db-mag {
+  transition: transform 0.5s var(--db-ease), translate 0.7s var(--db-ease), box-shadow 0.5s var(--db-ease), background-color 0.3s, color 0.3s;
+}
+
+/* ── Intro splash ─────────────────────────────────────────────────────────── */
+.db-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: white;
+  background:
+    radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--accent-primary) 32%, transparent), transparent),
+    color-mix(in srgb, var(--accent-primary) 22%, black);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.db-intro.is-out {
+  clip-path: inset(0 0 100% 0);
+}
+
+.db-intro-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.db-intro-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.db-intro-bar {
+  position: relative;
+  display: block;
+  width: 140px;
+  height: 2px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.db-intro-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--db-hero-accent, white);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* ── Motion (opt-in only: reduced-motion users get the static end state) ──── */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes db-rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.985);
+    }
+  }
+
+  @keyframes db-reveal {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0) scale(0.985);
+      filter: blur(5px);
+    }
+  }
+
+  @keyframes db-roll {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes db-donut {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
+
+  @keyframes db-slide-l {
+    from {
+      opacity: 0;
+      transform: translate3d(-10px, 0, 0);
+    }
+  }
+
+  @keyframes db-drop {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0);
+    }
+  }
+
+  @keyframes db-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes db-grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes db-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes db-arc-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+
+  @keyframes db-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes db-rot {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes db-pulse-ring {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.5;
+    }
+
+    100% {
+      transform: scale(1.22);
+      opacity: 0;
+    }
+  }
+
+  @keyframes db-ping {
+    to {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+
+  @keyframes db-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Staggered reveal: --i is the card/row index. `backwards` (not `both`) so
+     hover transforms still apply once the entrance has finished. */
+  /* Cards (and everything inside them) stay paused in their "from" state until
+     the grid observer adds .is-in as the card scrolls into view. */
+  .db-rv {
+    animation: db-reveal 1s var(--db-ease) backwards;
+  }
+
+  .db-rv:not(.is-in),
+  .db-rv:not(.is-in) * {
+    animation-play-state: paused !important;
+  }
+
+  .db-donut-seg {
+    animation: db-donut 1.6s var(--db-ease) backwards;
+    animation-delay: calc(0.4s + var(--i, 0) * 110ms);
+  }
+
+  .db-dg {
+    animation: db-roll 2.2s var(--db-ease) backwards;
+    animation-delay: calc(0.3s + var(--i, 0) * 110ms);
+  }
+
+  .db-in {
+    animation: db-rise 0.8s var(--db-ease) backwards;
+    animation-delay: calc(0.25s + var(--i, 0) * 75ms);
+  }
+
+  /* No transform on hovered cards/rows/buttons: moving the hovered element changes
+     its own hit area and makes :hover flicker when the cursor sits on an edge. */
+  .db-hero:hover {
+    transform: none;
+  }
+
+  .db-row.db-row-static:hover {
+    transform: none;
+  }
+
+  .db-seg {
+    transform-origin: left center;
+    animation: db-grow 1.6s var(--db-ease) backwards;
+    animation-delay: calc(0.5s + var(--i, 0) * 110ms);
+  }
+
+  .db-acc {
+    transform-origin: top;
+    animation: db-grow-y 1.2s var(--db-ease) 1.2s backwards;
+  }
+
+  .db-fill {
+    animation: db-grow 1.4s var(--db-ease) backwards;
+    animation-delay: calc(0.35s + var(--i, 0) * 100ms);
+  }
+
+  .db-draw {
+    stroke-dasharray: 1;
+    animation: db-draw 2.2s var(--db-ease) 0.5s backwards;
+  }
+
+  .db-fade-late {
+    animation: db-fade 1.2s var(--db-ease) 1.5s backwards;
+  }
+
+  .db-tl-line {
+    animation: db-grow-y 1.6s var(--db-ease) 0.6s backwards;
+  }
+
+  .db-tl-ping {
+    animation: db-ping 2.6s var(--db-ease) infinite;
+  }
+
+  .db-arc {
+    animation: db-arc-draw 2.4s var(--db-ease) 0.5s backwards;
+  }
+
+  .db-tick {
+    animation: db-fade 0.6s var(--db-ease) backwards;
+    animation-delay: calc(0.3s + var(--i, 0) * 12ms);
+  }
+
+  .db-ring-sweep {
+    opacity: 0.9;
+    animation: db-rot 7s linear infinite, db-fade 1.6s var(--db-ease) 1.4s backwards;
+  }
+
+  .db-ring-pulse {
+    animation: db-pulse-ring 4.5s var(--db-ease) infinite;
+  }
+
+  .db-ring-pulse.is-b {
+    animation-delay: 2.25s;
+  }
+
+  @keyframes db-intro-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  @keyframes db-intro-stroke {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes db-intro-text {
+    from {
+      opacity: 0;
+      letter-spacing: 0.32em;
+    }
+  }
+
+  @keyframes db-intro-bar {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .db-intro-box {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: db-intro-pop 1s var(--db-ease) both;
+  }
+
+  .db-intro-stroke {
+    animation: db-intro-stroke 1.1s var(--db-ease) 0.25s forwards;
+  }
+
+  .db-intro-name {
+    animation: db-intro-text 1.1s var(--db-ease) 0.35s both;
+  }
+
+  .db-intro-sub {
+    animation: db-intro-text 1s var(--db-ease) 0.6s both;
+  }
+
+  .db-intro-bar::after {
+    animation: db-intro-bar 1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+  }
+
+  /* Sidebar slide-in + topbar drop, only while the splash session is active
+     (html[data-db-intro]); the delay lines them up with the splash wipe. */
+  html[data-db-intro] .sh-sidebar__header-top,
+  html[data-db-intro] .sh-sidebar__cta,
+  html[data-db-intro] .sh-sidebar__nav>*,
+  html[data-db-intro] .sh-sidebar__footer {
+    animation: db-slide-l 0.9s var(--db-ease) 1.05s backwards;
+  }
+
+  html[data-db-intro] .sh-topnav {
+    animation: db-drop 0.9s var(--db-ease) 1.05s backwards;
+  }
+
+  html[data-db-intro] .sh-sidebar__nav> :nth-child(2) {
+    animation-delay: 1.1s;
+  }
+
+  html[data-db-intro] .sh-sidebar__nav> :nth-child(3) {
+    animation-delay: 1.15s;
+  }
+
+  html[data-db-intro] .sh-sidebar__nav> :nth-child(4) {
+    animation-delay: 1.2s;
+  }
+
+  html[data-db-intro] .sh-sidebar__nav> :nth-child(5) {
+    animation-delay: 1.25s;
+  }
+
+  html[data-db-intro] .sh-sidebar__nav> :nth-child(6) {
+    animation-delay: 1.3s;
+  }
+
+  html[data-db-intro] .sh-sidebar__nav> :nth-child(n + 7) {
+    animation-delay: 1.35s;
+  }
+
+  .db-caret {
+    animation: db-blink 1s steps(2) infinite;
+  }
+
+  /* AI briefing card (.db-ai-*): everything below is opt-in motion. */
+  @keyframes db-ai-reveal { from { opacity: 0; transform: translate3d(0, 14px, 0); filter: blur(4px); } }
+  @keyframes db-ai-lit { from { stroke: var(--border-strong); } }
+  @keyframes db-ai-drift { to { transform: translate3d(36px, 26px, 0) scale(1.15); } }
+  @keyframes db-ai-twitch { 50% { transform: rotate(18deg) scale(1.2); } }
+  @keyframes db-ai-beat { 0% { transform: scale(1); opacity: 0.5; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+  @keyframes db-ai-shimmer { to { background-position: -120% 0; } }
+  @keyframes db-ai-float { 50% { transform: translate3d(0, -4px, 0); } }
+
+  .db-ai-rv { animation: db-ai-reveal 0.9s var(--db-ease) backwards; animation-delay: calc(0.1s + var(--i, 0) * 70ms); }
+  .db-ai-aura::before { animation: db-ai-drift 14s ease-in-out infinite alternate; }
+  .db-ai-aura::after { animation: db-ai-drift 17s ease-in-out infinite alternate-reverse; }
+  .db-ai-spark { animation: db-ai-twitch 3.2s ease-in-out infinite; }
+  .db-ai-dot::after { animation: db-ai-beat 2.6s infinite; }
+  .db-ai-float { animation: db-ai-float 4s ease-in-out infinite; }
+  .db-ai-sk { animation: db-ai-shimmer 1.5s linear infinite; }
+
+  /* Same animation on every tick (unlit ticks animate to their own colour, a no-op), so a
+     score change only swaps a tick's colour and never restarts the opening sequence. */
+  .db-ai-tick {
+    animation: db-fade 0.5s var(--db-ease) backwards, db-ai-lit 0.5s var(--db-ease) backwards;
+    animation-delay: calc(0.35s + var(--i, 0) * 14ms), calc(0.9s + var(--i, 0) * 24ms);
+  }
+  .db-ai-arc { animation: db-arc-draw 2s var(--db-ease) 0.5s backwards; transition: stroke-dashoffset 0.8s var(--db-ease); }
+  .db-ai-cmp-line::after { animation: db-grow 1.4s var(--db-ease) 0.9s backwards; }
+
+  .db-ai-rcb { transition: grid-template-rows 0.6s var(--db-ease), visibility 0s 0.6s; }
+  .db-ai-rc.is-open .db-ai-rcb { transition-delay: 0s; }
+  .db-ai-chev { transition: transform 0.6s var(--db-ease); }
+  .db-ai-rc.is-open .db-ai-chev { transform: rotate(180deg); }
+
+  .db-ai-pri { transition: box-shadow 0.4s, transform 0.5s var(--db-ease); }
+  .db-ai-pri:hover { transform: translate3d(2px, 0, 0); }
+  .db-ai-pri .db-arr { transition: transform 0.5s var(--db-ease), color 0.3s; }
+  .db-ai-pri:hover .db-arr { transform: translateX(3px); }
+  .db-ai-sev { transition: transform 0.5s var(--db-spring); }
+  .db-row:hover .db-ai-sev { transform: scale(1.08); }
+
+  /* Severity ring + rows: segments sweep in one after another (--s start, --l length), bars fill in a stagger. */
+  @keyframes db-sev-sweep {
+    from { stroke-dasharray: 0 100; opacity: 0; }
+    12% { opacity: 1; }
+  }
+  .db-sev-seg {
+    animation: db-sev-sweep calc(0.3s + var(--l, 0) * 1.3s) var(--db-ease) backwards;
+    animation-delay: calc(0.35s + var(--s, 0) * 1.1s);
+  }
+  .db-sev-fill {
+    animation: db-grow 1.2s var(--db-ease) backwards;
+    animation-delay: calc(0.45s + var(--i, 0) * 90ms);
+  }
+
+  /* Posture trend: grid fades in, area fades up, dots pop, live dot pulses gently. */
+  @keyframes db-fade-up { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+  @keyframes db-pop { from { transform: scale(0); } }
+  @keyframes db-live-ring {
+    0% { transform: scale(1); opacity: 0.5; }
+    70%, 100% { transform: scale(2.8); opacity: 0; }
+  }
+  .db-fade-in { animation: db-fade 0.9s var(--db-ease) 0.2s backwards; }
+  .db-area { animation: db-fade-up 1.2s var(--db-ease) 1.2s backwards; }
+  .db-pop {
+    animation: db-pop 0.7s var(--db-spring) backwards;
+    animation-delay: calc(1.2s + var(--i, 0) * 50ms);
+  }
+  .db-live-ring { animation: db-live-ring 3.2s ease-out 2.2s infinite; }
+
+  /* AI briefing header label: slow sheen across the gradient text. */
+  .db-ai-label { animation: db-ai-shimmer 6s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-ring-sweep {
+    opacity: 0.6;
+  }
+
+  .db-ring-pulse {
+    display: none;
+  }
+
+  .db-tl-ping {
+    display: none;
+  }
+}
+
+/* ── AI briefing card ─────────────────────────────────────────────────────── */
+/* Soft accent glow behind the content; clipped to the card's rounded corners. */
+.db-ai-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.db-ai-aura::before,
+.db-ai-aura::after {
+  content: '';
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+}
+.db-ai-aura::before { left: -90px; top: -130px; background: color-mix(in srgb, var(--accent-primary) 22%, transparent); }
+.db-ai-aura::after { right: -110px; top: -160px; background: color-mix(in srgb, var(--accent-primary-hover) 20%, transparent); }
+
+/* Score gauge: --db-ai-score (set on the score block) colours ticks, arc and comparison line. */
+.db-ai-ring { position: relative; width: 120px; height: 120px; flex: none; }
+.db-ai-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.db-ai-tick { stroke: var(--border-strong); stroke-width: 1.6; stroke-linecap: round; }
+.db-ai-tick.is-lit { stroke: var(--db-ai-score); }
+.db-ai-track { fill: none; stroke: var(--border-subtle); stroke-width: 5; }
+.db-ai-arc {
+  fill: none;
+  stroke: var(--db-ai-score);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--db-ai-score) 55%, transparent));
+}
+.db-ai-cmp-line { position: relative; flex: 1; height: 2px; border-radius: 2px; overflow: hidden; background: var(--border-default); }
+.db-ai-cmp-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--border-strong), var(--db-ai-score));
+}
+
+/* Collapsible root cause: grid 0fr -> 1fr animates to the real content height. */
+.db-ai-rcb { display: grid; grid-template-rows: 0fr; visibility: hidden; }
+.db-ai-rcb > div { min-height: 0; overflow: hidden; }
+.db-ai-rc.is-open .db-ai-rcb { grid-template-rows: 1fr; visibility: visible; }
+
+/* Top priority row */
+.db-ai-pri { box-shadow: 0 0 0 1px var(--border-default); }
+.db-ai-pri:hover,
+.db-ai-pri:focus-visible { box-shadow: 0 0 0 1px color-mix(in srgb, var(--sev-critical) 45%, var(--border-default)); }
+.db-ai-pri:hover .db-arr { color: var(--sev-critical); }
+
+/* Pulsing status dot (background colour comes from the element). */
+.db-ai-dot { position: relative; display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; }
+.db-ai-dot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; }
+
+/* Loading skeleton shimmer */
+.db-ai-sk {
+  display: block;
+  background: linear-gradient(100deg, var(--border-default) 30%, color-mix(in srgb, var(--border-default) 40%, var(--bg-card)) 50%, var(--border-default) 70%);
+  background-size: 220% 100%;
+}
+
+/* Header: gradient sparkle badge and gradient label. */
+.db-ai-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--text-inverse);
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+  box-shadow: 0 4px 14px -4px var(--accent-primary);
+}
+.db-ai-label {
+  color: var(--accent-primary);
+  background: linear-gradient(100deg, var(--accent-primary) 40%, color-mix(in srgb, var(--accent-primary) 50%, white) 50%, var(--accent-primary) 60%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Plan & Usage: limit-reached indicator ping */
+@media (prefers-reduced-motion: no-preference) {
+  .plan-ping { animation: db-ping 1.8s var(--db-ease) infinite; opacity: 0.6; }
+}

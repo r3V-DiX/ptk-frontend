@@ -3,16 +3,14 @@
 
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Play,
   WarningCircle,
   Sparkle,
 } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, Rocket } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { targetsAPI } from '@/features/targets/services/targets.service';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
@@ -22,27 +20,26 @@ import { type ScanMode } from './components/ModeSwitcher';
 import { useToolsState } from './components/ToolsPanel';
 import { SchedulePanel, getActiveCron } from './components/SchedulePanel';
 import { ReviewPanel } from './components/ReviewPanel';
-import { PresetPicker, getPreset, PRIMARY_PROFILES } from './components/PresetPicker';
+import {
+  PresetPicker,
+  CORE_PROFILES,
+  SPECIALIZED_PRESETS,
+} from './components/PresetPicker';
 import { useScanPresets } from '@/features/scans/hooks/use-scan-presets';
 import { useActiveTools } from '@/features/scans/hooks/use-active-tools';
 import { useQuota, useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import TargetStep, { classifyTarget } from './components/TargetStep';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
-import ToolsStep from './components/ToolsStep';
 import NewScanHeader from './components/NewScanHeader';
-import StepBar from './components/StepBar';
 import { cn } from '@/lib/cn';
 import { QuotaExhaustedModal } from '@/components/billing/QuotaExhaustedModal';
+import './target-scope.css';
 
-function getSteps(m: ScanMode, isCustom: boolean): string[] {
+function getSteps(m: ScanMode): string[] {
   if (m === 'schedule') {
-    return isCustom
-      ? ['Target', 'Recurrence', 'Scan Profile', 'Tool Pipeline', 'Review & Launch']
-      : ['Target', 'Recurrence', 'Scan Profile', 'Review & Launch'];
+    return ['Target', 'Recurrence', 'Scan Profile', 'Review & Launch'];
   }
-  return isCustom
-    ? ['Target', 'Scan Profile', 'Tool Pipeline', 'Review & Launch']
-    : ['Target', 'Scan Profile', 'Review & Launch'];
+  return ['Target', 'Scan Profile', 'Review & Launch'];
 }
 
 export default function NewScanForm() {
@@ -63,17 +60,17 @@ export default function NewScanForm() {
     !isPlatformAdmin &&
     Boolean(
       dailyQuota &&
-        !dailyQuota.unlimited &&
-        dailyQuota.remaining !== null &&
-        dailyQuota.remaining <= 0
+      !dailyQuota.unlimited &&
+      dailyQuota.remaining !== null &&
+      dailyQuota.remaining <= 0
     );
   const isMonthlyExceeded =
     !isPlatformAdmin &&
     Boolean(
       monthlyQuota &&
-        !monthlyQuota.unlimited &&
-        monthlyQuota.remaining !== null &&
-        monthlyQuota.remaining <= 0
+      !monthlyQuota.unlimited &&
+      monthlyQuota.remaining !== null &&
+      monthlyQuota.remaining <= 0
     );
 
   const isQuotaExceeded = isDailyExceeded || isMonthlyExceeded;
@@ -82,10 +79,10 @@ export default function NewScanForm() {
     !isPlatformAdmin &&
     Boolean(
       dailyQuota &&
-        !dailyQuota.unlimited &&
-        dailyQuota.remaining !== null &&
-        dailyQuota.remaining > 0 &&
-        dailyQuota.remaining <= 1
+      !dailyQuota.unlimited &&
+      dailyQuota.remaining !== null &&
+      dailyQuota.remaining > 0 &&
+      dailyQuota.remaining <= 1
     );
 
   const [quotaModalOpen, setQuotaModalOpen] = useState(false);
@@ -113,18 +110,10 @@ export default function NewScanForm() {
 
   // Preset state
   const rawInitPreset = searchParams.get('preset') || 'quick';
-  const initPreset = !isPlatformAdmin && rawInitPreset === 'custom' ? 'quick' : rawInitPreset;
+  const initPreset = rawInitPreset;
   const [scanPreset, setScanPreset] = useState(initPreset);
   const scanPresetRef = useRef(initPreset);
-  const isCustomPreset = Boolean(isPlatformAdmin && scanPreset === 'custom');
-  const steps = getSteps(mode, isCustomPreset);
-
-  useEffect(() => {
-    if (!isPlatformAdmin && scanPreset === 'custom') {
-      setScanPreset('quick');
-      scanPresetRef.current = 'quick';
-    }
-  }, [isPlatformAdmin, scanPreset]);
+  const steps = getSteps(mode);
 
   // Schedule state
   const [selectedSchedulePreset, setSchedulePreset] = useState('daily_9am');
@@ -152,42 +141,52 @@ export default function NewScanForm() {
 
   // Step index helpers
   const presetStepIdx = mode === 'schedule' ? 2 : 1;
-  const toolsStepIdx = mode === 'schedule' ? (isCustomPreset ? 3 : -1) : isCustomPreset ? 2 : -1;
   const launchStepIdx = steps.length - 1;
 
   const isScheduleStep = mode === 'schedule' && step === 1;
   const isPresetStep = step === presetStepIdx;
+  const isToolsStep = false;
+  const isLastStep = step === launchStepIdx;
+
   // Presets hook (Dynamic server-driven presets with fallback)
   const { presets, getPreset: getLivePreset } = useScanPresets();
 
-  const isToolsStep = isCustomPreset && step === toolsStepIdx;
-  const isLastStep = step === launchStepIdx;
+  // Populate initial tools on load if starting on a preset
+  useEffect(() => {
+    if (toolsState.selectedTools.length === 0 && scanPreset !== 'custom') {
+      const def = CORE_PROFILES.find((p) => p.id === scanPreset) || SPECIALIZED_PRESETS.find((p) => p.id === scanPreset);
+      const livePreset = getLivePreset(scanPreset);
+      const toolsToSet = livePreset?.tools || def?.moduleIds || [];
+      toolsToSet.forEach((toolId) => toolsHandlers.onCheck(toolId));
+    }
+  }, [scanPreset, toolsState.selectedTools.length, getLivePreset, toolsHandlers]);
 
   const handlePresetSelect = useCallback(
     (presetId: string) => {
-      const effPreset = !isPlatformAdmin && presetId === 'custom' ? 'quick' : presetId;
-      setScanPreset(effPreset);
-      scanPresetRef.current = effPreset;
-      if (effPreset !== 'custom') {
-        const preset = getLivePreset(effPreset);
-        if (preset) {
-          toolsHandlers.onClearAll();
-          preset.tools
-            .filter((toolId) => activeToolIds.has(toolId))
-            .forEach((toolId) => toolsHandlers.onCheck(toolId));
-        }
+      setScanPreset(presetId);
+      scanPresetRef.current = presetId;
+
+      if (presetId !== 'custom') {
+        const livePreset = getLivePreset(presetId);
+        const def = CORE_PROFILES.find((p) => p.id === presetId) || SPECIALIZED_PRESETS.find((p) => p.id === presetId);
+        const toolsToSet = livePreset?.tools || def?.moduleIds || [];
+        toolsHandlers.onClearAll();
+        toolsToSet
+          .filter((toolId) => activeToolIds.size === 0 || activeToolIds.has(toolId))
+          .forEach((toolId) => toolsHandlers.onCheck(toolId));
       }
     },
-    [toolsHandlers, activeToolIds, getLivePreset, isPlatformAdmin]
+    [toolsHandlers, activeToolIds, getLivePreset]
   );
 
   const resolvePresetTools = useCallback(
     (presetId: string): string[] => {
+      if (presetId === 'custom') return toolsState.selectedTools;
       const preset = getLivePreset(presetId);
       if (!preset) return [];
       return preset.tools.filter((id) => activeToolIds.has(id));
     },
-    [activeToolIds, getLivePreset]
+    [activeToolIds, getLivePreset, toolsState.selectedTools]
   );
 
   const handleModeChange = (m: ScanMode) => {
@@ -223,9 +222,11 @@ export default function NewScanForm() {
       if (mode === 'single' && !isBulk) {
         if (targetId && currentPreset !== 'adaptive') {
           const body: Record<string, unknown> = {
-            preset: currentPreset === 'custom' ? 'custom' : currentPreset,
+            preset: currentPreset,
           };
-          if (currentPreset === 'custom') body.tools = toolsState.selectedTools;
+          if (currentPreset === 'custom') {
+            body.tools = toolsState.selectedTools;
+          }
           if (filteredOptions) body.options = filteredOptions;
 
           const data = (await targetsAPI.scan(targetId, body)) as any;
@@ -236,9 +237,11 @@ export default function NewScanForm() {
 
         const body: Record<string, unknown> = {
           target: target.trim(),
-          preset: currentPreset === 'custom' ? 'custom' : currentPreset,
+          preset: currentPreset,
         };
-        if (currentPreset === 'custom') body.tools = toolsState.selectedTools;
+        if (currentPreset === 'custom') {
+          body.tools = toolsState.selectedTools;
+        }
         if (filteredOptions) body.options = filteredOptions;
 
         const endpoint = currentPreset === 'adaptive' ? '/api/v2/scans/adaptive' : '/api/v2/scans';
@@ -250,13 +253,15 @@ export default function NewScanForm() {
       }
 
       if (isBulk) {
-        const toolsToUse = isCustomPreset
+        const toolsToUse = currentPreset === 'custom'
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
+        // `profile` only labels the bulk scan; `options.preset` would change how the backend runs each child.
+        const bulkOptions = { ...filteredOptions, ...(currentPreset ? { profile: currentPreset } : {}) };
         const res = await bulkScansAPI.create({
           targets: targetList,
           tools: toolsToUse,
-          ...(filteredOptions ? { options: filteredOptions } : {}),
+          ...(Object.keys(bulkOptions).length ? { options: bulkOptions } : {}),
         });
         const bid = res.bulk_scan_id ?? res.id;
         router.push(bid ? `/dashboard/scans/bulk/${bid}` : '/dashboard/scans');
@@ -266,7 +271,7 @@ export default function NewScanForm() {
       if (mode === 'schedule') {
         const targetList = targets.split('\n').map((t) => t.trim()).filter(Boolean);
         const isMulti = targetList.length > 1;
-        const toolsToUse = isCustomPreset
+        const toolsToUse = currentPreset === 'custom'
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
         const primaryTarget = target.trim() || (targetList.length > 0 ? targetList[0] : '');
@@ -398,16 +403,6 @@ export default function NewScanForm() {
     }
 
     if (isPresetStep) {
-      if (isCustomPreset) {
-        setStep(toolsStepIdx);
-      } else {
-        setStep(launchStepIdx);
-      }
-      return;
-    }
-
-    if (isToolsStep) {
-      if (toolsState.selectedTools.length === 0) return;
       setStep(launchStepIdx);
       return;
     }
@@ -417,35 +412,144 @@ export default function NewScanForm() {
     }
   };
 
+  const selectedToolsCount = toolsState.selectedTools.length;
+
   const nextDisabled =
     loading ||
     isQuotaExceeded ||
     (isPresetStep && toolsLoading) ||
+    (isPresetStep && selectedToolsCount === 0) ||
     (step === 0 && !target.trim() && !targets.trim()) ||
-    (mode === 'schedule' && step === 1 && !activeCron.trim()) ||
-    (isToolsStep && toolsState.selectedTools.length === 0);
+    (mode === 'schedule' && step === 1 && !activeCron.trim());
 
   const nextLabel = loading
     ? 'Launching...'
     : isQuotaExceeded
-    ? 'Quota Reached'
-    : isPresetStep && toolsLoading
-    ? 'Loading tools...'
-    : isLastStep
-    ? mode === 'schedule'
-      ? 'Deploy Schedule'
-      : 'Launch Scan'
-    : step === 0
-    ? mode === 'schedule'
-      ? 'Continue to Recurrence'
-      : 'Continue to Scan Profile'
-    : isPresetStep && !isCustomPreset
-    ? 'Continue to Review & Launch'
-    : isToolsStep
-    ? 'Continue to Review & Launch'
-    : 'Continue';
+      ? 'Quota Reached'
+      : isPresetStep && toolsLoading
+        ? 'Loading tools...'
+        : isLastStep
+          ? mode === 'schedule'
+            ? 'Deploy Schedule'
+            : 'Launch Scan'
+          : step === 0
+            ? mode === 'schedule'
+              ? 'Continue to Recurrence'
+              : 'Continue to Scan Profile'
+            : isPresetStep
+              ? 'Continue to Review & Launch'
+              : 'Continue';
 
   const targetCount = targets.split('\n').filter((t) => t.trim()).length || (target.trim() ? 1 : 0);
+
+  // Step 2 Readiness calculations for footer indicator
+  const step2Status = useMemo(() => {
+    if (selectedToolsCount === 0) return 'error';
+    return 'ready';
+  }, [selectedToolsCount]);
+
+  const step2ReadinessLabel = useMemo(() => {
+    if (selectedToolsCount === 0) return 'Select at least 1 tool';
+    if (scanPreset === 'custom') {
+      return `Profile: CUSTOM (${selectedToolsCount} tools) · Step ${step + 1} of ${steps.length}`;
+    }
+    const profileDef =
+      CORE_PROFILES.find((p) => p.id === scanPreset) ||
+      SPECIALIZED_PRESETS.find((p) => p.id === scanPreset);
+    const pName = profileDef?.name.toUpperCase() || scanPreset.toUpperCase();
+    return `Profile: ${pName} · Step ${step + 1} of ${steps.length}`;
+  }, [selectedToolsCount, scanPreset, step, steps.length]);
+
+  const prevStep2ReadyRef = useRef(step2Status === 'ready');
+  useEffect(() => {
+    if (!prevStep2ReadyRef.current && step2Status === 'ready' && isPresetStep) {
+      setShouldFlashReady(true);
+      const timer = setTimeout(() => setShouldFlashReady(false), 900);
+      return () => clearTimeout(timer);
+    }
+    prevStep2ReadyRef.current = step2Status === 'ready';
+  }, [step2Status, isPresetStep]);
+
+  // Step 0 Readiness calculations for footer indicator
+  const step0TargetsList = useMemo(() => {
+    return (targets || target)
+      .split(/[\r\n,;]+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }, [targets, target]);
+
+  const step0BadCount = useMemo(() => {
+    return step0TargetsList.filter((t: string) => !classifyTarget(t)?.isValid).length;
+  }, [step0TargetsList]);
+
+  const step0Status = useMemo(() => {
+    if (step0TargetsList.length === 0) return 'empty';
+    if (step0BadCount > 0 || step0TargetsList.length > 500) return 'error';
+    if (mode === 'bulk' && step0TargetsList.length < 2) return 'need2';
+    return 'ready';
+  }, [step0TargetsList.length, step0BadCount, mode]);
+
+  const step0ReadinessLabel = useMemo(() => {
+    switch (step0Status) {
+      case 'empty':
+        return 'Add a target to continue';
+      case 'ready':
+        return `${step0TargetsList.length} target${step0TargetsList.length > 1 ? 's' : ''} ready`;
+      case 'need2':
+        return 'Add at least 2 targets';
+      case 'error':
+        return step0TargetsList.length > 500
+          ? 'Too many targets'
+          : `${step0BadCount} invalid target${step0BadCount > 1 ? 's' : ''}`;
+      default:
+        return 'Define target scope to continue';
+    }
+  }, [step0Status, step0TargetsList.length, step0BadCount]);
+
+  const prevStep0ReadyRef = useRef(step0Status === 'ready');
+  const [shouldFlashReady, setShouldFlashReady] = useState(false);
+
+  useEffect(() => {
+    if (!prevStep0ReadyRef.current && step0Status === 'ready' && step === 0) {
+      setShouldFlashReady(true);
+      const timer = setTimeout(() => setShouldFlashReady(false), 900);
+      return () => clearTimeout(timer);
+    }
+    prevStep0ReadyRef.current = step0Status === 'ready';
+  }, [step0Status, step]);
+
+  // Unified Footer Status & Readiness Label across all steps
+  const footerStatus = useMemo(() => {
+    if (isLastStep) {
+      if (loading) return 'launching';
+      if (isQuotaExceeded) return 'quota';
+      if (submitError) return 'error';
+      return 'ready';
+    }
+    if (isPresetStep) {
+      return step2Status;
+    }
+    if (isScheduleStep) {
+      return activeCron ? 'ready' : 'error';
+    }
+    return step0Status;
+  }, [isLastStep, loading, isQuotaExceeded, submitError, isPresetStep, step2Status, isScheduleStep, activeCron, step0Status]);
+
+  const footerReadinessLabel = useMemo(() => {
+    if (isLastStep) {
+      if (loading) return 'Launching…';
+      if (isQuotaExceeded) return 'Quota exhausted';
+      if (submitError) return 'Launch failed. Retry below';
+      return 'Ready to launch';
+    }
+    if (isPresetStep) {
+      return step2ReadinessLabel;
+    }
+    if (isScheduleStep) {
+      return activeCron ? 'Schedule configured' : 'Select schedule frequency';
+    }
+    return step0ReadinessLabel;
+  }, [isLastStep, loading, isQuotaExceeded, submitError, isPresetStep, step2ReadinessLabel, isScheduleStep, activeCron, step0ReadinessLabel]);
 
   // Global Keyboard Shortcuts (Enter advances only on step > 0, Escape goes back)
   useEffect(() => {
@@ -467,45 +571,53 @@ export default function NewScanForm() {
   }, [step, nextDisabled]);
 
   return (
-    <div className="flex flex-col gap-4 w-full pb-4">
-      {/* ── 1. Page Header (Matching Image) ── */}
-      <NewScanHeader mode={mode} onModeChange={handleModeChange} />
+    <div className="ptk-new-scan-shell w-full">
+      {/* ── 1. Page Header (Matching Reference Design) ── */}
+      <div className="ptk-new-scan-header-slot">
+        <NewScanHeader
+          mode={mode}
+          onModeChange={handleModeChange}
+          step={step}
+          steps={steps}
+          onStepClick={(s) => setStep(s)}
+        />
+      </div>
 
       {/* Quota Exceeded Alert Banner */}
       {isQuotaExceeded && (
-        <div className="w-full rounded-2xl border border-[var(--danger-border)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="size-10 rounded-xl bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-              <WarningCircle size={22} weight="fill" />
+        <div className="w-full rounded-2xl border border-[var(--danger-border)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden shrink-0">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="size-9 rounded-xl bg-[var(--danger-dim)] text-[var(--danger-text)] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <WarningCircle size={20} weight="fill" />
             </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
                   {isDailyExceeded ? 'Daily Scan Limit Reached' : 'Monthly Scan Limit Reached'}
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-[var(--danger-dim)] text-[var(--danger-text)] border border-[var(--danger-border)] font-mono text-xs font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--danger-dim)] text-[var(--danger-text)] border border-[var(--danger-border)] font-mono text-[11px] font-bold">
                   {isDailyExceeded
                     ? `${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans`
                     : `${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans`}
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-muted)] m-0 leading-relaxed">
+              <p className="text-[11px] text-[var(--text-muted)] m-0 leading-relaxed">
                 {isDailyExceeded
                   ? `You have reached your limit of ${dailyQuota?.used ?? 0} / ${dailyQuota?.limit ?? 0} scans for today. Daily quota resets at 00:00 UTC. Upgrade your plan for higher or unlimited scan capacity.`
                   : `You have reached your limit of ${monthlyQuota?.used ?? 0} / ${monthlyQuota?.limit ?? 0} scans for this billing cycle. Monthly quota resets on the 1st of next month. Upgrade your plan for higher scan limits.`}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
+          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
             <button
               type="button"
               onClick={() => {
                 setQuotaModalType(isDailyExceeded ? 'daily_scans' : 'monthly_scans');
                 setQuotaModalOpen(true);
               }}
-              className="px-4 py-2 rounded-xl bg-[var(--danger)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-xl bg-[var(--danger)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
             >
-              <Sparkle size={14} weight="fill" />
+              <Sparkle size={13} weight="fill" />
               <span>Upgrade Plan</span>
             </button>
           </div>
@@ -514,10 +626,10 @@ export default function NewScanForm() {
 
       {/* Near Quota Warning Banner */}
       {isNearDailyQuota && !isQuotaExceeded && (
-        <div className="w-full rounded-2xl border border-[var(--sev-medium-border)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-xs flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)] flex items-center justify-center shrink-0">
-              <WarningCircle size={18} weight="fill" />
+        <div className="w-full rounded-2xl border border-[var(--sev-medium-border)] bg-[var(--bg-card)] p-3 sm:p-3.5 shadow-xs flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-xl bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)] flex items-center justify-center shrink-0">
+              <WarningCircle size={16} weight="fill" />
             </div>
             <div>
               <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">Approaching Daily Scan Limit</h3>
@@ -530,20 +642,15 @@ export default function NewScanForm() {
               setQuotaModalType('daily_scans');
               setQuotaModalOpen(true);
             }}
-            className="px-3.5 py-1.5 rounded-xl bg-[var(--sev-medium)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[var(--sev-medium)] hover:opacity-90 text-white text-xs font-bold shadow-xs cursor-pointer"
           >
             Upgrade Plan
           </button>
         </div>
       )}
 
-      {/* ── 2. Stepper Bar (Matching Reference Layout) ── */}
-      <div className="py-1">
-        <StepBar steps={steps} current={step} onStepClick={(s) => setStep(s)} />
-      </div>
-
-      {/* ── 3. Step Stage & Two-Column Grid ── */}
-      <div className="w-full space-y-4">
+      {/* ── 2. Step Stage (Fills 100% of remaining vertical height) ── */}
+      <div className="ptk-new-scan-stage">
         {step === 0 && (
           <TargetStep
             mode={mode}
@@ -590,31 +697,15 @@ export default function NewScanForm() {
             targetCount={targetCount}
             stepLabel={mode === 'schedule' ? 'Step 3' : 'Step 2'}
             targetId={targetId || undefined}
-            target={target || (targets.trim() ? `${targets.split('\n').filter(Boolean).length} targets` : undefined)}
+            target={target}
+            targets={targets}
             onEditTarget={() => setStep(0)}
             presets={presets}
             isPlatformAdmin={isPlatformAdmin}
-          />
-        )}
-
-        {isToolsStep && (
-          <ToolsStep
-            selectedTools={toolsState.selectedTools}
-            onCheck={toolsHandlers.onCheck}
-            onSelectAll={toolsHandlers.onSelectAll}
-            onClearAll={toolsHandlers.onClearAll}
+            toolsState={toolsState}
+            toolsHandlers={toolsHandlers}
             activeTools={activeTools}
-            options={toolsState.options}
-            onFieldChange={toolsHandlers.onFieldChange}
-            getNonDefaults={toolsHandlers.getNonDefaults}
-            mode={mode}
-            target={target}
-            targets={targets}
-            saveAsTargets={saveAsTargets}
-            setSaveAsTargets={setSaveAsTargets}
-            targetTag={targetTag}
-            setTargetTag={setTargetTag}
-            submitError={submitError}
+            isScheduled={mode === 'schedule'}
           />
         )}
 
@@ -643,75 +734,73 @@ export default function NewScanForm() {
             onEditTarget={() => setStep(0)}
             onEditProfile={() => setStep(presetStepIdx)}
             onEditSchedule={() => setStep(1)}
+            loading={loading}
+            isQuotaExceeded={isQuotaExceeded}
+            isDailyExceeded={isDailyExceeded}
+            isMonthlyExceeded={isMonthlyExceeded}
+            dailyQuota={dailyQuota}
+            monthlyQuota={monthlyQuota}
+            onLaunch={() => handleSubmit(scanPresetRef.current)}
+            onUpgradePlan={() => {
+              setQuotaModalType(isDailyExceeded ? 'daily_scans' : 'monthly_scans');
+              setQuotaModalOpen(true);
+            }}
           />
         )}
+      </div>
 
-        {/* ── 4. Floating / Sticky Action Footer ── */}
-        <div className="sticky bottom-3 z-30 p-3 sm:p-3.5 border border-[var(--border-default)] bg-[var(--bg-card)]/95 backdrop-blur-md rounded-2xl flex items-center justify-between gap-4 shadow-xl">
-          <Link
-            href="/dashboard/scans"
-            className="px-4 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer shadow-2xs no-underline"
-          >
-            Cancel
-          </Link>
+      {/* ── 3. Unified Action Footer across All Steps (Pinned at bottom of shell) ── */}
+      {/* isPresetStep ? ( <div className="ptk-target-scope ptk-target-scope-bar"> */}
+      <div className="ptk-target-scope ptk-target-scope-bar">
+        <Link href="/dashboard/scans" className="btn no-underline" id="cancel">
+          Cancel
+        </Link>
 
-          {/* Central Contextual Status Badge */}
-          <div className="hidden md:flex items-center gap-2 text-xs">
-            {step === 0 ? (
-              target || targets.trim() ? (
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Target defined: <strong className="font-mono text-[var(--text-primary)]">{target || `${targets.split('\n').filter(Boolean).length} targets`}</strong></span>
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
-                  <span className="size-1.5 rounded-full bg-[var(--text-muted)]" />
-                  <span>Step 1 of {steps.length}: Enter a target scope to continue</span>
-                </span>
-              )
-            ) : isPresetStep ? (
-              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                <span>Profile: <strong className="text-[var(--accent-primary-text)] font-semibold">{scanPreset.toUpperCase()}</strong> · Step {step + 1} of {steps.length}</span>
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                <span>Step {step + 1} of {steps.length}: {steps[step]}</span>
-              </span>
-            )}
-          </div>
+        <div className="rd">
+          <span className="rp" id="rd" data-s={footerStatus}>
+            <i />
+            <span>{footerReadinessLabel}</span>
+          </span>
+        </div>
 
-          <div className="flex items-center gap-2.5">
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => setStep(step - 1)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                <ArrowLeft size={13} />
-                <span>Back</span>
-              </button>
-            )}
-
+        <div className="fr">
+          {step > 0 && (
             <button
               type="button"
-              onClick={() => handleNext()}
-              disabled={nextDisabled}
-              className={cn(
-                'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold transition-all shadow-2xs cursor-pointer',
-                nextDisabled
-                  ? 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed shadow-none'
-                  : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:bg-[var(--accent-secondary)] text-white shadow-md active:scale-[0.98]'
-              )}
+              className="btn"
+              id="back"
+              onClick={() => setStep(step - 1)}
+              disabled={loading}
             >
-              {loading ? (
-                <span className="size-3.5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
-              ) : isLastStep ? (
-                <Play size={13} className="text-white shrink-0 fill-current" />
-              ) : null}
-              <span className="text-white font-semibold">{nextLabel}</span>
-              {!loading && !isLastStep && <ArrowRight size={13} className="text-white shrink-0" />}
+              <ArrowLeft className="ico back" />
+              <span>Back</span>
             </button>
-          </div>
+          )}
+
+          <button
+            type="button"
+            id="go"
+            className={cn('go', shouldFlashReady && 'flash')}
+            disabled={nextDisabled}
+            onClick={() => handleNext()}
+          >
+            {loading ? (
+              <>
+                <span className="spin" />
+                <span>Launching…</span>
+              </>
+            ) : isLastStep ? (
+              <>
+                <Rocket className="ico" />
+                <span>{nextLabel}</span>
+              </>
+            ) : (
+              <>
+                <span>{nextLabel}</span>
+                <ArrowRight className="ico" />
+              </>
+            )}
+          </button>
         </div>
       </div>
 

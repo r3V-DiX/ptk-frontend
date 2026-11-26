@@ -151,6 +151,23 @@ export default function FindingDrawerHeader({
                   {finding.owasp_category.replace(/^OWASP\s+/i, '').replace(/\s*[-–]\s*.+$/, '').trim()}
                 </span>
               )}
+              {finding.cwe_id && (
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 600,
+                    fontFamily: 'var(--font-mono)',
+                    padding: '2px 7px',
+                    borderRadius: 'var(--radius-sm)',
+                    color: 'var(--status-info)',
+                    background: 'var(--status-info-bg)',
+                    border: '1px solid var(--status-info-bg)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {finding.cwe_id}
+                </span>
+              )}
               <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto', whiteSpace: 'nowrap' }}>
                 {ageLabelVerbose(finding.first_seen ?? finding.created_at)}
               </span>

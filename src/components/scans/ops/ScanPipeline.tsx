@@ -108,7 +108,15 @@ function deriveStages(
                 rawStatus = 'done';
             }
         }
-        return { tool, status: normalizeToolStatus(rawStatus) };
+        let status = normalizeToolStatus(rawStatus);
+        // A terminal scan can never have a tool still running — settle stale 'running' entries.
+        if (status === 'running') {
+            if (scanStatus === 'failed') status = 'failed';
+            else if (scanStatus === 'timeout') status = 'timed_out';
+            else if (scanStatus === 'cancelled') status = 'cancelled';
+            else if (scanStatus === 'completed') status = 'done';
+        }
+        return { tool, status };
     });
 }
 

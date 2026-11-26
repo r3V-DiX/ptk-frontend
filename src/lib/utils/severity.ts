@@ -71,12 +71,37 @@ export function getSeverityLabel(severity: string | null | undefined): string {
     return getSeverityConfig(severity).label;
 }
 
-/** Get CVSS-based severity level. */
+/** Default FIRST.org CVSS 3.1 baseline scores by qualitative severity */
+export const DEFAULT_SEVERITY_CVSS: Record<SevKey, number> = {
+    critical: 9.0,
+    high: 7.5,
+    medium: 5.3,
+    low: 3.7,
+    info: 0.0,
+};
+
+/**
+ * Returns the finding's CVSS score if present and numeric, or a deterministic FIRST.org baseline
+ * score based on its severity level.
+ */
+export function getEffectiveCvss(
+    cvssScore: number | null | undefined,
+    severity: string | null | undefined,
+): number {
+    if (typeof cvssScore === 'number' && !isNaN(cvssScore)) {
+        return cvssScore;
+    }
+    const key = normalizeSeverity(severity);
+    return DEFAULT_SEVERITY_CVSS[key];
+}
+
+/** Get CVSS-based severity level. Follows FIRST.org CVSS v3.1 rating bands. */
 export function cvssToSeverity(score: number): SevKey {
     if (score >= 9) return 'critical';
     if (score >= 7) return 'high';
     if (score >= 4) return 'medium';
-    return 'low';
+    if (score > 0) return 'low';
+    return 'info';
 }
 
 export function cvssColor(score: number): string {

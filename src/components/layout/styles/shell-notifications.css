@@ -20,22 +20,19 @@
   align-items:     center;
   justify-content:  center;
   border:          2px solid var(--bg-card);
-  animation:       sh-badge-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation:       sh-badge-pop 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.4s backwards;
 }
 
-@keyframes sh-badge-pulse {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
-  }
-  50% {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0);
-  }
+@keyframes sh-badge-pop {
+  from { transform: scale(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-notif-badge { animation: none; }
 }
 
 .sh-icon-btn:hover .sh-bell-icon {
-  animation: sh-bell-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: sh-bell-shake 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sh-bell-shake {

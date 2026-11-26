@@ -9,7 +9,7 @@ import { timeAgo } from '@/lib/utils/time';
 import { HIGH_RISK_PORTS, type OpenPort } from '../attack-surface-data';
 import { Server, AlertTriangle, Copy, ChevronDown } from 'lucide-react';
 
-const CARD = 'w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
+const CARD = 'w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden';
 const COLS = 'grid items-center gap-x-4 grid-cols-[1fr_70px_20px] min-[640px]:grid-cols-[130px_90px_minmax(0,1fr)_20px] min-[1000px]:grid-cols-[180px_110px_minmax(0,1fr)_150px_110px_20px]';
 
 type SortKey = 'port' | 'service' | 'risk';

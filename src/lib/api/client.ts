@@ -36,6 +36,7 @@ const AUTH_BASE_URL = PTK_BASE_URL;
 // ============================================
 
 export const SESSION_CLEARED_EVENT  = "auth:session_cleared";
+export const SESSION_ROTATED_EVENT  = "auth:session_rotated";
 export const CONSENT_REQUIRED_EVENT = "consent:required";
 export const CONSENT_OUTDATED_EVENT = "consent:outdated";
 export const QUOTA_UPDATED_EVENT    = "ptk:quota_updated";
@@ -103,6 +104,14 @@ function createClient(baseURL: string) {
 
   client.interceptors.response.use(
     (response: AxiosResponse) => {
+      // Check for session rotation header and dispatch event if rotated
+      const rotatedToken =
+        (response.headers?.['x-session-rotate'] as string | undefined) ||
+        (response.headers?.['X-Session-Rotate'] as string | undefined);
+      if (rotatedToken && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(SESSION_ROTATED_EVENT, { detail: { token: rotatedToken } }));
+      }
+
       // Preserve x-request-id from successful responses for traceability
       const reqId = response.headers?.['x-request-id'] as string | undefined;
       if (reqId) {
@@ -331,9 +340,9 @@ export const authClient = createClient(AUTH_BASE_URL);
  */
 export const ptkClient = createClient(PTK_BASE_URL);
 
-// AI endpoints (briefing, insights) need longer timeout — Bedrock can take 15-25s
-const AI_PATH_PATTERNS = ['/briefing', '/insights', '/ai'];
-const AI_TIMEOUT = 60000;
+// Endpoints that communicate with external providers (AI models / OAuth upstream providers) need longer timeout
+const EXTENDED_TIMEOUT_PATTERNS = ['/briefing', '/insights', '/ai', '/oauth'];
+const EXTENDED_TIMEOUT = 60000;
 
 // Auth endpoints must NOT carry X-Org-ID — they run before org context exists.
 // V2 (/api/v2/auth/* + /api/v2/sessions) are identity-scoped (FI-A3.1).
@@ -346,6 +355,10 @@ authClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     config.baseURL = getApiBaseUrl();
   }
+  const url = config.url || '';
+  if (EXTENDED_TIMEOUT_PATTERNS.some((p) => url.includes(p))) {
+    config.timeout = EXTENDED_TIMEOUT;
+  }
   return config;
 });
 
@@ -355,9 +368,9 @@ ptkClient.interceptors.request.use((config) => {
   }
   const url = config.url || '';
 
-  // Extend timeout for slow AI calls
-  if (AI_PATH_PATTERNS.some(p => url.includes(p))) {
-    config.timeout = AI_TIMEOUT;
+  // Extend timeout for slow AI calls and upstream OAuth code exchange
+  if (EXTENDED_TIMEOUT_PATTERNS.some((p) => url.includes(p))) {
+    config.timeout = EXTENDED_TIMEOUT;
   }
 
   // Inject active org header so backend resolves the correct tenant/context.

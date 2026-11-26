@@ -1,302 +1,259 @@
 'use client';
 // src/features/dashboard/components/NeedsAttention.tsx
-// FI-3.6 Section 6 — Needs Attention. The operational center: three columns
-// (open critical/high findings, failed scans, at-risk assets) with exact
-// count chips, severity rails, and per-column "view all" links. Critical
-// findings carry a red rail + soft tint so they attract the eye first.
-// Findings + targets self-fetch in parallel; failed scans and exact counts
-// come from the shell via props (no duplicate requests). All data is real;
-// typography follows the token-driven .dash-* scale.
+// "What requires action right now": urgent (critical + high) findings on the
+// left; failed scans and at-risk assets stacked on the right.
+//
+// Counts: the urgent count is vulnerability_stats.by_severity (critical +
+// high) — the same source the hero, KPI and severity cards use. The rows come
+// from GET /api/v2/findings (status=open) and are re-fetched whenever that
+// count changes, so the list refreshes with the dashboard poll. Failed scans
+// and at-risk assets are derived by the shell from the dashboard payload and
+// the targets list.
+//
+// Finding verification semantics (highest precedence first):
+//   False positive  → explicitly marked false_positive
+//   Verified        → retest_result === 'FAIL' or meta_info.retest_outcome === 'STILL_VULNERABLE'
+//   Evidence        → evidence text or a curl PoC is attached, not yet re-verified
+//   Pending review  → none of the above
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, XCircle, ShieldAlert, CheckCircle2, ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { timeAgo } from '@/lib/utils/time';
+import { cn } from '@/lib/cn';
 import { DashCard } from './DashCard';
-import { MoreLink, SevBadge } from './DashBits';
+import { MoreLink } from './DashBits';
+import { stagger } from './dashboard-motion';
+import { SEVERITY_CFG } from './dashboard-types';
 import type { DashboardFinding, DashboardTarget, RecentScanItem } from './dashboard-types';
 
-interface NeedsAttentionProps {
+export interface NeedsAttentionProps {
   /** Failed/timeout scans derived from the dashboard payload (shell-computed). */
   failedScans: RecentScanItem[];
-  /** Exact open critical + high findings count from dashboard stats. */
-  openFindings: number;
-  /** Exact at-risk / never-scanned asset count from the target list. */
-  atRiskCount: number;
+  /** Targets that are never-scanned or carry open critical/high findings. */
+  atRiskTargets: DashboardTarget[];
+  /** Open critical / high counts (vulnerability_stats.by_severity). */
+  critical: number;
+  high: number;
+  /** scan_stats.completed_scans / failed_scans, for the all-clear read-out. */
+  completedScans: number;
+  failedScanCount: number;
+  lastScanAt: string | null;
   className?: string;
 }
 
 type FetchState = 'loading' | 'error' | 'done';
 
-interface AtRiskAsset {
-  id:       string;
-  host:     string;
-  critical: number;
-  high:     number;
-  total:    number;
-  neverScanned: boolean;
+const FINDING_ROWS = 4;
+const SIDE_ROWS = 3;
+
+type Verification = { label: string; color: string };
+
+function classify(f: DashboardFinding): Verification {
+  if (f.is_false_positive || f.status === 'false_positive') return { label: 'False positive', color: 'var(--text-muted)' };
+  const meta = f.meta_info && typeof f.meta_info === 'object' ? (f.meta_info as Record<string, unknown>) : null;
+  if (f.retest_result === 'FAIL' || meta?.retest_outcome === 'STILL_VULNERABLE') return { label: 'Verified', color: 'var(--sev-critical)' };
+  if (f.evidence?.trim() || f.curl_poc || meta?.curl_poc) return { label: 'Evidence available', color: 'var(--accent-primary)' };
+  return { label: 'Pending review', color: 'var(--status-warning)' };
 }
 
-const ROW_CLS =
-  'group flex w-full items-center gap-2.5 rounded-md py-2 pl-2.5 pr-1 no-underline transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)]';
-
-function RowChevron() {
-  return (
-    <ChevronRight
-      aria-hidden="true"
-      size={13}
-      strokeWidth={2}
-      className="shrink-0 text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
-    />
-  );
+function sevTag(severity: string) {
+  return SEVERITY_CFG.find((c) => c.key === severity.toLowerCase()) ?? SEVERITY_CFG[4];
 }
 
-// ─── Column chrome — kicker header + count chip + footer link ────────────────
+function riskReason(t: DashboardTarget): string {
+  const s = t.stats;
+  if ((s?.total_scans ?? 0) === 0) return 'Not scanned';
+  const crit = s?.open_findings_critical ?? 0;
+  const high = s?.open_findings_high ?? 0;
+  return [crit > 0 ? `${crit} critical` : null, high > 0 ? `${high} high` : null].filter(Boolean).join(' · ');
+}
 
-function ColumnHead({
-  icon, label, count, tone,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  count: number;
-  /** Colors the count chip when the column is non-empty. */
-  tone: 'critical' | 'high' | 'muted';
-}) {
-  const hot = count > 0;
-  const chipCls =
-    tone === 'critical' && hot
-      ? 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border-[var(--sev-critical-border)]'
-      : tone === 'high' && hot
-        ? 'bg-[var(--sev-high-bg)] text-[var(--sev-high-text)] border-[var(--sev-high-border)]'
-        : 'bg-[var(--bg-elevated)] text-secondary-foreground border-border';
+const rowClass = 'db-row db-in -mx-2.5 flex items-center gap-3 px-2.5 py-2 no-underline';
+const badgeClass = 'shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide';
 
+function SectionHeader({ title, count }: { title: string; count: number }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-2">
-      <h3 className="dash-kicker inline-flex items-center gap-1.5">
-        {icon}
-        {label}
-      </h3>
-      <span className={cn('rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums', chipCls)}>
+    <h3 className="m-0 mb-2 flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+      {title}
+      <em className="rounded-full bg-[var(--bg-elevated)] px-2 py-px text-[11px] font-semibold normal-case not-italic tracking-normal tabular-nums text-[var(--text-primary)] ring-1 ring-inset ring-[var(--border-subtle)]">
         {count}
-      </span>
-    </div>
+      </em>
+    </h3>
   );
 }
 
-function ColumnFoot({ href, label }: { href: string; label: string }) {
+function SectionLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <div className="mt-auto border-t border-border pt-2.5">
-      <Link
-        href={href}
-        className="group/foot inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] no-underline transition-opacity hover:underline"
-      >
-        View all {label}
-        <ChevronRight
-          aria-hidden="true"
-          size={12}
-          strokeWidth={2}
-          className="transition-transform duration-150 ease-out group-hover/foot:translate-x-0.5"
-        />
-      </Link>
+    <Link href={href} className="db-lnk mt-auto inline-flex items-center gap-1.5 pt-2.5 text-xs font-medium text-[var(--text-muted)] no-underline hover:text-[var(--accent-primary)]">
+      {children}
+      <ArrowRight size={13} strokeWidth={2} className="db-arr" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function AllClear({ message, detail }: { message: string; detail?: string }) {
+  return (
+    <div className="flex items-start gap-2.5 py-1.5">
+      <span className="mt-px grid size-6 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] text-[var(--status-success)]">
+        <CheckCircle2 size={13} aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="m-0 text-[12.5px] font-medium text-[var(--status-success)]">{message}</p>
+        {detail && <p className="m-0 mt-0.5 text-xs text-[var(--text-muted)]">{detail}</p>}
+      </div>
     </div>
   );
 }
 
-// ─── Column 1 — open findings (critical gets a rail + soft tint) ─────────────
-
-function SeverityFeed() {
+export function NeedsAttention({
+  failedScans,
+  atRiskTargets,
+  critical,
+  high,
+  completedScans,
+  failedScanCount,
+  lastScanAt,
+  className,
+}: NeedsAttentionProps) {
   const [findings, setFindings] = useState<DashboardFinding[]>([]);
   const [state, setState] = useState<FetchState>('loading');
+  const [reloadKey, setReloadKey] = useState(0);
+  const urgent = critical + high;
 
+  // `urgent` is a dependency so the list refreshes together with the dashboard poll.
   useEffect(() => {
-    const fetchSev = (severity: string) =>
-      ptkClient
-        .get('/api/v2/findings', { params: { severity, status: 'open', limit: 3, offset: 0 } })
-        .then((res) => {
-          const raw = res.data;
-          return (Array.isArray(raw) ? raw : raw?.items ?? raw?.findings ?? []) as DashboardFinding[];
-        });
+    let cancelled = false;
 
-    Promise.all([fetchSev('critical'), fetchSev('high')])
+    const fetchBySev = async (severity: string): Promise<DashboardFinding[]> => {
+      const res = await ptkClient.get('/api/v2/findings', {
+        params: { severity, status: 'open', limit: FINDING_ROWS, offset: 0, sort_by: 'created_at', sort_order: 'desc' },
+      });
+      const body = res.data;
+      if (Array.isArray(body)) return body as DashboardFinding[];
+      if (Array.isArray(body?.data)) return body.data as DashboardFinding[];
+      if (Array.isArray(body?.items)) return body.items as DashboardFinding[];
+      return (body?.findings ?? []) as DashboardFinding[];
+    };
+
+    Promise.all([fetchBySev('critical'), fetchBySev('high')])
       .then(([crits, highs]) => {
-        const merged = [...crits, ...highs].sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1));
-        setFindings(merged.slice(0, 4));
+        if (cancelled) return;
+        setFindings([...crits, ...highs].slice(0, FINDING_ROWS));
         setState('done');
       })
-      .catch(() => setState('error'));
+      .catch(() => {
+        if (!cancelled) setState('error');
+      });
+
+    return () => { cancelled = true; };
+  }, [reloadKey, urgent]);
+
+  const retry = useCallback(() => {
+    setState('loading');
+    setReloadKey((k) => k + 1);
   }, []);
 
-  if (state === 'loading') return <p className="dash-caption px-1 py-2">Loading findings…</p>;
-  if (state === 'error') return <p className="dash-caption px-1 py-2">Could not load findings.</p>;
+  const finished = completedScans + failedScanCount;
+  const successRate = finished > 0 ? Math.round((completedScans / finished) * 100) : null;
+  const failedDetail = [lastScanAt ? `Last scan ${timeAgo(lastScanAt)}` : null, successRate != null ? `${successRate}% success rate` : null]
+    .filter(Boolean)
+    .join(' · ');
 
-  if (findings.length === 0) {
-    return (
-      <p className="flex items-center gap-1.5 px-1 py-2 text-xs text-[var(--status-success)]">
-        <CheckCircle2 size={14} strokeWidth={2} /> No open critical or high findings
-      </p>
-    );
-  }
+  // The findings page filters one severity at a time: open it on the most severe level present.
+  const findingsHref = `/dashboard/findings?status=open&severity=${critical > 0 ? 'critical' : 'high'}`;
+  const findingsLabel = critical > 0 ? 'View critical findings' : 'View high findings';
 
-  return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
-      {findings.map((f) => {
-        const critical = f.severity === 'critical';
-        return (
-          <li key={f.id}>
-            <Link
-              href={`/dashboard/findings?scan=${f.scan_id}`}
-              className={cn(
-                ROW_CLS,
-                'border-l-2',
-                critical
-                  ? 'border-l-[var(--sev-critical)] bg-[color-mix(in_srgb,var(--sev-critical)_5%,transparent)]'
-                  : 'border-l-transparent',
-              )}
-            >
-              <span aria-hidden="true" className="mt-0.5 size-1.5 shrink-0 rounded-full" style={{ backgroundColor: critical ? 'var(--sev-critical-dot)' : 'var(--sev-high-dot)' }} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-foreground">{f.title}</span>
-                <span className="block truncate font-mono text-xs text-muted-foreground">{f.target}</span>
-              </span>
-              <SevBadge severity={f.severity} className="shrink-0" />
-              <RowChevron />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// ─── Column 2 — failed scans (pure, from shell props) ─────────────────────────
-
-function FailedFeed({ failed }: { failed: RecentScanItem[] }) {
-  if (failed.length === 0) {
-    return (
-      <p className="flex items-center gap-1.5 px-1 py-2 text-xs text-[var(--status-success)]">
-        <CheckCircle2 size={14} strokeWidth={2} /> No recent failures
-      </p>
-    );
-  }
-  return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
-      {failed.map((s) => (
-        <li key={s.id}>
-          <Link href={`/dashboard/scans/${s.id}`} className={ROW_CLS}>
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{s.target}</span>
-            <span className="shrink-0 rounded-full bg-[var(--sev-critical-bg)] px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.05em] text-[var(--sev-critical-text)]">
-              {s.status}
-            </span>
-            <RowChevron />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// ─── Column 3 — at-risk / never-scanned assets ────────────────────────────────
-
-function AssetFeed() {
-  const [assets, setAssets] = useState<AtRiskAsset[]>([]);
-  const [state, setState] = useState<FetchState>('loading');
-
-  useEffect(() => {
-    ptkClient
-      .get('/api/v2/targets', { params: { limit: 200 } })
-      .then((res) => {
-        const raw = res.data;
-        // V2 /targets has no is_group param yet — filter client-side (same
-        // is_group=false behavior as before).
-        const items = (
-          (Array.isArray(raw) ? raw : raw?.items ?? raw?.targets ?? []) as DashboardTarget[]
-        ).filter((t) => !t.is_group);
-        const atRisk: AtRiskAsset[] = items
-          .map((t) => ({
-            id: t.id,
-            host: t.host,
-            critical: t.stats?.open_findings_critical ?? 0,
-            high: t.stats?.open_findings_high ?? 0,
-            total: t.stats?.open_findings ?? 0,
-            neverScanned: (t.stats?.total_scans ?? 0) === 0,
-          }))
-          .filter((a) => a.neverScanned || a.critical > 0 || a.high > 0)
-          .slice(0, 4);
-        setAssets(atRisk);
-        setState('done');
-      })
-      .catch(() => setState('error'));
-  }, []);
-
-  if (state === 'loading') return <p className="dash-caption px-1 py-2">Checking assets…</p>;
-  if (state === 'error') return <p className="dash-caption px-1 py-2">Could not load assets.</p>;
-
-  if (assets.length === 0) {
-    return <p className="px-1 py-2 text-xs text-[var(--status-success)]">All tracked assets are healthy and scanned.</p>;
-  }
-
-  return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto max-h-[170px]">
-      {assets.map((a) => (
-        <li key={a.id}>
-          <Link href={`/dashboard/targets/${a.id}`} className={ROW_CLS}>
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">{a.host}</span>
-            {a.neverScanned ? (
-              <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground">
-                Never scanned
-              </span>
-            ) : (
-              <span className="flex shrink-0 items-center gap-1 text-xs font-medium">
-                {a.critical > 0 && <span className="text-[var(--sev-critical-text)]">{a.critical} crit</span>}
-                {a.critical > 0 && a.high > 0 && <span className="text-muted-foreground">·</span>}
-                {a.high > 0 && <span className="text-[var(--sev-high-text)]">{a.high} high</span>}
-              </span>
-            )}
-            <RowChevron />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// ─── Section ──────────────────────────────────────────────────────────────────
-
-export function NeedsAttention({ failedScans, openFindings, atRiskCount, className }: NeedsAttentionProps) {
-  const failed = failedScans.filter((s) => s.status === 'failed' || s.status === 'timeout').slice(0, 3);
+  const failed = failedScans.slice(0, SIDE_ROWS);
+  const atRisk = atRiskTargets.slice(0, SIDE_ROWS);
 
   return (
     <DashCard
       title="Needs attention"
       subtitle="What requires action right now"
-      actions={<MoreLink href="/dashboard/findings?severity=critical" label="Review all" />}
-      className={cn('motion-safe:animate-[ptk-slide-up_350ms_ease-out_both] [animation-delay:120ms] h-[340px] flex flex-col', className)}
-      bodyClassName="flex-1 min-h-0 flex flex-col"
+      actions={<MoreLink href="/dashboard/findings?status=open" label="Review all" />}
+      className={className}
     >
-      <div className="grid h-full gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border">
-        <div className="flex flex-col justify-between min-w-0 md:pr-5">
-          <div className="min-h-0">
-            <ColumnHead icon={<AlertTriangle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Open findings" count={openFindings} tone="critical" />
-            <SeverityFeed />
-          </div>
-          <ColumnFoot href="/dashboard/findings?severity=critical" label="critical findings" />
-        </div>
+      <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr] lg:gap-0">
+        {/* ── Urgent findings ─────────────────────────────────────────────── */}
+        <section className="flex min-w-0 flex-col lg:pr-6" aria-label="Urgent findings">
+          <SectionHeader title="Urgent findings" count={urgent} />
+          {state === 'loading' && (
+            <div aria-hidden="true" className="flex animate-pulse flex-col gap-2 py-1">
+              {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 rounded-lg bg-[var(--bg-elevated)]" />)}
+            </div>
+          )}
+          {state === 'error' && (
+            <div className="flex items-center justify-between gap-2 py-2 text-xs text-[var(--text-muted)]">
+              <span>Could not load findings.</span>
+              <button type="button" onClick={retry} className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[var(--accent-primary)] hover:underline">
+                <RotateCcw size={11} aria-hidden="true" /> Retry
+              </button>
+            </div>
+          )}
+          {state === 'done' && findings.length === 0 && <AllClear message="No open critical or high findings" />}
+          {state === 'done' &&
+            findings.map((f, i) => {
+              const cfg = sevTag(f.severity);
+              const v = classify(f);
+              return (
+                <Link key={f.id} href={`/dashboard/findings/${f.id}`} style={stagger(i)} className={rowClass}>
+                  <span className={cn(badgeClass, 'w-[58px] text-center')} style={{ color: cfg.text, background: cfg.bg }}>{cfg.label}</span>
+                  <span className="min-w-0 flex-1">
+                    <b className="line-clamp-2 text-[12.5px] font-medium leading-snug text-[var(--text-primary)]" title={f.title}>{f.title}</b>
+                    <small className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]">
+                      <span className="min-w-0 truncate" title={f.target}>{f.target}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="shrink-0 font-medium" style={{ color: v.color }}>{v.label}</span>
+                    </small>
+                  </span>
+                </Link>
+              );
+            })}
+          <SectionLink href={findingsHref}>{findingsLabel}</SectionLink>
+        </section>
 
-        <div className="flex flex-col justify-between min-w-0 md:px-5">
-          <div className="min-h-0">
-            <ColumnHead icon={<XCircle size={13} strokeWidth={2} className="text-[var(--sev-critical-text)]" />} label="Failed scans" count={failed.length} tone="critical" />
-            <FailedFeed failed={failed} />
-          </div>
-          <ColumnFoot href="/dashboard/scans" label="scans" />
-        </div>
+        {/* ── Failed scans + at-risk assets ───────────────────────────────── */}
+        <div className="flex min-w-0 flex-col gap-5 border-[var(--border-subtle)] lg:border-l lg:pl-6">
+          <section className="flex min-w-0 flex-1 flex-col" aria-label="Failed scans">
+            <SectionHeader title="Failed scans" count={failedScans.length} />
+            {failed.length === 0 ? (
+              <AllClear message="No recent failures" detail={failedDetail || undefined} />
+            ) : (
+              failed.map((s, i) => {
+                const when = s.completed_at ?? s.started_at;
+                return (
+                  <Link key={s.id} href={`/dashboard/scans/${s.id}`} style={stagger(i)} className={rowClass}>
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate font-mono text-[12.5px] font-medium text-[var(--text-primary)]" title={s.target}>{s.target}</b>
+                      {when && <small className="block truncate text-[11.5px] text-[var(--text-muted)]">{s.status === 'timeout' ? 'Timed out' : 'Failed'} · {timeAgo(when)}</small>}
+                    </span>
+                    <span className={cn(badgeClass, 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]')}>{s.status === 'timeout' ? 'Timeout' : 'Failed'}</span>
+                  </Link>
+                );
+              })
+            )}
+            <SectionLink href="/dashboard/scans">View all scans</SectionLink>
+          </section>
 
-        <div className="flex flex-col justify-between min-w-0 md:pl-5">
-          <div className="min-h-0">
-            <ColumnHead icon={<ShieldAlert size={13} strokeWidth={2} className="text-[var(--sev-high-text)]" />} label="At-risk assets" count={atRiskCount} tone="high" />
-            <AssetFeed />
-          </div>
-          <ColumnFoot href="/dashboard/targets" label="targets" />
+          <section className="flex min-w-0 flex-1 flex-col border-t border-[var(--border-subtle)] pt-5" aria-label="At-risk assets">
+            <SectionHeader title="At-risk assets" count={atRiskTargets.length} />
+            {atRisk.length === 0 ? (
+              <AllClear message="All assets assessed" />
+            ) : (
+              atRisk.map((t, i) => {
+                const name = t.name || t.host;
+                return (
+                  <Link key={t.id} href={`/dashboard/targets/${t.id}`} style={stagger(i)} className={rowClass}>
+                    <b className="min-w-0 flex-1 truncate font-mono text-[12.5px] font-medium text-[var(--text-primary)]" title={name}>{name}</b>
+                    <span className={cn(badgeClass, 'bg-[var(--bg-elevated)] text-[var(--text-muted)] ring-1 ring-inset ring-[var(--border-subtle)]')}>{riskReason(t)}</span>
+                  </Link>
+                );
+              })
+            )}
+            <SectionLink href="/dashboard/targets">View all targets</SectionLink>
+          </section>
         </div>
       </div>
     </DashCard>

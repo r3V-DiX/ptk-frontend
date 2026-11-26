@@ -8,6 +8,14 @@
    ────────────────────────────────────────────────────────────── */
 
 .sh-topnav {
+  /* Header-local motion + surface tokens (one easing curve for all motion). */
+  --tn-ease:   cubic-bezier(0.22, 1, 0.36, 1);
+  --tn-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --tn-ring:   0 0 0 1px color-mix(in srgb, var(--border-default) 85%, transparent);
+  --tn-ring-hover: 0 0 0 1px var(--border-strong, var(--border-default));
+  --tn-hi:     inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --tn-sh:     0 1px 2px rgb(0 0 0 / 0.12);
+
   position:        sticky;
   top:             0;
   z-index:         var(--z-sticky, 100);
@@ -19,11 +27,92 @@
   justify-content: space-between;
   gap:             var(--space-md);
   padding:         0 var(--space-lg);
-  border-bottom:   1px solid var(--border-subtle);
-  background:      color-mix(in srgb, var(--bg-card) 85%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border:          1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  border-radius:   var(--radius-lg, 12px);
+  background:      color-mix(in srgb, var(--bg-card) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
   font-family:     var(--font-sans);
+  transition:      border-color 0.4s var(--tn-ease), box-shadow 0.5s var(--tn-ease);
+}
+
+[data-theme="light"] .sh-topnav,
+[data-admin] .sh-topnav {
+  --tn-hi: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --tn-sh: 0 1px 2px rgb(16 19 40 / 0.05);
+}
+
+/* Condensed state: set by TopNav when <main> is scrolled. */
+.sh-topnav[data-scrolled] {
+  border-color: var(--border-subtle);
+  box-shadow:   0 14px 30px -26px rgb(0 0 0 / 0.5);
+}
+
+/* Gradient hairline along the bottom edge — fades in once scrolled. */
+.sh-topnav::after {
+  content:        "";
+  position:       absolute;
+  left:           var(--space-lg);
+  right:          var(--space-lg);
+  bottom:         -1px;
+  height:         1px;
+  background:     linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-primary) 55%, transparent), transparent);
+  opacity:        0;
+  transform:      scaleX(0.3);
+  transition:     opacity 0.6s var(--tn-ease), transform 0.9s var(--tn-ease);
+  pointer-events: none;
+}
+
+.sh-topnav[data-scrolled]::after {
+  opacity:   0.7;
+  transform: none;
+}
+
+/* One light sweep along the bottom edge on page load. */
+.sh-topnav::before {
+  content:        "";
+  position:       absolute;
+  left:           0;
+  bottom:         -1px;
+  width:          28%;
+  height:         1px;
+  background:     linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+  opacity:        0;
+  pointer-events: none;
+  animation:      tn-beam 2.6s var(--tn-ease) 0.9s 1 both;
+}
+
+@keyframes tn-beam {
+  0%   { transform: translateX(-100%); opacity: 0; }
+  25%  { opacity: 0.9; }
+  100% { transform: translateX(360%);  opacity: 0; }
+}
+
+/* Staggered drop-in on load. `backwards` so the final state never overrides
+   hover transforms. Delayed behind the dashboard splash when it is active. */
+.tn-in {
+  animation: tn-drop 0.9s var(--tn-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+html[data-db-intro] .tn-in {
+  animation-delay: calc(1.05s + var(--i, 0) * 60ms);
+}
+
+@keyframes tn-drop {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+}
+
+/* Shared soft surface: thin ring + faint inner highlight + light shadow. */
+.tn-chip {
+  background: var(--bg-card);
+  box-shadow: var(--tn-ring), var(--tn-hi), var(--tn-sh);
+  transition: box-shadow 0.4s var(--tn-ease), transform 0.5s var(--tn-ease);
+}
+
+.tn-chip:hover {
+  box-shadow: var(--tn-ring-hover), 0 10px 20px -14px rgb(0 0 0 / 0.35);
+  transform: translate3d(0, -1px, 0);
 }
 
 .sh-topnav__brand {
@@ -75,7 +164,6 @@
 .sh-icon-btn--active:hover {
   background: var(--accent-subtle);
   color:      var(--accent-primary);
-  border:     1px solid var(--accent-border);
 }
 
 /* ── Small text action buttons (dropdown header actions) ────── */
@@ -160,30 +248,55 @@
 
 /* ── Copilot pill ───────────────────────────────────────────── */
 .sh-copilot-pill {
+  position:        relative;
   display:         inline-flex;
   align-items:     center;
-  gap:             6px;
-  height:          32px;
-  padding:         0 11px 0 9px;
-  border-radius:   var(--radius-md);
-  border:          1px solid var(--accent-border);
-  background:      var(--accent-subtle);
+  gap:             8px;
+  height:          40px;
+  padding:         0 11px 0 10px;
+  border-radius:   12px;
+  border:          0;
+  background:      linear-gradient(180deg,
+                     color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card)),
+                     color-mix(in srgb, var(--accent-primary) 5%, var(--bg-card)));
+  box-shadow:      0 0 0 1px color-mix(in srgb, var(--accent-primary) 22%, var(--border-default));
   color:           var(--accent-primary);
   cursor:          pointer;
   flex-shrink:     0;
+  overflow:        hidden;
   font-family:     var(--font-sans);
-  font-size:       12px;
+  font-size:       13px;
   font-weight:     600;
   letter-spacing:  0.01em;
   white-space:     nowrap;
-  transition:      background var(--duration-150) var(--ease-standard),
-                   border-color var(--duration-150) var(--ease-standard),
-                   box-shadow var(--duration-150) var(--ease-standard);
+  transition:      transform 0.5s var(--tn-ease), box-shadow 0.5s var(--tn-ease);
+}
+
+/* Calm shimmer sweeping across on hover. */
+.sh-copilot-pill::before {
+  content:        "";
+  position:       absolute;
+  inset:          0;
+  background:     linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent-primary) 24%, transparent) 50%, transparent 70%);
+  transform:      translateX(-120%);
+  transition:     transform 1s var(--tn-ease);
+  pointer-events: none;
 }
 
 .sh-copilot-pill:hover {
-  background:   color-mix(in srgb, var(--accent-primary) 14%, transparent);
-  border-color: var(--accent-primary);
+  transform:  translate3d(0, -2px, 0);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-primary) 55%, var(--border-default)),
+              0 14px 24px -14px var(--accent-primary);
+}
+
+.sh-copilot-pill:hover::before { transform: translateX(120%); }
+
+.sh-copilot-pill svg { transition: transform 0.7s var(--tn-ease); }
+.sh-copilot-pill:hover svg { transform: rotate(72deg) scale(1.15); }
+
+.sh-copilot-pill:focus-visible {
+  outline:        var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* ── Topnav actions cluster ───────────────────────────────────
@@ -710,32 +823,35 @@
 .sh-org-trigger {
   display:         flex;
   align-items:     center;
-  gap:             6px;
-  height:          32px;
-  padding:         0 8px;
-  border-radius:   var(--radius-md);
-  border:          1px solid transparent;
-  background:      transparent;
-  color:           var(--text-secondary);
+  gap:             9px;
+  height:          40px;
+  padding:         0 12px;
+  border-radius:   12px;
+  border:          0;
+  background:      var(--bg-card);
+  box-shadow:      var(--tn-ring), var(--tn-hi), var(--tn-sh);
+  color:           var(--text-primary);
   cursor:          pointer;
   flex-shrink:     0;
-  max-width:       min(240px, 30vw);
+  max-width:       min(260px, 32vw);
   overflow:        hidden;
-  transition:      background var(--duration-150) var(--ease-standard),
-                   color var(--duration-150) var(--ease-standard),
-                   border-color var(--duration-150) var(--ease-standard);
+  transition:      box-shadow 0.4s var(--tn-ease), transform 0.5s var(--tn-ease);
 }
 
 .sh-org-trigger:hover {
-  background: var(--bg-elevated);
-  color:      var(--text-primary);
+  box-shadow: var(--tn-ring-hover), 0 10px 20px -14px rgb(0 0 0 / 0.35);
+  transform:  translate3d(0, -1px, 0);
 }
 
 .sh-org-trigger--open,
 .sh-org-trigger--open:hover {
-  background:   var(--accent-subtle);
-  color:        var(--accent-primary);
-  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-border), var(--tn-hi), var(--tn-sh);
+  color:      var(--accent-primary);
+}
+
+.sh-org-trigger:focus-visible {
+  outline:        var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .sh-org-item {
@@ -751,8 +867,14 @@
   transition:    background var(--duration-150) var(--ease-standard);
 }
 
-.sh-org-item:hover {
+.sh-org-item:hover,
+.sh-org-item:focus-visible {
   background: var(--bg-elevated);
+  outline:    none;
+}
+
+.sh-org-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
 }
 
 .sh-org-item--active,
@@ -786,3 +908,335 @@
   color:      var(--text-primary);
 }
 
+
+
+/* ──────────────────────────────────────────────────────────────
+   PREMIUM HEADER — search, icon cluster, profile, menus, live
+   ────────────────────────────────────────────────────────────── */
+
+/* ── Search: width expands on hover/focus, a calm light travels the border ── */
+.tn-search-wrap {
+  --tn-search-max: 180px;
+  position:      relative;
+  flex:          1 1 0;
+  min-width:     120px;
+  max-width:     var(--tn-search-max);
+  margin:        0 4px 0 8px;
+  padding:       1px;
+  border-radius: 12px;
+  overflow:      hidden;
+  isolation:     isolate;
+  background:    var(--bg-card);
+  box-shadow:    var(--tn-ring), var(--tn-hi), var(--tn-sh);
+  transition:    max-width 0.8s var(--tn-ease), box-shadow 0.5s var(--tn-ease);
+}
+
+@media (min-width: 1024px) { .tn-search-wrap { --tn-search-max: 320px; margin-left: 16px; } }
+@media (min-width: 1280px) { .tn-search-wrap { --tn-search-max: 448px; } }
+
+.tn-search-wrap:hover,
+.tn-search-wrap:focus-within {
+  max-width: calc(var(--tn-search-max) + 72px);
+}
+
+.tn-search-wrap:has(.tn-search:focus-visible) {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* Rotating conic light, revealed only as a 1px ring around the button. */
+.tn-search-wrap::before {
+  content:       "";
+  position:      absolute;
+  z-index:       -1;
+  top:           50%;
+  left:          50%;
+  width:         140%;
+  aspect-ratio:  1;
+  margin:        -70% 0 0 -70%;
+  background:    conic-gradient(transparent 0 58%, color-mix(in srgb, var(--accent-primary) 80%, transparent) 80%, transparent);
+  opacity:       0;
+  transition:    opacity 0.7s var(--tn-ease);
+  animation:     tn-spin 4.5s linear infinite paused;
+  pointer-events: none;
+}
+
+.tn-search-wrap:hover::before,
+.tn-search-wrap:focus-within::before {
+  opacity:               1;
+  animation-play-state:  running;
+}
+
+@keyframes tn-spin { to { transform: rotate(360deg); } }
+
+.tn-search {
+  width:           100%;
+  height:          38px;
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             8px;
+  padding:         0 10px 0 12px;
+  border:          0;
+  border-radius:   11px;
+  background:      var(--bg-card);
+  color:           var(--text-muted);
+  font-family:     var(--font-sans);
+  font-size:       13px;
+  cursor:          pointer;
+  outline:         none;
+}
+
+.tn-search__label {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  min-width:   0;
+}
+
+.tn-search__label svg {
+  flex-shrink: 0;
+  transition:  color 0.3s var(--tn-ease), transform 0.5s var(--tn-ease);
+}
+
+.tn-search-wrap:hover .tn-search__label svg,
+.tn-search-wrap:focus-within .tn-search__label svg {
+  color:     var(--accent-primary);
+  transform: scale(1.12);
+}
+
+.tn-kbd {
+  display:       inline-flex;
+  gap:           2px;
+  flex-shrink:   0;
+  font-family:   var(--font-mono);
+  transition:    opacity 0.3s var(--tn-ease);
+}
+
+.tn-kbd kbd {
+  padding:       2px 6px;
+  border-radius: 6px;
+  border:        1px solid var(--border-default);
+  background:    var(--bg-elevated);
+  box-shadow:    0 1px 0 var(--border-default);
+  font:          500 10.5px var(--font-mono);
+  color:         var(--text-muted);
+}
+
+.tn-search-wrap:focus-within .tn-kbd { opacity: 0; }
+
+/* ── Icon cluster: one surface, one sliding hover pill ── */
+.tn-cluster {
+  position:      relative;
+  display:       flex;
+  align-items:   center;
+  gap:           2px;
+  padding:       3px;
+  border-radius: 9999px;
+  flex-shrink:   0;
+  background:    var(--bg-card);
+  box-shadow:    var(--tn-ring), var(--tn-hi), var(--tn-sh);
+}
+
+.tn-hl {
+  position:       absolute;
+  top:            3px;
+  left:           0;
+  width:          34px;
+  height:         34px;
+  border-radius:  10px;
+  background:     var(--accent-subtle);
+  opacity:        0;
+  pointer-events: none;
+  transition:     transform 0.6s var(--tn-ease), opacity 0.35s var(--tn-ease);
+}
+
+.tn-cluster .sh-icon-btn {
+  z-index:       1;
+  width:         34px;
+  height:        34px;
+  border-radius: 10px;
+  transition:    color 0.3s var(--tn-ease), background 0.3s var(--tn-ease), transform 0.5s var(--tn-ease);
+}
+
+.tn-cluster .sh-icon-btn:hover { background: transparent; color: var(--accent-primary); }
+.tn-cluster .sh-icon-btn--active,
+.tn-cluster .sh-icon-btn--active:hover { background: var(--accent-subtle); }
+.tn-cluster .sh-icon-btn:active { transform: scale(0.9); transition-duration: 0.1s; }
+
+.tn-cluster .sh-icon-btn:focus-visible {
+  outline:        var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tn-cluster .sh-icon-btn > svg { transition: transform 0.6s var(--tn-ease); }
+.tn-cluster .sh-icon-btn:hover > svg { transform: rotate(14deg) scale(1.1); }
+
+/* ── Profile chip: avatar halo on hover ── */
+.tn-me {
+  display:       flex;
+  align-items:   center;
+  gap:           10px;
+  height:        44px;
+  padding:       4px 10px 4px 5px;
+  border:        0;
+  border-radius: 999px;
+  cursor:        pointer;
+  flex-shrink:   0;
+  font-family:   var(--font-sans);
+}
+
+.tn-me:focus-visible {
+  outline:        var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tn-me__av {
+  position:        relative;
+  display:         grid;
+  place-items:     center;
+  width:           34px;
+  height:          34px;
+  border-radius:   50%;
+  flex-shrink:     0;
+  background:      linear-gradient(135deg, var(--accent-primary), color-mix(in srgb, var(--accent-primary) 65%, #fff));
+  color:           var(--text-inverse);
+  font-size:       12px;
+  font-weight:     700;
+}
+
+.tn-me__av::after {
+  content:       "";
+  position:      absolute;
+  inset:         -3px;
+  border-radius: 50%;
+  box-shadow:    0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  opacity:       0;
+  transform:     scale(0.85);
+  transition:    opacity 0.5s var(--tn-ease), transform 0.6s var(--tn-ease);
+}
+
+.tn-me:hover .tn-me__av::after,
+.tn-me[aria-expanded="true"] .tn-me__av::after {
+  opacity:   1;
+  transform: scale(1);
+}
+
+.tn-me__chev { transition: transform 0.5s var(--tn-ease); }
+.tn-me[aria-expanded="true"] .tn-me__chev { transform: rotate(180deg); }
+
+/* ── Live pill ── */
+.tn-live {
+  display:        inline-flex;
+  align-items:    center;
+  gap:            8px;
+  height:         34px;
+  padding:        0 12px;
+  border-radius:  999px;
+  background:     var(--bg-card);
+  box-shadow:     var(--tn-ring), var(--tn-hi), var(--tn-sh);
+  color:          var(--text-secondary);
+  font-family:    var(--font-mono);
+  font-size:      10.5px;
+  font-weight:    700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor:         default;
+  user-select:    none;
+}
+
+.tn-live__dot {
+  position:      relative;
+  width:         7px;
+  height:        7px;
+  border-radius: 50%;
+}
+
+/* Connected: expanding ring (transform + opacity only). */
+.tn-live__dot--on::after {
+  content:       "";
+  position:      absolute;
+  inset:         0;
+  border-radius: 50%;
+  background:    var(--status-success);
+  animation:     tn-ping 2.6s var(--tn-ease) infinite;
+}
+
+@keyframes tn-ping {
+  from { transform: scale(1); opacity: 0.55; }
+  to   { transform: scale(3); opacity: 0; }
+}
+
+/* ── Menus: crisp fade + spring scale open ── */
+.tn-anim {
+  transform-origin: top right;
+  animation:
+    tn-fade 0.18s ease-out backwards,
+    tn-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes tn-fade { from { opacity: 0; } }
+@keyframes tn-rise { from { transform: translate3d(0, -6px, 0) scale(0.96); } }
+
+.tn-menu {
+  position:      absolute;
+  top:           calc(100% + 10px);
+  right:         0;
+  z-index:       var(--z-popover);
+  padding:       6px;
+  border-radius: 16px;
+  background:    var(--bg-card);
+  box-shadow:    0 0 0 1px var(--border-default), var(--shadow-dropdown);
+  font-family:   var(--font-sans);
+}
+
+.tn-menu--org { min-width: 260px; padding: 0; overflow: hidden; }
+.tn-menu--sm  { width: 14rem; }
+.tn-menu--md  { width: 16rem; }
+
+/* Phone / small tablet: menus pin inside the viewport, never clipped. */
+@media (max-width: 767px) {
+  .tn-menu {
+    position:         fixed;
+    top:              calc(var(--topnav-height, 64px) + 8px);
+    left:             12px;
+    right:            12px;
+    width:            auto;
+    min-width:        0;
+    transform-origin: top center;
+  }
+
+  .tn-menu--org { max-height: calc(100dvh - var(--topnav-height, 64px) - 24px); overflow-y: auto; }
+
+  .sh-topnav { gap: 4px; }
+  .tn-cluster .sh-icon-btn { width: 32px; }
+  .tn-hl { width: 32px; }
+  .tn-me { padding-right: 6px; gap: 4px; }
+  .sh-org-trigger { padding: 0 10px; gap: 6px; }
+}
+
+/* Quick-actions + header items inside menus */
+.tn-menu-item:focus-visible {
+  outline:        2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* ── Reduced motion: no travel, no loops, no shimmer ── */
+@media (prefers-reduced-motion: reduce) {
+  .sh-topnav::before,
+  .tn-in,
+  .tn-anim,
+  .tn-search-wrap::before,
+  .tn-live__dot--on::after {
+    animation: none;
+  }
+
+  .sh-topnav *,
+  .sh-topnav::after {
+    transition-duration: 0.01ms !important;
+    transition-delay:    0ms !important;
+  }
+
+  .sh-copilot-pill:hover,
+  .sh-org-trigger:hover,
+  .tn-chip:hover { transform: none; }
+}

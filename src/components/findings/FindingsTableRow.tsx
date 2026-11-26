@@ -4,7 +4,7 @@
 
 import React from 'react';
 import type { Finding } from '@/lib/types/index';
-import { sevCfg, cvssColor } from './findings-shared';
+import { sevCfg, cvssColor, getEffectiveCvss } from './findings-shared';
 import { ageLabelCompact } from '@/lib/utils/time';
 import { getToolDisplayName } from '@/lib/config/tools';
 
@@ -47,6 +47,9 @@ export default function FindingsTableRow({ finding, isSelected, isFocused, isChe
         : null;
     const cweShort   = finding.cwe_id ?? null;
     const cveCount   = (finding.cve_ids?.length ?? 0);
+
+    // Effective CVSS score: database score with fallback to FIRST.org baseline
+    const effectiveCvss = getEffectiveCvss(finding.cvss_score, finding.severity);
 
     return (
         <div
@@ -243,11 +246,11 @@ export default function FindingsTableRow({ finding, isSelected, isFocused, isChe
                 fontSize:   12,
                 fontWeight: 600,
                 fontFamily: 'var(--font-mono)',
-                color:      finding.cvss_score != null ? cvssColor(finding.cvss_score) : 'var(--text-muted)',
+                color:      cvssColor(effectiveCvss),
                 whiteSpace: 'nowrap',
                 textAlign:  'right',
             }}>
-                {finding.cvss_score != null ? finding.cvss_score.toFixed(1) : '—'}
+                {effectiveCvss.toFixed(1)}
             </span>
         </div>
     );

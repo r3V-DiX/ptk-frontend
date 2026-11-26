@@ -9,13 +9,15 @@ import {
   Target,
   Clock,
   ArrowUpRight,
-  Sparkles,
   AlertTriangle,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { usePersonalContext } from '@/features/auth/hooks/usePersonalContext';
 import { useState, useRef } from 'react';
 import { PlanUsageModal } from './PlanUsageModal';
+import { Odometer } from './Odometer';
+import { stagger } from './dashboard-motion';
 
 export function PlanUsageCard() {
   const { isPlatformAdmin, orgRole } = useAuth();
@@ -49,31 +51,42 @@ export function PlanUsageCard() {
 
   if (isPlatformAdmin) {
     return (
-      <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] shadow-2xs">
-              <ShieldCheck size={20} strokeWidth={2.2} />
+      <section className="db-card db-rv px-4 py-3 sm:px-[22px]">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+          {/* Identity & Scope Info */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--status-success)] text-white shadow-2xs">
+              <ShieldCheck size={15} strokeWidth={2.5} className="text-white" />
             </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">Platform Control Plane</h3>
-                <span className="rounded-full bg-[var(--status-success-bg)] border border-[color-mix(in_srgb,var(--status-success)_30%,transparent)] px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--status-success)]">
-                  UNCONSTRAINED
-                </span>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5">
-                You have unrestricted platform administration privileges across all scanner tools, reports, and quota limits.
-              </p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <span className="font-mono text-xs font-bold text-[var(--text-primary)] whitespace-nowrap">
+                Platform Control Plane
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)] px-2 py-0.2 text-[9.5px] font-mono font-bold text-white shadow-xs">
+                UNCONSTRAINED
+              </span>
+              <span className="hidden xl:inline text-[var(--border-default)]">·</span>
+              <span className="hidden xl:inline text-xs text-[var(--text-muted)] truncate max-w-md">
+                Unrestricted platform privileges active across all scanner engines and quota allocations.
+              </span>
             </div>
           </div>
-          <Link
-            href="/admin/plans"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] shadow-2xs no-underline"
-          >
-            <span>Manage Plans</span>
-            <ArrowUpRight size={13} strokeWidth={2.2} />
-          </Link>
+
+          {/* Telemetry Indicator & Actions */}
+          <div className="flex items-center gap-3 shrink-0 ml-auto sm:ml-0">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-mono text-[var(--text-secondary)]">
+              <span className="size-1.5 rounded-full bg-[var(--status-success)] animate-pulse" />
+              <span>All Quotas Bypassed</span>
+            </span>
+
+            <Link
+              href="/admin/plans"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] shadow-2xs no-underline"
+            >
+              <span>Manage Plans</span>
+              <ArrowUpRight size={12} strokeWidth={2.2} />
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -81,26 +94,65 @@ export function PlanUsageCard() {
 
   const scopeLabel = isOrgWorkspace ? (policy?.organization_name || 'Organization Workspace') : 'Personal Workspace';
 
+  const meters: QuotaMeterProps[] = [
+    {
+      key: 'daily',
+      label: 'Daily scans',
+      icon: Clock,
+      used: dailyUsed,
+      limit: dailyLimit,
+      pct: dailyPct,
+      unit: 'scans',
+      hint: dailyLimit !== null && dailyUsed >= dailyLimit ? 'Daily quota reached · resets at 00:00 UTC' : 'Resets daily at 00:00 UTC',
+    },
+    {
+      key: 'monthly',
+      label: 'Monthly scans',
+      icon: Zap,
+      used: monthlyUsed,
+      limit: monthlyLimit,
+      pct: monthlyPct,
+      unit: 'scans',
+      hint: monthlyLimit !== null ? `${Math.max(0, monthlyLimit - monthlyUsed)} remaining this month` : 'Unlimited monthly scans',
+    },
+    {
+      key: 'targets',
+      label: 'Target assets',
+      icon: Target,
+      used: targetUsed,
+      limit: targetLimit,
+      pct: targetPct,
+      unit: 'targets',
+      hint: targetLimit !== null ? `${Math.max(0, targetLimit - targetUsed)} target slots remaining` : 'Unlimited target monitoring',
+    },
+  ];
+
+  const exhausted = meters.filter((m) => m.limit !== null && m.used >= m.limit);
+
   return (
     <>
-      <section aria-labelledby="plan-usage-title" className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3 bg-[var(--bg-elevated)]/40">
-          <div className="flex items-center gap-3">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent-primary)] shadow-2xs">
-              <Zap size={16} strokeWidth={2.2} />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="plan-usage-title" className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] m-0">
-                  Plan & Usage
-                </h2>
-                <span className="rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono font-bold text-[var(--text-secondary)]">
-                  {scopeLabel}
+      <section aria-labelledby="plan-usage-title" className="db-card db-rv flex flex-col p-5 sm:p-[22px]">
+        {/* Header */}
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="relative flex size-9 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] shadow-2xs">
+              <Zap size={17} strokeWidth={2.2} />
+              {exhausted.length > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex size-2.5">
+                  <span className="plan-ping absolute inline-flex size-full rounded-full bg-[var(--status-error)]" />
+                  <span className="relative inline-flex size-2.5 rounded-full border-2 border-[var(--bg-card)] bg-[var(--status-error)]" />
                 </span>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-sm font-bold text-[var(--text-primary)]">{planName}</span>
-                <span className="rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.2 text-[10px] font-mono font-bold">
+              )}
+            </span>
+            <div className="min-w-0">
+              <h2 id="plan-usage-title" className="m-0 truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+                Plan &amp; Usage
+              </h2>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]">
+                <span className="max-w-[200px] truncate" title={scopeLabel}>{scopeLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-medium text-[var(--text-secondary)]">{planName}</span>
+                <span className="rounded-md border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-1.5 py-px font-mono text-[10px] font-bold text-[var(--accent-primary)]">
                   {planTier}
                 </span>
               </div>
@@ -112,154 +164,122 @@ export function PlanUsageCard() {
               ref={detailsBtnRef}
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] shadow-2xs cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] shadow-2xs transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
             >
-              <span>View details</span>
+              View details
             </button>
             {canManageBilling && (
               <Link
                 href="/dashboard/billing"
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] shadow-2xs no-underline transition-all"
+                className="db-lnk inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white no-underline shadow-2xs transition-all hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
               >
-                Manage
+                {exhausted.length > 0 ? 'Upgrade' : 'Manage'}
+                <ArrowUpRight size={12} strokeWidth={2.4} className="db-arr" />
               </Link>
             )}
           </div>
         </div>
 
-      {/* Quota Exceeded Callout */}
-      {dailyLimit !== null && dailyUsed >= dailyLimit && (
-        <div className="mx-5 mt-4 p-3 rounded-xl bg-[var(--warning-surface)] border border-[var(--warning-border)] flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 text-[var(--warning-text)] font-medium">
-            <AlertTriangle size={15} className="shrink-0 text-[var(--status-warning)]" />
-            <span>
-              <strong>Daily Scan Quota Exhausted ({dailyUsed}/{dailyLimit}):</strong> Limit reached for today (resets at 00:00 UTC).
-            </span>
-          </div>
-          <Link
-            href="/dashboard/billing"
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-[color-mix(in_srgb,var(--status-warning)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--status-warning)_30%,transparent)] text-[var(--warning-text)] text-[11px] font-bold no-underline transition-all"
+        {/* Limit-reached callout */}
+        {exhausted.length > 0 && (
+          <div
+            role="status"
+            style={stagger(0)}
+            className="db-in mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-surface)] px-3.5 py-2.5 text-xs"
           >
-            Upgrade
-          </Link>
-        </div>
-      )}
-
-      {/* Quota Progress Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] p-4 sm:p-5 gap-4 md:gap-0">
-        {/* Daily Scans */}
-        <div className="flex flex-col justify-between md:px-4 first:pl-0 last:pr-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
-              <Clock size={13} strokeWidth={2.2} className="text-[var(--accent-primary)]" />
-              Daily scans
-            </span>
-            <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
-              {dailyLimit !== null ? `${dailyUsed} / ${dailyLimit}` : `${dailyUsed} (Unlimited)`}
-            </span>
-          </div>
-          <div className="mt-2.5">
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-              role="progressbar"
-              aria-valuenow={dailyUsed}
-              aria-valuemin={0}
-              aria-valuemax={dailyLimit ?? 100}
-              aria-label="Daily scan quota usage"
-            >
-              <div
-                className="h-full transition-all duration-300"
-                style={{
-                  width: `${dailyLimit ? dailyPct : 10}%`,
-                  backgroundColor: dailyPct >= 100 ? 'var(--status-error)' : dailyPct >= 75 ? 'var(--status-warning)' : 'var(--accent-primary)',
-                }}
-              />
+            <div className="flex min-w-0 items-start gap-2.5 font-medium text-[var(--warning-text)]">
+              <AlertTriangle size={15} className="mt-px shrink-0 text-[var(--status-warning)]" />
+              <span>
+                <strong>Limit reached: </strong>
+                {exhausted.map((m) => m.label.toLowerCase()).join(', ')}.{' '}
+                {canManageBilling ? 'Upgrade your plan to keep scanning and adding targets.' : 'Contact a workspace admin to raise your limits.'}
+              </span>
             </div>
-            <p className="mt-1.5 text-[10px] text-[var(--text-muted)] m-0">
-              {dailyLimit && dailyUsed >= dailyLimit
-                ? 'Daily quota reached • Resets at 00:00 UTC'
-                : 'Resets daily at 00:00 UTC'}
-            </p>
           </div>
-        </div>
+        )}
 
-        {/* Monthly Scans */}
-        <div className="flex flex-col justify-between md:px-4 first:pl-0 last:pr-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
-              <Zap size={13} strokeWidth={2.2} className="text-[var(--accent-primary)]" />
-              Monthly scans
-            </span>
-            <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
-              {monthlyLimit !== null ? `${monthlyUsed} / ${monthlyLimit}` : `${monthlyUsed} (Unlimited)`}
-            </span>
-          </div>
-          <div className="mt-2.5">
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-              role="progressbar"
-              aria-valuenow={monthlyUsed}
-              aria-valuemin={0}
-              aria-valuemax={monthlyLimit ?? 100}
-              aria-label="Monthly scan quota usage"
-            >
-              <div
-                className="h-full transition-all duration-300"
-                style={{
-                  width: `${monthlyLimit ? monthlyPct : 10}%`,
-                  backgroundColor: monthlyPct >= 100 ? 'var(--status-error)' : monthlyPct >= 75 ? 'var(--status-warning)' : 'var(--accent-primary)',
-                }}
-              />
-            </div>
-            <p className="mt-1.5 text-[10px] text-[var(--text-muted)] m-0">
-              {monthlyLimit ? `${Math.max(0, monthlyLimit - monthlyUsed)} remaining this month` : 'Unlimited monthly scans'}
-            </p>
-          </div>
+        {/* Quota meters */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[var(--border-subtle)]">
+          {meters.map((m, i) => (
+            <QuotaMeter key={m.key} {...m} index={i} />
+          ))}
         </div>
+      </section>
 
-        {/* Active Targets */}
-        <div className="flex flex-col justify-between md:px-4 first:pl-0 last:pr-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
-              <Target size={13} strokeWidth={2.2} className="text-[var(--accent-primary)]" />
-              Target assets
-            </span>
-            <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
-              {targetLimit !== null ? `${targetUsed} / ${targetLimit}` : `${targetUsed} (Unlimited)`}
-            </span>
-          </div>
-          <div className="mt-2.5">
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-              role="progressbar"
-              aria-valuenow={targetUsed}
-              aria-valuemin={0}
-              aria-valuemax={targetLimit ?? 100}
-              aria-label="Target assets quota usage"
-            >
-              <div
-                className="h-full transition-all duration-300"
-                style={{
-                  width: `${targetLimit ? targetPct : 10}%`,
-                  backgroundColor: targetPct >= 100 ? 'var(--status-error)' : targetPct >= 75 ? 'var(--status-warning)' : 'var(--accent-primary)',
-                }}
-              />
-            </div>
-            <p className="mt-1.5 text-[10px] text-[var(--text-muted)] m-0">
-              {targetLimit ? `${Math.max(0, targetLimit - targetUsed)} target slots remaining` : 'Unlimited target monitoring'}
-            </p>
-          </div>
-        </div>
+      <PlanUsageModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        policy={policy}
+        triggerRef={detailsBtnRef}
+      />
+    </>
+  );
+}
+
+interface QuotaMeterProps {
+  key?: string;
+  label: string;
+  icon: LucideIcon;
+  used: number;
+  limit: number | null;
+  pct: number;
+  unit: string;
+  hint: string;
+}
+
+function QuotaMeter({ label, icon: Icon, used, limit, pct, hint, index }: QuotaMeterProps & { index: number }) {
+  const unlimited = limit === null;
+  const full = !unlimited && pct >= 100;
+  const warn = !unlimited && !full && pct >= 75;
+  const color = full ? 'var(--status-error)' : warn ? 'var(--status-warning)' : 'var(--accent-primary)';
+  const status = unlimited ? 'Unlimited' : full ? 'Limit reached' : warn ? 'Near limit' : `${pct}% used`;
+
+  return (
+    <div style={stagger(index + 1)} className="db-in flex min-w-0 flex-col gap-2.5 md:px-5 md:first:pl-0 md:last:pr-0">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+          <span
+            className="flex size-6 items-center justify-center rounded-md"
+            style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
+          >
+            <Icon size={13} strokeWidth={2.3} />
+          </span>
+          {label}
+        </span>
+        <span className="font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
+          <Odometer value={used} />
+          <span className="text-[var(--text-muted)]"> / {unlimited ? '∞' : limit}</span>
+        </span>
       </div>
-    </section>
 
-    {/* Plan & Usage Center Modal */}
-    <PlanUsageModal
-      open={modalOpen}
-      onClose={() => setModalOpen(false)}
-      policy={policy}
-      triggerRef={detailsBtnRef}
-    />
-  </>
+      <div
+        className="db-track"
+        role="progressbar"
+        aria-label={`${label} usage`}
+        aria-valuenow={used}
+        aria-valuemin={0}
+        aria-valuemax={limit ?? undefined}
+        aria-valuetext={unlimited ? `${used} used, unlimited` : `${used} of ${limit} used`}
+      >
+        <div
+          className="db-fill"
+          style={{
+            ...stagger(index),
+            width: unlimited ? '100%' : `${Math.max(pct, used > 0 ? 3 : 0)}%`,
+            background: unlimited
+              ? 'repeating-linear-gradient(90deg, var(--accent-primary) 0 6px, transparent 6px 10px)'
+              : color,
+            opacity: unlimited ? 0.35 : 1,
+          }}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-2 text-[10.5px]">
+        <span className="truncate text-[var(--text-muted)]">{hint}</span>
+        <span className="shrink-0 font-mono font-semibold" style={{ color: full || warn ? color : 'var(--text-muted)' }}>
+          {status}
+        </span>
+      </div>
+    </div>
   );
 }

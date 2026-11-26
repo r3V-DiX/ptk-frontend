@@ -1,8 +1,59 @@
 // src/features/scans/components/ScanBadges.tsx
 // Small stateless badge/pill components used in scan rows and cards.
 'use client';
+import { useRef, useEffect } from 'react';
 import { mono, isActiveStatus, PRESET_CFG, inferPreset, STATUS_CFG, TABLE_COLS } from './scans-shared';
 import type { ScanCategory } from './scans-shared';
+
+// ── ScanCheckbox ─────────────────────────────────────────────────────────────
+
+export function ScanCheckbox({
+    checked,
+    indeterminate = false,
+    label,
+    onChange,
+}: {
+    checked: boolean;
+    indeterminate?: boolean;
+    label: string;
+    onChange: () => void;
+}) {
+    const inputRef = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (inputRef.current) inputRef.current.indeterminate = indeterminate;
+    }, [indeterminate]);
+
+    return (
+        <label
+            className="relative inline-grid size-4.5 sm:size-5 cursor-pointer shrink-0 place-items-center"
+            onClick={(e) => e.stopPropagation()}
+        >
+            <input
+                ref={inputRef}
+                type="checkbox"
+                checked={checked}
+                onChange={onChange}
+                aria-label={label}
+                className="peer absolute inset-0 m-0 opacity-0 cursor-pointer"
+            />
+            <span
+                className={`size-4.5 sm:size-5 rounded-md border grid place-items-center transition-all duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-[var(--accent-primary)] ${
+                    checked || indeterminate
+                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white shadow-2xs'
+                        : 'bg-[var(--bg-elevated)] border-[var(--border-strong)] hover:border-[var(--accent-primary)]'
+                }`}
+            >
+                {indeterminate ? (
+                    <span className="h-0.5 w-2 sm:w-2.5 rounded-sm bg-white" />
+                ) : checked ? (
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                        <path d="M2 5l2.5 2.5L8 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                ) : null}
+            </span>
+        </label>
+    );
+}
 
 // ── StatusPill ────────────────────────────────────────────────────────────────
 
@@ -47,7 +98,7 @@ export function CategoryBadge({ category }: { category: ScanCategory }) {
     const CFG = {
         single:    { label: 'Single',    color: 'var(--text-secondary)', bg: 'var(--bg-elevated)', border: 'var(--border-default)' },
         scheduled: { label: 'Scheduled', color: 'var(--status-info)',    bg: 'var(--status-info-bg)', border: 'rgba(59, 130, 246, 0.25)' },
-        bulk:      { label: 'Bulk',      color: 'var(--accent-primary)', bg: 'var(--accent-dim)',  border: 'var(--accent-border)' },
+        bulk:      { label: 'Bulk',      color: 'var(--accent-primary-text)', bg: 'var(--accent-dim)',  border: 'var(--accent-border)' },
     };
     const cfg = CFG[category];
     return (
@@ -93,7 +144,7 @@ export function AiBadge() {
             style={{
                 display: 'inline-flex', alignItems: 'center', gap: 3,
                 padding: '2px 7px', fontSize: 10, fontWeight: 600,
-                color: 'var(--accent-primary)',
+                color: 'var(--accent-primary-text)',
                 backgroundColor: 'var(--accent-dim)',
                 border: '1px solid var(--accent-border)',
                 borderRadius: 'var(--radius-sm)',

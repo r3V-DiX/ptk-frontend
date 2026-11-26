@@ -56,7 +56,7 @@ export default function QuickAddBar({
                     className="ptk-qin relative flex-1 flex items-center gap-2.5 px-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)]"
                     data-state={error ? 'bad' : undefined}
                 >
-                    <Globe size={15} className="ptk-qin-globe text-[var(--text-muted)] shrink-0" />
+                    <Globe size={18} className="ptk-qin-globe text-[var(--text-muted)] shrink-0" />
                     <input
                         ref={inputRef}
                         id="tgt-quick-add-input"
@@ -72,14 +72,14 @@ export default function QuickAddBar({
                         className="flex-1 min-w-0 h-10 bg-transparent border-none text-sm font-mono text-[var(--text-primary)] outline-none"
                     />
                     {!typing && (
-                        <span aria-hidden="true" className="absolute left-10 top-1/2 -translate-y-1/2 max-w-[calc(100%-110px)] truncate text-xs text-[var(--text-muted)] pointer-events-none">
+                        <span aria-hidden="true" className="absolute left-11 top-1/2 -translate-y-1/2 max-w-[calc(100%-110px)] truncate text-sm text-[var(--text-muted)] pointer-events-none select-none">
                             Quick-add: e.g.{' '}
-                            <b key={example} className="ptk-ph-in font-medium">{EXAMPLES[example]}</b>
+                            <b key={example} className="ptk-ph-in font-mono font-medium text-[var(--text-secondary)]">{EXAMPLES[example]}</b>
                         </span>
                     )}
                     <kbd
                         aria-hidden="true"
-                        className="hidden sm:inline-block px-1.5 rounded-md text-[10.5px] font-mono font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)] transition-opacity duration-200 [.ptk-qin:focus-within_&]:opacity-0"
+                        className="hidden sm:inline-block px-1.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)] transition-opacity duration-200 [.ptk-qin:focus-within_&]:opacity-0"
                     >
                         N
                     </kbd>

@@ -26,7 +26,7 @@ export const TOOL_ACCENT: Record<string, string> = {
     nmap: 'var(--accent-primary)', httpx: 'var(--status-info)', nuclei: 'var(--sev-critical-text)', nikto: 'var(--sev-high-text)',
     wpscan: 'var(--status-success)', subfinder: 'var(--accent-primary-text)', waf: 'var(--sev-high-text)', dmarc: 'var(--status-info)',
     tlsinfo: 'var(--status-success)', headers: 'var(--accent-primary-text)', cors: 'var(--status-info)', dns: 'var(--status-success)',
-    takeover: 'var(--sev-critical-text)',
+    takeover: 'var(--sev-critical-text)', email_headers: 'var(--status-info)',
 };
 
 export function SeverityBadge({ severity }: { severity: string }) {

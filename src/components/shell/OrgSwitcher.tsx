@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Building2, Check, ChevronDown, Plus, Loader2, Crown, Shield, Eye, Home } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Building2, Check, Plus, Loader2, Crown, Shield, Eye, Home, User } from 'lucide-react';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { orgService } from '@/features/orgs/services/org.service';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
@@ -16,6 +16,20 @@ import { isPublicEmailDomain } from '@/lib/auth/emailDomain';
 
 // ─── Role badge ───────────────────────────────────────────────────────────────
 
+function formatRoleLabel(role?: string): string {
+  const clean = (role ?? 'member').replace(/^role_/i, '').trim();
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() : 'Member';
+}
+
+function formatPlanLabel(plan?: string): string {
+  const clean = (plan ?? 'free').replace(/^plan_/i, '').trim();
+  if (!clean) return 'Free';
+  return clean
+    .split('_')
+    .map(w => (w.toLowerCase() === 'smb' ? 'SMB' : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ');
+}
+
 function RoleIcon({ role }: { role?: string }) {
   // V2 role_id values: role_owner, role_admin, role_analyst, role_viewer
   // Also handle legacy V1 values for compatibility
@@ -25,6 +39,10 @@ function RoleIcon({ role }: { role?: string }) {
   return                        <Eye   size={10} color="var(--text-muted)"                strokeWidth={1.5} />;
 }
 
+// Focusable rows inside the switcher panel (orgs, personal workspace, create button).
+const listItems = (root: HTMLElement | null) =>
+  Array.from(root?.querySelectorAll<HTMLElement>('[role="option"], .sh-org-create') ?? []);
+
 // ─── OrgSwitcher ─────────────────────────────────────────────────────────────
  
 export function OrgSwitcher() {
@@ -33,6 +51,8 @@ export function OrgSwitcher() {
   const [open,       setOpen]       = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const {
     isPersonalIdentity,
     isBusinessIdentity,
@@ -53,19 +73,46 @@ export function OrgSwitcher() {
   }, [open]);
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
     if (open) document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [open]);
+
+  // Move focus into the panel (active row first) once it has content.
+  useEffect(() => {
+    if (!open || loading) return;
+    const items = listItems(panelRef.current);
+    (items.find((el) => el.getAttribute('aria-selected') === 'true') ?? items[0])?.focus();
+  }, [open, loading]);
+
+  const onPanelKeyDown = (e: ReactKeyboardEvent) => {
+    const items = listItems(panelRef.current);
+    const active = document.activeElement as HTMLElement;
+    const index = items.indexOf(active);
+    let next: number | null = null;
+    if (e.key === 'ArrowDown') next = (index + 1) % items.length;
+    else if (e.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if ((e.key === 'Enter' || e.key === ' ') && active.getAttribute('role') === 'option') { e.preventDefault(); active.click(); return; }
+    else if (e.key === 'Tab') { setOpen(false); return; }
+    if (next === null || items.length === 0) return;
+    e.preventDefault();
+    items[next]?.focus();
+  };
 
   const handleCreate = useCallback(() => {
     setOpen(false);
     setShowCreate(true);
   }, []);
 
-  const handleCreated = useCallback(async (orgId: string) => {
+  const handleCreated = useCallback(async (orgId: string, newOrg: { name: string; logoUrl: string | null }) => {
     setShowCreate(false);
-    await switchOrg(orgId);
+    await switchOrg(orgId, newOrg);
   }, [switchOrg]);
 
   const isPersonalActive = isPersonalContext || !activeOrg;
@@ -74,49 +121,50 @@ export function OrgSwitcher() {
   // Only corporate email accounts or platform admins can create business organizations
   const canCreateOrg = !isPublicEmail || !!isPlatformAdmin;
 
+  // Hide the switcher entirely when the user has only a personal workspace
+  // (no organization memberships). Show it only when there is something to switch between.
+  if (!loading && !hasOrgMemberships && orgs.length === 0) {
+    return null;
+  }
+
   return (
     <>
       <div ref={wrapRef} style={{ position: 'relative' }}>
         <button
+          ref={triggerRef}
+          type="button"
           onClick={() => setOpen(v => !v)}
-          aria-label="Organization switcher"
+          aria-label={`Switch workspace (${displayName})`}
           aria-expanded={open}
           aria-haspopup="listbox"
-          title="Organization"
-          className={`sh-org-trigger${open ? ' sh-org-trigger--open' : ''}`}
+          title={displayName}
+          className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+            open
+              ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+          }`}
         >
           {loading ? (
-            <Loader2 size={13} strokeWidth={1.5} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
+            <Loader2 size={15} strokeWidth={1.8} style={{ flexShrink: 0, animation: 'sh-spin 0.8s linear infinite' }} />
           ) : isPersonalActive ? (
-            <Home size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+            <User size={16} strokeWidth={1.8} style={{ flexShrink: 0 }} />
           ) : (
-            <OrgAvatar name={activeOrg?.name || 'Org'} logoUrl={activeOrg?.logo_url} size={18} showDot={false} />
+            <OrgAvatar name={activeOrg?.name || 'Org'} logoUrl={activeOrg?.logo_url} size={22} showDot={false} />
           )}
-          <span
-            className="org-name-label"
-            style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--font-sans)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left', letterSpacing: '-0.01em' }}
-          >
-            {displayName}
-          </span>
-          <ChevronDown size={11} strokeWidth={1.5} style={{ flexShrink: 0, transition: 'transform var(--transition-fast)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
         </button>
 
         {open && (
           <div
+            ref={panelRef}
             role="listbox"
             aria-label="Switch organization"
-            style={{
-              position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 'var(--z-popover)',
-              minWidth: 260, background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)',
-              boxShadow: 'var(--shadow-dropdown)', overflow: 'hidden',
-              animation: 'sh-drop-in var(--duration-150) var(--ease-standard)',
-            }}
+            onKeyDown={onPanelKeyDown}
+            className="tn-menu tn-menu--org tn-anim"
           >
             {/* Header */}
             <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border-default)' }}>
               <p style={{ margin: 0, fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                Contexts
+                {isPersonalActive ? 'Personal Workspace' : displayName}
               </p>
             </div>
 
@@ -132,6 +180,7 @@ export function OrgSwitcher() {
               {!loading && isPersonalIdentity && (
                 <div
                   role="option"
+                  tabIndex={-1}
                   aria-selected={isPersonalActive}
                   onClick={() => {
                     if (!isPersonalActive) {
@@ -167,6 +216,7 @@ export function OrgSwitcher() {
                   <div
                     key={org.id}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={isActive}
                     onClick={() => { if (!isActive) { switchOrg(org.id); setOpen(false); } }}
                     className={`sh-org-item${isActive ? ' sh-org-item--active' : ''}`}
@@ -178,7 +228,7 @@ export function OrgSwitcher() {
                       </p>
                       <p style={{ margin: '2px 0 0', fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                         <RoleIcon role={org.my_role} />
-                        {org.my_role ?? 'member'} · {org.plan ?? 'free'}
+                        {formatRoleLabel(org.my_role)} · {formatPlanLabel(org.plan)}
                       </p>
                     </div>
                     {isActive && <Check size={13} color="var(--accent-primary)" strokeWidth={2} style={{ flexShrink: 0 }} />}

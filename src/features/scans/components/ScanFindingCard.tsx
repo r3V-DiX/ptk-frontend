@@ -1,481 +1,211 @@
 'use client';
 // src/features/scans/components/ScanFindingCard.tsx
+// One finding: severity tile, title, source tool, deadline, area, risk score, times seen and status,
+// plus expandable technical details.
+// Clicking the card opens the existing finding details modal.
 
-import React, { useState, useMemo } from 'react';
-import { ChevronRight, Terminal, Copy, Check, AlignLeft, ChevronDown, ChevronUp } from 'lucide-react';
+import { useId, useState, useSyncExternalStore } from 'react';
+import {
+    ArrowDown,
+    ChevronDown,
+    ChevronRight,
+    CircleAlert,
+    Clock,
+    Info,
+    TriangleAlert,
+    type LucideIcon,
+} from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
+import { useReveal } from '@/hooks/use-reveal';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { cvssToSeverity, getSeverityConfig, type SevKey } from '@/lib/utils/severity';
+import {
+    PRIORITY_CONFIG,
+    SEVERITY_COLOR,
+    findingArea,
+    findingSeverity,
+    priorityOf,
+} from '@/features/scans/lib/scan-metrics';
+import { hasSeenDetails, markDetailsSeen, subscribeSeenDetails } from '@/features/scans/lib/seen-details';
+import ScanFindingDetails from './ScanFindingDetails';
+import { cssVars } from './scan-report-style';
+
+function getActionableSuggestion(finding: Finding, fallback: string): string {
+    const rawRem =
+        (finding.meta_info as Record<string, unknown> | undefined)?.ai_remediation_hint ??
+        finding.ai_remediation?.steps?.[0] ??
+        finding.ai_remediation?.text ??
+        (finding as { remediation?: string }).remediation;
+    if (typeof rawRem === 'string' && rawRem.trim()) {
+        const firstLine = rawRem.trim().split(/[\n.]/)[0].trim();
+        if (firstLine.length > 8) {
+            const clipped = firstLine.length > 72 ? `${firstLine.slice(0, 69).trimEnd()}…` : firstLine;
+            return clipped.charAt(0).toLowerCase() + clipped.slice(1);
+        }
+    }
+    const t = (finding.title || '').toLowerCase();
+    if (/\b22\/tcp\b|\bssh\b/.test(t)) return 'restrict to office/VPN IP via firewall';
+    if (/\b3389\/tcp\b|\brdp\b/.test(t)) return 'place behind VPN & disable public RDP';
+    if (/\b(3306|5432|1433|6379|27017)\/tcp\b/.test(t)) return 'block public access & bind to private network';
+    if (/open port\b/.test(t)) return 'restrict port access behind firewall';
+    if (/header.*missing|missing.*header/.test(t)) return 'configure header at web server or CDN';
+    if (/dmarc|spf|dkim/.test(t)) return 'update DNS TXT record for email auth';
+    return fallback.charAt(0).toLowerCase() + fallback.slice(1);
+}
 
 interface Props {
     finding: Finding;
+    /** Position inside its group; drives the reveal stagger. */
+    index: number;
     onSelectFinding: (finding: Finding) => void;
+    /** Bulk Scan: label the severity-based deadline as a guideline and show only recorded technical details. */
+    strict?: boolean;
 }
 
-// Severity color tokens mapping
-const SEV_COLORS: Record<string, { bar: string; text: string; bg: string; dot: string }> = {
-    critical: {
-        bar: 'var(--sev-critical, #dc2626)',
-        text: 'var(--sev-critical, #dc2626)',
-        bg: 'var(--sev-critical-bg, rgba(220, 38, 38, 0.12))',
-        dot: '#dc2626',
-    },
-    high: {
-        bar: 'var(--sev-high, #ea580c)',
-        text: 'var(--sev-high, #ea580c)',
-        bg: 'var(--sev-high-bg, rgba(234, 88, 12, 0.12))',
-        dot: '#ea580c',
-    },
-    medium: {
-        bar: 'var(--sev-medium, #d97706)',
-        text: 'var(--sev-medium, #d97706)',
-        bg: 'var(--sev-medium-bg, rgba(217, 119, 6, 0.12))',
-        dot: '#d97706',
-    },
-    low: {
-        bar: 'var(--sev-low, #2563eb)',
-        text: 'var(--sev-low, #2563eb)',
-        bg: 'var(--sev-low-bg, rgba(37, 99, 235, 0.12))',
-        dot: '#2563eb',
-    },
-    info: {
-        bar: 'var(--sev-info, #6b7280)',
-        text: 'var(--sev-info, #6b7280)',
-        bg: 'var(--sev-info-bg, rgba(107, 114, 128, 0.10))',
-        dot: '#6b7280',
-    },
+export const SEVERITY_ICON: Record<SevKey, LucideIcon> = {
+    critical: TriangleAlert,
+    high: TriangleAlert,
+    medium: CircleAlert,
+    low: ArrowDown,
+    info: Info,
 };
 
-// Format OWASP category code (e.g., "A03:2021-Injection" -> "A03")
-function formatOwaspTag(owasp?: string | null): string | null {
-    if (!owasp || typeof owasp !== 'string') return null;
-    const match = owasp.match(/A0?\d+/i);
-    return match ? match[0].toUpperCase() : owasp.trim().substring(0, 5);
+export const SEVERITY_LABEL: Record<SevKey, string> = {
+    critical: 'Critical',
+    high: 'High',
+    medium: 'Medium',
+    low: 'Low',
+    info: 'Notice',
+};
+
+/** Real CVSS only. Findings the scanner did not score show "Not scored", never an estimate. */
+function readScore(finding: Finding): number | null {
+    const raw = finding.cvss_score;
+    return typeof raw === 'number' && Number.isFinite(raw) ? Math.min(10, Math.max(0, raw)) : null;
 }
 
-// Clean raw markdown, bold symbols, backticks, bullet prefixes, HTML entities, and special characters for plain preview text
-function stripMarkdownPreview(raw: string): string {
-    if (!raw) return '';
-    return raw
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/[“”]/g, '"')
-        .replace(/[‘’]/g, "'")
-        .replace(/^[•\s]+/, '')
-        .replace(/^[-*](?!\*)\s*/, '')
-        .replace(/^\d+[\.\)]\s*/, '')
-        .replace(/\*\*([^*]+)\*\*/g, '$1')   // bold **text** -> text
-        .replace(/__([^_]+)__/g, '$1')       // bold __text__ -> text
-        .replace(/`([^`]+)`/g, '$1')         // inline code `code` -> code
-        .replace(/~~([^~]+)~~/g, '$1')       // ~~strike~~ -> strike
-        .replace(/\*([^*]+)\*/g, '$1')       // italic *text* -> text
-        .replace(/_([^_]+)_/g, '$1')         // italic _text_ -> text
-        .replace(/[*_`~]+/g, '')             // remove leftover orphan markdown symbols
-        .replace(/^[•\s]+/, '')              // residual bullets
-        .replace(/^[-*](?!\*)\s*/, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
+export default function ScanFindingCard({ finding, index, onSelectFinding, strict = false }: Props) {
+    const [open, setOpen] = useState(false);
+    const [opens, setOpens] = useState(0);
+    const reveal = useReveal<HTMLElement>();
+    const detailsId = useId();
+    // The server snapshot says "seen" so the dot is never drawn before the browser's own record is read.
+    const seen = useSyncExternalStore(subscribeSeenDetails, () => hasSeenDetails(finding.id), () => true);
+    const unseen = !seen && opens === 0;
 
-/**
- * Normalizes raw scanner evidence for clean, professional display:
- * - Strips Markdown heading markers (e.g., "### DMARC Evidence" -> "DMARC Evidence")
- * - Normalizes excessive consecutive blank lines to at most one empty line
- * - Trims trailing whitespace per line
- * - Preserves technical details, URLs, HTTP headers, DNS records, and payload traces
- */
-function cleanEvidenceText(raw: unknown): string {
-    if (typeof raw !== 'string' || !raw.trim()) return '';
-    return raw
-        // Remove markdown heading prefixes (e.g., "# ", "## ", "### ", "#### ")
-        .replace(/^#{1,6}\s+/gm, '')
-        // Remove trailing heading hashes (e.g., " ###")
-        .replace(/\s+#{1,6}$/gm, '')
-        // Normalize 3+ newlines to max 2 newlines (one empty line)
-        .replace(/\n{3,}/g, '\n\n')
-        .split('\n')
-        .map(line => line.trimEnd())
-        .join('\n')
-        .trim();
-}
+    const severity = findingSeverity(finding);
+    const color = SEVERITY_COLOR[severity];
+    const Icon = SEVERITY_ICON[severity];
+    const priority = PRIORITY_CONFIG[priorityOf(severity)];
+    const score = readScore(finding);
+    const rating = score === null ? null : score === 0 ? 'None' : getSeverityConfig(cvssToSeverity(score)).label;
+    const occurrences = Math.max(1, finding.occurrence_count || 1);
 
-/**
- * Generates a clean, compact single-line preview string from normalized evidence,
- * separating multiple logical lines with middle dots (" · ") so it truncates cleanly.
- */
-function getSingleLinePreview(cleanText: string): string {
-    if (!cleanText) return '';
-    const lines = cleanText
-        .split('\n')
-        .map(l => l.trim())
-        .filter(Boolean);
-    if (lines.length === 0) return '';
-    if (lines.length === 1) return lines[0];
-    return lines.slice(0, 3).join(' · ');
-}
-
-// Extract quick remediation advice
-function getRemediationSnippet(finding: Finding): { type: 'Fix' | 'Note'; text: string } {
-    const sev = (finding.effective_severity || finding.severity || 'info').toLowerCase();
-    
-    if (finding.ai_remediation) {
-        if (typeof finding.ai_remediation === 'string' && (finding.ai_remediation as string).trim()) {
-            return { type: 'Fix', text: stripMarkdownPreview((finding.ai_remediation as string).trim().split('\n')[0]) };
+    const toggleDetails = () => {
+        if (!open) {
+            markDetailsSeen(finding.id);
+            setOpens(count => count + 1);
         }
-        if (Array.isArray(finding.ai_remediation.steps) && finding.ai_remediation.steps.length > 0 && typeof finding.ai_remediation.steps[0] === 'string') {
-            return { type: 'Fix', text: stripMarkdownPreview(finding.ai_remediation.steps[0]) };
-        }
-        if (typeof finding.ai_remediation.what_it_means === 'string' && finding.ai_remediation.what_it_means.trim()) {
-            return { type: 'Fix', text: stripMarkdownPreview(finding.ai_remediation.what_it_means) };
-        }
-        if (typeof finding.ai_remediation.text === 'string' && finding.ai_remediation.text.trim()) {
-            return { type: 'Fix', text: stripMarkdownPreview(finding.ai_remediation.text.trim().split('\n')[0]) };
-        }
-    }
-    if (finding.description && typeof finding.description === 'string' && finding.description.trim()) {
-        const isInfoOrFixed = sev === 'info' || finding.status === 'fixed';
-        return { type: isInfoOrFixed ? 'Note' : 'Fix', text: stripMarkdownPreview(finding.description.trim().split('\n')[0]) };
-    }
-    return {
-        type: sev === 'info' ? 'Note' : 'Fix',
-        text: `Review and verify ${getToolDisplayName(finding.tool)} telemetry details.`,
-    };
-}
-
-// Format CWE tag (e.g. "79" -> "CWE-79", "CWE-89" -> "CWE-89")
-function formatCweTag(cwe?: string | null): string | null {
-    if (!cwe || typeof cwe !== 'string') return null;
-    const trimmed = cwe.trim();
-    if (!trimmed) return null;
-    return trimmed.toUpperCase().startsWith('CWE-') ? trimmed.toUpperCase() : `CWE-${trimmed}`;
-}
-
-// Check if AI remediation is available
-function hasValidAiFix(finding: Finding): boolean {
-    const raw = finding.ai_remediation as Record<string, unknown> | null;
-    if (raw && !raw.__error__) {
-        if (typeof raw.text === 'string' && raw.text.trim()) return true;
-        if (Array.isArray(raw.steps) && raw.steps.length > 0) return true;
-        if (typeof raw.what_it_means === 'string' && raw.what_it_means.trim()) return true;
-    }
-    return false;
-}
-
-export default function ScanFindingCard({ finding, onSelectFinding }: Props) {
-    const [copiedEvidence, setCopiedEvidence] = useState(false);
-    const [wrapEvidence, setWrapEvidence] = useState(true);
-    const [isExpanded, setIsExpanded] = useState(false);
-
-    const sevKey = (finding.effective_severity || finding.severity || 'info').toLowerCase();
-    const colors = SEV_COLORS[sevKey] || SEV_COLORS.info;
-    const owaspTag = formatOwaspTag(finding.owasp_category);
-    const cweTag = formatCweTag(finding.cwe_id);
-    const cveList = Array.isArray(finding.cve_ids) ? finding.cve_ids.filter(Boolean) : [];
-    const hasAiFix = hasValidAiFix(finding);
-    const remediation = getRemediationSnippet(finding);
-
-    const toolName = getToolDisplayName(finding.tool);
-
-    const isVerifiedOrFixed = finding.status === 'fixed' || (sevKey === 'info' && (!finding.status || finding.status === 'open'));
-    
-    const cvssScore = typeof finding.cvss_score === 'number' && !isNaN(finding.cvss_score) && finding.cvss_score > 0
-        ? finding.cvss_score
-        : null;
-
-    const rawEvidence = typeof finding.evidence === 'string' ? finding.evidence.trim() : '';
-    const hasEvidence = Boolean(rawEvidence);
-    const cleanEvidence = useMemo(() => cleanEvidenceText(rawEvidence), [rawEvidence]);
-    const cleanLines = useMemo(() => (cleanEvidence ? cleanEvidence.split('\n') : []), [cleanEvidence]);
-    const singleLinePreview = useMemo(() => getSingleLinePreview(cleanEvidence), [cleanEvidence]);
-    const hasMore = hasEvidence && (cleanLines.length > 1 || cleanEvidence.length > 100);
-
-    const handleCopyEvidence = async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!rawEvidence) return;
-        try {
-            if (navigator?.clipboard?.writeText) {
-                await navigator.clipboard.writeText(rawEvidence);
-                setCopiedEvidence(true);
-                setTimeout(() => setCopiedEvidence(false), 2000);
-                return;
-            }
-            const textArea = document.createElement('textarea');
-            textArea.value = rawEvidence;
-            textArea.style.position = 'fixed';
-            textArea.style.opacity = '0';
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-            setCopiedEvidence(true);
-            setTimeout(() => setCopiedEvidence(false), 2000);
-        } catch {
-            /* Safely ignore clipboard failure */
-        }
+        setOpen(value => !value);
     };
 
     return (
-        <div
-            onClick={() => onSelectFinding(finding)}
-            className="group relative bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]/50 border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/40 rounded-xl px-5 py-4 shadow-2xs hover:shadow-xs transition-all duration-150 cursor-pointer overflow-hidden flex flex-col gap-3"
-            style={{
-                borderLeftWidth: '3.5px',
-                borderLeftColor: colors.bar,
-            }}
+        <article
+            ref={reveal}
+            style={cssVars({ '--sr-c': color, '--i': Math.min(index, 8) })}
+            className="sr-card sr-reveal group/card relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xs hover:border-[color-mix(in_srgb,var(--sr-c)_32%,var(--border-subtle))] hover:shadow-md"
         >
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 lg:gap-6">
-                {/* Left Section: Severity Pill, Title, Badges, and Explanation */}
-                <div className="flex-1 min-w-0 flex flex-col gap-2">
-                    {/* Top Line: Severity Badge + Finding Title */}
-                    <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-                        <span
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider shrink-0"
-                            style={{
-                                backgroundColor: colors.bg,
-                                color: colors.text,
-                            }}
-                        >
-                            <span
-                                className="size-1.5 rounded-full shrink-0"
-                                style={{ backgroundColor: colors.dot }}
-                            />
-                            {sevKey}
+            <button
+                type="button"
+                onClick={() => onSelectFinding(finding)}
+                className="sr-main grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-start gap-3.5 px-5 pb-2 pt-4 text-left group-data-[density=compact]/list:items-center group-data-[density=compact]/list:py-3 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-3"
+            >
+                <span
+                    className="sr-tile grid size-10 place-items-center rounded-[11px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] group-data-[density=compact]/list:size-8"
+                    style={{ color }}
+                >
+                    <Icon size={20} />
+                </span>
+                <span className="min-w-0">
+                    <span className="mb-px inline-block text-[11px] font-bold uppercase tracking-[0.06em] group-data-[density=compact]/list:mr-2" style={{ color }}>
+                        {SEVERITY_LABEL[severity]}
+                    </span>
+                    <span className="block text-[15px] font-semibold leading-snug tracking-[-0.005em] break-words text-[var(--text-primary)] transition-colors group-hover/card:text-[var(--accent-primary-text)] group-data-[density=compact]/list:inline">
+                        {finding.title}
+                    </span>
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-[var(--text-muted)]">
+                        <span>
+                            Found by <span className="font-medium text-[var(--text-secondary)]">{getToolDisplayName(finding.tool)}</span>
                         </span>
-
-                        <h4 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors m-0 leading-snug truncate">
-                            {finding.title}
-                        </h4>
-                    </div>
-
-                    {/* Middle Line: Clean Categorization Chips */}
-                    <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)]">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium text-[11px]">
-                            {toolName}
+                        <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)]" />
+                        <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color }}>
+                            <Clock size={13} />
+                            {strict && priority.deadline.startsWith('Fix') ? (
+                                <span title="Standard guideline for this severity, not a deadline recorded by the scan">
+                                    Suggested: {getActionableSuggestion(finding, priority.deadline)}
+                                </span>
+                            ) : (
+                                priority.deadline
+                            )}
                         </span>
-
-                        {owaspTag && (
-                            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                                {owaspTag}
-                            </span>
-                        )}
-
-                        {cweTag && (
-                            <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
-                                {cweTag}
-                            </span>
-                        )}
-
-                        {cveList.length > 0 && (
-                            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                                {cveList[0]}
-                                {cveList.length > 1 && ` +${cveList.length - 1}`}
-                            </span>
-                        )}
-
-                        {hasAiFix && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-md border border-purple-500/20">
-                                <span>✦</span>
-                                <span>AI Fix</span>
-                            </span>
-                        )}
-                    </div>
-
-                    {/* Bottom Line: Direct Issue Summary */}
-                    {remediation.text && (
-                        <p className="text-xs text-[var(--text-primary)] font-semibold m-0 line-clamp-1 leading-normal pt-1 text-left">
-                            <span className="font-bold text-[var(--text-primary)] mr-1.5">
-                                {remediation.type === 'Fix' ? 'Issue:' : `${remediation.type}:`}
-                            </span>
-                            {remediation.text}
-                        </p>
-                    )}
-                </div>
-
-                {/* Right Section: Fixed-grid Metrics (CVSS, Status, Chevron) */}
-                <div className="flex items-center justify-between lg:justify-end gap-5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)]">
-                    {/* CVSS Metric */}
-                    <div className="flex flex-col items-center justify-center min-w-[40px] text-center">
-                        <span className="font-mono text-sm font-extrabold leading-none" style={{ color: colors.text }}>
-                            {cvssScore != null ? cvssScore.toFixed(1) : '–'}
+                        <i aria-hidden className="size-[3px] rounded-full bg-[var(--border-strong)]" />
+                        <span className="min-w-0 truncate">{findingArea(finding)}</span>
+                    </span>
+                </span>
+                <span className="flex items-start self-center max-sm:col-span-full max-sm:pl-[54px] group-data-[density=compact]/list:hidden">
+                    <span className="grid w-[116px] gap-0.5 max-sm:w-auto max-sm:pr-8">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-faint)]">CVSS</span>
+                        <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                            {score === null ? (
+                                <span className="font-medium text-[var(--text-muted)]">Not scored</span>
+                            ) : (
+                                <>
+                                    {score.toFixed(1)} <span className="font-medium text-[var(--text-muted)]">{rating}</span>
+                                </>
+                            )}
                         </span>
-                        <span className="text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)] mt-1">
-                            CVSS
+                    </span>
+                    <span className="grid w-[96px] gap-0.5 max-sm:w-auto" title="How many times this issue has been seen across scans of the same target">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-faint)]">Seen</span>
+                        <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                            {occurrences} <span className="font-medium text-[var(--text-muted)]">{occurrences === 1 ? 'time' : 'times'}</span>
                         </span>
-                    </div>
-
-                    {/* Status Badge */}
-                    <div
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-current/15"
-                        style={{
-                            backgroundColor: isVerifiedOrFixed ? 'var(--status-success-bg, rgba(34, 197, 94, 0.12))' : colors.bg,
-                            color: isVerifiedOrFixed ? 'var(--status-success, #16a34a)' : colors.text,
-                        }}
-                    >
-                        <span
-                            className="size-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: isVerifiedOrFixed ? 'var(--status-success, #16a34a)' : colors.dot }}
-                        />
-                        <span className="capitalize">
-                            {isVerifiedOrFixed ? 'Verified' : (finding.status || 'open').replace('_', ' ')}
-                        </span>
-                    </div>
-
-                    {/* Chevron Arrow */}
+                    </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 self-center whitespace-nowrap text-[12.5px] font-semibold text-[var(--accent-primary-text)] max-sm:col-span-full max-sm:self-start max-sm:pl-[54px]">
+                    <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-[position:0_100%] bg-no-repeat pb-px transition-[background-size] duration-300 [transition-timing-function:var(--sr-ease)] group-hover/card:bg-[length:100%_1px] group-focus-within/card:bg-[length:100%_1px]">
+                        Full details
+                    </span>
                     <ChevronRight
-                        size={18}
-                        className="text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-all shrink-0"
+                        size={14}
+                        className="transition-transform duration-300 [transition-timing-function:var(--sr-ease)] group-hover/card:translate-x-[3px] group-focus-within/card:translate-x-[3px]"
                     />
-                </div>
+                </span>
+            </button>
+
+            <div className="sr-comfy mx-5 mt-1 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] py-2.5 sm:ml-[76px]">
+                <button
+                    type="button"
+                    onClick={toggleDetails}
+                    aria-expanded={open}
+                    aria-controls={detailsId}
+                    className="group/tog inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-[var(--text-secondary)] transition-all duration-200 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] max-sm:-ml-3"
+                >
+                    <ChevronDown
+                        size={14}
+                        aria-hidden
+                        className={`transition-transform duration-[400ms] [transition-timing-function:var(--sr-ease)] ${open ? 'rotate-180' : unseen ? 'sr-nudge' : ''}`}
+                    />
+                    Technical details
+                    {unseen && <i aria-hidden className="sr-blink size-1.5 rounded-full bg-[var(--accent-primary)]" />}
+                </button>
             </div>
 
-            {/* ── Observed Scanner Evidence & Trace ── */}
-            {hasEvidence ? (
-                !isExpanded ? (
-                    /* ── Compact Single-Line Evidence Row (Default) ── */
-                    <div
-                        className="rounded-lg border border-[var(--border-subtle)]/70 bg-[var(--bg-elevated)]/30 hover:bg-[var(--bg-elevated)]/50 px-3 py-1.5 flex items-center justify-between gap-2.5 text-xs transition-colors cursor-pointer"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (hasMore) setIsExpanded(true);
-                        }}
-                        title={hasMore ? 'Click to show full evidence' : undefined}
-                    >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <Terminal size={12} className="text-[var(--text-muted)] shrink-0" />
-                            <span className="text-[11px] font-semibold text-[var(--text-secondary)] shrink-0">
-                                Observed Evidence:
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--text-primary)] truncate min-w-0 select-text">
-                                {singleLinePreview}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                            {hasMore && (
-                                <button
-                                    type="button"
-                                    onClick={() => setIsExpanded(true)}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--accent-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
-                                >
-                                    <ChevronDown size={11} />
-                                    <span>Show more</span>
-                                </button>
-                            )}
-
-                            <button
-                                type="button"
-                                onClick={handleCopyEvidence}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
-                                title="Copy original scanner evidence to clipboard"
-                            >
-                                {copiedEvidence ? (
-                                    <>
-                                        <Check size={11} className="text-emerald-500" />
-                                        <span className="text-emerald-500 font-semibold">Copied!</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Copy size={11} />
-                                        <span>Copy Evidence</span>
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    /* ── Expanded Full Evidence Panel ── */
-                    <div
-                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] overflow-hidden shadow-2xs"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-elevated)]/60 border-b border-[var(--border-subtle)]">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                                <Terminal size={12} className="text-[var(--text-muted)] shrink-0" />
-                                <span className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
-                                    Observed Scanner Evidence &amp; Trace
-                                </span>
-                                {cleanLines.length > 1 && (
-                                    <span className="text-[10px] font-mono text-[var(--text-muted)] hidden sm:inline">
-                                        ({cleanLines.length} lines)
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsExpanded(false)}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--accent-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
-                                >
-                                    <ChevronUp size={11} />
-                                    <span>Show less</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setWrapEvidence((prev) => !prev)}
-                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded border transition-all cursor-pointer shadow-2xs ${
-                                        wrapEvidence
-                                            ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
-                                            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
-                                    }`}
-                                    title={wrapEvidence ? 'Disable line wrapping' : 'Wrap long lines'}
-                                >
-                                    <AlignLeft size={11} />
-                                    <span className="hidden sm:inline">{wrapEvidence ? 'Wrap' : 'No wrap'}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={handleCopyEvidence}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-all cursor-pointer shadow-2xs"
-                                    title="Copy original scanner evidence to clipboard"
-                                >
-                                    {copiedEvidence ? (
-                                        <>
-                                            <Check size={11} className="text-emerald-500" />
-                                            <span className="text-emerald-500 font-semibold">Copied!</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Copy size={11} />
-                                            <span>Copy Evidence</span>
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="p-2.5 bg-[var(--bg-card)]">
-                            <pre
-                                className={`font-mono text-[11px] leading-relaxed text-[var(--text-primary)] m-0 max-h-[300px] overflow-y-auto select-text ${
-                                    wrapEvidence ? 'whitespace-pre-wrap break-words' : 'whitespace-pre overflow-x-auto'
-                                }`}
-                                style={{
-                                    scrollbarWidth: 'thin',
-                                    scrollbarColor: 'var(--border-strong) transparent',
-                                }}
-                            >
-                                {cleanEvidence}
-                            </pre>
-                        </div>
-                    </div>
-                )
-            ) : (
-                /* ── Unobtrusive Empty State ── */
-                <div
-                    className="rounded-lg border border-[var(--border-subtle)]/60 bg-[var(--bg-elevated)]/15 px-3 py-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <Terminal size={12} className="text-[var(--text-muted)] opacity-50 shrink-0" />
-                    <span className="font-medium text-[var(--text-muted)]">
-                        Observed Evidence: <span className="opacity-70">None recorded</span>
-                    </span>
+            <div id={detailsId} className="sr-collapse sr-comfy" data-open={open} inert={!open}>
+                <div>
+                    <div className="sr-collapse-in px-5 pb-4">{opens > 0 && <ScanFindingDetails finding={finding} strict={strict} />}</div>
                 </div>
-            )}
-        </div>
+            </div>
+        </article>
     );
 }

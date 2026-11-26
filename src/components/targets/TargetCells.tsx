@@ -72,14 +72,29 @@ export function GradeBadge({ target, size = 'md' }: { target: ApiTarget; size?: 
             </span>
         );
     }
+    const R = 15.5;
+    const C = 2 * Math.PI * R;
+    const pct = Math.max(0, Math.min(100, score)) / 100;
     return (
         <span
-            className={`${dim} rounded-full grid place-items-center font-bold shrink-0 border`}
-            style={{ color: info.color, backgroundColor: info.bg, borderColor: `${info.color}55` }}
+            className={`${dim} relative grid place-items-center shrink-0 rounded-full bg-[var(--bg-card)] font-semibold tracking-tight text-[var(--text-primary)]`}
             title={`Grade ${info.grade} · score ${score}/100`}
             aria-label={`Grade ${info.grade}, score ${score} out of 100`}
         >
-            {info.grade}
+            <svg viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+                <circle cx="18" cy="18" r={R} fill="none" strokeWidth="2" stroke="var(--border-subtle)" />
+                <circle
+                    cx="18"
+                    cy="18"
+                    r={R}
+                    fill="none"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    stroke={info.color}
+                    strokeDasharray={`${C * pct} ${C}`}
+                />
+            </svg>
+            <span className="relative leading-none">{info.grade}</span>
         </span>
     );
 }

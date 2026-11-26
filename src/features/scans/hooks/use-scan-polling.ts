@@ -11,6 +11,7 @@ export type ScanStatus =
     | 'queued'
     | 'initializing'
     | 'running'
+    | 'merging'
     | 'cancelling'
     | 'completed'
     | 'failed'
@@ -105,11 +106,38 @@ export function getToolStatuses(
 }
 
 /** States where polling should continue — scan is not yet terminal. */
-const ACTIVE_STATUSES = new Set<ScanStatus>(['queued', 'initializing', 'running', 'cancelling']);
+const ACTIVE_STATUSES = new Set<ScanStatus>(['queued', 'initializing', 'running', 'merging', 'cancelling']);
 /** States that terminate polling as successful completion. */
 const COMPLETE_STATUSES = new Set<ScanStatus>(['completed']);
 /** States that terminate polling as non-success. */
 const FAILED_STATUSES = new Set<ScanStatus>(['failed', 'cancelled', 'timeout']);
+
+/** True only while a scan is genuinely in progress — drives every loader/animation. */
+export function isLiveScanStatus(status: string | null | undefined): boolean {
+    return !!status && ACTIVE_STATUSES.has(status as ScanStatus);
+}
+
+/** Lifecycle order. A response that would move a scan backwards is stale and must be ignored. */
+const STATUS_RANK: Record<ScanStatus, number> = {
+    queued: 0,
+    initializing: 1,
+    running: 2,
+    merging: 3,
+    cancelling: 4,
+    completed: 5,
+    failed: 5,
+    cancelled: 5,
+    timeout: 5,
+};
+
+/** Returns true when `next` may replace `current` (same stage or forward). */
+export function isForwardStatus(current: ScanStatus | null, next: ScanStatus): boolean {
+    if (current === null) return true;
+    const cur = STATUS_RANK[current];
+    const nxt = STATUS_RANK[next];
+    if (cur === undefined || nxt === undefined) return true;
+    return nxt >= cur;
+}
 
 interface UseScanPollingOptions {
     scanId: string | null;
@@ -135,10 +163,13 @@ export function useScanPolling({
     const onCompleteRef = useRef(onComplete);
     const onFailedRef = useRef(onFailed);
     const terminalFiredRef = useRef(false);
+    // Highest lifecycle status accepted so far — stale poll/WS responses are dropped.
+    const lastStatusRef = useRef<ScanStatus | null>(null);
 
     useEffect(() => {
         // Reset terminal callback guard when tracking a new scan
         terminalFiredRef.current = false;
+        lastStatusRef.current = null;
     }, [scanId]);
 
     useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
@@ -162,6 +193,8 @@ export function useScanPolling({
                 ...raw,
                 status: (raw.status as string).toLowerCase() as ScanStatus,
             };
+            if (!isForwardStatus(lastStatusRef.current, data.status)) return;
+            lastStatusRef.current = data.status;
             setStatus(data.status);
             setScanData(data);
             setError(null);
@@ -181,6 +214,9 @@ export function useScanPolling({
             }
         } catch (err: unknown) {
             setError(extractApiError(err, 'Failed to fetch scan status'));
+            // Scan is gone or inaccessible — retrying can never succeed, so stop instead of spinning forever.
+            const code = (err as any)?.error?.status_code ?? (err as any)?.response?.status ?? 0;
+            if (code === 404 || code === 403) stopPolling();
         }
     }, [scanId, stopPolling]);
 
@@ -195,6 +231,8 @@ export function useScanPolling({
             if (!rawStatus) return;
 
             const normalizedStatus = (rawStatus as string).toLowerCase() as ScanStatus;
+            if (!isForwardStatus(lastStatusRef.current, normalizedStatus)) return;
+            lastStatusRef.current = normalizedStatus;
 
             setScanData((prev) => {
                 const next: ScanStatusResponse = {
@@ -268,9 +306,9 @@ export function useScanPolling({
 
         // When WebSocket is connected, live progress is streamed over WS (scan:${scanId}).
         // Only run the recurring polling timer if WebSocket is offline/disconnected.
-        if (!isConnected) {
-            intervalRef.current = setInterval(fetchStatus, intervalMs);
-        }
+        // While connected, keep a slow safety-net poll so a missed terminal WS event
+        // (dropped message, reconnect gap) can never leave the UI loading forever.
+        intervalRef.current = setInterval(fetchStatus, isConnected ? Math.max(intervalMs * 4, 12000) : intervalMs);
     }, [scanId, intervalMs, isConnected, fetchStatus]);
 
     useEffect(() => {

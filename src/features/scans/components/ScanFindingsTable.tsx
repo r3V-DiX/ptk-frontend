@@ -24,7 +24,7 @@ import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
 import { type Finding } from '@/features/findings/services/findings.service';
 import { deriveExecutionSummary, coverageZeroFindingsText } from '@/lib/utils/execution-coverage';
 import { getToolDisplayName } from '@/lib/config/tools';
-import { SEV_ORDER, SEVERITY_CONFIG, type SevKey } from '@/lib/utils/severity';
+import { SEV_ORDER, SEVERITY_CONFIG, type SevKey, getEffectiveCvss } from '@/lib/utils/severity';
 
 const OWASP_TAB_ITEMS = [
     { id: 'all', label: 'All OWASP', short: 'All OWASP' },
@@ -258,7 +258,7 @@ export function ScanFindingsTable({
         // 8. CVSS Score Threshold
         if (cvssMinFilter !== 'all') {
             const min = parseFloat(cvssMinFilter);
-            list = list.filter(f => f.cvss_score != null && f.cvss_score >= min);
+            list = list.filter(f => getEffectiveCvss(f.cvss_score, f.effective_severity || f.severity) >= min);
         }
 
         // 9. Search query
@@ -294,8 +294,8 @@ export function ScanFindingsTable({
             if (rankA !== rankB) {
                 return rankA - rankB;
             }
-            const cvssA = a.cvss_score != null ? a.cvss_score : -1;
-            const cvssB = b.cvss_score != null ? b.cvss_score : -1;
+            const cvssA = getEffectiveCvss(a.cvss_score, a.effective_severity || a.severity);
+            const cvssB = getEffectiveCvss(b.cvss_score, b.effective_severity || b.severity);
             if (cvssA !== cvssB) {
                 return cvssB - cvssA;
             }
@@ -921,9 +921,9 @@ export function ScanFindingsTable({
                                 const cveList: string[] = Array.isArray(finding.cve_ids) && finding.cve_ids.length > 0
                                     ? finding.cve_ids
                                     : [];
-                                const cvss = finding.cvss_score;
                                 const isOverride = !!finding.severity_override && finding.severity_override !== finding.severity;
-                                const displaySeverity = finding.effective_severity || finding.severity;
+                                const displaySeverity = finding.effective_severity || finding.severity || 'info';
+                                const cvss = getEffectiveCvss(finding.cvss_score, displaySeverity);
                                 const occCount = finding.occurrence_count ?? 1;
 
                                 return (
@@ -983,9 +983,9 @@ export function ScanFindingsTable({
                                                     <span
                                                         className={`${columns.cvss ? 'md:hidden' : ''} text-[10px] font-mono font-bold px-1.5 py-0.2 rounded`}
                                                         style={{
-                                                            color: cvss >= 9 ? 'var(--sev-critical-text)' : cvss >= 7 ? 'var(--sev-high-text)' : cvss >= 4 ? 'var(--sev-medium-text)' : 'var(--sev-low-text)',
-                                                            backgroundColor: cvss >= 9 ? 'var(--sev-critical-bg)' : cvss >= 7 ? 'var(--sev-high-bg)' : cvss >= 4 ? 'var(--sev-medium-bg)' : 'var(--sev-low-bg)',
-                                                            border: `1px solid ${cvss >= 9 ? 'var(--sev-critical-border)' : cvss >= 7 ? 'var(--sev-high-border)' : cvss >= 4 ? 'var(--sev-medium-border)' : 'var(--sev-low-border)'}`,
+                                                            color: cvss >= 9 ? 'var(--sev-critical-text)' : cvss >= 7 ? 'var(--sev-high-text)' : cvss >= 4 ? 'var(--sev-medium-text)' : cvss > 0 ? 'var(--sev-low-text)' : 'var(--sev-info-text, var(--text-muted))',
+                                                            backgroundColor: cvss >= 9 ? 'var(--sev-critical-bg)' : cvss >= 7 ? 'var(--sev-high-bg)' : cvss >= 4 ? 'var(--sev-medium-bg)' : cvss > 0 ? 'var(--sev-low-bg)' : 'var(--sev-info-bg, rgba(59, 130, 246, 0.1))',
+                                                            border: `1px solid ${cvss >= 9 ? 'var(--sev-critical-border)' : cvss >= 7 ? 'var(--sev-high-border)' : cvss >= 4 ? 'var(--sev-medium-border)' : cvss > 0 ? 'var(--sev-low-border)' : 'var(--sev-info-border, rgba(59, 130, 246, 0.2))'}`,
                                                         }}
                                                     >
                                                         CVSS {cvss.toFixed(1)}
@@ -1052,7 +1052,7 @@ export function ScanFindingsTable({
                                                     <span
                                                         className="text-xs font-black font-mono"
                                                         style={{
-                                                            color: cvss >= 9 ? 'var(--sev-critical-text)' : cvss >= 7 ? 'var(--sev-high-text)' : cvss >= 4 ? 'var(--sev-medium-text)' : 'var(--sev-low-text)',
+                                                            color: cvss >= 9 ? 'var(--sev-critical-text)' : cvss >= 7 ? 'var(--sev-high-text)' : cvss >= 4 ? 'var(--sev-medium-text)' : cvss > 0 ? 'var(--sev-low-text)' : 'var(--sev-info-text, var(--text-muted))',
                                                         }}
                                                     >
                                                         {cvss.toFixed(1)}

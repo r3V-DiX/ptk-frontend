@@ -42,6 +42,7 @@ import { ToastProvider } from '@/contexts/toast-context';
 import { NotificationProvider } from '@/contexts/notification-context';
 import { ConsentProvider } from '@/contexts/consent-context';
 import { ConsentWall } from '@/components/consent/ConsentWall';
+import { ContextSwitchOverlay } from '@/components/shell/ContextSwitchOverlay';
 import { MiniScanTracker } from '@/components/scans/mini-tracker';
 
 export default function DashboardLayout({
@@ -50,6 +51,8 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
+    <>
+    <ContextSwitchOverlay />
     <ProtectedRoute>
       <ToastProvider>
       <ConsentProvider>
@@ -74,5 +77,6 @@ export default function DashboardLayout({
       </ConsentProvider>
       </ToastProvider>
     </ProtectedRoute>
+    </>
   );
 }

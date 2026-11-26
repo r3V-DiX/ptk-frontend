@@ -31,6 +31,7 @@ export interface AttackSurfaceTabProps {
     targetId: string;
     /** Groups aggregate child-target findings, which /intelligence does not cover. */
     isGroup?: boolean;
+    onStagedCountChange?: (count: number) => void;
 }
 
 /** Group targets: derive from the (aggregated) findings feed. */
@@ -74,7 +75,7 @@ function useGroupSurface(targetId: string, enabled: boolean) {
     return state;
 }
 
-export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTabProps) {
+export function AttackSurfaceTab({ targetId, isGroup = false, onStagedCountChange }: AttackSurfaceTabProps) {
     const { success, error: toastError } = useToast();
     const queryClient = useQueryClient();
 
@@ -92,13 +93,37 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
         try {
             const data = await targetsAPI.getAsmSummary(targetId);
             setAsmSummary(data);
+            const count = data?.staged_count ?? data?.staged_for_review;
+            if (count !== undefined && onStagedCountChange) {
+                onStagedCountChange(count);
+            }
         } catch {
             // graceful fallback if not yet initialized
         }
-    }, [targetId]);
+    }, [targetId, onStagedCountChange]);
 
     // Initial summary load
-    useEffect(() => { loadAsmSummary(); }, [loadAsmSummary]);
+    useEffect(() => {
+        let cancelled = false;
+        targetsAPI.getAsmSummary(targetId)
+            .then(data => {
+                if (cancelled) return;
+                setAsmSummary(data);
+                const count = data?.staged_count ?? data?.staged_for_review;
+                if (count !== undefined && onStagedCountChange) {
+                    onStagedCountChange(count);
+                }
+            })
+            .catch(() => {
+                // graceful fallback if not yet initialized
+            });
+        return () => { cancelled = true; };
+    }, [targetId, onStagedCountChange]);
+
+    const handleRefreshAll = useCallback(async () => {
+        await loadAsmSummary();
+        await intel.refetch();
+    }, [loadAsmSummary, intel]);
 
     // Trigger on-demand ASM discovery sweep
     const handleRunDiscovery = async () => {
@@ -109,7 +134,8 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
             });
             success('ASM Discovery Complete', `Found ${res.subdomains_found ?? 0} subdomains, ${res.cloud_buckets_found ?? 0} cloud buckets (${res.assets_created ?? 0} new).`);
             await loadAsmSummary();
-            queryClient.invalidateQueries({ queryKey: ['asm-assets-all'] });
+            await queryClient.refetchQueries({ queryKey: ['asm-assets-all'] });
+            await intel.refetch();
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Discovery sweep failed';
             toastError('Discovery Failed', msg);
@@ -142,7 +168,7 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
     const highRiskPorts = ports.filter(p => HIGH_RISK_PORTS.has(p.port));
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'ptk-fade-in 240ms ease-out both' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, animation: 'ptk-fade-in 240ms ease-out both' }}>
             <AttackSurfaceHeader host={intel.data?.target.host} />
 
             {/* ASM Overview & Continuous Sweep Banner */}
@@ -165,8 +191,8 @@ export function AttackSurfaceTab({ targetId, isGroup = false }: AttackSurfaceTab
                 targetId={targetId}
                 filterOverride={activeFilter}
                 onFilterChange={setActiveFilter}
-                onPromoteSuccess={loadAsmSummary}
-                onDismissSuccess={loadAsmSummary}
+                onPromoteSuccess={handleRefreshAll}
+                onDismissSuccess={handleRefreshAll}
                 onRunDiscovery={handleRunDiscovery}
             />
 

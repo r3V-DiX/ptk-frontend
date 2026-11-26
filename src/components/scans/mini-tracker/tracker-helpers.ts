@@ -14,7 +14,38 @@ export interface MiniTrackerScan {
   startedAt?: string | null;
   completedAt?: string | null;
   durationSeconds?: number | null;
+  createdAt?: string | null;
 }
+
+export type BulkTrackerState = 'running' | 'done' | 'partial' | 'failed' | 'cancelled';
+export type TargetRowState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+
+export interface MiniTrackerTarget {
+  id: string;
+  host: string;
+  state: TargetRowState;
+}
+
+export interface MiniTrackerBulk {
+  kind: 'bulk';
+  id: string;
+  state: BulkTrackerState;
+  rawStatus: string;
+  targetCount: number;
+  completedTargets: number;
+  failedTargets: number;
+  tools: string;
+  pct: number;
+  activity: string;
+  elapsed: string;
+  error?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  createdAt?: string | null;
+  pendingTargets: string[];
+}
+
+export const MAX_TARGET_ROWS = 50;
 
 export function cleanHost(target: string): string {
   if (!target) return 'target';
@@ -156,6 +187,7 @@ export function transformScan(scan: {
   started_at?: string | null;
   completed_at?: string | null;
   duration_seconds?: number | null;
+  created_at?: string | null;
   progress?: { percent?: number; current_tool?: string | null; completed_tools?: number; total_tools?: number } | null;
 }): MiniTrackerScan {
   const state = mapRawState(scan.status);
@@ -184,5 +216,151 @@ export function transformScan(scan: {
     startedAt: scan.started_at,
     completedAt: scan.completed_at,
     durationSeconds: scan.duration_seconds,
+    createdAt: scan.created_at,
   };
+}
+
+export function summarizeTools(tools: string[]): string {
+  const names = tools.map((t) => TOOL_NAMES[t.toLowerCase()] || t);
+  if (names.length === 0) return 'Bulk scan';
+  if (names.length <= 2) return names.join(' · ');
+  return `${names[0]} +${names.length - 1}`;
+}
+
+export function mapBulkState(
+  status: string,
+  completed: number,
+  failed: number,
+  total: number
+): BulkTrackerState {
+  const s = (status || '').toLowerCase();
+  if (s === 'cancelled' || s === 'canceled') return 'cancelled';
+  if (s !== 'completed' && s !== 'failed' && s !== 'timeout' && s !== 'error') return 'running';
+  if (failed === 0) return s === 'completed' ? 'done' : 'failed';
+  if (completed === 0 || failed >= total) return 'failed';
+  return 'partial';
+}
+
+export function mapChildState(status: string): TargetRowState {
+  const s = (status || '').toLowerCase();
+  if (s === 'completed') return 'done';
+  if (s === 'failed' || s === 'timeout' || s === 'error') return 'failed';
+  if (s === 'cancelled' || s === 'canceled') return 'cancelled';
+  if (s === 'queued' || s === 'pending') return 'queued';
+  return 'running';
+}
+
+const TARGET_STATE_ORDER: Record<TargetRowState, number> = {
+  running: 0,
+  failed: 1,
+  queued: 2,
+  cancelled: 3,
+  done: 4,
+};
+
+export function buildTargetRows(
+  children: Array<{ id: string; target: string; status: string }>,
+  pendingTargets: string[]
+): { rows: MiniTrackerTarget[]; total: number } {
+  const seen = new Set(children.map((c) => cleanHost(c.target)));
+  const rows: MiniTrackerTarget[] = children.map((c) => ({
+    id: c.id,
+    host: cleanHost(c.target),
+    state: mapChildState(c.status),
+  }));
+  for (const target of pendingTargets) {
+    const host = cleanHost(target);
+    if (seen.has(host)) continue;
+    seen.add(host);
+    rows.push({ id: `pending:${host}`, host, state: 'queued' });
+  }
+  rows.sort((a, b) => TARGET_STATE_ORDER[a.state] - TARGET_STATE_ORDER[b.state]);
+  return { rows: rows.slice(0, MAX_TARGET_ROWS), total: rows.length };
+}
+
+export function deriveBulkActivity(
+  state: BulkTrackerState,
+  rawStatus: string,
+  completed: number,
+  failed: number,
+  total: number,
+  elapsed: string,
+  error?: string | null
+): string {
+  const finished = completed + failed;
+  if (state === 'running') {
+    if (rawStatus.toLowerCase() === 'queued') return 'Queued for execution';
+    return `${finished} of ${total} targets done`;
+  }
+  if (state === 'done') return `${total} of ${total} targets completed in ${elapsed}`;
+  if (state === 'partial') return `${completed} completed, ${failed} failed of ${total} targets`;
+  if (state === 'cancelled') return `Cancelled after ${finished} of ${total} targets`;
+  return error || `All ${total} targets failed`;
+}
+
+export function transformBulk(bulk: {
+  id: string;
+  status: string;
+  total_targets: number;
+  completed_targets: number;
+  failed_targets: number;
+  progress_percent?: number;
+  tools?: string[];
+  targets?: string[];
+  error?: string | null;
+  created_at?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}): MiniTrackerBulk {
+  const total = Math.max(0, bulk.total_targets || 0);
+  const completed = bulk.completed_targets || 0;
+  const failed = bulk.failed_targets || 0;
+  const state = mapBulkState(bulk.status, completed, failed, total);
+  const elapsed = deriveElapsed(
+    bulk.started_at,
+    bulk.completed_at,
+    null,
+    state === 'running' ? 'running' : 'done'
+  );
+  const derivedPct = total > 0 ? Math.round(((completed + failed) / total) * 100) : 0;
+  const pct = state === 'done' ? 100 : (bulk.progress_percent ?? derivedPct);
+
+  return {
+    kind: 'bulk',
+    id: bulk.id,
+    state,
+    rawStatus: bulk.status,
+    targetCount: total,
+    completedTargets: completed,
+    failedTargets: failed,
+    tools: summarizeTools(bulk.tools ?? []),
+    pct: Math.min(100, Math.max(0, pct)),
+    activity: deriveBulkActivity(state, bulk.status, completed, failed, total, elapsed, bulk.error),
+    elapsed,
+    error: bulk.error,
+    startedAt: bulk.started_at,
+    completedAt: bulk.completed_at,
+    createdAt: bulk.created_at,
+    pendingTargets: (bulk.targets ?? []).slice(0, MAX_TARGET_ROWS * 4),
+  };
+}
+
+export function keepProgressMonotonic(next: MiniTrackerBulk, prev?: MiniTrackerBulk): MiniTrackerBulk {
+  if (!prev || next.state !== 'running' || prev.state !== 'running' || next.pct >= prev.pct) return next;
+  return { ...next, pct: prev.pct };
+}
+
+export function compareByCreatedDesc(
+  a: { createdAt?: string | null },
+  b: { createdAt?: string | null }
+): number {
+  const ta = (a.createdAt ? Date.parse(a.createdAt) : 0) || 0;
+  const tb = (b.createdAt ? Date.parse(b.createdAt) : 0) || 0;
+  return tb - ta;
+}
+
+export type MiniTrackerItem = MiniTrackerScan | MiniTrackerBulk;
+
+export function isBulkItem(item: MiniTrackerItem): item is MiniTrackerBulk {
+  return 'kind' in item && item.kind === 'bulk';
 }

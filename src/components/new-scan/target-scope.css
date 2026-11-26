@@ -1,0 +1,5000 @@
+/* Path: src/components/new-scan/target-scope.css */
+/* 100% Exact Styles from pentoolkit-target-scope.html scoped to Pentoolkit Target Scope */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ── Unified Viewport-Fit New Scan Shell ── */
+/* Shell-level layout normalization to prevent page-level vertical scrollbar */
+html:has(.ptk-new-scan-shell) .app-shell-content,
+body:has(.ptk-new-scan-shell) .app-shell-content {
+  padding-top: clamp(8px, 1.2vh, 12px) !important;
+  padding-bottom: clamp(8px, 1.2vh, 12px) !important;
+  box-sizing: border-box;
+}
+
+@media (min-width: 981px) and (min-height: 580px) {
+  html:has(.ptk-new-scan-shell) #main-content,
+  body:has(.ptk-new-scan-shell) #main-content {
+    overflow-y: hidden !important;
+  }
+}
+
+.ptk-new-scan-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--topnav-height, 64px) - clamp(16px, 2.4vh, 24px));
+  max-height: calc(100vh - var(--topnav-height, 64px) - clamp(16px, 2.4vh, 24px));
+  min-height: 0;
+  width: 100%;
+  gap: clamp(8px, 1.1vh, 12px);
+  box-sizing: border-box;
+}
+
+@supports (height: 100dvh) {
+  .ptk-new-scan-shell {
+    height: calc(100dvh - var(--topnav-height, 64px) - clamp(16px, 2.4vh, 24px));
+    max-height: calc(100dvh - var(--topnav-height, 64px) - clamp(16px, 2.4vh, 24px));
+  }
+}
+
+.ptk-new-scan-header-slot {
+  flex: none;
+}
+.ptk-new-scan-header-slot .ptk-target-scope .top {
+  margin-bottom: 0;
+}
+
+.ptk-new-scan-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.ptk-new-scan-stage > .ptk-target-scope {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.ptk-target-scope {
+  --bg: #f5f6fa;
+  --surface: #fff;
+  --s2: #f8f9fc;
+  --line: #e6e8f0;
+  --line2: #eef0f6;
+  --text: #14172b;
+  --mute: #667089;
+  --faint: #9aa1b6;
+  --brand: #4f46e5;
+  --soft: #eef0ff;
+  --ok: #0f9d6b;
+  --bad: #d92d3a;
+  --warn: #c77716;
+  --shadow: 0 1px 2px rgba(20,23,43,.04), 0 8px 24px -14px rgba(20,23,43,.12);
+  --ease: cubic-bezier(.22,.8,.3,1);
+  --H: 100%;
+  color-scheme: light;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Dark theme tokens */
+:root[data-theme="dark"] .ptk-target-scope,
+html.dark .ptk-target-scope,
+body.dark .ptk-target-scope,
+.dark .ptk-target-scope {
+  --bg: #0d0f1b;
+  --surface: #14172a;
+  --s2: #191d33;
+  --line: #262b45;
+  --line2: #1e2339;
+  --text: #eceefa;
+  --mute: #98a0bb;
+  --faint: #646c8a;
+  --soft: #1e2247;
+  --shadow: 0 8px 24px -14px rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) .ptk-target-scope {
+    --bg: #0d0f1b;
+    --surface: #14172a;
+    --s2: #191d33;
+    --line: #262b45;
+    --line2: #1e2339;
+    --text: #eceefa;
+    --mute: #98a0bb;
+    --faint: #646c8a;
+    --soft: #1e2247;
+    --shadow: 0 8px 24px -14px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+}
+
+.ptk-target-scope * {
+  box-sizing: border-box;
+}
+
+.ptk-target-scope button,
+.ptk-target-scope input,
+.ptk-target-scope textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.ptk-target-scope button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+.ptk-target-scope :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.ptk-target-scope .mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.ptk-target-scope .ico {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.ptk-target-scope .rv {
+  animation: ptk_rv .7s var(--ease) var(--d, 0ms) backwards;
+}
+@keyframes ptk_rv {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.ptk-target-scope .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(10px, 1.4vh, 16px);
+}
+
+.ptk-target-scope h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -.025em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ── Unified Top Navigation & Stepper Header ── */
+.ptk-target-scope .top .hl,
+.ptk-target-scope .hl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ptk-target-scope .steps {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ptk-target-scope .stp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--mute);
+  transition: all .25s var(--ease);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ptk-target-scope .stp:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.ptk-target-scope .stp.done {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: var(--soft);
+}
+
+.ptk-target-scope .stp.done:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--brand);
+}
+
+.ptk-target-scope .stp.cur {
+  color: var(--text);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
+  cursor: default;
+}
+
+.ptk-target-scope .stp .ico {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+
+.ptk-target-scope .stp i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.ptk-target-scope .stp span {
+  font-weight: 500;
+  color: inherit;
+}
+.ptk-target-scope .stp .step-idx {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+.ptk-target-scope .seg {
+  position: relative;
+  display: inline-flex;
+  padding: 3px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ptk-target-scope .seg button {
+  position: relative;
+  z-index: 1;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  color: var(--mute);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: color .3s;
+}
+
+.ptk-target-scope .seg button[aria-pressed=true] {
+  color: #fff;
+}
+
+.ptk-target-scope .seg button:not([aria-pressed=true]):hover {
+  color: var(--text);
+}
+
+.ptk-target-scope .seg .pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 9px;
+  background: var(--brand);
+  box-shadow: 0 4px 12px -4px var(--brand);
+  transition: transform .45s var(--ease), width .45s var(--ease);
+}
+
+/* Query container for the two-column layout: sizes against real content width (after sidebar/padding), not the viewport */
+.ptk-target-scope .cols-host {
+  container-type: inline-size;
+  container-name: cols;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ptk-target-scope .cols-host > .cols {
+  min-width: 0;
+}
+
+/* Left column is a query container for its own inner grids (pairs, module grids, table columns) */
+.ptk-target-scope .cols #L {
+  container-type: inline-size;
+  container-name: scope-left;
+}
+
+.ptk-target-scope .cols,
+.ptk-target-scope .main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(280px, 0.92fr);
+  gap: clamp(12px, 1.4vw, 18px);
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.ptk-target-scope .cols.preset-step-cols {
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.ptk-target-scope .cols.preset-step-cols #L,
+.ptk-target-scope .cols.preset-step-cols #R {
+  height: 100%;
+  min-height: 0;
+}
+.ptk-target-scope .cols.preset-step-cols .pbody {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+}
+
+.ptk-target-scope .card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: clamp(12px, 1.5vh, 18px);
+  transition: box-shadow .35s var(--ease), border-color .3s;
+}
+
+.ptk-target-scope .card:hover {
+  border-color: color-mix(in srgb, var(--brand) 22%, var(--line));
+  box-shadow: 0 1px 2px rgba(20,23,43,.04), 0 16px 36px -18px rgba(20,23,43,.2);
+}
+
+.ptk-target-scope #R {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+.ptk-target-scope .pbody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 9px);
+}
+
+.ptk-target-scope .ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(6px, 1vh, 10px);
+  flex: none;
+}
+
+.ptk-target-scope .ttl {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.ptk-target-scope .ttl h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -.01em;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ptk-target-scope .ttl p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.ptk-target-scope .gi {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.ptk-target-scope .act {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ptk-target-scope .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 500;
+  color: var(--text);
+  transition: transform .2s var(--ease), border-color .2s, color .2s;
+}
+
+.ptk-target-scope .btn:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.ptk-target-scope .btn:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+.ptk-target-scope .btn:hover .up {
+  animation: ptk_bob .6s var(--ease);
+}
+@keyframes ptk_bob {
+  40% {
+    transform: translateY(-3px);
+  }
+}
+
+.ptk-target-scope .tbox {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: clamp(9px, 1.2vh, 12px) 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--s2);
+  overflow: hidden;
+  flex: none;
+  transition: border-color .25s, box-shadow .3s, background .25s;
+}
+.ptk-target-scope .tbox:hover:not(:focus-within):not(.err) {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+}
+.ptk-target-scope .tbox::after {
+  display: none;
+}
+.ptk-target-scope .tbox:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+.ptk-target-scope .tbox.err {
+  border-color: var(--bad);
+}
+.ptk-target-scope .tbox.err:focus-within {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 14%, transparent);
+}
+.ptk-target-scope .tbox:has(textarea:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.ptk-target-scope .tbox > .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+  margin-top: 5px;
+  transition: color .3s;
+}
+.ptk-target-scope .tbox:focus-within > .ico {
+  color: var(--brand);
+}
+
+.ptk-target-scope textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+  resize: none;
+  padding: 0;
+  font: 500 14.5px/28px 'JetBrains Mono', monospace;
+  color: var(--text);
+  transition: height .5s var(--ease);
+}
+.ptk-target-scope .tbox textarea,
+.ptk-target-scope .tbox textarea:focus,
+.ptk-target-scope .tbox textarea:focus-visible {
+  outline: none;
+  outline-offset: 0;
+  border: 0;
+  box-shadow: none;
+}
+.ptk-target-scope .tbox textarea:disabled {
+  cursor: not-allowed;
+  color: var(--faint);
+}
+.ptk-target-scope .single textarea {
+  height: 28px;
+  white-space: pre;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.ptk-target-scope .single textarea::-webkit-scrollbar {
+  display: none;
+}
+.ptk-target-scope .multi textarea {
+  height: clamp(68px, 10vh, 100px);
+  overflow: auto;
+}
+.ptk-target-scope textarea::placeholder {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.ptk-target-scope .tag {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  font: 500 11.5px 'JetBrains Mono', monospace;
+  background: var(--soft);
+  color: var(--brand);
+  white-space: nowrap;
+  margin-top: 2px;
+  transition: opacity .3s, transform .3s var(--ease);
+}
+.ptk-target-scope .tag.hide {
+  opacity: 0;
+  transform: scale(.85);
+  pointer-events: none;
+  position: absolute;
+  right: 16px;
+}
+
+.ptk-target-scope .hint {
+  margin: 5px 2px 0;
+  font-size: 11.5px;
+  color: var(--faint);
+  flex: none;
+}
+
+.ptk-target-scope .stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: clamp(6px, 1vh, 10px);
+  font-size: 12px;
+  color: var(--mute);
+  flex: none;
+}
+.ptk-target-scope .stats span {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.ptk-target-scope .stats i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.ptk-target-scope .stats b {
+  color: var(--text);
+  font-weight: 600;
+  display: inline-block;
+}
+.ptk-target-scope .stats .v i {
+  background: var(--ok);
+}
+.ptk-target-scope .stats .i i {
+  background: var(--bad);
+}
+.ptk-target-scope .stats .d i {
+  background: var(--warn);
+}
+
+.ptk-target-scope .bump {
+  animation: ptk_bump .4s var(--ease);
+}
+@keyframes ptk_bump {
+  40% {
+    transform: translateY(-3px);
+    color: var(--brand);
+  }
+}
+
+.ptk-target-scope .lk {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--brand);
+  transition: background .2s;
+}
+.ptk-target-scope .lk:hover:not(:disabled) {
+  background: var(--soft);
+}
+.ptk-target-scope .lk:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.ptk-target-scope .cw {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .45s var(--ease);
+  flex: none;
+}
+.ptk-target-scope .cw.on {
+  grid-template-rows: 1fr;
+}
+.ptk-target-scope .cw > div {
+  overflow: hidden;
+}
+
+.ptk-target-scope .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 92px;
+  overflow: auto;
+  padding-top: 12px;
+}
+.ptk-target-scope .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ptk-target-scope .chip em {
+  font: 500 10.5px 'Inter', sans-serif;
+  font-style: normal;
+  color: var(--mute);
+}
+.ptk-target-scope .chip button {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  color: var(--faint);
+  display: grid;
+  place-items: center;
+  transition: all .2s;
+}
+.ptk-target-scope .chip button:hover {
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+  color: var(--bad);
+}
+.ptk-target-scope .chip button .ico {
+  width: 12px;
+  height: 12px;
+}
+.ptk-target-scope .chip.x {
+  border-color: color-mix(in srgb, var(--bad) 50%, transparent);
+  color: var(--bad);
+}
+.ptk-target-scope .chip.x em {
+  color: var(--bad);
+}
+.ptk-target-scope .chip.in {
+  animation: ptk_cin .4s var(--ease);
+}
+@keyframes ptk_cin {
+  from {
+    opacity: 0;
+    transform: scale(.85);
+    max-width: 0;
+  }
+  to {
+    max-width: 340px;
+  }
+}
+.ptk-target-scope .chip.out {
+  animation: ptk_cout .24s var(--ease) forwards;
+}
+@keyframes ptk_cout {
+  to {
+    opacity: 0;
+    transform: scale(.85);
+    max-width: 0;
+    padding: 0;
+    border-width: 0;
+    margin-right: -6px;
+  }
+}
+
+.ptk-target-scope .inv {
+  margin-top: clamp(8px, 1.2vh, 14px);
+  padding-top: clamp(8px, 1.2vh, 14px);
+  border-top: 1px solid var(--line);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ptk-target-scope .ih {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  flex: none;
+}
+.ptk-target-scope .ih h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  flex: 1;
+  min-width: 150px;
+}
+.ptk-target-scope .ih h3 small {
+  font-weight: 500;
+  color: var(--mute);
+  margin-left: 6px;
+  font-size: 12.5px;
+}
+.ptk-target-scope .sel {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 500 12px 'JetBrains Mono', monospace;
+  color: var(--mute);
+}
+
+.ptk-target-scope .ft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  flex: none;
+}
+.ptk-target-scope .tabs {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+}
+.ptk-target-scope .tabs button {
+  position: relative;
+  z-index: 1;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mute);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  transition: color .25s;
+}
+.ptk-target-scope .tabs button em {
+  font: 500 11px 'JetBrains Mono', monospace;
+  font-style: normal;
+  color: var(--faint);
+  transition: color .25s;
+}
+.ptk-target-scope .tabs button[aria-pressed=true] {
+  color: var(--text);
+}
+.ptk-target-scope .tabs button[aria-pressed=true] em {
+  color: var(--brand);
+}
+.ptk-target-scope .tabs .tp {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(20,23,43,.16);
+  transition: transform .4s var(--ease), width .4s var(--ease);
+}
+
+.ptk-target-scope .srch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--s2);
+  width: 250px;
+  transition: all .25s var(--ease);
+}
+.ptk-target-scope .srch:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+  width: 290px;
+}
+.ptk-target-scope .srch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+  color: var(--text);
+}
+.ptk-target-scope .srch .ico {
+  color: var(--faint);
+  width: 15px;
+  height: 15px;
+}
+.ptk-target-scope .srch kbd {
+  font: 500 11px 'JetBrains Mono', monospace;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 6px;
+  line-height: 18px;
+  background: var(--surface);
+}
+.ptk-target-scope .sx {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  transition: all .2s;
+}
+.ptk-target-scope .sx:hover {
+  background: var(--line2);
+  color: var(--text);
+}
+.ptk-target-scope .sx .ico {
+  width: 12px;
+  height: 12px;
+}
+.ptk-target-scope .sx[hidden],
+.ptk-target-scope .srch kbd[hidden] {
+  display: none;
+}
+
+.ptk-target-scope .tbl {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+.ptk-target-scope .th,
+.ptk-target-scope .ar,
+.ptk-target-scope .sk {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.7fr) 74px 114px 92px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 10px;
+}
+.ptk-target-scope .th {
+  height: 32px;
+  flex: none;
+  background: var(--s2);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mute);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 2;
+  transition: box-shadow .3s;
+}
+.ptk-target-scope .tbl.shd .th {
+  box-shadow: 0 8px 14px -10px rgba(20,23,43,.3);
+}
+.ptk-target-scope .sb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  width: max-content;
+  transition: color .2s, background .2s;
+}
+.ptk-target-scope .sb:hover {
+  color: var(--text);
+  background: var(--line2);
+}
+.ptk-target-scope .sb .sa {
+  width: 12px;
+  height: 12px;
+  opacity: .3;
+  transition: transform .35s var(--ease), opacity .25s;
+}
+.ptk-target-scope .sb[data-a=true] {
+  color: var(--brand);
+}
+.ptk-target-scope .sb[data-a=true] .sa {
+  opacity: 1;
+}
+.ptk-target-scope .sb[data-d="-1"] .sa {
+  transform: rotate(180deg);
+}
+
+.ptk-target-scope .hcw {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  transition: background .2s;
+}
+.ptk-target-scope .hcw:hover:not(:disabled) {
+  background: var(--line2);
+}
+.ptk-target-scope .hcw:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.ptk-target-scope .rows {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+  position: relative;
+}
+.ptk-target-scope .ar {
+  width: 100%;
+  height: clamp(36px, 4.4vh, 42px);
+  text-align: left;
+  border-bottom: 1px solid var(--line2);
+  position: relative;
+  transition: background .25s;
+}
+.ptk-target-scope .ar[hidden],
+.ptk-target-scope .sk[hidden],
+.ptk-target-scope .none[hidden] {
+  display: none;
+}
+.ptk-target-scope .ar:hover {
+  background: var(--s2);
+}
+.ptk-target-scope .ar:focus-visible {
+  outline-offset: -2px;
+}
+.ptk-target-scope .ar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--brand);
+  transform: scaleY(0);
+  transition: transform .3s var(--ease);
+}
+.ptk-target-scope .ar[aria-checked=true] {
+  background: var(--soft);
+}
+.ptk-target-scope .ar[aria-checked=true]::before {
+  transform: scaleY(1);
+}
+
+.ptk-target-scope .cb {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--faint);
+  display: grid;
+  place-items: center;
+  transition: background .25s, border-color .25s;
+}
+.ptk-target-scope .cb svg {
+  width: 11px;
+  height: 11px;
+  stroke: #fff;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset .35s var(--ease) .05s;
+}
+.ptk-target-scope .cb .mi {
+  position: absolute;
+  width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.ptk-target-scope .ar {
+  padding-left: 14px;
+}
+.ptk-target-scope .ar:hover .cb,
+.ptk-target-scope .hcw:hover:not(:disabled) .cb {
+  border-color: var(--brand);
+}
+.ptk-target-scope .ar[aria-checked=true] .cb,
+.ptk-target-scope .hcw[aria-checked=true] .cb,
+.ptk-target-scope .hcw[aria-checked=mixed] .cb {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.ptk-target-scope .ar[aria-checked=true] .cb {
+  animation: ptk_pop .3s var(--ease);
+}
+@keyframes ptk_pop {
+  50% {
+    transform: scale(1.18);
+  }
+}
+.ptk-target-scope .ar[aria-checked=true] .cb svg,
+.ptk-target-scope .hcw[aria-checked=true] .cb svg {
+  stroke-dashoffset: 0;
+}
+.ptk-target-scope .hcw[aria-checked=mixed] .mi {
+  opacity: 1;
+}
+
+.ptk-target-scope .as {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.ptk-target-scope .as b {
+  font: 500 13px 'JetBrains Mono', monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.ptk-target-scope .as small {
+  font-size: 11.5px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptk-target-scope .ty {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 500 11px 'JetBrains Mono', monospace;
+  color: var(--mute);
+  width: max-content;
+}
+.ptk-target-scope .vs {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ok);
+}
+.ptk-target-scope .vs.no {
+  color: var(--warn);
+}
+.ptk-target-scope .vs.is-link {
+  cursor: pointer;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, text-decoration-color 0.15s ease;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+}
+.ptk-target-scope .vs.is-link:hover {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  text-decoration-color: currentColor;
+}
+.ptk-target-scope .vs.is-link:focus-visible {
+  outline: 2px solid var(--warn);
+  outline-offset: 1px;
+}
+.ptk-target-scope .vs .ico {
+  width: 14px;
+  height: 14px;
+}
+.ptk-target-scope .ls {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.ptk-target-scope .sk {
+  height: 46px;
+  border-bottom: 1px solid var(--line2);
+}
+.ptk-target-scope .sk i {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--line2), var(--line), var(--line2));
+  background-size: 200% 100%;
+  animation: ptk_shm 1.2s linear infinite;
+}
+
+.ptk-target-scope .none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 26px 16px;
+  text-align: center;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+.ptk-target-scope .none b {
+  color: var(--text);
+  font-size: 13.5px;
+}
+.ptk-target-scope .none .ico {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 4px;
+}
+
+/* Right: Scope Map and Scope Intelligence */
+.ptk-target-scope .rp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
+  white-space: nowrap;
+  transition: all .4s var(--ease);
+}
+.ptk-target-scope .rp i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.ptk-target-scope [data-s=empty] {
+  --c: var(--faint);
+}
+.ptk-target-scope [data-s=validating] {
+  --c: var(--brand);
+}
+.ptk-target-scope [data-s=ready] {
+  --c: var(--ok);
+}
+.ptk-target-scope [data-s=error] {
+  --c: var(--bad);
+}
+.ptk-target-scope [data-s=need2] {
+  --c: var(--warn);
+}
+.ptk-target-scope [data-s=validating] .rp i {
+  animation: ptk_blink 1s ease-in-out infinite;
+}
+@keyframes ptk_blink {
+  50% {
+    opacity: .25;
+  }
+}
+
+.ptk-target-scope .map {
+  position: relative;
+  flex: 0 0 auto;
+  height: clamp(130px, 17vh, 165px);
+  min-height: 120px;
+  max-height: 170px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--s2);
+  background-image: radial-gradient(color-mix(in srgb, var(--faint) 38%, transparent) 1px, transparent 1.3px);
+  background-size: 16px 16px;
+  overflow: hidden;
+}
+.ptk-target-scope .map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ptk-target-scope .mt {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  font: 600 11.5px 'Inter', sans-serif;
+  color: var(--mute);
+}
+.ptk-target-scope .mchip {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: var(--soft);
+  color: var(--brand);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: all .4s var(--ease);
+}
+.ptk-target-scope .mchip.on {
+  opacity: 1;
+  transform: none;
+}
+.ptk-target-scope .mchip .ico {
+  width: 13px;
+  height: 13px;
+}
+.ptk-target-scope .mempty {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--faint);
+  transition: opacity .4s;
+}
+.ptk-target-scope .mempty.off {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ptk-target-scope .rg {
+  fill: none;
+  stroke: var(--line);
+  stroke-dasharray: 3 6;
+  animation: ptk_dash 40s linear infinite;
+}
+.ptk-target-scope .lp {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 5;
+  opacity: 0;
+  transition: opacity .5s;
+  animation: ptk_dash 6s linear infinite;
+}
+.ptk-target-scope .sch .lp {
+  opacity: .55;
+}
+@keyframes ptk_dash {
+  to {
+    stroke-dashoffset: -200;
+  }
+}
+
+.ptk-target-scope .hubc {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.ptk-target-scope .hrt {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4;
+}
+.ptk-target-scope .hr {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke: var(--c);
+  transform: rotate(-90deg);
+  transform-origin: 180px 118px;
+  stroke-dasharray: 0 283;
+  transition: stroke-dasharray .9s var(--ease), stroke .4s;
+}
+.ptk-target-scope .hc {
+  font: 700 24px 'Inter', sans-serif;
+  fill: var(--text);
+  text-anchor: middle;
+}
+.ptk-target-scope .hl {
+  font: 500 9px 'JetBrains Mono', monospace;
+  fill: var(--mute);
+  text-anchor: middle;
+}
+.ptk-target-scope .ln {
+  stroke: var(--brand);
+  stroke-width: 1.2;
+  opacity: .4;
+}
+.ptk-target-scope .ln.bad {
+  stroke: var(--bad);
+  stroke-dasharray: 3 3;
+}
+.ptk-target-scope .nc {
+  fill: var(--brand);
+  stroke: var(--surface);
+  stroke-width: 2;
+  transition: stroke .2s;
+}
+.ptk-target-scope .nd:hover .nc {
+  stroke: var(--brand);
+}
+.ptk-target-scope .nd.bad .nc {
+  fill: var(--surface);
+  stroke: var(--bad);
+  fill-opacity: 1 !important;
+}
+.ptk-target-scope .nd.more .nc {
+  fill: var(--surface);
+  stroke: var(--brand);
+  stroke-dasharray: 3 2;
+  fill-opacity: 1 !important;
+}
+.ptk-target-scope .nt {
+  font: 600 8.5px 'JetBrains Mono', monospace;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.ptk-target-scope .nd.bad .nt {
+  fill: var(--bad);
+}
+.ptk-target-scope .nd.more .nt {
+  fill: var(--brand);
+}
+.ptk-target-scope .nl {
+  font: 500 8.5px 'JetBrains Mono', monospace;
+  fill: var(--mute);
+  text-anchor: middle;
+  transition: opacity .25s;
+}
+.ptk-target-scope .many .nl {
+  opacity: 0;
+}
+.ptk-target-scope .many .nd:hover .nl {
+  opacity: 1;
+}
+.ptk-target-scope .pl {
+  fill: var(--ok);
+}
+.ptk-target-scope .sweep {
+  opacity: 0;
+  transform-origin: 180px 118px;
+  transition: opacity .3s;
+}
+.ptk-target-scope .sweep path {
+  fill: var(--brand);
+  opacity: .18;
+}
+.ptk-target-scope .vd .sweep {
+  opacity: 1;
+  animation: ptk_spin .9s linear infinite;
+}
+@keyframes ptk_spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ptk-target-scope .ping {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ptk-target-scope .ping.go {
+  animation: ptk_ping 1.1s var(--ease);
+}
+@keyframes ptk_ping {
+  from {
+    opacity: .6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+.ptk-target-scope #R .sec,
+.ptk-target-scope .sec {
+  margin-top: clamp(6px, 1vh, 8px);
+  padding-top: clamp(6px, 1vh, 8px);
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+.ptk-target-scope .sec h4 {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.ptk-target-scope .tb {
+  display: flex;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--line2);
+  gap: 2px;
+}
+.ptk-target-scope .tb i {
+  display: block;
+  flex: 0 0 0;
+  flex-grow: 0;
+  min-width: 0;
+  background: var(--brand);
+  transition: flex-grow .8s var(--ease);
+}
+.ptk-target-scope .lg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  margin-top: 5px;
+}
+.ptk-target-scope .lg div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--mute);
+  transition: opacity .3s;
+}
+.ptk-target-scope .lg div.z {
+  opacity: .45;
+}
+.ptk-target-scope .lg i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+.ptk-target-scope .lg b {
+  margin-left: auto;
+  color: var(--text);
+  font: 600 11px 'JetBrains Mono', monospace;
+}
+
+.ptk-target-scope .sc {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+  margin-top: clamp(8px, 1.2vh, 10px);
+}
+.ptk-target-scope .sc::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--c);
+  transition: background .4s;
+}
+.ptk-target-scope .sc .gi {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  color: var(--c);
+  transition: all .4s;
+}
+.ptk-target-scope .sc b {
+  display: block;
+  font-size: 12px;
+  color: var(--text);
+}
+.ptk-target-scope .sc span {
+  font-size: 11px;
+  color: var(--mute);
+}
+.ptk-target-scope .busy .sc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--brand) 12%, transparent) 50%, transparent 70%);
+  animation: ptk_sh 1.1s linear infinite;
+}
+@keyframes ptk_sh {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.ptk-target-scope .bd {
+  list-style: none;
+  margin: clamp(8px, 1.2vh, 12px) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ptk-target-scope .bd li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  animation: ptk_rv .6s var(--ease) var(--d, 0s) backwards;
+}
+.ptk-target-scope .bd .ico {
+  color: var(--brand);
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Unified Bottom Bar (Fixed flex item in shell) ── */
+.ptk-target-scope-bar {
+  flex: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(6px, 1vh, 8px) 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px -12px rgba(13,15,28,.25);
+  z-index: 30;
+  animation: ptk_up .8s .4s var(--ease) backwards;
+}
+@keyframes ptk_up {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
+.ptk-target-scope-bar .rd {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.ptk-target-scope-bar .rd .rp {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.ptk-target-scope-bar .fr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ptk-target-scope-bar .btn {
+  height: clamp(34px, 4vh, 38px);
+  font-size: 13px;
+  padding: 0 14px;
+}
+
+.ptk-target-scope-bar .go {
+  position: relative;
+  height: clamp(38px, 4.5vh, 42px);
+  padding: 0 20px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 600;
+  font-size: 13.5px;
+  background: var(--brand);
+  box-shadow: 0 8px 20px -8px var(--brand);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform .25s var(--ease), box-shadow .3s, opacity .3s;
+  cursor: pointer;
+}
+.ptk-target-scope-bar .go::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.ptk-target-scope-bar .go:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px var(--brand);
+}
+.ptk-target-scope-bar .go:hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform .8s var(--ease);
+}
+.ptk-target-scope-bar .go:active:not(:disabled) {
+  transform: scale(.98);
+}
+.ptk-target-scope-bar .go .ico {
+  transition: transform .25s var(--ease);
+  width: 16px;
+  height: 16px;
+}
+.ptk-target-scope-bar .go:hover:not(:disabled) .ico {
+  transform: translateX(3px);
+}
+.ptk-target-scope-bar .go:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.ptk-target-scope-bar .go.flash {
+  animation: ptk_fl .8s var(--ease);
+}
+@keyframes ptk_fl {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 50%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+
+/* ── Responsive breakpoints ── */
+@media (max-width: 980px) {
+  .ptk-target-scope .cols {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .ptk-target-scope .card {
+    overflow: visible;
+  }
+  .ptk-target-scope #R {
+    overflow: visible;
+  }
+  .ptk-target-scope .map {
+    flex: none;
+    height: 270px;
+  }
+  .ptk-target-scope .inv,
+  .ptk-target-scope .tbl {
+    flex: none;
+  }
+  .ptk-target-scope .rows {
+    flex: none;
+    max-height: 240px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ptk-target-scope h1 {
+    font-size: 22px;
+  }
+  .ptk-target-scope .card {
+    padding: 16px;
+  }
+  .ptk-target-scope .srch {
+    width: 100%;
+  }
+  .ptk-target-scope-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ptk-target-scope-bar .rd {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .ptk-target-scope-bar .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .ptk-target-scope-bar .fr {
+    flex: 2;
+    display: flex;
+    gap: 8px;
+  }
+  .ptk-target-scope-bar .go {
+    flex: 2;
+    justify-content: center;
+  }
+  .ptk-target-scope .lg {
+    grid-template-columns: 1fr;
+  }
+  .ptk-target-scope .th,
+  .ptk-target-scope .ar,
+  .ptk-target-scope .sk {
+    grid-template-columns: 34px minmax(0, 1fr) 98px;
+  }
+  .ptk-target-scope .hty,
+  .ptk-target-scope .hls,
+  .ptk-target-scope .ty,
+  .ptk-target-scope .ls,
+  .ptk-target-scope .sk i:nth-child(3),
+  .ptk-target-scope .sk i:nth-child(5) {
+    display: none;
+  }
+}
+
+/* ── Step 2: Scan Profile Custom Classes (Matching Step 1 Tokens) ── */
+.ptk-target-scope .sec-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  flex: none;
+}
+.ptk-target-scope .sec-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ptk-target-scope .sec-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.ptk-target-scope .sec-heading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.ptk-target-scope .sec-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
+}
+
+.ptk-target-scope .pgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 10px);
+  flex: none;
+}
+.ptk-target-scope .pcard {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: clamp(8px, 1vh, 11px) clamp(10px, 1.2vw, 12px);
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--s2);
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .pcard > * {
+  pointer-events: none;
+}
+.ptk-target-scope .pcard::before {
+  content: "";
+  display: none;
+}
+.ptk-target-scope .pcard:hover {
+  border-color: color-mix(in srgb, var(--brand) 65%, var(--line));
+  background: var(--surface);
+  transform: none;
+  box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.12);
+  outline: none;
+}
+.ptk-target-scope .pcard:hover::before {
+  display: none;
+}
+.ptk-target-scope .pcard.on {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 10%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: 0 8px 24px -4px rgba(79, 70, 229, 0.16);
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .pcard.on:hover {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 10%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: 0 8px 24px -4px rgba(79, 70, 229, 0.2);
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .pcard.on::before {
+  display: none;
+}
+
+.ptk-target-scope .prad {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  transition: all .25s var(--ease);
+  flex: none;
+}
+.ptk-target-scope .pcard.on .prad,
+.ptk-target-scope .scard.on .prad {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+.ptk-target-scope .prad i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all .2s var(--ease);
+}
+.ptk-target-scope .pcard.on .prad i,
+.ptk-target-scope .scard.on .prad i {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ptk-target-scope .pbullets {
+  list-style: none;
+  margin: clamp(6px, 1vh, 8px) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--mute);
+}
+.ptk-target-scope .pbullets li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ptk-target-scope .pbullets .ico {
+  width: 13px;
+  height: 13px;
+  color: var(--ok);
+}
+.ptk-target-scope .pcard.on .pbullets .ico {
+  color: var(--brand);
+}
+
+.ptk-target-scope .pfooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: clamp(6px, 1vh, 10px);
+  padding-top: clamp(6px, 0.9vh, 8px);
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--mute);
+}
+.ptk-target-scope .pcard.on .pfooter {
+  border-top-color: color-mix(in srgb, var(--brand) 25%, var(--line));
+}
+
+/* ── Section 2: Dedicated Advanced Configuration Container ── */
+.ptk-target-scope .adv-section-card {
+  margin-top: clamp(6px, 1vh, 10px);
+  padding: clamp(8px, 1vh, 12px);
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 75%, var(--s2)) 0%, var(--s2) 100%);
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
+}
+.ptk-target-scope .adv-section-card:hover,
+.ptk-target-scope .adv-section-card:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  box-shadow: 0 8px 28px -4px rgba(79, 70, 229, 0.12);
+}
+
+.ptk-target-scope .adv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+.ptk-target-scope .adv-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.ptk-target-scope .adv-icon-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(124, 58, 237, 0.3));
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  box-shadow: 0 0 14px -2px rgba(79, 70, 229, 0.35);
+  transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s;
+}
+.ptk-target-scope .adv-header-left:hover .adv-icon-badge {
+  transform: scale(1.1) rotate(4deg);
+  box-shadow: 0 0 20px rgba(79, 70, 229, 0.5);
+}
+.ptk-target-scope .adv-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.ptk-target-scope .adv-pill-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.ptk-target-scope .adv-subtitle {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+
+.ptk-target-scope .adv-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ptk-target-scope .adv-tabs-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.ptk-target-scope .adv-tab-btn {
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mute);
+  cursor: pointer;
+  transition: all .2s cubic-bezier(.16, 1, .3, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  user-select: none;
+  white-space: nowrap;
+}
+.ptk-target-scope .adv-tab-btn:hover:not([aria-pressed=true]) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+.ptk-target-scope .adv-tab-btn[aria-pressed=true] {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 10px -1px rgba(79, 70, 229, 0.5);
+}
+
+.ptk-target-scope .adv-collapse-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all .2s cubic-bezier(.16, 1, .3, 1);
+}
+.ptk-target-scope .adv-collapse-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+  transform: translateY(-1px);
+}
+
+/* Collapsible Content Drawer */
+.ptk-target-scope .adv-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .4s cubic-bezier(.16, 1, .3, 1);
+  flex: 1;
+  min-height: 0;
+  margin-top: clamp(4px, 0.8vh, 8px);
+}
+.ptk-target-scope .adv-wrap.on {
+  grid-template-rows: 1fr;
+}
+.ptk-target-scope .adv-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  height: 100%;
+  scrollbar-width: thin;
+  padding: 2px 2px 2px 0;
+  display: flex;
+  flex-direction: column;
+}
+.ptk-target-scope .adv-scroll.custom-mode {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0 0 0;
+}
+
+.ptk-target-scope .sgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: clamp(5px, 0.75vh, 7px);
+  height: 100%;
+  flex: 1;
+  min-height: min-content;
+}
+.ptk-target-scope .scard {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(6px, 0.8vh, 8px) clamp(8px, 1vw, 10px);
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .scard > * {
+  pointer-events: none;
+}
+.ptk-target-scope .scard::before {
+  content: "";
+  display: none;
+}
+.ptk-target-scope .scard:hover {
+  border-color: color-mix(in srgb, var(--brand) 65%, var(--line));
+  background: var(--surface);
+  transform: none;
+  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.12);
+  outline: none;
+}
+.ptk-target-scope .scard:hover::before {
+  display: none;
+}
+.ptk-target-scope .scard.on {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 8%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.15);
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .scard.on:hover {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 8%, var(--surface)) 0%, var(--surface) 100%);
+  box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.18);
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .scard.on::before {
+  display: none;
+}
+
+.ptk-target-scope .scard-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s;
+}
+.ptk-target-scope .scard:hover .scard-ico {
+  transform: scale(1.1) rotate(2deg);
+}
+
+.ptk-target-scope .mgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ptk-target-scope .mcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  transition: border-color .2s, background .2s;
+  cursor: pointer;
+  user-select: none;
+}
+.ptk-target-scope .mcard:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: var(--surface);
+}
+.ptk-target-scope .mcard.on {
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
+  background: var(--soft);
+}
+.ptk-target-scope .mcb {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-top: 2px;
+  transition: all .2s;
+}
+.ptk-target-scope .mcard.on .mcb {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.ptk-target-scope .mcb svg {
+  width: 10px;
+  height: 10px;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  transition: stroke-dashoffset .25s var(--ease);
+}
+.ptk-target-scope .mcard.on .mcb svg {
+  stroke-dashoffset: 0;
+}
+
+.ptk-target-scope .bswitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  user-select: none;
+}
+.ptk-target-scope .sw-toggle {
+  width: 36px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--line);
+  position: relative;
+  transition: background .25s;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  flex: none;
+}
+.ptk-target-scope .sw-toggle.on {
+  background: var(--brand);
+}
+.ptk-target-scope .sw-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .25s var(--ease);
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.ptk-target-scope .sw-toggle.on::after {
+  transform: translateX(16px);
+}
+
+.ptk-target-scope .tchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.ptk-target-scope .tchip:hover {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+
+.ptk-target-scope .ascope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 11px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--line));
+  background: var(--soft);
+}
+.ptk-target-scope .ascope.ascope-multi {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 11px;
+}
+.ptk-target-scope .ascope-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ptk-target-scope .ascope-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 2px;
+}
+.ptk-target-scope .ascope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 7px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 100%;
+}
+.ptk-target-scope .ascope-chip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex-shrink: 0;
+}
+
+.ptk-target-scope .step-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ptk-target-scope .step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mute);
+  background: var(--s2);
+  border: 1px solid var(--line);
+  transition: all .2s;
+  cursor: pointer;
+}
+.ptk-target-scope .step-pill.active {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  background: var(--surface);
+  font-weight: 600;
+}
+.ptk-target-scope .step-pill.done {
+  color: var(--brand);
+}
+.ptk-target-scope .step-pill .step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.ptk-target-scope #R .sec-included {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ptk-target-scope #R .sec-included .mod-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(3.5px, 0.6vh, 5px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  padding-right: 3px;
+}
+.ptk-target-scope #R .sc {
+  flex: none;
+  margin-top: clamp(6px, 1vh, 8px);
+}
+
+.ptk-target-scope .mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ptk-target-scope .mod-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5.5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+/* ── Custom Profile UI ── */
+.ptk-target-scope .cprof-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.ptk-target-scope .cprof-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: none;
+}
+
+.ptk-target-scope .cprof-cats {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ptk-target-scope .cprof-cat-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mute);
+  cursor: pointer;
+  transition: all .2s;
+  user-select: none;
+}
+.ptk-target-scope .cprof-cat-btn:hover {
+  color: var(--text);
+  border-color: var(--brand);
+}
+.ptk-target-scope .cprof-cat-btn.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ptk-target-scope .cprof-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ptk-target-scope .cprof-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.ptk-target-scope .cprof-tools-col {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.ptk-target-scope .cprof-tool-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  user-select: none;
+  text-align: left;
+  outline: none;
+  transform: none;
+}
+.ptk-target-scope .cprof-tool-card:hover {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
+  transform: none;
+  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.1);
+  outline: none;
+}
+.ptk-target-scope .cprof-tool-card.selected {
+  background: color-mix(in srgb, var(--brand) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+}
+.ptk-target-scope .cprof-tool-card.focused {
+  border-color: var(--brand);
+  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.14);
+  outline: none;
+}
+
+.ptk-target-scope .cprof-opt-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  transition: all .2s cubic-bezier(.16, 1, .3, 1);
+}
+.ptk-target-scope .cprof-opt-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+}
+.ptk-target-scope .cprof-opt-btn.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 2px 8px -1px rgba(79, 70, 229, 0.4);
+}
+
+.ptk-target-scope .cprof-cfg-col {
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+}
+
+.ptk-target-scope .cprof-cfg-header {
+  padding: 12px 14px;
+  border-bottom: 1.5px solid var(--line);
+  background: linear-gradient(180deg, var(--s2) 0%, var(--surface) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+
+.ptk-target-scope .cprof-cfg-body {
+  padding: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ptk-target-scope .cprof-opt-card {
+  outline: none;
+  transform: none;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.ptk-target-scope .cprof-opt-card:hover:not(.on) {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line)) !important;
+  transform: none !important;
+}
+.ptk-target-scope .cprof-opt-card.on {
+  border-color: var(--brand) !important;
+  box-shadow: 0 4px 12px -2px rgba(79, 70, 229, 0.14) !important;
+  outline: none;
+}
+
+/* ── Step 3: Review & Launch UI (Matching Reference Design) ── */
+.ptk-target-scope .ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  flex: none;
+}
+.ptk-target-scope .ttl {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ptk-target-scope .ttl h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -.01em;
+  font-weight: 700;
+  color: var(--text);
+}
+.ptk-target-scope .ttl p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.ptk-target-scope .gi {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+/* banners */
+.ptk-target-scope .bn {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .4s var(--ease);
+  flex: none;
+}
+.ptk-target-scope .bn.on {
+  grid-template-rows: 1fr;
+}
+.ptk-target-scope .bn > div {
+  overflow: hidden;
+}
+.ptk-target-scope .bn > div > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--line));
+  color: var(--text);
+  transform: translateY(-8px);
+  transition: transform .4s var(--ease);
+}
+.ptk-target-scope .bn.on > div > div {
+  transform: none;
+}
+.ptk-target-scope .bn .ico {
+  color: var(--bad);
+}
+.ptk-target-scope .bn span {
+  flex: 1;
+  min-width: 180px;
+}
+.ptk-target-scope .bn .btn {
+  height: 30px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+
+/* Step 3 - Review & Launch Redesign */
+.ptk-target-scope .card.in {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: ptk_in .6s cubic-bezier(.2,.7,.2,1) forwards;
+}
+@keyframes ptk_in {
+  to { opacity: 1; transform: none; }
+}
+
+/* Panel headers */
+.ptk-target-scope .hd {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 12px);
+  margin-bottom: clamp(10px, 1.4vh, 16px);
+  flex: none;
+}
+.ptk-target-scope .ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--brand) 14%, transparent);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.ptk-target-scope .hd .ic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  border: 2px solid var(--brand);
+  opacity: 0;
+  animation: ptk_ring 3.2s 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes ptk_ring {
+  0% { transform: scale(1); opacity: .4; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.ptk-target-scope #R .hd .ic svg {
+  animation: ptk_float 3s ease-in-out infinite;
+}
+@keyframes ptk_float {
+  50% { transform: translate(1.5px, -2px) rotate(3deg); }
+}
+.ptk-target-scope .ic svg {
+  display: block;
+  margin: auto;
+  flex-shrink: 0;
+}
+.ptk-target-scope .card:hover .hd .ic {
+  background: color-mix(in srgb, var(--brand) 12%, var(--soft));
+  border-color: color-mix(in srgb, var(--brand) 28%, transparent);
+}
+.ptk-target-scope .hd h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--text);
+  margin: 0;
+}
+.ptk-target-scope .hd p {
+  font-size: 12.5px;
+  color: var(--mute);
+  margin: 2px 0 0;
+}
+.ptk-target-scope .pass {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ok) 8%, var(--surface));
+  color: var(--ok);
+  font-size: 11.5px;
+  font-weight: 600;
+  position: relative;
+  overflow: hidden;
+}
+.ptk-target-scope .pass::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 70px;
+  left: -90px;
+  background: linear-gradient(100deg, transparent, rgba(31,157,99,.22), transparent);
+  transform: skewX(-18deg);
+  animation: ptk_sweep 4.5s 2.5s infinite;
+  pointer-events: none;
+}
+.ptk-target-scope .pass i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+  animation: ptk_blink 2s infinite;
+}
+@keyframes ptk_blink {
+  50% { opacity: .35; }
+}
+.ptk-target-scope .pass.quota {
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  color: var(--warn);
+}
+.ptk-target-scope .pass.quota i {
+  background: var(--warn);
+}
+.ptk-target-scope .pass.error {
+  border-color: color-mix(in srgb, var(--bad) 35%, transparent);
+  background: color-mix(in srgb, var(--bad) 10%, var(--surface));
+  color: var(--bad);
+}
+.ptk-target-scope .pass.error i {
+  background: var(--bad);
+}
+.ptk-target-scope .pass.launching {
+  border-color: color-mix(in srgb, var(--brand) 35%, transparent);
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+  color: var(--brand);
+}
+.ptk-target-scope .pass.launching i {
+  background: var(--brand);
+}
+
+/* Scrollable left review body */
+.ptk-target-scope .rev {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 4px;
+  margin-right: -4px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.2vh, 12px);
+}
+
+/* Sections and Spotlight */
+.ptk-target-scope .sec {
+  padding: clamp(10px, 1.4vh, 15px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  position: relative;
+  transition: border-color .25s, box-shadow .25s, transform .25s;
+  animation: ptk_rise .7s cubic-bezier(.2,.7,.2,1) backwards;
+  animation-delay: var(--d, .2s);
+}
+@keyframes ptk_rise {
+  from { opacity: 0; transform: translateY(14px) scale(.97); }
+}
+.ptk-target-scope .sec:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: 0 4px 14px -3px rgba(79, 70, 229, 0.08);
+}
+
+.ptk-target-scope .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(8px, 1.2vw, 12px);
+}
+
+.ptk-target-scope .sh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(6px, 1vh, 10px);
+}
+.ptk-target-scope .sh .ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, transparent);
+  transition: background .2s ease, border-color .2s ease;
+}
+.ptk-target-scope .sec:hover .sh .ic {
+  background: color-mix(in srgb, var(--brand) 14%, var(--soft));
+  border-color: color-mix(in srgb, var(--brand) 25%, transparent);
+}
+.ptk-target-scope .sh .ic svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  margin: auto;
+  flex-shrink: 0;
+}
+.ptk-target-scope .sh h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+.ptk-target-scope .sh p {
+  font-size: 12px;
+  color: var(--mute);
+  margin: 1px 0 0;
+}
+.ptk-target-scope .acts {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ptk-target-scope .chk {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+  color: var(--ok);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+  animation: ptk_pop .6s cubic-bezier(.3,1.7,.5,1) backwards;
+  animation-delay: var(--d, .5s);
+}
+@keyframes ptk_pop {
+  from { transform: scale(0); opacity: 0; }
+}
+.ptk-target-scope .chk svg {
+  width: 11px !important;
+  height: 11px !important;
+  display: block !important;
+  margin: auto !important;
+  flex-shrink: 0 !important;
+  stroke: var(--ok) !important;
+  stroke-width: 2.5 !important;
+}
+
+.ptk-target-scope .edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mute);
+  background: var(--surface);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.ptk-target-scope .edit svg {
+  width: 13px;
+  height: 13px;
+}
+.ptk-target-scope .edit:hover svg {
+  animation: ptk_wig .5s ease-in-out;
+}
+@keyframes ptk_wig {
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(8deg); }
+}
+.ptk-target-scope .edit:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--soft);
+}
+.ptk-target-scope .rip {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: rgba(67, 56, 202, .28);
+  transform: scale(0);
+  animation: ptk_rip .6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ptk_rip {
+  to { transform: scale(5); opacity: 0; }
+}
+
+/* Fields & badges */
+.ptk-target-scope .field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(8px, 1.1vh, 11px) 13px;
+  border-radius: 10px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.ptk-target-scope .field::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 70px;
+  left: -90px;
+  background: linear-gradient(100deg, transparent, rgba(99,102,241,.17), transparent);
+  transform: skewX(-18deg);
+  animation: ptk_sweep 4.5s 1.8s infinite;
+  pointer-events: none;
+}
+.ptk-target-scope .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  position: relative;
+  flex: none;
+}
+.ptk-target-scope .dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: ptk_ping 2.2s infinite;
+  pointer-events: none;
+}
+@keyframes ptk_ping {
+  to { transform: scale(3.2); opacity: 0; }
+}
+.ptk-target-scope .field b {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 500;
+  font-size: 13.5px;
+  word-break: break-all;
+  color: var(--text);
+}
+.ptk-target-scope .field.prof b {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.ptk-target-scope .field.prof small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mute);
+  margin-top: 1px;
+}
+.ptk-target-scope .bolt {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ptk-target-scope .bolt svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  margin: auto;
+  animation: ptk_zap 2.8s 2s infinite;
+}
+@keyframes ptk_zap {
+  0%, 88%, 100% { transform: none; }
+  92% { transform: scale(1.2) rotate(-6deg); }
+  96% { transform: scale(.95); }
+}
+.ptk-target-scope .pillmin {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--brand);
+}
+
+/* Stack, modules grid and cards */
+.ptk-target-scope .stack {
+  display: grid;
+  gap: clamp(8px, 1.2vh, 12px);
+}
+.ptk-target-scope .mods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ptk-target-scope .mod {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(9px, 1.2vh, 11px) 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.ptk-target-scope .mod.rise {
+  animation: ptk_rise .7s cubic-bezier(.2,.7,.2,1) backwards;
+}
+.ptk-target-scope .mod > * {
+  position: relative;
+}
+.ptk-target-scope .mod::before,
+.ptk-target-scope .sec::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .3s;
+  background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), rgba(67, 56, 202, .13), transparent 70%);
+}
+.ptk-target-scope .sec::before {
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(67, 56, 202, .06), transparent 70%);
+}
+.ptk-target-scope .mod:hover::before,
+.ptk-target-scope .sec:hover::before {
+  opacity: 1;
+}
+.ptk-target-scope .mod:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 6px 16px -4px rgba(67, 56, 202, 0.15);
+}
+.ptk-target-scope .mod .mi,
+.ptk-target-scope .mi {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, transparent);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: .3s cubic-bezier(.3, 1.6, .5, 1);
+}
+.ptk-target-scope .mod .mi svg,
+.ptk-target-scope .mi svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+  margin: auto !important;
+  flex-shrink: 0 !important;
+}
+.ptk-target-scope .mod:hover .mi {
+  background: var(--brand);
+  color: #fff;
+  transform: rotate(-8deg) scale(1.08);
+}
+.ptk-target-scope .mod b {
+  display: block;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--text);
+}
+.ptk-target-scope .mod div span,
+.ptk-target-scope .mod span:not(.mi) {
+  display: block;
+  font-size: 11px;
+  color: var(--mute);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+/* Options */
+.ptk-target-scope .opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ptk-target-scope .opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(8px, 1.1vh, 11px) 13px;
+  border-radius: 10px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--mute);
+}
+.ptk-target-scope .opt b {
+  font-weight: 600;
+  color: var(--brand);
+}
+.ptk-target-scope .opt b.m {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 500;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+/* Shared utility classes preserved */
+.ptk-target-scope .ty {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 500 11px 'JetBrains Mono', monospace;
+  color: var(--mute);
+  background: var(--surface);
+}
+.ptk-target-scope .tag {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+.ptk-target-scope .bk {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.ptk-target-scope .bk b {
+  font-size: 22px;
+  color: var(--text);
+  letter-spacing: -.02em;
+}
+.ptk-target-scope .tb {
+  display: flex;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--line2);
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.ptk-target-scope .tb i {
+  display: block;
+  background: var(--brand);
+  transform-origin: left;
+  animation: ptk_grow 1s var(--ease) .3s backwards;
+}
+@keyframes ptk_grow {
+  from { transform: scaleX(0); }
+}
+
+.ptk-target-scope .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ptk-target-scope .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: 500 12px 'JetBrains Mono', monospace;
+  animation: ptk_rise .5s var(--ease) var(--d, 0ms) backwards;
+  transition: transform .2s var(--ease), border-color .2s, background .2s;
+  color: var(--text);
+}
+.ptk-target-scope .chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  background: var(--soft);
+}
+.ptk-target-scope .chip em {
+  font: 500 10.5px Inter, system-ui, sans-serif;
+  font-style: normal;
+  color: var(--faint);
+}
+.ptk-target-scope .chip.more {
+  color: var(--mute);
+  font-style: italic;
+}
+
+.ptk-target-scope .g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ptk-target-scope .cell {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--mute);
+  transition: border-color .25s;
+}
+.ptk-target-scope .cell:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.ptk-target-scope .cell b {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+}
+.ptk-target-scope .cell.col {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ptk-target-scope .nl {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--mute);
+  margin-top: 10px;
+}
+.ptk-target-scope .nl div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ptk-target-scope .nl .ico {
+  width: 14px;
+  height: 14px;
+  color: var(--brand);
+}
+.ptk-target-scope .nt {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.ptk-target-scope .nt .ico {
+  width: 14px;
+  height: 14px;
+}
+.ptk-target-scope .nt.on {
+  color: var(--ok);
+}
+.ptk-target-scope .nt.off {
+  color: var(--faint);
+}
+
+/* Right column - Summary */
+.ptk-target-scope .kv {
+  display: grid;
+}
+.ptk-target-scope .kv div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: clamp(5px, 0.8vh, 8px) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  animation: ptk_rise .7s cubic-bezier(.2,.7,.2,1) backwards;
+  animation-delay: calc(var(--i, 0) * .07s + .35s);
+}
+.ptk-target-scope .kv span {
+  color: var(--mute);
+}
+.ptk-target-scope .kv b {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 500;
+  text-align: right;
+  word-break: break-all;
+  color: var(--text);
+}
+.ptk-target-scope .kv .go {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--ok);
+}
+.ptk-target-scope .kv .go svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ptk-target-scope .seq {
+  margin: clamp(8px, 1.2vh, 12px) 0;
+  padding: clamp(10px, 1.3vh, 14px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: radial-gradient(color-mix(in srgb, var(--faint) 25%, transparent) 1px, transparent 1px) 0 0/14px 14px, var(--s2);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  animation: ptk_dots 14s linear infinite;
+}
+@keyframes ptk_dots {
+  to { background-position: 28px 28px, 0 0; }
+}
+.ptk-target-scope .seq h4 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 clamp(6px, 1vh, 8px);
+  color: var(--text);
+}
+.ptk-target-scope .seq-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 4px;
+  position: relative;
+}
+.ptk-target-scope .seq-steps::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  bottom: 15px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 30%, var(--line)) 50%, var(--brand) 100%);
+  border-radius: 2px;
+  transform-origin: top;
+  animation: ptk_growline .8s ease-out backwards;
+  animation-delay: .4s;
+  z-index: 0;
+}
+@keyframes ptk_growline {
+  from { transform: scaleY(0); }
+}
+.ptk-target-scope .seq-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  opacity: 0;
+  transform: translateX(-8px);
+  animation: ptk_stepin .5s forwards;
+  transition: transform .25s;
+  z-index: 1;
+}
+.ptk-target-scope .seq-steps li:nth-child(1) { animation-delay: .3s; }
+.ptk-target-scope .seq-steps li:nth-child(2) { animation-delay: .6s; }
+.ptk-target-scope .seq-steps li:nth-child(3) { animation-delay: .9s; }
+.ptk-target-scope .seq-steps li:nth-child(4) { animation-delay: 1.2s; }
+@keyframes ptk_stepin {
+  to { opacity: 1; transform: none; }
+}
+.ptk-target-scope .seq-steps li div {
+  transition: transform .25s ease;
+}
+.ptk-target-scope .seq-steps li:hover div {
+  transform: translateX(4px);
+}
+.ptk-target-scope .sd {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, .06);
+  z-index: 1;
+  position: relative;
+  flex: none;
+  transition: .3s cubic-bezier(.3, 1.6, .5, 1);
+}
+.ptk-target-scope .sd svg {
+  width: 14px;
+  height: 14px;
+}
+.ptk-target-scope .seq-steps li:hover .sd {
+  background: var(--soft);
+  transform: scale(1.08);
+}
+.ptk-target-scope .seq-steps li:last-of-type .sd {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+  animation: ptk_glow 2.4s 1.6s infinite;
+}
+.ptk-target-scope .seq-steps li:last-of-type:hover .sd {
+  background: var(--brand);
+}
+@keyframes ptk_glow {
+  0% { box-shadow: 0 0 0 0 rgba(67, 56, 202, .4); }
+  70%, 100% { box-shadow: 0 0 0 10px rgba(67, 56, 202, 0); }
+}
+.ptk-target-scope .seq-steps small {
+  display: block;
+  font-size: 11px;
+  color: var(--mute);
+}
+.ptk-target-scope .seq-steps b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 250px;
+}
+.ptk-target-scope .pkt {
+  position: absolute;
+  left: 11px;
+  top: 15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  z-index: 2;
+  opacity: 0;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent), 0 0 12px 2px var(--brand);
+  animation: ptk_travel 3.2s 1.8s cubic-bezier(.5, 0, .4, 1) infinite;
+  pointer-events: none;
+}
+@keyframes ptk_travel {
+  0% {
+    top: 15px;
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+  8% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 15px);
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+}
+
+.ptk-target-scope .checks {
+  display: grid;
+  gap: 5px;
+  margin-bottom: clamp(6px, 1vh, 10px);
+}
+.ptk-target-scope .checks div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+  animation: ptk_rise .7s cubic-bezier(.2,.7,.2,1) backwards;
+  animation-delay: calc(var(--i, 0) * .1s + 1.5s);
+}
+.ptk-target-scope .checks .chk {
+  width: 18px !important;
+  height: 18px !important;
+  animation: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+}
+.ptk-target-scope .checks .chk svg {
+  width: 11px !important;
+  height: 11px !important;
+  display: block !important;
+  margin: auto !important;
+  stroke: var(--ok) !important;
+  stroke-width: 2.5 !important;
+}
+.ptk-target-scope .checks div.bad {
+  color: var(--bad);
+}
+.ptk-target-scope .checks div.bad .chk {
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--bad) 35%, transparent);
+  color: var(--bad);
+}
+.ptk-target-scope .checks div.bad .chk svg {
+  stroke: var(--bad) !important;
+}
+
+.ptk-target-scope #R .note {
+  display: flex;
+  gap: 8px;
+  padding: clamp(8px, 1.1vh, 10px) 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--brand);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  animation: ptk_rise .7s cubic-bezier(.2,.7,.2,1) backwards;
+  animation-delay: 1.9s;
+}
+.ptk-target-scope #R .note svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+  animation: ptk_bob 2.6s ease-in-out infinite;
+}
+@keyframes ptk_bob {
+  50% { transform: translateY(-2px) scale(1.12); }
+}
+.ptk-target-scope #R .note b {
+  font-weight: 700;
+}
+
+/* Ambient blobs background drift */
+.ptk-target-scope .blobs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.ptk-target-scope .blobs i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: .55;
+  animation: ptk_drift 18s ease-in-out infinite alternate;
+}
+.ptk-target-scope .blobs i:nth-child(1) {
+  width: 480px;
+  height: 480px;
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  top: -140px;
+  right: 8%;
+}
+.ptk-target-scope .blobs i:nth-child(2) {
+  width: 420px;
+  height: 420px;
+  background: color-mix(in srgb, #3b82f6 14%, transparent);
+  bottom: -160px;
+  left: 6%;
+  animation-duration: 22s;
+}
+.ptk-target-scope .blobs i:nth-child(3) {
+  width: 320px;
+  height: 320px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  top: 38%;
+  left: 45%;
+  animation-duration: 26s;
+  opacity: .4;
+}
+@keyframes ptk_drift {
+  to { transform: translate(60px, 40px) scale(1.15); }
+}
+
+/* Typewriter cursor caret */
+.ptk-target-scope .typing::after {
+  content: "";
+  display: inline-block;
+  width: 1.5px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--brand);
+  animation: ptk_caret .6s steps(1) infinite;
+}
+@keyframes ptk_caret {
+  50% { opacity: 0; }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .ptk-target-scope .blobs i,
+  .ptk-target-scope .typing::after,
+  .ptk-target-scope .field::after,
+  .ptk-target-scope .pass::after,
+  .ptk-target-scope .dot::after,
+  .ptk-target-scope .bolt svg,
+  .ptk-target-scope .pkt,
+  .ptk-target-scope .seq,
+  .ptk-target-scope .hd .ic::after,
+  .ptk-target-scope #R .hd .ic svg,
+  .ptk-target-scope #R .note svg {
+    animation: none !important;
+  }
+  .ptk-target-scope .card.in,
+  .ptk-target-scope .seq-steps li,
+  .ptk-target-scope .sec,
+  .ptk-target-scope .kv div,
+  .ptk-target-scope .checks div,
+  .ptk-target-scope .chk,
+  .ptk-target-scope #R .note {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .ptk-target-scope .pass {
+    display: none;
+  }
+}
+
+/* Back button nudge and rocket lift animation */
+.ptk-target-scope-bar .btn:hover .back,
+.ptk-target-scope .btn:hover .back {
+  animation: ptk_nudge .5s var(--ease);
+}
+@keyframes ptk_nudge {
+  40% { transform: translateX(-4px); }
+}
+.ptk-target-scope-bar .go:hover:not(:disabled) .ico {
+  transform: translate(2px, -2px);
+}
+
+/* Spinner */
+.spin {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid rgba(255, 255, 255, .4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: ptk_sp .7s linear infinite;
+  display: inline-block;
+  flex: none;
+}
+@keyframes ptk_sp {
+  to { transform: rotate(360deg); }
+}
+
+/* Done modal overlay */
+.ptk-done-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: color-mix(in srgb, var(--bg, #0d0f1b) 92%, transparent);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .4s, visibility .4s;
+}
+.ptk-done-overlay.on {
+  opacity: 1;
+  visibility: visible;
+}
+.ptk-done-overlay .big {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: var(--ok, #0f9d6b);
+  display: grid;
+  place-items: center;
+  transform: scale(.4);
+  transition: transform .6s var(--ease, cubic-bezier(.22,.8,.3,1));
+  box-shadow: 0 0 0 14px color-mix(in srgb, var(--ok, #0f9d6b) 15%, transparent);
+}
+.ptk-done-overlay.on .big {
+  transform: none;
+}
+.ptk-done-overlay .big svg {
+  width: 40px;
+  height: 40px;
+  stroke: #fff;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+}
+.ptk-done-overlay.on .big svg {
+  animation: ptk_dr .6s .25s var(--ease, cubic-bezier(.22,.8,.3,1)) forwards;
+}
+.ptk-done-overlay h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--text, #14172b);
+  font-weight: 700;
+}
+.ptk-done-overlay p {
+  margin: 0 0 18px;
+  color: var(--mute, #667089);
+}
+.ptk-done-overlay .pb {
+  width: 220px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line, #e6e8f0);
+  margin: 0 auto;
+  overflow: hidden;
+}
+.ptk-done-overlay .pb i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--brand, #4f46e5);
+}
+.ptk-done-overlay.on .pb i {
+  animation: ptk_fill 1.8s .3s linear forwards;
+}
+@keyframes ptk_fill {
+  to { width: 100%; }
+}
+
+@media (max-width: 980px), (max-height: 579px) {
+  html:has(.ptk-new-scan-shell) #main-content,
+  body:has(.ptk-new-scan-shell) #main-content {
+    overflow-y: auto !important;
+  }
+  html:has(.ptk-new-scan-shell) .app-shell-content,
+  body:has(.ptk-new-scan-shell) .app-shell-content {
+    padding-top: 12px !important;
+    padding-bottom: 32px !important;
+  }
+  .ptk-new-scan-shell {
+    height: auto;
+    max-height: none;
+    min-height: 100%;
+  }
+  .ptk-new-scan-stage {
+    overflow: visible;
+  }
+  .ptk-target-scope .cols {
+    grid-template-columns: 1fr;
+    height: auto;
+    flex: none;
+  }
+  .ptk-target-scope .card {
+    height: auto;
+    overflow: visible;
+  }
+  .ptk-target-scope .rev {
+    overflow: visible;
+  }
+  .ptk-target-scope .seqw {
+    flex: none;
+  }
+  .ptk-target-scope-bar {
+    position: sticky;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 640px) {
+  .ptk-target-scope .rb {
+    padding-left: 0;
+  }
+  .ptk-target-scope .rh .ed span.ed-label {
+    display: none;
+  }
+}
+
+/* Compact viewport height refinement (e.g. 1366x768 and 1536x864 screens) */
+@media (max-height: 820px) {
+  .ptk-target-scope .card {
+    padding: 12px 14px;
+  }
+  .ptk-target-scope .ch,
+  .ptk-target-scope .hd {
+    margin-bottom: 8px;
+  }
+  .ptk-target-scope .pcard {
+    padding: 9px 11px;
+  }
+  .ptk-target-scope .pbullets {
+    margin: 4px 0 0;
+    gap: 3px;
+  }
+  .ptk-target-scope .pfooter {
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+  .ptk-target-scope .adv-section-card {
+    margin-top: 6px;
+    padding: 8px 10px;
+  }
+  .ptk-target-scope .adv-wrap {
+    margin-top: 4px;
+  }
+  .ptk-target-scope .sec {
+    padding: 10px 12px;
+  }
+  .ptk-target-scope .field {
+    padding: 7px 11px;
+  }
+  .ptk-target-scope .mod {
+    padding: 7px 9px;
+  }
+  .ptk-target-scope .opt {
+    padding: 7px 11px;
+  }
+  .ptk-target-scope .kv div {
+    padding: 4px 0;
+  }
+  .ptk-target-scope .seq {
+    margin: 6px 0;
+    padding: 8px 12px;
+  }
+  .ptk-target-scope .seq-steps li:not(:last-of-type)::after {
+    top: 28px;
+    bottom: -6px;
+  }
+  .ptk-target-scope .checks {
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .ptk-target-scope #R .note {
+    padding: 7px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptk-target-scope *,
+  .ptk-target-scope *::before,
+  .ptk-target-scope *::after,
+  .ptk-target-scope-bar *,
+  .ptk-target-scope-bar *::before,
+  .ptk-target-scope-bar *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Stack the two columns when the real content width is narrow, regardless of viewport/sidebar/OS scaling */
+@container cols (max-width: 759px) {
+  .ptk-target-scope .cols {
+    grid-template-columns: minmax(0, 1fr);
+    height: 100%;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    align-content: start;
+  }
+  .ptk-target-scope .card {
+    height: auto;
+    overflow: visible;
+  }
+  .ptk-target-scope #R {
+    overflow: visible;
+  }
+  .ptk-target-scope .map {
+    flex: none;
+    height: 270px;
+  }
+  .ptk-target-scope .inv,
+  .ptk-target-scope .tbl {
+    flex: none;
+  }
+  .ptk-target-scope .rows {
+    flex: none;
+    max-height: 240px;
+  }
+  .ptk-target-scope .rev {
+    overflow: visible;
+  }
+  .ptk-target-scope .seqw {
+    flex: none;
+  }
+  .ptk-target-scope .pgrid,
+  .ptk-target-scope .sgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ptk-target-scope .cprof-split {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+}
+
+/* Left-column inner grids adapt to the column's own width */
+@container scope-left (max-width: 559px) {
+  .ptk-target-scope .pair,
+  .ptk-target-scope .opts,
+  .ptk-target-scope .g2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ptk-target-scope .mods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ptk-target-scope .th,
+  .ptk-target-scope .ar,
+  .ptk-target-scope .sk {
+    grid-template-columns: 34px minmax(0, 1fr) 98px;
+  }
+  .ptk-target-scope .hty,
+  .ptk-target-scope .hls,
+  .ptk-target-scope .ty,
+  .ptk-target-scope .ls,
+  .ptk-target-scope .sk i:nth-child(3),
+  .ptk-target-scope .sk i:nth-child(5) {
+    display: none;
+  }
+}
+@container scope-left (max-width: 379px) {
+  .ptk-target-scope .pgrid,
+  .ptk-target-scope .sgrid,
+  .ptk-target-scope .mgrid,
+  .ptk-target-scope .mods {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Header mode toggle: keep both labels on one row without overflowing narrow screens */
+@media (max-width: 520px) {
+  .ptk-target-scope .seg {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+  }
+  .ptk-target-scope .seg button {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+
+/* Keep the expanded Advanced configuration drawer usable on short viewports; the left pane scrolls instead of clipping */
+.ptk-target-scope .adv-section-card:has(.adv-wrap.on) {
+  min-height: 260px;
+}
+
+/* Review cards: let long module names and option values wrap instead of being clipped by overflow:hidden */
+.ptk-target-scope .mod > div {
+  min-width: 0;
+}
+.ptk-target-scope .mod b,
+.ptk-target-scope .opt b {
+  overflow-wrap: anywhere;
+}
+.ptk-target-scope .opt {
+  min-width: 0;
+}
+
+/* Step 2 right panel: fixed header + coverage, the module list scrolls inside its own area, duration card pinned below it (never overlapping) */
+.ptk-target-scope .cols.preset-step-cols #R {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ptk-target-scope .cols.preset-step-cols #R > * {
+  flex-shrink: 0;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included {
+  flex: 1 1 0;
+  min-height: 96px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 4px;
+  padding-right: 4px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item {
+  flex: none;
+  padding: 5px 10px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sc {
+  position: relative;
+  flex: none;
+  margin-top: 8px;
+  background: var(--surface);
+  box-shadow: 0 -8px 12px -8px var(--surface);
+}
+
+/* Custom Profile: keep at least three tool cards and the config pane fully readable */
+.ptk-target-scope .cprof-split {
+  min-height: 250px;
+}
+.ptk-target-scope .adv-section-card:has(.cprof-split) {
+  min-height: 0;
+}
+/* Custom mode: drop secondary headings so the tool workspace fits the column without outer scrolling */
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) .sec-header-row,
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) .adv-subtitle {
+  display: none;
+}
+/* While building a custom profile, the Core Assessment cards shrink to a compact row so the tool workspace gets the height */
+.ptk-target-scope .cols.preset-step-cols .pcard > :nth-child(n + 3) {
+  display: none;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard p {
+  display: none;
+}
+
+/* Custom Profile config pane: compact option cards so several choices are visible at once */
+.ptk-target-scope .cprof-cfg-header {
+  padding: 9px 12px;
+}
+.ptk-target-scope .cprof-cfg-body {
+  padding: 10px 12px;
+  gap: 8px;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card {
+  padding: 7px 10px !important;
+  gap: 9px !important;
+  border-radius: 10px !important;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card > .cprof-radio {
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: 1px !important;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card p:first-child {
+  font-size: 12px !important;
+}
+.ptk-target-scope .cprof-cfg-body .cprof-opt-card p + p {
+  margin-top: 1px !important;
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+}
+
+/* Core profile cards: keep the selection circle pinned top-right so a long title/badge can never crowd it */
+.ptk-target-scope .pcard > div:first-child {
+  align-items: flex-start;
+}
+.ptk-target-scope .pcard > div:first-child > .prad {
+  margin-top: 1px;
+}
+
+/* Config rows must keep their natural height; the pane scrolls instead of squeezing rows together */
+.ptk-target-scope .cprof-cfg-body > *,
+.ptk-target-scope .cprof-tools-col > * {
+  flex-shrink: 0;
+}
+
+/* ── Step 2 compaction: give the Specialized Presets grid more vertical room ── */
+.ptk-target-scope .cols.preset-step-cols .sec-header-row {
+  margin-bottom: 2px;
+}
+.ptk-target-scope .cols.preset-step-cols .pbody {
+  gap: 6px;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard {
+  padding: 8px 10px;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard .pfooter {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.ptk-target-scope .cols.preset-step-cols .adv-section-card {
+  margin-top: 2px;
+  padding: 8px 10px;
+}
+.ptk-target-scope .cols.preset-step-cols .adv-subtitle {
+  display: none;
+}
+.ptk-target-scope .cols.preset-step-cols .sgrid {
+  gap: 5px;
+}
+
+/* Step 2 top cards: single-line titles, uniform compact layout */
+.ptk-target-scope .cols.preset-step-cols .pgrid {
+  align-items: stretch;
+  gap: 6px;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  letter-spacing: -.01em;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard-ico {
+  width: 26px !important;
+  height: 26px !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:first-child {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:first-child > div:first-child > div > div {
+  flex-wrap: nowrap !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:first-child > .prad {
+  margin-top: 0;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:nth-child(2) {
+  margin-top: 0 !important;
+}
+
+/* Scheduled / Recurring step: let the left card body scroll instead of clipping the last presets */
+.ptk-target-scope .cols.sched-step-cols #L .pbody {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 2px;
+}
+.ptk-target-scope .cols.sched-step-cols #L .pbody > * {
+  flex-shrink: 0;
+}
+
+/* Scheduled / Recurring step: compact 3-column preset grid so all presets fit without scrolling */
+.ptk-target-scope .cols.sched-step-cols #L .pbody {
+  gap: 6px;
+}
+.ptk-target-scope .cols.sched-step-cols #L .g2 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ptk-target-scope .cols.sched-step-cols #L .g2 .cell {
+  padding: 8px 10px !important;
+  gap: 2px;
+  border-radius: 10px;
+}
+.ptk-target-scope .cols.sched-step-cols #L .g2 .cell b {
+  font-size: 12px !important;
+}
+.ptk-target-scope .cols.sched-step-cols #L .g2 .cell > span {
+  font-size: 10.5px !important;
+}
+.ptk-target-scope .cols.sched-step-cols #L .g2 .cell > div:last-child {
+  margin-top: 2px !important;
+}
+.ptk-target-scope .cols.sched-step-cols #L .pbody > div:first-child {
+  padding: 8px 10px !important;
+  gap: 6px !important;
+}
+.ptk-target-scope .cols.sched-step-cols #L .pbody > div:first-child input {
+  height: 30px !important;
+}
+@container scope-left (max-width: 559px) {
+  .ptk-target-scope .cols.sched-step-cols #L .g2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Custom Profile config pane: header only carries the customized badge / reset, so keep it slim */
+.ptk-target-scope .cprof-cfg-header {
+  padding: 6px 12px;
+}
+
+/* ── Preset summary rail (#R): Module Coverage, Included Modules, Est. Duration ──
+   One consistent inset so nothing touches or overflows a border, at any viewport height. */
+.ptk-target-scope #R .sec {
+  padding: 12px 14px;
+  margin-top: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 23, 43, .03);
+  min-width: 0;
+}
+.ptk-target-scope #R .sec h4 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--text);
+}
+.ptk-target-scope #R .sec .tb {
+  height: 7px;
+  margin-bottom: 0;
+}
+.ptk-target-scope #R .sec .lg {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+.ptk-target-scope #R .sec .lg div {
+  min-width: 0;
+  font-size: 12px;
+}
+.ptk-target-scope #R .sec .lg span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptk-target-scope #R .sec .lg i {
+  flex: none;
+  border-radius: 3px;
+}
+.ptk-target-scope #R .sec-included {
+  margin-top: 10px;
+  min-height: 132px;
+}
+.ptk-target-scope #R .sec-included .mod-list {
+  gap: 6px;
+  padding: 0 4px 2px 0;
+}
+.ptk-target-scope #R .sec-included .mod-item {
+  flex: none;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  background: var(--s2);
+  transition: border-color .2s, background .2s;
+}
+.ptk-target-scope #R .sec-included .mod-item:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand) 4%, var(--s2));
+}
+.ptk-target-scope #R .sc {
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px 12px 17px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.ptk-target-scope #R .sc .gi {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.ptk-target-scope #R .sc b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ptk-target-scope #R .sc > div > div {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.ptk-target-scope #R .sc b + .mono {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  white-space: nowrap;
+}
+.ptk-target-scope #R .sc > div > span {
+  margin-top: 4px !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  overflow-wrap: anywhere;
+}
+
+/* ══ Step 2 · Scan profile: dense, viewport-fit layouts ═════════════════════════
+   Specialized presets and the Custom Profile tool workspace are sized to show
+   every item at once; only the options inspector scrolls, and only when a single
+   tool has more options than fit. */
+
+/* Specialized preset cards: icon · name/tagline · radio, then a meta footer */
+.ptk-target-scope .cols.preset-step-cols .scard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "ico body radio" "meta meta meta";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  padding: 8px 11px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.ptk-target-scope .scard:focus-visible,
+.ptk-target-scope .cprof-tool-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  outline-offset: 1px;
+}
+.ptk-target-scope .scard-ico {
+  grid-area: ico;
+  width: 30px;
+  height: 30px;
+}
+.ptk-target-scope .scard-body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.ptk-target-scope .scard-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptk-target-scope .scard-tag {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptk-target-scope .scard-radio {
+  grid-area: radio;
+  align-self: start;
+  width: 14px;
+  height: 14px;
+}
+.ptk-target-scope .scard-radio i {
+  width: 5px;
+  height: 5px;
+}
+.ptk-target-scope .scard-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  color: var(--mute);
+}
+
+/* Custom Profile: the workspace takes the full drawer; header + padding give back height */
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) #L {
+  padding: 12px;
+}
+.ptk-target-scope .cols.preset-step-cols:has(.cprof-split) #L .ch {
+  display: none;
+}
+.ptk-target-scope .cprof-wrap {
+  padding-top: 6px;
+}
+.ptk-target-scope .cols.preset-step-cols .cprof-split {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Tool grid: every tool is one compact, scannable row */
+.ptk-target-scope .cols.preset-step-cols .cprof-tools-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 5px 6px;
+  height: 100%;
+  padding: 2px 4px 2px 0;
+}
+.ptk-target-scope .cprof-tool-card {
+  min-width: 0;
+  height: 34px;
+  gap: 8px;
+  padding: 0 6px 0 9px;
+  border-width: 1px;
+  border-radius: 9px;
+}
+.ptk-target-scope .cprof-tool-card .mcb {
+  flex: none;
+}
+.ptk-target-scope .cprof-tool-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.ptk-target-scope .cprof-tool-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptk-target-scope .cprof-opt-btn {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  justify-content: center;
+  gap: 3px;
+  border-width: 1px;
+}
+.ptk-target-scope .cprof-opt-btn.mod {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  background: color-mix(in srgb, var(--brand) 8%, var(--surface));
+}
+.ptk-target-scope .cprof-opt-btn.active {
+  color: #fff;
+}
+.ptk-target-scope .cprof-opt-btn b {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Options inspector: slides in over the tool grid, never pushes the layout */
+.ptk-target-scope .cols.preset-step-cols .cprof-cfg-col {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  width: min(460px, 68%);
+  height: auto;
+  box-shadow: -16px 0 32px -14px rgba(20, 23, 43, .3);
+  animation: ptk_inspector_in .28s var(--ease);
+}
+@keyframes ptk_inspector_in {
+  from { opacity: 0; transform: translateX(16px); }
+}
+.ptk-target-scope .cprof-cfg-header {
+  padding: 8px 10px 8px 14px;
+}
+.ptk-target-scope .cprof-cfg-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.ptk-target-scope .cprof-cfg-title b {
+  font-size: 13px;
+  color: var(--text);
+}
+.ptk-target-scope .cprof-cfg-title .mono {
+  font-size: 10.5px;
+  color: var(--mute);
+}
+.ptk-target-scope .cprof-cfg-title em {
+  padding: 1px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--brand);
+}
+.ptk-target-scope .cprof-cfg-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+}
+.ptk-target-scope .cprof-cfg-actions .btn {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.ptk-target-scope .cprof-cfg-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--mute);
+  cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.ptk-target-scope .cprof-cfg-close:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+/* Fields flow in two columns; a select (radio-card list) spans the row and lays its choices out in two columns */
+.ptk-target-scope .cprof-cfg-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.ptk-target-scope .cprof-cfg-body > * {
+  min-width: 0;
+}
+.ptk-target-scope .cprof-cfg-body > div:has(> div > .cprof-opt-card) {
+  grid-column: 1 / -1;
+}
+.ptk-target-scope .cprof-cfg-body > div:has(> div > .cprof-opt-card) > div {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px !important;
+}
+.ptk-target-scope .cprof-cfg-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 22px 10px;
+  text-align: center;
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.ptk-target-scope .cprof-cfg-empty svg {
+  color: var(--ok);
+}
+.ptk-target-scope .cprof-cfg-empty b {
+  font-size: 12px;
+  color: var(--text);
+}
+@container scope-left (max-width: 619px) {
+  .ptk-target-scope .cols.preset-step-cols .cprof-cfg-col {
+    width: 100%;
+  }
+  .ptk-target-scope .cprof-cfg-body,
+  .ptk-target-scope .cprof-cfg-body > div:has(> div > .cprof-opt-card) > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptk-target-scope .cols.preset-step-cols .cprof-cfg-col {
+    animation: none;
+  }
+}
+
+/* Step 2 right rail: included modules as a two-column chip grid so far more fit without scrolling */
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: 5px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item .mono {
+  display: none;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list > div:not(.mod-item) {
+  grid-column: 1 / -1;
+}
+
+/* Short laptop screens: tighten the tool rows so all tools still fit */
+@media (max-height: 780px) and (min-width: 981px) {
+  .ptk-target-scope .cols.preset-step-cols .cprof-tools-col {
+    gap: 4px 6px;
+  }
+  .ptk-target-scope .cprof-tool-card {
+    height: 30px;
+  }
+  .ptk-target-scope .cprof-opt-btn {
+    height: 22px;
+  }
+  .ptk-target-scope .cols.preset-step-cols .sgrid {
+    gap: 4px;
+  }
+  .ptk-target-scope .cols.preset-step-cols .scard {
+    padding: 6px 10px;
+    row-gap: 4px;
+  }
+}
+
+/* Advanced header controls wrap instead of overflowing on narrow screens */
+.ptk-target-scope .adv-header-right {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/* ── Core profile cards: the selection circle never collides with the title ── */
+.ptk-target-scope .cols.preset-step-cols .pcard {
+  padding-right: 12px;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:first-child {
+  gap: 10px !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:first-child > .prad {
+  margin: 0 0 0 4px;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Custom Profile: premium checkbox ───────────────────────────────────────── */
+.ptk-target-scope .cprof-tool-card {
+  position: relative;
+  overflow: hidden;
+}
+.ptk-target-scope .cprof-tool-card .mcb {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--mute) 45%, var(--line));
+  background: var(--surface);
+  transition: border-color .25s var(--ease), background .25s var(--ease), box-shadow .25s var(--ease);
+}
+.ptk-target-scope .cprof-tool-card:hover .mcb {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
+}
+.ptk-target-scope .cprof-tool-card.selected .mcb {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #a855f7));
+  box-shadow: 0 3px 10px -2px color-mix(in srgb, var(--brand) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.ptk-target-scope .cprof-tool-card .mcb svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgba(20, 23, 43, .25));
+}
+.ptk-target-scope .cprof-tool-card .mcb path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset .12s ease-in;
+}
+.ptk-target-scope .cprof-tool-card.selected .mcb path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset .34s var(--ease) .08s;
+}
+.ptk-target-scope .cprof-tool-card .mcb::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 2px solid var(--brand);
+  opacity: 0;
+  pointer-events: none;
+}
+.ptk-target-scope .cprof-tool-card.selected {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--brand) 11%, var(--surface)), color-mix(in srgb, var(--brand) 3%, var(--surface)));
+}
+.ptk-target-scope .cprof-tool-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--brand) 16%, transparent) 50%, transparent 70%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.ptk-target-scope .cprof-count {
+  display: inline-block;
+  color: var(--brand);
+  font-weight: 700;
+}
+
+/* Motion: opt-in only, reduced-motion users get the static end state */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ptk_tool_in {
+    from { opacity: 0; transform: translateY(8px) scale(.97); }
+  }
+  @keyframes ptk_mcb_pop {
+    0% { transform: scale(.7); }
+    55% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+  @keyframes ptk_mcb_ring {
+    from { opacity: .55; transform: scale(.85); }
+    to { opacity: 0; transform: scale(2.1); }
+  }
+  @keyframes ptk_tool_sheen {
+    to { transform: translateX(110%); }
+  }
+  @keyframes ptk_count_bump {
+    from { opacity: 0; transform: translateY(6px) scale(.8); }
+  }
+  @keyframes ptk_cprof_in {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+  .ptk-target-scope .cprof-wrap {
+    animation: ptk_cprof_in .4s var(--ease) backwards;
+  }
+  .ptk-target-scope .cprof-tool-card {
+    animation: ptk_tool_in .5s var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 16ms + 60ms);
+    transition: border-color .2s ease, background .2s ease, box-shadow .25s ease, transform .25s var(--ease);
+  }
+  .ptk-target-scope .cprof-tool-card:hover {
+    transform: translateY(-1px);
+  }
+  .ptk-target-scope .cprof-tool-card:active {
+    transform: scale(.985);
+  }
+  .ptk-target-scope .cprof-tool-card.selected .mcb {
+    animation: ptk_mcb_pop .45s var(--ease);
+  }
+  .ptk-target-scope .cprof-tool-card.selected .mcb::after {
+    animation: ptk_mcb_ring .6s ease-out;
+  }
+  .ptk-target-scope .cprof-tool-card.selected::before {
+    animation: ptk_tool_sheen .75s ease-out;
+  }
+  .ptk-target-scope .cprof-count {
+    animation: ptk_count_bump .35s var(--ease);
+  }
+  .ptk-target-scope .cprof-opt-btn svg {
+    transition: transform .4s var(--ease);
+  }
+  .ptk-target-scope .cprof-opt-btn:hover svg,
+  .ptk-target-scope .cprof-opt-btn.active svg {
+    transform: rotate(75deg);
+  }
+}
+
+/* Core profile names show in full: wrap onto a second line instead of truncating */
+.ptk-target-scope .cols.preset-step-cols .pcard-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  overflow-wrap: normal;
+}
+.ptk-target-scope .cols.preset-step-cols .pcard > div:first-child > div:first-child > div > div {
+  flex-wrap: wrap !important;
+}
+
+/* Compact the target entry area so the Workspace inventory keeps most of the card (no scrolling). */
+.ptk-target-scope .multi .tbox {
+  padding: 6px 12px;
+}
+.ptk-target-scope .multi .tbox textarea {
+  font-size: 13px;
+  line-height: 22px;
+}
+.ptk-target-scope .multi .stats {
+  margin-top: 4px;
+}
+.ptk-target-scope .multi .chips {
+  gap: 4px;
+  padding-top: 6px;
+  max-height: 58px;
+  scrollbar-width: none;
+}
+.ptk-target-scope .multi .chips::-webkit-scrollbar {
+  display: none;
+}
+.ptk-target-scope .multi .chip {
+  height: 22px;
+  gap: 6px;
+  padding: 0 3px 0 8px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+.ptk-target-scope .multi .chip button {
+  width: 16px;
+  height: 16px;
+}
+.ptk-target-scope .multi .chip em {
+  font-size: 9.5px;
+}
+.ptk-target-scope .multi .inv {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.ptk-target-scope .multi textarea {
+  font-size: 12.5px;
+  line-height: 20px;
+  transition: none;
+}
+.ptk-target-scope .multi .cw {
+  display: none;
+}
+.ptk-target-scope .multi .inv .rows {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow-y: auto;
+}
+.ptk-target-scope .multi .inv .ar {
+  height: clamp(34px, 4vh, 38px);
+}
+
+.ptk-target-scope .multi .inline-chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  max-height: 64px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  cursor: text;
+}
+.ptk-target-scope .multi .inline-chips::-webkit-scrollbar {
+  display: none;
+}
+.ptk-target-scope .multi .inline-chips .chip {
+  background: var(--surface);
+}
+
+/* Step 2 right rail: plain, compact module list. Every selected tool is always visible (no scrolling). */
+.ptk-target-scope .cols.preset-step-cols #R {
+  overflow: hidden;
+  gap: 10px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec {
+  margin-top: 0;
+  box-shadow: none;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  gap: 2px 16px;
+  overflow: visible;
+  padding: 0;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item {
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item:hover {
+  background: none;
+  border: 0;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item span {
+  font-weight: 500 !important;
+}
+
+/* Step 2 right rail: fit even with all 27 tools selected. Smaller pipeline map, 3-column plain list,
+   tighter card padding. The rail only scrolls as a last resort on very short windows. */
+.ptk-target-scope .cols.preset-step-cols #R {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  gap: 8px;
+}
+.ptk-target-scope .cols.preset-step-cols #R > * {
+  flex-shrink: 0;
+}
+.ptk-target-scope .cols.preset-step-cols #R .map {
+  height: 92px;
+  min-height: 92px;
+  max-height: 92px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec {
+  padding: 9px 12px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec h4 {
+  margin-bottom: 6px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec .lg {
+  margin-top: 8px;
+  gap: 4px 16px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 10px;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-item {
+  padding: 2px 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* Step 2 right rail: the rail never scrolls; only the Included Detection Modules list scrolls inside its card. */
+.ptk-target-scope .cols.preset-step-cols #R {
+  overflow: hidden;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included {
+  flex: 1 1 0;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ptk-target-scope .cols.preset-step-cols #R .sec-included .mod-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-right: 6px;
+}

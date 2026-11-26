@@ -99,8 +99,8 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
   const tools          = scanData?.tools_used ?? [];
 
   // Show AI animation when the backend sentinel is set — only if active and not cancelling
-  const isAiMerging = (currentStatus === 'running' || currentStatus === 'initializing') &&
-    (currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings');
+  const isAiMerging = (currentStatus === 'running' || currentStatus === 'initializing' || currentStatus === 'merging') &&
+    (currentStatus === 'merging' || currentTool === '__ai_merging__' || currentTool === 'AI Finding Consolidation' || currentTool === 'Consolidating Findings');
 
   const handleCancel = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -164,7 +164,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
   };
 
   const isCancelling = currentStatus === 'cancelling';
-  const canCancel = currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing';
+  const canCancel = currentStatus === 'running' || currentStatus === 'queued' || currentStatus === 'initializing' || currentStatus === 'merging';
   const canDelete = currentStatus === 'queued' || currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout' || currentStatus === 'cancelling';
 
   return (
