@@ -24,10 +24,8 @@ import { getToolDisplayName } from '@/lib/config/tools';
 
 import { BulkScanHeader } from './bulk-scan-header';
 import { BulkScanConsole, VIEW_COLOR, type ToolProgress } from './bulk-scan-console';
-import { BulkScanTargetsPanel } from './bulk-scan-targets-panel';
-import { BulkScanOverview } from './bulk-scan-overview';
 import { BulkScanTargets, type RowFocus } from './bulk-scan-targets';
-import { ALL_TARGETS, BulkToolResults } from './bulk-tool-results';
+import { BulkScanTargetsPanel } from './bulk-scan-targets-panel';
 import { BulkScanFindings } from './bulk-scan-findings';
 import type { MatrixTool } from './bulk-target-row';
 import {
@@ -88,7 +86,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const [isRescanning, setIsRescanning] = useState(false);
   const router = useRouter();
   const [rowFocus, setRowFocus] = useState<RowFocus | null>(null);
-  /** Tool results: a child scan id, ALL_TARGETS, or null while closed. */
+  /** Tool results: the child scan whose tool statuses the dropdown asked for, or null. */
   const [toolsScope, setToolsScope] = useState<string | null>(null);
 
   useEffect(() => {
@@ -120,7 +118,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     () =>
       toolsScope === null
         ? []
-        : children.filter((child) => toolsScope === ALL_TARGETS || child.id === toolsScope).map((child) => ({ id: child.id, phase: childPhase(child.status) })),
+        : children.filter((child) => child.id === toolsScope).map((child) => ({ id: child.id, phase: childPhase(child.status) })),
     [children, toolsScope],
   );
   // A finished child with a failed tool is also fetched once: the error text only exists on the scan detail endpoint.
@@ -321,7 +319,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
   const canCancel = bulk.capabilities?.can_cancel ?? active;
   const canExport = bulk.capabilities?.can_export ?? (status === 'completed' || status === 'failed');
   const average = averageScore(summaries, counts, findingsComplete);
-  const findingsShown = Math.max(bulk.total_findings, 0);
 
   return (
     <div className="bs-root mx-auto flex w-full min-w-0 max-w-[1680px] flex-col gap-4 pb-20">
@@ -372,11 +369,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
 
       <BulkScanHeader
         bulkId={bulkId}
-        view={view}
         active={active}
-        totalTargets={counts.total}
-        toolCount={bulk.tools.length}
-        elapsedSeconds={elapsedSeconds(bulk, now)}
         canExport={canExport}
         canCancel={canCancel}
         isFetching={data.refreshing || data.findingsLoading}
@@ -400,6 +393,8 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         issues={groups.length}
         error={bulk.error}
         elapsedSeconds={elapsedSeconds(bulk, now)}
+        totalTargets={counts.total}
+        toolCount={bulk.tools.length}
         tools={toolProgress}
         consolidation={checks.consolidation}
         average={average}
@@ -412,7 +407,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         }
       />
 
-      <BulkScanOverview counts={counts} issues={groups.length} occurrences={findingsShown} childrenLoaded={children.length} live={active} />
 
       <BulkScanTargets
         childScans={children}
@@ -448,7 +442,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         onSeverityFilter={setSeverityFilter}
         isLive={data.isLive}
         loading={data.findingsLoading || data.findingsRefreshing}
-        onRefresh={data.refreshFindings}
         onLoadMore={data.loadMoreFindings}
         onSelectFinding={(finding, scope) => setSelected({ finding, scope })}
       />
@@ -467,22 +460,6 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
               onNavigate={(finding) => setSelected((prev) => (prev ? { ...prev, finding } : prev))}
             />
           }
-        />
-      )}
-
-      {toolsScope !== null && (
-        <BulkToolResults
-          scope={toolsScope}
-          tools={matrixTools}
-          scans={children}
-          toolStatuses={toolStatuses}
-          settled={fetched.settled}
-          failed={fetched.failed}
-          summaries={summaries}
-          findingsLoaded={data.findingsReady && findingsComplete}
-          onScope={setToolsScope}
-          onRetry={fetched.retry}
-          onClose={() => setToolsScope(null)}
         />
       )}
 

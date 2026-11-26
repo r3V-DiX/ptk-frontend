@@ -374,7 +374,7 @@
 @keyframes bs-tip { from { opacity: 0; transform: translate(-50%, 4px); } }
 
 /* ── Targets panel (hero, right) ──────────────────────────────────────────── */
-.bs-tp-in { display: flex; flex-direction: column; min-width: 0; }
+.bs-tp-in { display: flex; flex-direction: column; min-width: 0; width: 100%; }
 .bs-tp-scroll {
   max-height: 220px;
   overflow-y: auto;
@@ -401,30 +401,110 @@
 .bs-pop { animation: bs-pop 0.5s var(--bs-spring); }
 .bs-row-live { animation: bs-blink 1.2s infinite; }
 
-/* ── Tool results dialog: centred card, bottom sheet on small screens ───────── */
-.bs-tr {
-  width: min(480px, calc(100vw - 32px));
-  max-width: none;
-  max-height: min(720px, calc(100dvh - 48px));
-  margin: auto;
-  padding: 0;
+/* ── Targets section collapse ─────────────────────────────────────────────── */
+.bs-tg-sec { transition: border-color 0.3s, box-shadow 0.35s var(--bs-ease), transform 0.35s var(--bs-ease); }
+.bs-tg-sec:not([data-open]):hover { border-color: color-mix(in srgb, var(--accent-primary) 40%, var(--border-subtle)); box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent-primary) 45%, transparent); transform: translateY(-1px); }
+.bs-tg-head { flex-wrap: nowrap; }
+@media (max-width: 639px) { .bs-tg-head { flex-wrap: wrap; } }
+.bs-tg-toggle {
+  position: relative; flex: 1 1 0; min-width: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  margin: -8px -10px; padding: 8px 10px; border: 0; border-radius: 12px; overflow: hidden;
+  background: transparent; color: inherit; text-align: left; cursor: pointer;
+  transition: background-color 0.3s;
+}
+.bs-tg-toggle::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--accent-primary) 8%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%); transition: transform 0.7s var(--bs-ease);
+}
+.bs-tg-toggle:hover { background: color-mix(in srgb, var(--bg-elevated) 70%, transparent); }
+.bs-tg-toggle:hover::before { transform: translateX(100%); }
+.bs-tg-toggle:active { background: var(--bg-elevated); }
+.bs-tg-toggle:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.bs-tg-toggle > * { position: relative; }
+.bs-tg-hint {
+  margin-left: auto; display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  transition: color 0.25s, background-color 0.25s, border-color 0.25s, transform 0.3s var(--bs-ease);
+}
+.bs-tg-toggle:hover .bs-tg-hint { color: var(--accent-primary); background: var(--accent-subtle); border-color: var(--accent-primary); transform: translateX(-2px); }
+.bs-tg-search { flex: none; }
+/* The global :focus-visible rule resets border-radius; keep the pill and the bar shapes while focused. */
+.bs-tg-search input:focus,
+.bs-tg-search input:focus-visible { border-radius: 9999px; }
+.bs-tg-toggle:focus-visible { border-radius: 12px; }
+.bs-pill:focus, .bs-pill:focus-visible { border-radius: 9999px; }
+.bs-tg-search:not([data-open]) { display: none; }
+.bs-tg-chev {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
+  color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  transition: transform 0.35s var(--bs-ease), color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.bs-tg-toggle:hover .bs-tg-chev { color: var(--accent-primary); border-color: var(--accent-primary); background: var(--accent-subtle); }
+.bs-tg-toggle[aria-expanded="false"] .bs-tg-chev { transform: rotate(-90deg); }
+.bs-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); transition: grid-template-rows 0.45s var(--bs-ease), opacity 0.35s ease, transform 0.45s var(--bs-ease); }
+.bs-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; transform: none; }
+.bs-collapse-in { min-height: 0; overflow: hidden; }
+.bs-collapse[data-open] .bs-collapse-in { animation: bs-collapse-ov 0s 0.4s forwards; }
+@keyframes bs-collapse-ov { to { overflow: visible; } }
+@media (prefers-reduced-motion: reduce) { .bs-collapse, .bs-tg-chev, .bs-tg-search { transition: none; } }
+
+/* ── Findings filter panel ────────────────────────────────────────────────── */
+.bs-fp-scroll { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
+.bs-fp { transform-origin: top right; animation: bs-fp-in 0.22s var(--bs-ease); }
+@keyframes bs-fp-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .bs-fp { animation: none; } }
+
+/* ── View tools dropdown ──────────────────────────────────────────────────── */
+.bs-vt-chev { transition: transform 0.25s var(--bs-ease); }
+.bs-vt[data-open] { background: var(--accent-subtle); }
+.bs-vt[data-open] .bs-vt-chev { transform: rotate(180deg); }
+.bs-dd {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   color: var(--text-primary);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.45);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px -14px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.08);
 }
-.bs-tr[open] { display: flex; flex-direction: column; animation: bs-tr-in 0.2s var(--bs-ease); }
-.bs-tr:focus { outline: none; }
-.bs-tr::backdrop { background: var(--bg-overlay, rgb(0 0 0 / 0.5)); }
-.bs-tr-body { flex: 1 1 auto; min-height: 0; padding: 0 16px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
-.bs-tr-row { animation: bs-tr-row 0.35s var(--bs-ease) backwards; animation-delay: calc(var(--i, 0) * 30ms + 80ms); }
-@keyframes bs-tr-row { from { opacity: 0; transform: translateY(6px); } }
-@keyframes bs-tr-in { from { opacity: 0; transform: translateY(8px); } }
-@media (min-width: 640px) { .bs-tr-body { padding: 0 20px 20px; } }
-@media (max-width: 639px) {
-  .bs-tr { width: 100%; max-height: 88dvh; margin: auto 0 0; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
+.bs-dd-in { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; transform-origin: top center; animation: bs-dd-in 0.22s var(--bs-ease); }
+.bs-dd[data-up] .bs-dd-in { transform-origin: bottom center; animation-name: bs-dd-in-up; }
+@keyframes bs-dd-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@keyframes bs-dd-in-up { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+.bs-dd-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; padding: 12px 14px 8px; }
+.bs-dd-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.bs-dd-pills { display: inline-flex; gap: 8px; font-size: 11.5px; font-weight: 600; }
+.bs-dd-search { display: flex; align-items: center; gap: 8px; margin: 0 10px 6px; padding: 0 10px; height: 34px; border-radius: 9px; border: 1px solid var(--border-default); background: var(--bg-elevated); color: var(--text-muted); transition: border-color 0.2s, box-shadow 0.2s; }
+.bs-dd-search:focus-within { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-subtle); }
+.bs-dd-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-size: 12.5px; }
+.bs-dd-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 8px; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
+.bs-dd-gh { display: flex; align-items: center; gap: 6px; margin: 8px 8px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.bs-dd-gh b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bs-dd-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 0.18s, transform 0.18s var(--bs-ease);
+  animation: bs-dd-row 0.3s var(--bs-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 22ms + 60ms);
+}
+.bs-dd-row:hover { background: var(--bg-elevated); transform: translateX(2px); }
+.bs-dd-row small { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.bs-dd-ic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; }
+@keyframes bs-dd-row { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bs-dd-in, .bs-dd-row { animation: none; }
 }
 
 /* ── Findings ─────────────────────────────────────────────────────────────── */
@@ -476,7 +556,7 @@
 .bs-tp { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
 
 @container bs-hero (min-width: 560px) {
-  .bs-console { grid-template-columns: auto minmax(0, 1fr); column-gap: 26px; padding: 18px 24px; }
+  .bs-console { grid-template-columns: auto minmax(0, 1fr); column-gap: 26px; padding: 14px 24px; }
   .bs-ring { justify-self: start; }
   .bs-mid { text-align: left; }
   .bs-eyebrow, .bs-h2 { justify-content: flex-start; }
@@ -484,8 +564,9 @@
 }
 @container bs-hero (min-width: 860px) {
   .bs-console { grid-template-columns: auto minmax(0, 1fr) 290px; }
-  .bs-tp { grid-column: auto; align-self: stretch; padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
-  .bs-tp-scroll { max-height: 188px; }
+  /* Cut to cut: the panel cancels the hero's vertical padding so its divider spans the full card height. */
+  .bs-tp { display: flex; align-items: center; grid-column: auto; align-self: stretch; margin-block: -14px; padding: 14px 0 14px 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
+  .bs-tp-scroll { max-height: 128px; }
 }
 /* The stats box sits beside the heading only when the middle column is wide enough. */
 @container bs-mid (min-width: 520px) {

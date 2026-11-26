@@ -4,7 +4,7 @@
 // Once finished: Target, Tool results, Findings, Scan details, Score. Large batches render in pages of rows.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
 import { pluralise } from '@/features/scans/lib/scan-metrics';
 import { BulkTargetRow, PENDING_PREFIX, type MatrixTool } from './bulk-target-row';
@@ -74,6 +74,7 @@ export function BulkScanTargets({
   const reduceMotion = useReducedMotion();
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_ROWS);
+  const [open, setOpen] = useState(true);
   const [handledFocus, setHandledFocus] = useState(0);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const strip = !finished && tools.length > MAX_CELLS;
@@ -83,6 +84,7 @@ export function BulkScanTargets({
   // A click on the targets panel shows that row: clear the filter and page far enough to render it.
   if (focus && focus.seq !== handledFocus) {
     setHandledFocus(focus.seq);
+    setOpen(true);
     setSearch('');
     setLimit((current) => Math.max(current, childScans.findIndex((scan) => scan.id === focus.id) + 1));
   }
@@ -121,26 +123,41 @@ export function BulkScanTargets({
     <section
       aria-label="Targets"
       style={{ '--d': 2, '--bs-m': tools.length, '--c': color } as React.CSSProperties}
-      className="bs-rv rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs sm:p-5"
+      data-open={open ? '' : undefined}
+      className="bs-rv bs-tg-sec rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs sm:p-5"
     >
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">Targets</h3>
-        <small className="text-[12.5px] text-[var(--text-muted)]">
-          {finishedTargets} of {totalTargets} finished
-        </small>
-        <span className="bs-ph-bar" aria-hidden>
-          <i style={{ transform: `scaleX(${progress / 100})` }} />
-        </span>
-        <div className="hidden items-center gap-3 text-[11.5px] text-[var(--text-muted)] lg:flex" aria-hidden>
-          {[['Done', 'var(--status-success)'], ['Running', 'var(--accent-primary)'], ['Failed', 'var(--status-error)']].map(([label, color]) => (
-            <span key={label} className="inline-flex items-center gap-1.5">
-              <i className="size-2 rounded-full" style={{ backgroundColor: color }} />
-              {label}
-            </span>
-          ))}
-        </div>
-        <label className="relative ml-auto w-full sm:w-52">
-          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
+      <div className="bs-tg-head flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="bs-targets-body"
+          onClick={() => setOpen((value) => !value)}
+          className="bs-tg-toggle"
+        >
+          <span className="bs-tg-chev" aria-hidden>
+            <ChevronDown size={15} />
+          </span>
+          <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">Targets</h3>
+          <small className="text-[12.5px] font-normal text-[var(--text-muted)]">
+            {finishedTargets} of {totalTargets} finished
+          </small>
+          <span className="bs-ph-bar" aria-hidden>
+            <i style={{ transform: `scaleX(${progress / 100})` }} />
+          </span>
+          <span className="hidden items-center gap-3 text-[11.5px] font-normal text-[var(--text-muted)] lg:flex" aria-hidden>
+            {[['Done', 'var(--status-success)'], ['Running', 'var(--accent-primary)'], ['Failed', 'var(--status-error)']].map(([label, color]) => (
+              <span key={label} className="inline-flex items-center gap-1.5">
+                <i className="size-2 rounded-full" style={{ backgroundColor: color }} />
+                {label}
+              </span>
+            ))}
+          </span>
+          <span className="bs-tg-hint" aria-hidden>
+            <span className="bs-tg-hint-t">{open ? 'Hide' : 'Show'} targets</span>
+          </span>
+        </button>
+        <label className="bs-tg-search relative ml-auto w-full sm:w-80" data-open={open ? '' : undefined}>
+          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
           <input
             type="search"
             value={search}
@@ -150,11 +167,15 @@ export function BulkScanTargets({
             }}
             placeholder="Filter by host…"
             aria-label="Filter targets by host"
-            className="h-[34px] w-full rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-elevated)] pl-8 pr-2.5 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+            data-no-focus-outline
+            className="h-10 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] pl-11 pr-4 text-sm shadow-2xs transition-[border-color,box-shadow] duration-200 hover:border-[var(--text-faint)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:shadow-[0_0_0_3px_var(--accent-subtle)] focus:outline-none"
           />
         </label>
       </div>
 
+      <div id="bs-targets-body" className="bs-collapse" data-open={open ? '' : undefined} inert={!open}>
+        <div className="bs-collapse-in">
+          <div className="pt-3">
       <div ref={setBody} data-mode={mode} data-compact={!finished && !wide} data-starting={starting} className="bs-mx">
         <div className="bs-mx-head" aria-hidden>
           <span>Target</span>
@@ -217,6 +238,9 @@ export function BulkScanTargets({
           {rows.length} of {totalTargets} targets loaded.
         </p>
       )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

@@ -3,7 +3,7 @@
 // Consolidated findings: the same issue on several targets is one row. New findings animate in as they arrive.
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Radar, RefreshCw, Search } from 'lucide-react';
+import { CheckCircle2, Radar, Search } from 'lucide-react';
 import type { Finding } from '@/features/findings/services/findings.service';
 import { findingSeverity, pluralise, type SeverityCounts } from '@/features/scans/lib/scan-metrics';
 import { useFlipList } from '@/features/scans/hooks/use-flip-list';
@@ -28,7 +28,6 @@ interface BulkScanFindingsProps {
   onSeverityFilter: (severity: string) => void;
   isLive: boolean;
   loading: boolean;
-  onRefresh: () => void;
   onLoadMore: () => void;
   onSelectFinding: (finding: Finding, scope: readonly Finding[]) => void;
 }
@@ -90,7 +89,6 @@ export function BulkScanFindings({
   onSeverityFilter,
   isLive,
   loading,
-  onRefresh,
   onLoadMore,
   onSelectFinding,
 }: BulkScanFindingsProps) {
@@ -149,44 +147,25 @@ export function BulkScanFindings({
             }}
             placeholder="Search findings, CVEs…"
             aria-label="Search findings"
-            className="h-11 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] pl-10 pr-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+            data-no-focus-outline
+            className="bs-pill h-10 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] pl-10 pr-4 text-[13px] shadow-2xs transition-[border-color,box-shadow] duration-200 hover:border-[var(--text-faint)] focus:shadow-[0_0_0_3px_var(--accent-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
         </label>
-        {targets.length > 1 && (
-          <select
-            value={targetFilter}
-            onChange={(event) => {
-              setTargetFilter(event.target.value);
-              setLimit(PAGE_ROWS);
-            }}
-            aria-label="Filter by target"
-            className="h-11 max-w-full cursor-pointer rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none max-sm:flex-1"
-          >
-            <option value="all">All targets ({targets.length})</option>
-            {targets.map((target) => (
-              <option key={target.id} value={target.id}>{target.label}</option>
-            ))}
-          </select>
-        )}
         <BulkSeverityFilter
           counts={severityCounts}
           severityFilter={severityFilter}
           partialNote={severityPartialNote}
+          targets={targets}
+          targetFilter={targetFilter}
+          onTargetFilter={(target) => {
+            setTargetFilter(target);
+            setLimit(PAGE_ROWS);
+          }}
           onSeverityFilter={(severity) => {
             onSeverityFilter(severity);
             setLimit(PAGE_ROWS);
           }}
         />
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          title="Refresh findings"
-          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
-        >
-          <RefreshCw size={15} className={loading ? 'animate-spin text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'} aria-hidden />
-          <span className="max-sm:sr-only">Refresh</span>
-        </button>
       </div>
 
       <div ref={listRef} className="relative grid gap-2.5" onPointerMove={onSpotlightMove}>

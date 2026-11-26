@@ -1,10 +1,9 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-console.tsx
-// Live console: one ring that shows live progress, then the final score; heading, elapsed, checks, per-tool progress,
-// and the targets panel.
+// Live console: one ring that shows live progress, then the final score; heading, elapsed, checks, per-tool progress.
 
-import React from 'react';
-import { Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { getScoreBand, formatClock, pluralise } from '@/features/scans/lib/scan-metrics';
 import type { AverageScore, BulkCounts, BulkView, ConsolidationProgress, ToolOutcome } from './bulk-scan-model';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -54,10 +53,13 @@ interface BulkScanConsoleProps {
   issues: number;
   error?: string | null;
   elapsedSeconds: number | null;
+  totalTargets: number;
+  toolCount: number;
   tools: ToolProgress[];
   /** AI Finding Consolidation across targets; null until the targets are known. */
   consolidation: ConsolidationProgress | null;
   average: AverageScore | null;
+  /** Targets panel, shown on the right of the hero. */
   panel: React.ReactNode;
 }
 
@@ -95,13 +97,13 @@ function activityFor(
   if (view === 'running' && consolidating && consolidation) {
     return `Consolidating findings… ${consolidation.finished} of ${pluralise(consolidation.total, 'target')} done`;
   }
-  const found = `${pluralise(issues, 'issue')} · ${pluralise(counts.total, 'target')}${toolFailures > 0 ? ` · ${toolFailures} failed` : ''}`;
+  const found = `${pluralise(issues, 'issue')} · ${pluralise(counts.total, 'target')}${toolFailures > 0 ? ` · ${pluralise(toolFailures, 'tool')} failed` : ''}`;
   const basis = average ? ` Score is the average of ${pluralise(average.basis, 'finished target')}.` : '';
   switch (view) {
     case 'queued': return 'Preparing the scan queue…';
     case 'running': return `${counts.running} of ${pluralise(counts.total, 'target')} running · ${counts.finished} finished`;
     case 'done': return found;
-    case 'partial': return `${found}. ${counts.failed} had errors.${basis}`;
+    case 'partial': return `${found} · ${pluralise(counts.failed, 'target')} failed.${basis}`;
     case 'failed': return error || `All ${pluralise(counts.total, 'target')} failed.`;
     case 'cancelled': return `Targets that finished are kept. ${found}.${basis}`;
   }
@@ -118,6 +120,8 @@ export function BulkScanConsole({
   issues,
   error,
   elapsedSeconds,
+  totalTargets,
+  toolCount,
   tools,
   consolidation,
   average,
@@ -125,6 +129,7 @@ export function BulkScanConsole({
 }: BulkScanConsoleProps) {
   const consolidating = isConsolidating(counts, consolidation);
   const failedTools = tools.filter((tool) => tool.outcome === 'fail');
+  const [showFailed, setShowFailed] = useState(false);
   const withFailures = view === 'done' && failedTools.length > 0;
   const color = withFailures ? VIEW_COLOR.partial : VIEW_COLOR[view];
   const reduceMotion = useReducedMotion();
@@ -259,24 +264,57 @@ export function BulkScanConsole({
                 </span>
               )}
             </h2>
-            <p className="m-0 mt-1 text-[13px] text-[var(--text-muted)]">{activityFor(view, counts, issues, failedTools.length, average, error, consolidation, consolidating)}</p>
-          </div>
-
-          <div className="bs-stats flex shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2.5">
-            <div className="grid gap-0.5 px-[22px]">
-              <small className="text-[11.5px] font-medium text-[var(--text-muted)]">Elapsed</small>
-              <b className="text-[17px] font-bold leading-tight tabular-nums text-[var(--text-primary)]">
-                {elapsedSeconds === null ? '—' : formatClock(elapsedSeconds)}
-              </b>
-            </div>
-            {checksTotal > 0 && (
-              <div className="grid gap-0.5 border-l border-[var(--border-subtle)] px-[22px]">
-                <small className="text-[11.5px] font-medium text-[var(--text-muted)]">Checks done</small>
-                <b className="text-[17px] font-bold leading-tight tabular-nums text-[var(--text-primary)]">
-                  {checksDone} / {checksTotal}
-                </b>
+            <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-[var(--text-muted)]">
+              <span>{activityFor(view, counts, issues, 0, average, error, consolidation, consolidating)}</span>
+              {failedTools.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={showFailed}
+                  aria-controls="bs-failed-tools"
+                  onClick={() => setShowFailed((value) => !value)}
+                  data-no-focus-outline
+                  className="bs-pill inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] pl-2.5 pr-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-[background-color,border-color,transform] duration-300 hover:-translate-y-px hover:border-[color-mix(in_srgb,var(--status-error)_45%,var(--border-default))] hover:bg-[var(--bg-elevated)] active:scale-[0.98]"
+                >
+                  <TriangleAlert size={13} className="text-[var(--status-error)]" aria-hidden />
+                  {pluralise(failedTools.length, 'tool')} failed
+                  <ChevronDown size={15} aria-hidden className={`text-[var(--text-muted)] transition-transform duration-300 ${showFailed ? 'rotate-180' : ''}`} />
+                </button>
+              )}
+            </p>
+            {failedTools.length > 0 && (
+              <div id="bs-failed-tools" className="bs-collapse" data-open={showFailed ? '' : undefined} inert={!showFailed}>
+                <div className="bs-collapse-in">
+                  <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-1.5 p-0" aria-label="Failed tools">
+                    {failedTools.map((tool) => (
+                      <li
+                        key={tool.tool}
+                        title={`${tool.label} failed on at least one target. Open "View tools" on a target for the error.`}
+                        className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] pl-1.5 pr-3 text-[12.5px] font-medium text-[var(--text-primary)]"
+                      >
+                        <span className="grid size-[18px] place-items-center rounded-full bg-[color-mix(in_srgb,var(--status-error)_14%,transparent)] text-[var(--status-error)]">
+                          <X size={11} strokeWidth={2.8} aria-hidden />
+                        </span>
+                        {tool.label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
+          </div>
+
+          <div className="bs-stats flex shrink-0 divide-x divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5">
+            {[
+              { label: 'Targets', value: String(totalTargets) },
+              { label: 'Tools', value: String(toolCount) },
+              { label: 'Elapsed', value: elapsedSeconds === null ? '—' : formatClock(elapsedSeconds) },
+              ...(checksTotal > 0 ? [{ label: 'Checks done', value: `${checksDone} / ${checksTotal}` }] : []),
+            ].map((stat) => (
+              <div key={stat.label} className="grid gap-px px-3.5">
+                <small className="text-[10.5px] font-medium text-[var(--text-muted)]">{stat.label}</small>
+                <b className="text-[14px] font-bold leading-tight tabular-nums text-[var(--text-primary)]">{stat.value}</b>
+              </div>
+            ))}
           </div>
         </div>
 

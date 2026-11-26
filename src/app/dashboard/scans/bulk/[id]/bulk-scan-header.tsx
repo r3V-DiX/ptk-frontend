@@ -5,13 +5,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Ban, Download, FileText, Layers3, RefreshCw, Target, Timer, Wrench, ChevronDown } from 'lucide-react';
+import { Ban, Download, FileText, Layers3, RefreshCw, Target, ChevronDown } from 'lucide-react';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
-import { formatClock, pluralise } from '@/features/scans/lib/scan-metrics';
-import type { BulkView } from './bulk-scan-model';
 
 export function StatusIndicator({
   status,
@@ -64,26 +62,6 @@ export function StatusIndicator({
   );
 }
 
-const VIEW_STATUS: Record<BulkView, { label: string; color: string }> = {
-  queued: { label: 'Queued', color: 'var(--text-muted)' },
-  running: { label: 'Running', color: 'var(--accent-primary)' },
-  done: { label: 'Completed', color: 'var(--status-success)' },
-  partial: { label: 'Finished with errors', color: 'var(--sev-medium)' },
-  failed: { label: 'Failed', color: 'var(--status-error)' },
-  cancelled: { label: 'Cancelled', color: 'var(--text-muted)' },
-};
-
-/** Status as a dot and a word, not a pill. */
-function BulkStatusText({ view }: { view: BulkView }) {
-  const { label, color } = VIEW_STATUS[view];
-  return (
-    <span className="inline-flex items-center gap-2 text-[13px] font-semibold" style={{ color }}>
-      <i className={`size-2 rounded-full bg-current ${view === 'running' ? 'bs-live-dot' : ''}`} aria-hidden />
-      {label}
-    </span>
-  );
-}
-
 const EXPORT_FORMATS = [
   { id: 'pdf', hint: 'Print ready' },
   { id: 'html', hint: 'Web page' },
@@ -93,11 +71,7 @@ const EXPORT_FORMATS = [
 
 interface BulkScanHeaderProps {
   bulkId: string;
-  view: BulkView;
   active: boolean;
-  totalTargets: number;
-  toolCount: number;
-  elapsedSeconds: number | null;
   canExport: boolean;
   canCancel: boolean;
   isFetching: boolean;
@@ -111,15 +85,11 @@ interface BulkScanHeaderProps {
 }
 
 const ghostButton =
-  'inline-flex h-9 items-center gap-2 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
+  'inline-flex bs-pill h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 
 export function BulkScanHeader({
   bulkId,
-  view,
   active,
-  totalTargets,
-  toolCount,
-  elapsedSeconds,
   canExport,
   canCancel,
   isFetching,
@@ -167,26 +137,13 @@ export function BulkScanHeader({
     <div className="bs-rv flex flex-col gap-3" style={{ '--d': 0 } as React.CSSProperties}>
       {exportError && <ErrorRetryBanner error={exportError} compact showRequestId={false} />}
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0">
           <h1 className="m-0 flex flex-wrap items-center gap-2.5 text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
             <Layers3 size={22} className="text-[var(--accent-primary)]" aria-hidden />
             Bulk Scan
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--text-muted)]">
-            <BulkStatusText view={view} />
-            <span className="inline-flex items-center gap-1.5">
-              <Layers3 size={13} aria-hidden />
-              {pluralise(totalTargets, 'target')}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Wrench size={13} aria-hidden />
-              {pluralise(toolCount, 'tool')}
-            </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Timer size={13} aria-hidden />
-              {elapsedSeconds === null ? '—' : formatClock(elapsedSeconds)}
-            </span>
+          <div className="mt-2 flex empty:hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[var(--text-muted)]">
             {(scheduleId || scheduleLabel) && (
               <Link
                 href="/dashboard/scheduled-scans"
@@ -227,7 +184,7 @@ export function BulkScanHeader({
                   <>
                     <Download size={15} aria-hidden />
                     <span className="max-sm:sr-only">Export report</span>
-                    <ChevronDown size={12} aria-hidden />
+                    <ChevronDown size={15} aria-hidden className={`text-[var(--text-muted)] transition-transform duration-200 ${exportOpen ? 'rotate-180' : ''}`} />
                   </>
                 )}
               </button>
@@ -287,7 +244,7 @@ export function BulkScanHeader({
             <button
               type="button"
               onClick={() => router.push(`/dashboard/scans/bulk/${bulkId}/report`)}
-              className="bs-shine inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] bg-[var(--accent-primary)] px-3.5 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
+              className="bs-shine inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
             >
               <FileText size={15} aria-hidden />
               <span className="max-sm:sr-only">View full report</span>
@@ -298,7 +255,7 @@ export function BulkScanHeader({
             <button
               type="button"
               onClick={onCancelClick}
-              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
+              className="inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
             >
               <Ban size={15} aria-hidden />
               Cancel scan

@@ -2,11 +2,11 @@
 // src/app/dashboard/scans/bulk/[id]/bulk-target-row.tsx
 // One target in the matrix. While scanning: host, status line, a cell (or one strip segment) per tool, severity counts,
 // score. Once finished: host, a "View tools" button, severity counts, "Scan details" and score; the
-// whole row opens the scan through the "Scan details" link (stretched link), and "View tools" opens Tool results.
+// whole row opens the scan through the "Scan details" link (stretched link), and "View tools" opens a dropdown of tool results.
 
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
 import { coverageCompactLabel, deriveExecutionSummary } from '@/lib/utils/execution-coverage';
 import { SEVERITY_COLOR, formatScanDuration, getScoreBand } from '@/features/scans/lib/scan-metrics';
@@ -15,6 +15,7 @@ import { childAiState, childPhase, isToolFinished, toolState, type TargetSummary
 import { getToolDisplayName } from '@/lib/config/tools';
 import { PRESET_LABELS } from '@/features/scans/components/ScanHeader';
 import type { ToolErrors, ToolStatuses } from './use-child-tool-statuses';
+import { BulkToolsDropdown } from './bulk-tools-dropdown';
 
 export interface MatrixTool {
   id: string;
@@ -208,16 +209,7 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
 
       {finished ? (
         <div className="bs-cov">
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={`View tools for ${scan.target}`}
-            onClick={() => onViewTools(scan.id)}
-            className="bs-lift bs-vt"
-          >
-            View tools
-            <ChevronDown size={13} aria-hidden />
-          </button>
+          <BulkToolsDropdown scan={scan} tools={tools} toolStatuses={toolStatuses} summary={summary} findingsLoaded={findingsLoaded} onOpen={onViewTools} />
         </div>
       ) : strip ? (
         <div
