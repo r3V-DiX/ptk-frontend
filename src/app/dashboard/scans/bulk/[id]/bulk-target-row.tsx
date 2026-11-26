@@ -15,7 +15,8 @@ import { childAiState, childPhase, isToolFinished, toolState, type TargetSummary
 import { getToolDisplayName } from '@/lib/config/tools';
 import { PRESET_LABELS } from '@/features/scans/components/ScanHeader';
 import type { ToolErrors, ToolStatuses } from './use-child-tool-statuses';
-import { BulkToolsDropdown } from './bulk-tools-dropdown';
+import { describeFailure, failureCopyText, failureTitle } from './bulk-failure';
+import { ErrorDetailTooltip } from '@/components/ui/ErrorDetailTooltip';
 
 export interface MatrixTool {
   id: string;
@@ -107,17 +108,6 @@ function technicalChips(scan: ChildScanSummary, summary: TargetSummary | undefin
   return chips;
 }
 
-/** Why this target did not complete: the scan's own error, else the first failed tool's error as Single Scan reports it. */
-function failureDetail(scan: ChildScanSummary, errors: ToolErrors | undefined): { text: string; title: string } | null {
-  const phase = childPhase(scan.status);
-  const toolLines = errors ? Object.entries(errors).map(([id, message]) => `${getToolDisplayName(id)}: ${message}`) : [];
-  if ((phase === 'failed' || phase === 'cancelled') && scan.error?.trim()) {
-    return { text: scan.error.trim(), title: [scan.error.trim(), ...toolLines].join('\n') };
-  }
-  if (toolLines.length === 0) return null;
-  return { text: toolLines.length > 1 ? `${toolLines[0]} (+${toolLines.length - 1} more)` : toolLines[0], title: toolLines.join('\n') };
-}
-
 interface BulkTargetRowProps {
   scan: ChildScanSummary;
   toolErrors?: ToolErrors;
@@ -130,10 +120,9 @@ interface BulkTargetRowProps {
   /** Many tools while scanning: one thin segment per tool instead of a cell per tool. */
   strip: boolean;
   register: (el: HTMLElement, id: string) => () => void;
-  onViewTools: (scanId: string) => void;
 }
 
-export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, findingsLoaded, finished, strip, register, onViewTools }: BulkTargetRowProps) {
+export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, findingsLoaded, finished, strip, register }: BulkTargetRowProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -156,7 +145,9 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
   const href = scan.id.startsWith(PENDING_PREFIX) ? null : `/dashboard/scans/${encodeURIComponent(scan.id)}`;
 
   const chips = technicalChips(scan, summary);
-  const failure = failureDetail(scan, toolErrors);
+  const failure = describeFailure(scan, phase, toolErrors, getToolDisplayName);
+  // A failed scan with no reported message still says so, instead of showing nothing.
+  const failedWithoutMessage = phase === 'failed' && failure.length === 0;
   return (
     <div
       ref={ref}
@@ -199,19 +190,32 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
               ))}
             </small>
           )}
-          {failure && (
-            <small title={failure.title} className="mt-0.5 line-clamp-1 text-[11px] text-[var(--status-error)] [overflow-wrap:anywhere]">
-              {failure.text}
-            </small>
+          {(failure.length > 0 || failedWithoutMessage) && (
+            <ErrorDetailTooltip
+              title={failureTitle(phase)}
+              groups={[{ entries: failure }]}
+              copyText={failure.length > 0 ? failureCopyText([{ entries: failure }]) : undefined}
+              emptyText="The scanner did not report an error message for this target."
+              className="mt-0.5 max-w-full text-[11px] text-[var(--status-error)]"
+            >
+              <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                {failure.length === 0 ? (
+                  'No error details reported'
+                ) : (
+                  <>
+                    {failure[0].source && <b className="font-semibold">{failure[0].source}: </b>}
+                    {failure[0].code && <code className="mr-1 rounded bg-[color-mix(in_srgb,var(--status-error)_10%,transparent)] px-1 font-mono text-[10.5px] font-semibold">{failure[0].code}</code>}
+                    {failure[0].text}
+                    {failure.length > 1 && <span className="ml-1 font-semibold">(+{failure.length - 1} more)</span>}
+                  </>
+                )}
+              </span>
+            </ErrorDetailTooltip>
           )}
         </div>
       </div>
 
-      {finished ? (
-        <div className="bs-cov">
-          <BulkToolsDropdown scan={scan} tools={tools} toolStatuses={toolStatuses} summary={summary} findingsLoaded={findingsLoaded} onOpen={onViewTools} />
-        </div>
-      ) : strip ? (
+      {finished ? null : strip ? (
         <div
           className="bs-cov"
           role="img"

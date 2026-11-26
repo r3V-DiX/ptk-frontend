@@ -206,9 +206,9 @@
 }
 .bs-mx[data-mode="strip"] :is(.bs-mx-head, .bs-mx-row) { grid-template-columns: minmax(200px, 1.6fr) minmax(220px, 2fr) 128px 44px 30px; }
 /* Finished: Target | Tool results | Findings | Scan details | Score. */
-.bs-mx[data-mode="done"] :is(.bs-mx-head, .bs-mx-row) { grid-template-columns: minmax(220px, 2fr) minmax(230px, 1.5fr) minmax(130px, 1fr) minmax(120px, 0.8fr) 56px; column-gap: 20px; }
+.bs-mx[data-mode="done"] :is(.bs-mx-head, .bs-mx-row) { grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) minmax(120px, 0.8fr) 56px; column-gap: 20px; padding-right: 24px; }
 @container bs-mx (min-width: 900px) {
-  .bs-mx[data-mode="done"] .bs-mx-head > :nth-child(3) { text-align: left; }
+  .bs-mx[data-mode="done"] .bs-mx-head > :nth-child(2) { text-align: left; }
   .bs-mx[data-mode="done"] .bs-mc { justify-content: flex-start; }
 }
 .bs-mx-head > span { min-width: 0; }
@@ -286,9 +286,8 @@
   .bs-mx[data-mode="done"] .bs-mx-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
   .bs-mx[data-mode="done"] .bs-tg { grid-column: 1; grid-row: 1; }
   .bs-mx[data-mode="done"] .bs-sc { grid-column: 2; grid-row: 1; }
-  .bs-mx[data-mode="done"] .bs-cov { grid-column: 1 / -1; grid-row: 2; }
-  .bs-mx[data-mode="done"] .bs-mc { grid-column: 1 / -1; grid-row: 3; justify-content: flex-start; }
-  .bs-mx[data-mode="done"] .bs-dt { grid-column: 1 / -1; grid-row: 4; }
+  .bs-mx[data-mode="done"] .bs-mc { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+  .bs-mx[data-mode="done"] .bs-dt { grid-column: 2; grid-row: 2; justify-self: end; }
   .bs-vt { padding-block: 7px; }
 }
 
@@ -452,7 +451,9 @@
 
 /* ── Findings filter panel ────────────────────────────────────────────────── */
 .bs-fp-scroll { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; }
-.bs-fp { transform-origin: top right; animation: bs-fp-in 0.22s var(--bs-ease); }
+.bs-fp { transform-origin: top right; animation: bs-fp-in 0.22s var(--bs-ease); scrollbar-width: thin; }
+.bs-fp[data-up] { transform-origin: bottom right; animation-name: bs-fp-in-up; }
+@keyframes bs-fp-in-up { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 @keyframes bs-fp-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) { .bs-fp { animation: none; } }
 
@@ -551,7 +552,6 @@
 .bs-top { display: flex; flex-direction: column; gap: 12px; }
 .bs-top > div:first-child { min-width: 0; }
 .bs-eyebrow, .bs-h2 { justify-content: center; }
-.bs-stats { align-self: center; }
 .bs-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bs-tp { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
 
@@ -568,10 +568,24 @@
   .bs-tp { display: flex; align-items: center; grid-column: auto; align-self: stretch; margin-block: -14px; padding: 14px 0 14px 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
   .bs-tp-scroll { max-height: 128px; }
 }
+/* Stats box with the scan profile chip under it. The chip row adds no width, so the box sets the column and a long name ellipsizes. */
+.bs-aside { display: grid; gap: 10px; align-self: center; flex-shrink: 0; }
+.bs-profile-row { display: flex; justify-content: center; contain: inline-size; }
+.bs-profile {
+  display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 24px;
+  padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 600; line-height: 1;
+  color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  animation: bs-rise 0.7s var(--bs-ease) backwards; animation-delay: 140ms;
+}
+.bs-profile > svg { flex: none; }
+.bs-profile > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* The stats box sits beside the heading only when the middle column is wide enough. */
 @container bs-mid (min-width: 520px) {
   .bs-top { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
-  .bs-stats { align-self: auto; }
+  .bs-aside { align-self: auto; position: relative; }
+  /* Hangs under the box, out of flow, so the box stays level with the heading. */
+  .bs-profile-row { position: absolute; top: 100%; left: 0; right: 0; margin-top: 10px; }
 }
 
 /* ── AI finding consolidation: a distinct, calmer "thinking" bar ─────────── */

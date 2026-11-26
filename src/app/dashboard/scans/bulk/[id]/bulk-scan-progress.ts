@@ -282,3 +282,19 @@ export function scanLabels<T extends ScanTagged & { id: string }>(
     }
     return labels;
 }
+
+/**
+ * The scan profile id a bulk scan was launched with, or null when it was not recorded (older scans).
+ * New Scan stores `options.profile`; target-group scans store `options.preset`; otherwise the children's shared preset.
+ */
+export function deriveProfileId(
+    options: Record<string, unknown> | null | undefined,
+    children: readonly { preset?: string | null }[],
+): string | null {
+    for (const value of [options?.profile, options?.preset]) {
+        if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+    const presets = new Set(children.map((child) => child.preset || null));
+    const [only] = presets;
+    return presets.size === 1 && only ? only : null;
+}

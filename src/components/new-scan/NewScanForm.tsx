@@ -256,10 +256,12 @@ export default function NewScanForm() {
         const toolsToUse = currentPreset === 'custom'
           ? toolsState.selectedTools
           : resolvePresetTools(currentPreset);
+        // `profile` only labels the bulk scan; `options.preset` would change how the backend runs each child.
+        const bulkOptions = { ...filteredOptions, ...(currentPreset ? { profile: currentPreset } : {}) };
         const res = await bulkScansAPI.create({
           targets: targetList,
           tools: toolsToUse,
-          ...(filteredOptions ? { options: filteredOptions } : {}),
+          ...(Object.keys(bulkOptions).length ? { options: bulkOptions } : {}),
         });
         const bid = res.bulk_scan_id ?? res.id;
         router.push(bid ? `/dashboard/scans/bulk/${bid}` : '/dashboard/scans');

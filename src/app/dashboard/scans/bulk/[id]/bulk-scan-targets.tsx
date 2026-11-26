@@ -69,12 +69,11 @@ export function BulkScanTargets({
   toolStatuses,
   toolErrors,
   register,
-  onViewTools,
 }: BulkScanTargetsProps) {
   const reduceMotion = useReducedMotion();
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_ROWS);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [handledFocus, setHandledFocus] = useState(0);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const strip = !finished && tools.length > MAX_CELLS;
@@ -179,7 +178,7 @@ export function BulkScanTargets({
       <div ref={setBody} data-mode={mode} data-compact={!finished && !wide} data-starting={starting} className="bs-mx">
         <div className="bs-mx-head" aria-hidden>
           <span>Target</span>
-          {finished || strip ? (
+          {finished ? null : strip ? (
             <span>Tool results</span>
           ) : (
             tools.map((tool) => (
@@ -215,7 +214,6 @@ export function BulkScanTargets({
               finished={finished}
               strip={strip}
               register={register}
-              onViewTools={onViewTools}
             />
           ))}
           {matches.length === 0 && (

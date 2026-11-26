@@ -26,6 +26,7 @@ import { BulkScanHeader } from './bulk-scan-header';
 import { BulkScanConsole, VIEW_COLOR, type ToolProgress } from './bulk-scan-console';
 import { BulkScanTargets, type RowFocus } from './bulk-scan-targets';
 import { BulkScanTargetsPanel } from './bulk-scan-targets-panel';
+import { describeFailure } from './bulk-failure';
 import { BulkScanFindings } from './bulk-scan-findings';
 import type { MatrixTool } from './bulk-target-row';
 import {
@@ -43,6 +44,9 @@ import {
   summariseTargets,
   toolState,
 } from './bulk-scan-model';
+import { pluralise } from '@/features/scans/lib/scan-metrics';
+import { deriveProfileId } from './bulk-scan-progress';
+import { useScanPresets } from '@/features/scans/hooks/use-scan-presets';
 import { useBulkScan } from './use-bulk-scan';
 import { readToolStatuses, useChildToolStatuses, type ToolStatusMap } from './use-child-tool-statuses';
 import { BulkFindingScope } from './bulk-finding-scope';
@@ -98,6 +102,12 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
 
   const now = useNow(data.isLive);
   const counts = useMemo(() => (bulk ? deriveCounts(bulk, children) : null), [bulk, children]);
+  const { getPreset } = useScanPresets();
+  const profileId = bulk ? deriveProfileId(bulk.options, children) : null;
+  const profileLabel = profileId ? getPreset(profileId)?.label : null;
+  const profile = profileLabel
+    ? { label: profileLabel, ...(profileId === 'custom' ? { hint: `${pluralise(bulk?.tools.length ?? 0, 'tool')} selected` } : {}) }
+    : null;
   const view = bulk && counts ? deriveView(bulk, counts) : null;
 
   const visibleChildren = useMemo(
@@ -165,6 +175,14 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
     [matrixTools, checks, counts?.total, outcomes],
   );
   const finished = view !== null && view !== 'queued' && view !== 'running';
+  // What the backend reported for each target that failed or had failing tools: shown in the hero's status tooltip.
+  const failures = useMemo(
+    () =>
+      children
+        .map((child) => ({ heading: child.target, entries: describeFailure(child, childPhase(child.status), fetched.errors[child.id], getToolDisplayName) }))
+        .filter((group) => group.entries.length > 0),
+    [children, fetched.errors],
+  );
 
   const handleStatusChange = async (id: string, status: Finding['status']) => {
     try {
@@ -398,6 +416,8 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         tools={toolProgress}
         consolidation={checks.consolidation}
         average={average}
+        failures={failures}
+        profile={profile}
         panel={
           <BulkScanTargetsPanel
             targets={bulk.targets ?? []}

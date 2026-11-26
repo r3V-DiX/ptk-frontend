@@ -108,3 +108,14 @@ test('cancelled bulk keeps its real percentage', () => {
   const kids = [child('a', 'COMPLETED', 'done'), child('b', 'CANCELLED')];
   assert.ok(progress(kids, { a: allDone }, 2, 0, 'cancelled') <= 100);
 });
+
+test('profile id: options.profile, then options.preset, then a shared child preset, else null', () => {
+  const { deriveProfileId } = mod;
+  assert.equal(deriveProfileId({ profile: 'email', preset: 'quick' }, []), 'email');
+  assert.equal(deriveProfileId({ preset: 'recon' }, []), 'recon');
+  assert.equal(deriveProfileId({ nmap: {} }, [{ preset: 'deep' }, { preset: 'deep' }]), 'deep');
+  assert.equal(deriveProfileId({}, [{ preset: 'deep' }, { preset: 'quick' }]), null);
+  assert.equal(deriveProfileId(undefined, [{ preset: null }]), null);
+  assert.equal(deriveProfileId({ profile: '  ' }, []), null);
+  assert.equal(deriveProfileId({ profile: 5 }, []), null);
+});

@@ -3,10 +3,12 @@
 // Live console: one ring that shows live progress, then the final score; heading, elapsed, checks, per-tool progress.
 
 import React, { useState } from 'react';
-import { ChevronDown, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { getScoreBand, formatClock, pluralise } from '@/features/scans/lib/scan-metrics';
 import type { AverageScore, BulkCounts, BulkView, ConsolidationProgress, ToolOutcome } from './bulk-scan-model';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { ErrorDetailTooltip } from '@/components/ui/ErrorDetailTooltip';
+import { failureCopyText, splitErrorCode, type FailureEntry } from './bulk-failure';
 import { useTween } from './use-page-utils';
 
 const RADIUS = 76;
@@ -59,6 +61,10 @@ interface BulkScanConsoleProps {
   /** AI Finding Consolidation across targets; null until the targets are known. */
   consolidation: ConsolidationProgress | null;
   average: AverageScore | null;
+  /** Per-target errors the backend reported; the status heading's tooltip lists them. */
+  failures: readonly { heading: string; entries: readonly FailureEntry[] }[];
+  /** Display name of the scan profile used; null when unknown, so nothing is shown. Finished scans only. */
+  profile?: { label: string; hint?: string } | null;
   /** Targets panel, shown on the right of the hero. */
   panel: React.ReactNode;
 }
@@ -97,7 +103,7 @@ function activityFor(
   if (view === 'running' && consolidating && consolidation) {
     return `Consolidating findings… ${consolidation.finished} of ${pluralise(consolidation.total, 'target')} done`;
   }
-  const found = `${pluralise(issues, 'issue')} · ${pluralise(counts.total, 'target')}${toolFailures > 0 ? ` · ${pluralise(toolFailures, 'tool')} failed` : ''}`;
+  const found = `${pluralise(issues, 'issue')}${toolFailures > 0 ? ` · ${pluralise(toolFailures, 'tool')} failed` : ''}`;
   const basis = average ? ` Score is the average of ${pluralise(average.basis, 'finished target')}.` : '';
   switch (view) {
     case 'queued': return 'Preparing the scan queue…';
@@ -125,6 +131,8 @@ export function BulkScanConsole({
   tools,
   consolidation,
   average,
+  failures,
+  profile,
   panel,
 }: BulkScanConsoleProps) {
   const consolidating = isConsolidating(counts, consolidation);
@@ -144,7 +152,6 @@ export function BulkScanConsole({
     !starting &&
     view !== 'queued' &&
     (consolidation.failed > 0 || consolidation.timeout > 0 || (final ? consolidation.running > 0 : consolidation.finished < consolidation.total));
-  const statusLabel = starting ? 'Starting' : VIEW_LABEL[view];
   const band = final && average ? getScoreBand(average.value) : null;
   const ringColor = band?.color ?? color;
 
@@ -247,15 +254,29 @@ export function BulkScanConsole({
       <div className="bs-mid">
         <div className="bs-top">
           <div className="min-w-0">
-            <div className="bs-eyebrow flex flex-wrap items-center gap-2.5">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">Live bulk scan</span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color }}>
-                <i className={`size-1.5 rounded-full bg-current ${live ? 'bs-live-dot' : ''}`} aria-hidden />
-                {statusLabel}
-              </span>
-            </div>
-            <h2 className="bs-h2 m-0 mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[21px] font-bold leading-tight tracking-tight text-[var(--text-primary)]">
-              <span style={{ color: live ? 'var(--text-primary)' : color }}>{headingFor(view, counts, starting, failedTools.length, consolidating)}</span>
+            <h2 className="bs-h2 m-0 flex flex-wrap items-baseline gap-x-2 text-[21px] font-bold leading-tight tracking-tight text-[var(--text-primary)]">
+              {(() => {
+                const heading = (
+                  <span style={{ color: live ? 'var(--text-primary)' : color }}>{headingFor(view, counts, starting, failedTools.length, consolidating)}</span>
+                );
+                const batch = typeof error === 'string' && error.trim() ? splitErrorCode(error) : null;
+                const groups = [
+                  ...(batch ? [{ heading: 'Bulk scan', entries: [{ source: null, code: batch.code, text: batch.text, raw: error!.trim() }] }] : []),
+                  ...failures,
+                ];
+                const hasErrors = view === 'partial' || view === 'failed' || withFailures;
+                if (!hasErrors || starting) return heading;
+                return (
+                  <ErrorDetailTooltip
+                    title={headingFor(view, counts, starting, failedTools.length, consolidating)}
+                    groups={groups}
+                    copyText={groups.length > 0 ? failureCopyText(groups) : undefined}
+                    emptyText="The scanner did not report any error details."
+                  >
+                    {heading}
+                  </ErrorDetailTooltip>
+                );
+              })()}
               {live && (
                 <span className="bs-dotz inline-flex -translate-y-0.5 gap-[3px]" aria-hidden>
                   {[0, 1, 2].map((dot) => (
@@ -303,18 +324,28 @@ export function BulkScanConsole({
             )}
           </div>
 
-          <div className="bs-stats flex shrink-0 divide-x divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5">
-            {[
-              { label: 'Targets', value: String(totalTargets) },
-              { label: 'Tools', value: String(toolCount) },
-              { label: 'Elapsed', value: elapsedSeconds === null ? '—' : formatClock(elapsedSeconds) },
-              ...(checksTotal > 0 ? [{ label: 'Checks done', value: `${checksDone} / ${checksTotal}` }] : []),
-            ].map((stat) => (
-              <div key={stat.label} className="grid gap-px px-3.5">
-                <small className="text-[10.5px] font-medium text-[var(--text-muted)]">{stat.label}</small>
-                <b className="text-[14px] font-bold leading-tight tabular-nums text-[var(--text-primary)]">{stat.value}</b>
+          <div className="bs-aside">
+            <div className="bs-stats flex shrink-0 divide-x divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1.5">
+              {[
+                { label: 'Targets', value: String(totalTargets) },
+                { label: 'Tools', value: String(toolCount) },
+                { label: 'Elapsed', value: elapsedSeconds === null ? '—' : formatClock(elapsedSeconds) },
+                ...(checksTotal > 0 ? [{ label: 'Checks done', value: `${checksDone} / ${checksTotal}` }] : []),
+              ].map((stat) => (
+                <div key={stat.label} className="grid gap-px px-3.5">
+                  <small className="text-[10.5px] font-medium text-[var(--text-muted)]">{stat.label}</small>
+                  <b className="text-[14px] font-bold leading-tight tabular-nums text-[var(--text-primary)]">{stat.value}</b>
+                </div>
+              ))}
+            </div>
+            {final && profile && (
+              <div className="bs-profile-row">
+                <div className="bs-profile" title={profile.hint ?? profile.label}>
+                  <SlidersHorizontal size={12} aria-hidden />
+                  <span>{profile.label}</span>
+                </div>
               </div>
-            ))}
+            )}
           </div>
         </div>
 

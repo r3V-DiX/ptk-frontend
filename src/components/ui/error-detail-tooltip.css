@@ -1,0 +1,50 @@
+/* Error detail tooltip: see ErrorDetailTooltip.tsx */
+.edt-trigger { position: relative; z-index: 1; cursor: help; border-radius: 6px; }
+.edt-trigger:hover, .edt-trigger[data-open] { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.edt-trigger:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; border-radius: 6px; }
+
+.edt-panel {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.08);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  animation: edt-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.edt-panel[data-up] { animation-name: edt-in-up; }
+@keyframes edt-in { from { opacity: 0; margin-top: -4px; } }
+@keyframes edt-in-up { from { opacity: 0; margin-top: 4px; } }
+.edt-head {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--status-error) 5%, var(--bg-card));
+}
+.edt-head b { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.edt-ic { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; color: var(--status-error); background: color-mix(in srgb, var(--status-error) 14%, transparent); }
+.edt-copy {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--border-default); background: var(--bg-card); color: var(--text-secondary);
+  font-size: 11.5px; font-weight: 600; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.edt-copy:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.edt-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 10px; scrollbar-width: thin; scrollbar-color: var(--border-default) transparent; user-select: text; }
+.edt-group h5 { margin: 10px 0 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.edt-entry { padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.edt-entry:last-child { border-bottom: 0; padding-bottom: 0; }
+.edt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.edt-src { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
+.edt-code { padding: 1px 7px; border-radius: 6px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 600; color: var(--status-error); background: color-mix(in srgb, var(--status-error) 10%, transparent); border: 1px solid color-mix(in srgb, var(--status-error) 25%, transparent); }
+.edt-entry p { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; white-space: pre-wrap; }
+.edt-empty { margin: 10px 0 4px; color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .edt-panel { animation: none; } }
