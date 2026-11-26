@@ -30,6 +30,29 @@ import { hasSeenDetails, markDetailsSeen, subscribeSeenDetails } from '@/feature
 import ScanFindingDetails from './ScanFindingDetails';
 import { cssVars } from './scan-report-style';
 
+function getActionableSuggestion(finding: Finding, fallback: string): string {
+    const rawRem =
+        (finding.meta_info as Record<string, unknown> | undefined)?.ai_remediation_hint ??
+        finding.ai_remediation?.steps?.[0] ??
+        finding.ai_remediation?.text ??
+        (finding as { remediation?: string }).remediation;
+    if (typeof rawRem === 'string' && rawRem.trim()) {
+        const firstLine = rawRem.trim().split(/[\n.]/)[0].trim();
+        if (firstLine.length > 8) {
+            const clipped = firstLine.length > 72 ? `${firstLine.slice(0, 69).trimEnd()}…` : firstLine;
+            return clipped.charAt(0).toLowerCase() + clipped.slice(1);
+        }
+    }
+    const t = (finding.title || '').toLowerCase();
+    if (/\b22\/tcp\b|\bssh\b/.test(t)) return 'restrict to office/VPN IP via firewall';
+    if (/\b3389\/tcp\b|\brdp\b/.test(t)) return 'place behind VPN & disable public RDP';
+    if (/\b(3306|5432|1433|6379|27017)\/tcp\b/.test(t)) return 'block public access & bind to private network';
+    if (/open port\b/.test(t)) return 'restrict port access behind firewall';
+    if (/header.*missing|missing.*header/.test(t)) return 'configure header at web server or CDN';
+    if (/dmarc|spf|dkim/.test(t)) return 'update DNS TXT record for email auth';
+    return fallback.charAt(0).toLowerCase() + fallback.slice(1);
+}
+
 interface Props {
     finding: Finding;
     /** Position inside its group; drives the reveal stagger. */
@@ -119,7 +142,7 @@ export default function ScanFindingCard({ finding, index, onSelectFinding, stric
                             <Clock size={13} />
                             {strict && priority.deadline.startsWith('Fix') ? (
                                 <span title="Standard guideline for this severity, not a deadline recorded by the scan">
-                                    Suggested: {priority.deadline.charAt(0).toLowerCase() + priority.deadline.slice(1)}
+                                    Suggested: {getActionableSuggestion(finding, priority.deadline)}
                                 </span>
                             ) : (
                                 priority.deadline
