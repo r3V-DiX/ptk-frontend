@@ -38,11 +38,13 @@ export function useThreatModels(workspaceId?: string) {
   });
 }
 
-export function useThreatModel(modelId: string) {
+export function useThreatModel(modelId: string, versionNum?: number) {
   return useQuery({
-    queryKey: ['threat-model', modelId],
+    queryKey: ['threat-model', modelId, versionNum],
     queryFn: async () => {
-      const res = await ptkClient.get<any>(`${API_BASE}/${modelId}`);
+      const res = await ptkClient.get<any>(`${API_BASE}/${modelId}`, {
+        params: versionNum !== undefined ? { version_num: versionNum } : undefined,
+      });
       return unwrap<any>(res);
     },
     enabled: Boolean(modelId),
@@ -221,6 +223,37 @@ export function useDeleteDataFlow(modelId: string) {
     mutationFn: async (flowId: string) => {
       const res = await ptkClient.delete<any>(`${API_BASE}/${modelId}/flows/${flowId}`);
       return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+      qc.invalidateQueries({ queryKey: ['threat-models'] });
+    },
+  });
+}
+
+export interface PublishVersionResponse {
+  published_version: number;
+  new_draft_version_id: string;
+  cloned_counts: {
+    boundaries: number;
+    components: number;
+    data_flows: number;
+    assumptions: number;
+    threats: number;
+    crown_jewels: number;
+    attack_paths: number;
+  };
+}
+
+export function usePublishThreatModel(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await ptkClient.post<PublishVersionResponse>(
+        `${API_BASE}/${modelId}/publish`,
+        {}
+      );
+      return unwrap<PublishVersionResponse>(res);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['threat-model', modelId] });

@@ -15,6 +15,45 @@ export const ProcessNode = memo(function ProcessNode({
   const routes = data.clustered_endpoint_keys || [];
   const isLocked = (data.locked_fields || []).length > 0;
   const isUnauth = data.has_unauthenticated_routes;
+  const provenance = data.provenance || 'inferred';
+  const confidence =
+    data.confidence !== undefined
+      ? Math.round(data.confidence * 100)
+      : provenance === 'scan_verified'
+        ? 95
+        : 70;
+
+  const renderProvenanceBadge = () => {
+    if (provenance === 'scan_verified') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] px-1.5 py-0.5 rounded"
+          title={`Scan Verified · ${confidence}% confidence`}
+        >
+          <span className="size-1.5 rounded-full bg-[var(--accent-primary)]" />
+          {confidence}% Verified
+        </span>
+      );
+    }
+    if (provenance === 'manual' || provenance === 'user_defined') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]"
+          title="Manually added by analyst"
+        >
+          Manual
+        </span>
+      );
+    }
+    return (
+      <span
+        className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded"
+        title={`Inferred Heuristic · ${confidence}% confidence`}
+      >
+        {confidence}% Inferred
+      </span>
+    );
+  };
 
   return (
     <div
@@ -51,9 +90,7 @@ export const ProcessNode = memo(function ProcessNode({
       </div>
 
       <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-[11px]">
-        <span className={TS_TYPOGRAPHY.eyebrow}>
-          {data.provenance || 'inferred'}
-        </span>
+        {renderProvenanceBadge()}
         <div className="flex items-center gap-1.5">
           {isUnauth && (
             <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--sev-high)]" title="Contains unauthenticated endpoints">

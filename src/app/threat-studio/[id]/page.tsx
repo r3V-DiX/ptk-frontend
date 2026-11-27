@@ -212,6 +212,7 @@ export default function ThreatStudioDetailPage({
               <LeftPanel
                 modelId={id}
                 components={components}
+                boundaries={boundaries}
                 assumptions={assumptions}
                 selectedComponentId={selectedComponent?.id}
                 activeTab={leftPanelTab}
@@ -241,6 +242,7 @@ export default function ThreatStudioDetailPage({
           <LeftPanel
             modelId={id}
             components={components}
+            boundaries={boundaries}
             assumptions={assumptions}
             selectedComponentId={selectedComponent?.id}
             activeTab={leftPanelTab}
@@ -276,10 +278,12 @@ export default function ThreatStudioDetailPage({
         <div className="w-[380px] shrink-0 h-full">
           <RightPanel
             threats={threats}
+            dataFlows={dataFlows}
             selectedComponent={selectedComponent}
             onClearSelectedComponent={() => setSelectedComponent(null)}
             onSelectThreatToVerify={(threat) => setSelectedThreat(threat)}
             hasTarget={Boolean(model.target_id)}
+            evidenceRecords={data?.evidence_records ?? []}
           />
         </div>
       </div>

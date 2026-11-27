@@ -117,6 +117,17 @@ export interface LinkTargetResponse {
   target_id: string;
 }
 
+export interface EvidenceRecordItem {
+  id: string;
+  target_id?: string | null;
+  source_tool: string;
+  evidence_type: string;
+  source_execution_id?: string | null;
+  confidence: number;
+  observed_at?: string | null;
+  raw_evidence?: Record<string, unknown>;
+}
+
 export const ARCHETYPE_OPTIONS: {
   id: ArchetypeId;
   label: string;

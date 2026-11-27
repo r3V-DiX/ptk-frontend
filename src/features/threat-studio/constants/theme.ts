@@ -80,9 +80,9 @@ export const TS_THREAT_STATE_STYLES: Record<
       'text-[var(--sev-info-text)] bg-[var(--sev-info-bg)] border border-[var(--sev-info-border)]',
   },
   mitigated: {
-    label: 'Mitigated',
+    label: 'Mitigated by Control',
     className:
-      'text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)]',
+      'text-[var(--status-success)] bg-[var(--status-success-bg)] border border-[var(--status-success-border)]',
   },
   accepted_risk: {
     label: 'Accepted Risk',

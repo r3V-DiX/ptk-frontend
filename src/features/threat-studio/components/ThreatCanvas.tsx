@@ -84,6 +84,8 @@ export interface CanvasComponent {
   position?: { x: number; y: number } | null;
   trust_boundary_id?: string | null;
   provenance?: string;
+  confidence?: number;
+  evidence_refs?: string[];
   locked_fields?: string[];
   clustered_endpoint_keys?: string[];
   sensitivity_score?: number;
@@ -107,6 +109,8 @@ export interface CanvasDataFlow {
   target_component_id: string;
   protocol?: string | null;
   is_encrypted?: boolean | null;
+  provenance?: string;
+  confidence?: number;
   [key: string]: unknown;
 }
 
@@ -141,7 +145,7 @@ function ThreatCanvasInner({
   isDraft = true,
   layoutEpoch,
 }: ThreatCanvasProps) {
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { fitView, screenToFlowPosition, setCenter } = useReactFlow();
   const initialNodes: Node[] = useMemo(() => {
     // 1. Trust Boundary Background Nodes (zIndex: -1) with guaranteed non-overlapping layout
     const defaultWidth = 360;
@@ -291,6 +295,32 @@ function ThreatCanvasInner({
       return hasChanges ? updatedEdges : currentEdges;
     });
   }, [initialEdges, setEdges]);
+
+  // Smoothly center the canvas viewport on the selected component or boundary when selected externally
+  const prevSelectedIdRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (selectedComponentId && selectedComponentId !== prevSelectedIdRef.current) {
+      prevSelectedIdRef.current = selectedComponentId;
+      const targetNode = nodes.find(
+        (n) => n.id === selectedComponentId || n.id === `boundary-${selectedComponentId}`
+      );
+      if (
+        targetNode &&
+        typeof targetNode.position?.x === 'number' &&
+        typeof targetNode.position?.y === 'number'
+      ) {
+        const nodeWidth = targetNode.measured?.width ?? 210;
+        const nodeHeight = targetNode.measured?.height ?? 80;
+        setCenter(
+          targetNode.position.x + nodeWidth / 2,
+          targetNode.position.y + nodeHeight / 2,
+          { duration: 500 }
+        );
+      }
+    } else if (!selectedComponentId) {
+      prevSelectedIdRef.current = null;
+    }
+  }, [selectedComponentId, setCenter, nodes]);
 
   const handleNodeDragStop: OnNodeDrag = useCallback(
     (_event, _node, allNodes) => {

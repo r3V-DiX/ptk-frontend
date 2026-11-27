@@ -13,6 +13,35 @@ export const GatewayNode = memo(function GatewayNode({
   selected?: boolean;
 }) {
   const isLocked = (data.locked_fields || []).length > 0;
+  const provenance = data.provenance || 'scan_verified';
+  const confidence =
+    data.confidence !== undefined
+      ? Math.round(data.confidence * 100)
+      : provenance === 'scan_verified'
+        ? 95
+        : 80;
+
+  const renderProvenanceBadge = () => {
+    if (provenance === 'scan_verified') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] px-1.5 py-0.5 rounded"
+          title={`Scan Verified · ${confidence}% confidence`}
+        >
+          <span className="size-1.5 rounded-full bg-[var(--accent-primary)]" />
+          {confidence}% Verified
+        </span>
+      );
+    }
+    return (
+      <span
+        className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded"
+        title={`Inferred · ${confidence}% confidence`}
+      >
+        {confidence}% Inferred
+      </span>
+    );
+  };
 
   return (
     <div
@@ -49,9 +78,7 @@ export const GatewayNode = memo(function GatewayNode({
       </div>
 
       <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-[11px]">
-        <span className={TS_TYPOGRAPHY.eyebrow}>
-          {data.provenance || 'scan_verified'}
-        </span>
+        {renderProvenanceBadge()}
         <span className="text-[10px] font-mono text-[var(--status-success)]">
           Ingress Active
         </span>

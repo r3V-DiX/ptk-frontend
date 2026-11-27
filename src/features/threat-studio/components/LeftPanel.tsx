@@ -15,15 +15,45 @@ import {
   Boxes,
   Sparkles,
   Loader2,
+  RotateCcw,
+  Search,
+  CheckCircle2,
+  FileText,
+  MessageSquarePlus,
+  UserCheck,
+  Pencil,
 } from 'lucide-react';
 import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '../constants/theme';
 import { ptkClient } from '@/lib/api/client';
 import { useAuth } from '@/contexts/auth-context';
 import { canCreate } from '../utils/roleHelpers';
+import { timeAgo, formatDateTime } from '@/lib/utils/time';
+
+function formatAuditor(
+  confirmedBy?: string | null,
+  currentUserEmail?: string,
+  currentUserId?: string
+) {
+  if (!confirmedBy) return 'Analyst';
+  if (
+    (currentUserEmail && confirmedBy.toLowerCase() === currentUserEmail.toLowerCase()) ||
+    (currentUserId && confirmedBy === currentUserId)
+  ) {
+    return 'you';
+  }
+  if (confirmedBy.includes('@')) {
+    return confirmedBy;
+  }
+  if (confirmedBy.length > 20) {
+    return `Analyst (${confirmedBy.slice(0, 8)})`;
+  }
+  return confirmedBy;
+}
 
 interface LeftPanelProps {
   modelId: string;
   components: any[];
+  boundaries?: any[];
   assumptions: any[];
   selectedComponentId?: string;
   onSelectComponent: (comp: any) => void;
@@ -40,6 +70,7 @@ interface LeftPanelProps {
 export function LeftPanel({
   modelId,
   components,
+  boundaries = [],
   assumptions,
   selectedComponentId,
   onSelectComponent,
@@ -58,11 +89,16 @@ export function LeftPanel({
     onTabChange?.(tab);
   };
 
-  const { orgRole, isPlatformAdmin } = useAuth();
+  const { orgRole, isPlatformAdmin, user } = useAuth();
   const allowEdit = canCreate(orgRole, isPlatformAdmin) && isDraft;
 
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [resolveError, setResolveError] = useState<string | null>(null);
+  const [assumptionFilter, setAssumptionFilter] = useState<'all' | 'open' | 'confirmed' | 'rejected'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterBySelectedNode, setFilterBySelectedNode] = useState(false);
+  const [expandedRationaleId, setExpandedRationaleId] = useState<string | null>(null);
+  const [rationaleDrafts, setRationaleDrafts] = useState<Record<string, string>>({});
 
   const handleToggleLock = async (e: React.MouseEvent, comp: any) => {
     e.stopPropagation();
@@ -80,17 +116,30 @@ export function LeftPanel({
     }
   };
 
-  const handleResolveAssumption = async (assumptionId: string, status: 'confirmed' | 'rejected') => {
+  const handleResolveAssumption = async (
+    assumptionId: string,
+    status: 'confirmed' | 'rejected' | 'open',
+    rationale?: string
+  ) => {
     if (!allowEdit) return;
     setUpdatingId(assumptionId);
     setResolveError(null);
     try {
       await ptkClient.post(`/api/v2/threat-models/${modelId}/assumptions/${assumptionId}/resolve`, {
         status,
+        ...(rationale !== undefined ? { rationale: rationale.trim() || null } : {}),
+      });
+      setExpandedRationaleId(null);
+      setRationaleDrafts((prev) => {
+        const next = { ...prev };
+        delete next[assumptionId];
+        return next;
       });
       onRefresh();
-    } catch (err) {
-      setResolveError(err instanceof Error ? err.message : 'Failed to resolve assumption');
+    } catch (err: any) {
+      setResolveError(
+        err?.response?.data?.detail || err?.message || 'Failed to update assumption status. Please try again.'
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -99,6 +148,44 @@ export function LeftPanel({
   const openAssumptions = assumptions.filter(
     (a) => !a?.status || a.status === 'open' || a.status === 'pending'
   );
+  const confirmedAssumptions = assumptions.filter((a) => a?.status === 'confirmed');
+  const rejectedAssumptions = assumptions.filter((a) => a?.status === 'rejected');
+  const resolvedAssumptions = assumptions.filter(
+    (a) => a?.status === 'confirmed' || a?.status === 'rejected'
+  );
+  const totalAssumptions = assumptions.length;
+  const progressPercent = totalAssumptions > 0 ? Math.round((resolvedAssumptions.length / totalAssumptions) * 100) : 0;
+
+  const selectedNode = selectedComponentId
+    ? components.find((c) => c.id === selectedComponentId) ||
+      (boundaries || []).find((b) => b.id === selectedComponentId)
+    : null;
+
+  const filteredAssumptions = assumptions.filter((a) => {
+    const isOpen = !a?.status || a.status === 'open' || a.status === 'pending';
+    if (assumptionFilter === 'open' && !isOpen) return false;
+    if (assumptionFilter === 'confirmed' && a?.status !== 'confirmed') return false;
+    if (assumptionFilter === 'rejected' && a?.status !== 'rejected') return false;
+
+    if (filterBySelectedNode && selectedComponentId) {
+      if (a.linked_element_id !== selectedComponentId) return false;
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const statementMatch = (a.statement || '').toLowerCase().includes(q);
+      const rationaleMatch = (a.rationale || '').toLowerCase().includes(q);
+      const auditorMatch = (a.confirmed_by || '').toLowerCase().includes(q);
+      const linked = a.linked_element_id
+        ? components.find((c) => c.id === a.linked_element_id) ||
+          (boundaries || []).find((b) => b.id === a.linked_element_id)
+        : null;
+      const linkedMatch = linked?.name ? linked.name.toLowerCase().includes(q) : false;
+      if (!statementMatch && !linkedMatch && !rationaleMatch && !auditorMatch) return false;
+    }
+
+    return true;
+  });
 
   return (
     <aside className={`${TS_SURFACES.card} flex flex-col h-full overflow-hidden`}>
@@ -341,69 +428,495 @@ export function LeftPanel({
                 No assumptions recorded for this architecture.
               </div>
             ) : (
-              assumptions.map((a) => {
-                const isOpen = !a?.status || a.status === 'open' || a.status === 'pending';
-                return (
-                  <div
-                    key={a.id}
-                    className={`${TS_SURFACES.elevated} p-3 space-y-2 text-xs`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className={TS_TYPOGRAPHY.eyebrow}>Assumption</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                          a.status === 'confirmed'
-                            ? 'bg-[var(--status-success-bg)] text-[var(--status-success)]'
-                            : a.status === 'rejected'
-                              ? 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]'
-                              : 'bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)]'
-                        }`}
-                      >
-                        {a.status || 'open'}
-                      </span>
-                    </div>
-
-                    <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
-                      {a.statement}
-                    </p>
-
-                    {isOpen && (
-                      <div className="flex gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => handleResolveAssumption(a.id, 'confirmed')}
-                          disabled={updatingId === a.id || !allowEdit}
-                          title={
-                            !allowEdit
-                              ? !isDraft
-                                ? 'Cannot resolve assumptions on a locked baseline snapshot'
-                                : 'Viewer role cannot resolve assumptions'
-                              : 'Confirm this architecture assumption'
-                          }
-                          className="flex-1 inline-flex items-center justify-center gap-1 rounded-[8px] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] py-1 text-xs font-semibold text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <Check className="size-3" /> Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleResolveAssumption(a.id, 'rejected')}
-                          disabled={updatingId === a.id || !allowEdit}
-                          title={
-                            !allowEdit
-                              ? !isDraft
-                                ? 'Cannot resolve assumptions on a locked baseline snapshot'
-                                : 'Viewer role cannot resolve assumptions'
-                              : 'Reject this architecture assumption'
-                          }
-                          className="flex-1 inline-flex items-center justify-center gap-1 rounded-[8px] bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] py-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <X className="size-3" /> Reject
-                        </button>
-                      </div>
-                    )}
+              <>
+                {/* 1. Resolution Progress Meter */}
+                <div className="space-y-1 mb-2 px-0.5">
+                  <div className="flex items-center justify-between text-[10.5px]">
+                    <span className="text-[var(--text-muted)] font-medium">Triage Progress</span>
+                    <span className="font-mono text-[var(--text-secondary)] font-semibold">
+                      {resolvedAssumptions.length}/{totalAssumptions} ({progressPercent}%)
+                    </span>
                   </div>
-                );
-              })
+                  <div className="h-1.5 w-full bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        progressPercent === 100 ? 'bg-[var(--status-success)]' : 'bg-[var(--accent-primary)]'
+                      }`}
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Instant Search Filter Bar */}
+                <div className="relative mb-2">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-[var(--text-muted)] pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter by statement or component..."
+                    className="w-full pl-7 pr-7 py-1 text-[11px] bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  )}
+                </div>
+
+                {/* 3. Contextual Selected Node Filter */}
+                {selectedNode && (
+                  <div className="flex items-center justify-between mb-2 px-2 py-1 bg-[var(--accent-subtle)]/30 border border-[var(--accent-border)] rounded-lg text-[11px]">
+                    <span className="truncate text-[var(--accent-primary-text)] font-medium text-[10.5px]">
+                      Node: {selectedNode.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setFilterBySelectedNode((prev) => !prev)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer transition-colors ${
+                        filterBySelectedNode
+                          ? 'bg-[var(--accent-primary)] text-white'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      {filterBySelectedNode ? 'Filtered ✓' : 'Filter to node'}
+                    </button>
+                  </div>
+                )}
+
+                {/* 4. Segmented Triage Pills */}
+                <div className="grid grid-cols-4 gap-1 rounded-lg bg-[var(--bg-elevated)] p-0.5 text-[10.5px] mb-2" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={assumptionFilter === 'all'}
+                    onClick={() => setAssumptionFilter('all')}
+                    className={`py-1 rounded-[6px] font-medium transition-all cursor-pointer text-center truncate ${
+                      assumptionFilter === 'all'
+                        ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    All ({assumptions.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={assumptionFilter === 'open'}
+                    onClick={() => setAssumptionFilter('open')}
+                    className={`py-1 rounded-[6px] font-medium transition-all cursor-pointer text-center truncate ${
+                      assumptionFilter === 'open'
+                        ? 'bg-[var(--bg-card)] text-[var(--accent-primary-text)] shadow-xs font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Open ({openAssumptions.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={assumptionFilter === 'confirmed'}
+                    onClick={() => setAssumptionFilter('confirmed')}
+                    className={`py-1 rounded-[6px] font-medium transition-all cursor-pointer text-center truncate ${
+                      assumptionFilter === 'confirmed'
+                        ? 'bg-[var(--bg-card)] text-[var(--status-success)] shadow-xs font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Conf ({confirmedAssumptions.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={assumptionFilter === 'rejected'}
+                    onClick={() => setAssumptionFilter('rejected')}
+                    className={`py-1 rounded-[6px] font-medium transition-all cursor-pointer text-center truncate ${
+                      assumptionFilter === 'rejected'
+                        ? 'bg-[var(--bg-card)] text-[var(--sev-critical-text)] shadow-xs font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Rej ({rejectedAssumptions.length})
+                  </button>
+                </div>
+
+                {/* 5. Triage Results List or Empty State */}
+                {filteredAssumptions.length === 0 ? (
+                  assumptionFilter === 'open' && openAssumptions.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-[var(--text-muted)] space-y-2 rounded-xl border border-dashed border-[var(--border-subtle)] p-4 my-2">
+                      <div className="flex size-9 mx-auto items-center justify-center rounded-xl bg-[var(--status-success-bg)] text-[var(--status-success)]">
+                        <CheckCircle2 className="size-5" />
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="font-semibold text-[var(--text-primary)] text-[12.5px]">All Assumptions Triaged</p>
+                        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                          No pending hypotheses remain. All architecture controls have been confirmed or rejected.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAssumptionFilter('all')}
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-primary-text)] hover:underline font-medium cursor-pointer pt-1"
+                      >
+                        View all ({assumptions.length})
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center text-xs text-[var(--text-muted)] space-y-2 rounded-xl border border-dashed border-[var(--border-subtle)] p-4 my-2">
+                      <p className="font-medium text-[var(--text-secondary)]">No matching assumptions</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {searchQuery
+                          ? `No assumptions match "${searchQuery}"`
+                          : filterBySelectedNode
+                            ? `No assumptions linked to ${selectedNode?.name || 'this node'}`
+                            : `No assumptions in "${assumptionFilter}" status`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAssumptionFilter('all');
+                          setSearchQuery('');
+                          setFilterBySelectedNode(false);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--accent-primary-text)] hover:underline font-medium cursor-pointer pt-1"
+                      >
+                        Reset filters
+                      </button>
+                    </div>
+                  )
+                ) : (
+                  filteredAssumptions.map((a) => {
+                    const isOpen = !a?.status || a.status === 'open' || a.status === 'pending';
+                    const isUpdating = updatingId === a.id;
+                    const linkedElement = a.linked_element_id
+                      ? components.find((c) => c.id === a.linked_element_id) ||
+                        (boundaries || []).find((b) => b.id === a.linked_element_id)
+                      : null;
+                    const isBoundary = Boolean(
+                      linkedElement && (boundaries || []).some((b) => b.id === linkedElement.id)
+                    );
+                    const isLinkedSelected = linkedElement && linkedElement.id === selectedComponentId;
+
+                    return (
+                      <div
+                        key={a.id}
+                        className={`${TS_SURFACES.elevated} p-3 space-y-2 text-xs border border-[var(--border-subtle)] rounded-xl transition-all duration-150`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={TS_TYPOGRAPHY.eyebrow}>Assumption</span>
+                            {linkedElement && (
+                              <button
+                                type="button"
+                                onClick={() => onSelectComponent(linkedElement)}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[10px] font-mono transition-colors cursor-pointer truncate max-w-[150px] ${
+                                  isLinkedSelected
+                                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-semibold ring-1 ring-[var(--accent-primary)]'
+                                    : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)]'
+                                }`}
+                                title={`Focus ${linkedElement.name} on canvas`}
+                              >
+                                {isBoundary ? (
+                                  <Layers className="size-2.5 shrink-0 text-[var(--accent-primary-text)]" />
+                                ) : linkedElement.component_type === 'datastore' ? (
+                                  <Database className="size-2.5 shrink-0 text-[var(--sev-medium-text)]" />
+                                ) : linkedElement.component_type === 'gateway' ? (
+                                  <ShieldCheck className="size-2.5 shrink-0 text-[var(--sev-high-text)]" />
+                                ) : linkedElement.component_type === 'external_entity' ? (
+                                  <Globe className="size-2.5 shrink-0 text-[var(--sev-critical-text)]" />
+                                ) : (
+                                  <Server className="size-2.5 shrink-0 text-[var(--accent-primary-text)]" />
+                                )}
+                                <span className="truncate">{linkedElement.name}</span>
+                              </button>
+                            )}
+                          </div>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                              a.status === 'confirmed'
+                                ? 'bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                                : a.status === 'rejected'
+                                  ? 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]'
+                                  : 'bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)]'
+                            }`}
+                          >
+                            {a.status || 'open'}
+                          </span>
+                        </div>
+
+                        <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                          {a.statement}
+                        </p>
+
+                        {isOpen ? (
+                          <div className="space-y-2 pt-1">
+                            {expandedRationaleId === a.id ? (
+                              <div className="space-y-2 pt-1.5 border-t border-[var(--border-subtle)]">
+                                <div className="flex items-center justify-between text-[10.5px]">
+                                  <span className="font-medium text-[var(--text-secondary)] flex items-center gap-1">
+                                    <FileText className="size-3 text-[var(--accent-primary-text)]" />
+                                    Audit Justification (Optional)
+                                  </span>
+                                  <span
+                                    className={`font-mono text-[10px] tabular-nums ${
+                                      (rationaleDrafts[a.id]?.length || 0) > 900
+                                        ? 'text-[var(--sev-high-text)] font-semibold'
+                                        : 'text-[var(--text-muted)]'
+                                    }`}
+                                  >
+                                    {rationaleDrafts[a.id]?.length || 0}/1000
+                                  </span>
+                                </div>
+                                <textarea
+                                  value={rationaleDrafts[a.id] ?? ''}
+                                  onChange={(e) =>
+                                    setRationaleDrafts((prev) => ({ ...prev, [a.id]: e.target.value }))
+                                  }
+                                  maxLength={1000}
+                                  rows={2}
+                                  placeholder="e.g. Verified AWS KMS CMK is active for RDS cluster..."
+                                  className="w-full text-xs p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-all resize-none"
+                                />
+                                <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedRationaleId(null)}
+                                    className="px-2 py-1 rounded-[6px] text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleResolveAssumption(a.id, 'confirmed', rationaleDrafts[a.id])
+                                    }
+                                    disabled={isUpdating || !allowEdit}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-[11px] font-semibold text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isUpdating ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
+                                    <span>Confirm with note</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleResolveAssumption(a.id, 'rejected', rationaleDrafts[a.id])
+                                    }
+                                    disabled={isUpdating || !allowEdit}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] text-[11px] font-semibold text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isUpdating ? <Loader2 className="size-3 animate-spin" /> : <X className="size-3" />}
+                                    <span>Reject with note</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleResolveAssumption(a.id, 'confirmed')}
+                                  disabled={isUpdating || !allowEdit}
+                                  title={
+                                    !allowEdit
+                                      ? !isDraft
+                                        ? 'Cannot resolve assumptions on a locked baseline snapshot'
+                                        : 'Viewer role cannot resolve assumptions'
+                                      : 'Confirm this architecture assumption'
+                                  }
+                                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-[8px] bg-[var(--status-success-bg)] border border-[var(--status-success-border)] py-1 text-xs font-semibold text-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {isUpdating ? (
+                                    <Loader2 className="size-3 animate-spin" />
+                                  ) : (
+                                    <Check className="size-3" />
+                                  )}
+                                  <span>Confirm</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleResolveAssumption(a.id, 'rejected')}
+                                  disabled={isUpdating || !allowEdit}
+                                  title={
+                                    !allowEdit
+                                      ? !isDraft
+                                        ? 'Cannot resolve assumptions on a locked baseline snapshot'
+                                        : 'Viewer role cannot resolve assumptions'
+                                      : 'Reject this architecture assumption'
+                                  }
+                                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-[8px] bg-[var(--sev-critical-bg)] border border-[var(--sev-critical-border)] py-1 text-xs font-semibold text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical)] hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {isUpdating ? (
+                                    <Loader2 className="size-3 animate-spin" />
+                                  ) : (
+                                    <X className="size-3" />
+                                  )}
+                                  <span>Reject</span>
+                                </button>
+                                {allowEdit && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExpandedRationaleId(a.id);
+                                      setRationaleDrafts((prev) => ({ ...prev, [a.id]: prev[a.id] ?? '' }));
+                                    }}
+                                    title="Add compliance justification before confirming"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                                  >
+                                    <MessageSquarePlus className="size-3 text-[var(--accent-primary-text)]" />
+                                    <span>Note</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="space-y-2 pt-1.5 border-t border-[var(--border-subtle)]">
+                            {/* Compliance Justification / Rationale Block */}
+                            {expandedRationaleId === a.id ? (
+                              <div className="space-y-2 pt-1 border-t border-[var(--border-subtle)]">
+                                <div className="flex items-center justify-between text-[10.5px]">
+                                  <span className="font-medium text-[var(--text-secondary)] flex items-center gap-1">
+                                    <FileText className="size-3 text-[var(--accent-primary-text)]" />
+                                    Edit Audit Justification
+                                  </span>
+                                  <span
+                                    className={`font-mono text-[10px] tabular-nums ${
+                                      (rationaleDrafts[a.id]?.length || 0) > 900
+                                        ? 'text-[var(--sev-high-text)] font-semibold'
+                                        : 'text-[var(--text-muted)]'
+                                    }`}
+                                  >
+                                    {rationaleDrafts[a.id]?.length || 0}/1000
+                                  </span>
+                                </div>
+                                <textarea
+                                  value={rationaleDrafts[a.id] ?? ''}
+                                  onChange={(e) =>
+                                    setRationaleDrafts((prev) => ({ ...prev, [a.id]: e.target.value }))
+                                  }
+                                  maxLength={1000}
+                                  rows={2}
+                                  placeholder="e.g. Verified AWS KMS CMK is active for RDS cluster..."
+                                  className="w-full text-xs p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-all resize-none"
+                                />
+                                <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedRationaleId(null)}
+                                    className="px-2 py-1 rounded-[6px] text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleResolveAssumption(a.id, a.status, rationaleDrafts[a.id])
+                                    }
+                                    disabled={isUpdating || !allowEdit}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[var(--accent-primary)] text-[11px] font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isUpdating ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
+                                    <span>Save Note</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : a.rationale ? (
+                              <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] p-2.5 text-[11px] space-y-1">
+                                <div className="flex items-center justify-between text-[10px]">
+                                  <span className="font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+                                    <FileText className="size-2.5 text-[var(--accent-primary-text)]" />
+                                    Audit Justification
+                                  </span>
+                                  {allowEdit && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setExpandedRationaleId(a.id);
+                                        setRationaleDrafts((prev) => ({ ...prev, [a.id]: a.rationale || '' }));
+                                      }}
+                                      className="text-[10px] text-[var(--accent-primary-text)] hover:underline font-medium cursor-pointer flex items-center gap-0.5"
+                                    >
+                                      <Pencil className="size-2.5" />
+                                      Edit note
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="italic text-[11px] leading-relaxed text-[var(--text-primary)] break-words">
+                                  &ldquo;{a.rationale}&rdquo;
+                                </p>
+                              </div>
+                            ) : (
+                              allowEdit && (
+                                <div className="pt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExpandedRationaleId(a.id);
+                                      setRationaleDrafts((prev) => ({ ...prev, [a.id]: '' }));
+                                    }}
+                                    className="inline-flex items-center gap-1 text-[10.5px] text-[var(--text-muted)] hover:text-[var(--accent-primary-text)] transition-colors cursor-pointer group"
+                                  >
+                                    <MessageSquarePlus className="size-3 text-[var(--text-muted)] group-hover:text-[var(--accent-primary-text)]" />
+                                    <span className="italic underline decoration-dotted underline-offset-2">
+                                      Attach audit justification note...
+                                    </span>
+                                  </button>
+                                </div>
+                              )
+                            )}
+
+                            {/* Audit Attribution & Reopen Footer */}
+                            <div className="flex items-center justify-between pt-1 text-[11px]">
+                              <div
+                                className="flex items-center gap-1 min-w-0 text-[10.5px] text-[var(--text-muted)] truncate"
+                                title={a.confirmed_at ? `Verified ${formatDateTime(a.confirmed_at)}` : undefined}
+                              >
+                                <UserCheck className="size-3 text-[var(--text-muted)] shrink-0" />
+                                <span className="truncate">
+                                  {a.status === 'confirmed' ? 'Confirmed by' : 'Rejected by'}{' '}
+                                  <strong className="font-semibold text-[var(--text-secondary)]">
+                                    {formatAuditor(a.confirmed_by, user?.email, user?.id)}
+                                  </strong>
+                                </span>
+                                {a.confirmed_at && (
+                                  <>
+                                    <span className="text-[var(--text-muted)]">•</span>
+                                    <span className="font-mono tabular-nums shrink-0">{timeAgo(a.confirmed_at)}</span>
+                                  </>
+                                )}
+                              </div>
+                              {allowEdit && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleResolveAssumption(a.id, 'open')}
+                                  disabled={isUpdating}
+                                  title={
+                                    !isDraft
+                                      ? 'Published snapshot is locked against changes'
+                                      : 'Reopen assumption for re-evaluation (resets audit status)'
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-transparent hover:border-[var(--border-subtle)] transition-all cursor-pointer disabled:opacity-50 shrink-0 ml-1"
+                                >
+                                  {isUpdating ? (
+                                    <Loader2 className="size-3 animate-spin text-[var(--accent-primary)]" />
+                                  ) : (
+                                    <RotateCcw className="size-3" />
+                                  )}
+                                  <span>Reopen</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </>
             )}
           </>
         )}
