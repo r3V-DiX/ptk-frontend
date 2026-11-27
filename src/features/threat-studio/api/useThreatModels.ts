@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * src/features/threat-studio/api/useThreatModels.ts
  * React Query hooks for Threat Studio V2 APIs.
@@ -23,6 +25,7 @@ import type {
 
 const API_BASE = '/api/v2/threat-models';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function unwrap<T>(res: any): T {
   return (res.data?.data ?? res.data) as T;
 }
@@ -31,9 +34,11 @@ export function useThreatModels(workspaceId?: string) {
   return useQuery({
     queryKey: ['threat-models', workspaceId],
     queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await ptkClient.get<{ items: any[] }>(API_BASE, {
         params: workspaceId ? { workspace_id: workspaceId } : undefined,
       });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrap<{ items: any[] }>(res);
     },
   });
@@ -43,9 +48,11 @@ export function useThreatModel(modelId: string, versionNum?: number) {
   return useQuery({
     queryKey: ['threat-model', modelId, versionNum],
     queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await ptkClient.get<any>(`${API_BASE}/${modelId}`, {
         params: versionNum !== undefined ? { version_num: versionNum } : undefined,
       });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrap<any>(res);
     },
     enabled: Boolean(modelId),
@@ -141,7 +148,7 @@ export function useUpdateCanvasPositions(modelId: string) {
       nodes: { id: string; position: { x: number; y: number }; locked_fields?: string[] }[]
     ) => {
       const res = await ptkClient.put(`${API_BASE}/${modelId}/canvas`, { nodes });
-      return unwrap<any>(res);
+      return unwrap<Record<string, unknown>>(res);
     },
   });
 }
@@ -162,7 +169,7 @@ export function useVerifyThreat(modelId: string) {
         `${API_BASE}/${modelId}/threats/${threatId}/verify`,
         payload
       );
-      return unwrap<any>(res);
+      return unwrap<Record<string, unknown>>(res);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
   });
@@ -208,8 +215,8 @@ export function useCreateDataFlow(modelId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateDataFlowPayload) => {
-      const res = await ptkClient.post<any>(`${API_BASE}/${modelId}/flows`, payload);
-      return unwrap<any>(res);
+      const res = await ptkClient.post<Record<string, unknown>>(`${API_BASE}/${modelId}/flows`, payload);
+      return unwrap<Record<string, unknown>>(res);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
@@ -222,8 +229,8 @@ export function useDeleteDataFlow(modelId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (flowId: string) => {
-      const res = await ptkClient.delete<any>(`${API_BASE}/${modelId}/flows/${flowId}`);
-      return unwrap<any>(res);
+      const res = await ptkClient.delete<Record<string, unknown>>(`${API_BASE}/${modelId}/flows/${flowId}`);
+      return unwrap<Record<string, unknown>>(res);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
