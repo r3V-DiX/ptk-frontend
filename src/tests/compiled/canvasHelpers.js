@@ -49,9 +49,12 @@ export function syncThreatStudioNodes(currentNodes, initialNodes, prevIncomingPo
             currData.component_type !== incomingData.component_type ||
             (currData.locked_fields || []).length !== (incomingData.locked_fields || []).length;
         const isBoundaryChanged = curr.type === 'boundaryGroup' &&
-            (currData.bounds?.width !== incomingData.bounds?.width ||
+            (currData.bounds?.x !== incomingData.bounds?.x ||
+                currData.bounds?.y !== incomingData.bounds?.y ||
+                currData.bounds?.width !== incomingData.bounds?.width ||
                 currData.bounds?.height !== incomingData.bounds?.height ||
-                currData.name !== incomingData.name);
+                currData.name !== incomingData.name ||
+                currData.boundary_type !== incomingData.boundary_type);
         if (isSelectedChanged || externalPosChanged || isDataChanged || isBoundaryChanged) {
             hasChanges = true;
             return {

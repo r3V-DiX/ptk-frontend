@@ -164,3 +164,67 @@ export function useVerifyThreat(modelId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
   });
 }
+
+export function useCreateComponent(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      name: string;
+      component_type: 'process' | 'datastore' | 'gateway' | 'external_entity';
+      boundary_id?: string;
+      position: { x: number; y: number };
+    }) => {
+      const res = await ptkClient.post<{
+        id: string;
+        name: string;
+        component_type: string;
+        position: { x: number; y: number };
+      }>(`${API_BASE}/${modelId}/components`, payload);
+      return unwrap<{
+        id: string;
+        name: string;
+        component_type: string;
+        position: { x: number; y: number };
+      }>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
+  });
+}
+
+export interface CreateDataFlowPayload {
+  source_component_id: string;
+  target_component_id: string;
+  label?: string;
+  protocol?: string;
+  is_encrypted?: boolean;
+  requires_auth?: boolean;
+  data_classification?: 'public' | 'internal' | 'pii' | 'financial';
+}
+
+export function useCreateDataFlow(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateDataFlowPayload) => {
+      const res = await ptkClient.post<any>(`${API_BASE}/${modelId}/flows`, payload);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+      qc.invalidateQueries({ queryKey: ['threat-models'] });
+    },
+  });
+}
+
+export function useDeleteDataFlow(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (flowId: string) => {
+      const res = await ptkClient.delete<any>(`${API_BASE}/${modelId}/flows/${flowId}`);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+      qc.invalidateQueries({ queryKey: ['threat-models'] });
+    },
+  });
+}

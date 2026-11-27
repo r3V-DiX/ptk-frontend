@@ -6,25 +6,28 @@ import {
   Controls,
   MiniMap,
   ReactFlow,
+  ReactFlowProvider,
   useEdgesState,
   useNodesState,
+  useReactFlow,
   MarkerType,
+  type Connection,
   type Edge,
   type Node,
+  type OnNodeDrag,
+  type MiniMapNodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import ELK from 'elkjs/lib/elk.bundled.js';
-import { Sparkles, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 
 import { ProcessNode } from './nodes/ProcessNode';
 import { DatastoreNode } from './nodes/DatastoreNode';
 import { GatewayNode } from './nodes/GatewayNode';
 import { ExternalEntityNode } from './nodes/ExternalEntityNode';
 import { BoundaryGroupNode } from './nodes/BoundaryGroupNode';
-import { TS_BUTTONS } from '../constants/theme';
 import { syncThreatStudioEdges, syncThreatStudioNodes } from '../utils/canvasHelpers';
-
-const elk = new ELK();
+import { layoutThreatStudioGraph } from '../utils/layoutHelpers';
+import { ComponentPalette, type ComponentType } from './ComponentPalette';
 
 const nodeTypes = {
   process: ProcessNode,
@@ -34,40 +37,156 @@ const nodeTypes = {
   boundaryGroup: BoundaryGroupNode,
 };
 
+const ThreatStudioMiniMapNode = React.memo(
+  ({ id, x, y, width, height, color, strokeColor, selected, className }: MiniMapNodeProps) => {
+    const isBoundary = id.startsWith('boundary-') || id.startsWith('tb_');
+
+    if (isBoundary) {
+      return (
+        <rect
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          rx={6}
+          ry={6}
+          fill="rgba(148, 163, 184, 0.05)"
+          stroke="var(--border-strong)"
+          strokeWidth={1.5}
+          strokeDasharray="4 3"
+          className="pointer-events-none"
+        />
+      );
+    }
+
+    return (
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={4}
+        ry={4}
+        fill={color || 'var(--accent-primary)'}
+        stroke={selected ? 'var(--text-primary)' : strokeColor || 'rgba(0, 0, 0, 0.3)'}
+        strokeWidth={selected ? 2 : 1}
+        className={className}
+      />
+    );
+  }
+);
+ThreatStudioMiniMapNode.displayName = 'ThreatStudioMiniMapNode';
+
+export interface CanvasComponent {
+  id: string;
+  name?: string;
+  component_type?: string;
+  position?: { x: number; y: number } | null;
+  trust_boundary_id?: string | null;
+  provenance?: string;
+  locked_fields?: string[];
+  clustered_endpoint_keys?: string[];
+  sensitivity_score?: number;
+  technology_stack?: string[];
+  has_unauthenticated_routes?: boolean;
+  [key: string]: unknown;
+}
+
+export interface CanvasBoundary {
+  id: string;
+  name: string;
+  boundary_type?: string;
+  position?: { x: number; y: number } | null;
+  bounds?: { x?: number; y?: number; width?: number; height?: number } | null;
+  [key: string]: unknown;
+}
+
+export interface CanvasDataFlow {
+  id: string;
+  source_component_id: string;
+  target_component_id: string;
+  protocol?: string | null;
+  is_encrypted?: boolean | null;
+  [key: string]: unknown;
+}
+
 interface ThreatCanvasProps {
-  components: any[];
-  boundaries?: any[];
-  dataFlows: any[];
+  components: CanvasComponent[];
+  boundaries?: CanvasBoundary[];
+  dataFlows: CanvasDataFlow[];
   selectedComponentId?: string | null;
-  onSelectComponent?: (component: any | null) => void;
+  onSelectComponent?: (component: CanvasComponent | null) => void;
   onSavePositions: (nodes: { id: string; position: { x: number; y: number } }[]) => void;
+  onConnectFlow?: (connection: { source: string; target: string }) => void;
+  onCreateComponent?: (payload: {
+    name: string;
+    component_type: ComponentType;
+    position: { x: number; y: number };
+  }) => void;
+  isCreatingComponent?: boolean;
+  isDraft?: boolean;
   layoutEpoch?: number;
 }
 
-export function ThreatCanvas({
+function ThreatCanvasInner({
   components,
   boundaries = [],
   dataFlows,
   selectedComponentId,
   onSelectComponent,
   onSavePositions,
+  onConnectFlow,
+  onCreateComponent,
+  isCreatingComponent,
+  isDraft = true,
   layoutEpoch,
 }: ThreatCanvasProps) {
+  const { fitView, screenToFlowPosition } = useReactFlow();
   const initialNodes: Node[] = useMemo(() => {
-    // 1. Trust Boundary Background Nodes (zIndex: -1)
-    const boundaryNodes: Node[] = (boundaries || []).map((b) => ({
-      id: `boundary-${b.id}`,
-      type: 'boundaryGroup',
-      position: { x: b.bounds?.x ?? 0, y: b.bounds?.y ?? 0 },
-      data: {
-        name: b.name,
-        boundary_type: b.boundary_type,
-        bounds: b.bounds,
-      },
-      selectable: false,
-      draggable: false,
-      zIndex: -1,
-    }));
+    // 1. Trust Boundary Background Nodes (zIndex: -1) with guaranteed non-overlapping layout
+    const defaultWidth = 360;
+    const defaultHeight = 480;
+    const defaultGap = 40;
+    const defaultStartX = 40;
+    const defaultStartY = 40;
+
+    const usedPositions = new Set<string>();
+
+    const boundaryNodes: Node[] = (boundaries || []).map((b, idx) => {
+      const bBounds = b.bounds;
+      const hasValidX = bBounds != null && typeof bBounds.x === 'number' && !isNaN(bBounds.x);
+      const hasValidY = bBounds != null && typeof bBounds.y === 'number' && !isNaN(bBounds.y);
+      const hasValidWidth = bBounds != null && typeof bBounds.width === 'number' && bBounds.width > 0;
+      const hasValidHeight = bBounds != null && typeof bBounds.height === 'number' && bBounds.height > 0;
+
+      let posX: number = hasValidX && bBounds?.x !== undefined ? bBounds.x : defaultStartX + idx * (defaultWidth + defaultGap);
+      let posY: number = hasValidY && bBounds?.y !== undefined ? bBounds.y : defaultStartY;
+      const width: number = hasValidWidth && bBounds?.width !== undefined ? bBounds.width : defaultWidth;
+      const height: number = hasValidHeight && bBounds?.height !== undefined ? bBounds.height : defaultHeight;
+
+      // Prevent boundary collision if multiple boundaries share the exact same coordinates (e.g. {0,0} or bounds={})
+      const key = `${posX},${posY}`;
+      if (usedPositions.has(key)) {
+        posX = defaultStartX + idx * (defaultWidth + defaultGap);
+        posY = defaultStartY;
+      }
+      usedPositions.add(`${posX},${posY}`);
+
+      return {
+        id: `boundary-${b.id}`,
+        type: 'boundaryGroup',
+        position: { x: posX, y: posY },
+        data: {
+          id: b.id,
+          name: b.name,
+          boundary_type: b.boundary_type,
+          bounds: { x: posX, y: posY, width, height },
+        },
+        selectable: false,
+        draggable: false,
+        zIndex: -1,
+      };
+    });
 
     // 2. Component Nodes
     const compNodes: Node[] = components.map((c) => ({
@@ -173,8 +292,8 @@ export function ThreatCanvas({
     });
   }, [initialEdges, setEdges]);
 
-  const handleNodeDragStop = useCallback(
-    (_: any, __: Node, allNodes: Node[]) => {
+  const handleNodeDragStop: OnNodeDrag = useCallback(
+    (_event, _node, allNodes) => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
         const compPositions = allNodes
@@ -186,44 +305,42 @@ export function ThreatCanvas({
     [onSavePositions]
   );
 
+  const handleConnect = useCallback(
+    (connection: Connection) => {
+      if (!connection.source || !connection.target) return;
+      if (connection.source === connection.target) return;
+      onConnectFlow?.({ source: connection.source, target: connection.target });
+    },
+    [onConnectFlow]
+  );
+
   const runAutoLayout = useCallback(async () => {
-    const compNodes = nodes.filter((n) => n.type !== 'boundaryGroup');
-    const compEdges = edges;
-
-    const graph = {
-      id: 'root',
-      layoutOptions: {
-        'elk.algorithm': 'layered',
-        'elk.direction': 'RIGHT',
-        'elk.spacing.nodeNode': '60',
-        'elk.layered.spacing.nodeNodeBetweenLayers': '90',
-        'elk.padding': '[top=60,left=60,bottom=60,right=60]',
-      },
-      children: compNodes.map((n) => ({ id: n.id, width: 220, height: 80 })),
-      edges: compEdges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
-    };
-
     try {
-      const layouted = await elk.layout(graph);
-      const updated = nodes.map((n) => {
-        const found = layouted.children?.find((c) => c.id === n.id);
-        return found ? { ...n, position: { x: (found.x ?? 0) + 40, y: (found.y ?? 0) + 40 } } : n;
+      const { updatedNodes } = await layoutThreatStudioGraph(nodes, edges, boundaries);
+      setNodes(updatedNodes);
+
+      const compPositions = updatedNodes
+        .filter((n) => n.type !== 'boundaryGroup')
+        .map((n) => ({ id: n.id, position: n.position }));
+
+      if (compPositions.length > 0) {
+        onSavePositions(compPositions);
+      }
+
+      window.requestAnimationFrame(() => {
+        fitView({ padding: 0.2, duration: 400 });
       });
-      setNodes(updated);
-      onSavePositions(
-        updated
-          .filter((n) => n.type !== 'boundaryGroup')
-          .map((n) => ({ id: n.id, position: n.position }))
-      );
     } catch (err) {
       console.error('Auto layout failed:', err);
     }
-  }, [nodes, edges, setNodes, onSavePositions]);
+  }, [nodes, edges, boundaries, setNodes, onSavePositions, fitView]);
 
   // Listen to external layout trigger from StudioHeader without callback dependency churn
   const prevEpoch = useRef(layoutEpoch);
   const runAutoLayoutRef = useRef(runAutoLayout);
-  runAutoLayoutRef.current = runAutoLayout;
+  useEffect(() => {
+    runAutoLayoutRef.current = runAutoLayout;
+  });
 
   useEffect(() => {
     if (layoutEpoch !== undefined && layoutEpoch !== prevEpoch.current && layoutEpoch > 0) {
@@ -234,19 +351,6 @@ export function ThreatCanvas({
 
   return (
     <div className="relative h-full w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] overflow-hidden shadow-xs">
-      {/* Canvas top-right quick controls */}
-      <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={runAutoLayout}
-          className={`${TS_BUTTONS.secondary} !h-8 !px-2.5 !text-xs !rounded-lg shadow-sm`}
-          title="Auto-arrange nodes hierarchically (ELK)"
-        >
-          <Sparkles className="size-3.5 text-[var(--accent-primary-text)]" />
-          Auto-Layout
-        </button>
-      </div>
-
       {/* Canvas legend */}
       <div className="absolute left-3 bottom-3 z-10 flex items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 px-3 py-1.5 backdrop-blur-xs text-[11px] text-[var(--text-muted)] pointer-events-none">
         <div className="flex items-center gap-1.5">
@@ -263,6 +367,18 @@ export function ThreatCanvas({
         </div>
       </div>
 
+      {onCreateComponent && (
+        <div className="pointer-events-auto absolute top-3 left-3 z-20">
+          <ComponentPalette
+            isAdding={isCreatingComponent}
+            isDraft={isDraft}
+            onAddComponent={({ name, component_type }) =>
+              onCreateComponent({ name, component_type, position: { x: 240, y: 180 } })
+            }
+          />
+        </div>
+      )}
+
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -271,9 +387,36 @@ export function ThreatCanvas({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeDragStop={handleNodeDragStop}
+        onConnect={handleConnect}
+        onDragOver={(e) => {
+          if (!onCreateComponent) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        }}
+        onDrop={(e) => {
+          if (!onCreateComponent) return;
+          e.preventDefault();
+          const compType = e.dataTransfer.getData('application/threat-studio-component') as ComponentType;
+          if (!compType || !isDraft) return;
+          const pos = typeof screenToFlowPosition === 'function'
+            ? screenToFlowPosition({ x: e.clientX, y: e.clientY })
+            : (() => {
+                const bounds = e.currentTarget.getBoundingClientRect();
+                return {
+                  x: Math.round(e.clientX - bounds.left),
+                  y: Math.round(e.clientY - bounds.top),
+                };
+              })();
+          const label = compType.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          onCreateComponent({
+            name: `New ${label}`,
+            component_type: compType,
+            position: { x: Math.round(pos.x), y: Math.round(pos.y) },
+          });
+        }}
         onNodeClick={(_, node) => {
           if (node.type !== 'boundaryGroup') {
-            onSelectComponent?.(node.data.raw || node.data);
+            onSelectComponent?.((node.data.raw || node.data) as CanvasComponent);
           }
         }}
         onPaneClick={() => onSelectComponent?.(null)}
@@ -281,6 +424,7 @@ export function ThreatCanvas({
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.2}
         maxZoom={1.8}
+        proOptions={{ hideAttribution: true }}
       >
         <Background color="var(--border-subtle)" gap={24} size={1} />
         <Controls
@@ -288,20 +432,72 @@ export function ThreatCanvas({
           showInteractive={false}
         />
         <MiniMap
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '12px',
-          }}
+          nodeComponent={ThreatStudioMiniMapNode}
           nodeColor={(node) => {
             if (node.type === 'boundaryGroup') return 'transparent';
-            if (node.type === 'datastore') return 'var(--sev-medium)';
-            if (node.type === 'external_entity') return 'var(--sev-critical)';
+            if (node.type === 'datastore') return '#06b6d4';
+            if (node.type === 'gateway') return '#f59e0b';
+            if (node.type === 'external_entity') return '#ef4444';
             return 'var(--accent-primary)';
           }}
-          maskColor="var(--bg-overlay)"
+          nodeStrokeColor={(node) => {
+            if (node.type === 'boundaryGroup') return 'var(--border-strong)';
+            return 'rgba(255, 255, 255, 0.2)';
+          }}
+          bgColor="var(--bg-card)"
+          maskColor="rgba(8, 17, 31, 0.65)"
+          maskStrokeColor="var(--accent-primary)"
+          maskStrokeWidth={1.5}
+          pannable
+          zoomable
+          ariaLabel="Architecture MiniMap"
+          className="!border !border-[var(--border-subtle)] !bg-[var(--bg-card)] !rounded-xl !shadow-md overflow-hidden"
+          style={{
+            width: 180,
+            height: 120,
+          }}
         />
       </ReactFlow>
+
+      {/* Scoped CSS overrides for watermark suppression and canvas controls styling */}
+      <style>{`
+        .react-flow__attribution {
+          display: none !important;
+        }
+        .react-flow__controls {
+          border: 1px solid var(--border-subtle) !important;
+          background-color: var(--bg-card) !important;
+          border-radius: 10px !important;
+          overflow: hidden !important;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+        }
+        .react-flow__controls-button {
+          background-color: var(--bg-card) !important;
+          border-bottom: 1px solid var(--border-subtle) !important;
+          color: var(--text-secondary) !important;
+          fill: var(--text-secondary) !important;
+          transition: background-color 0.15s ease, color 0.15s ease !important;
+        }
+        .react-flow__controls-button:last-child {
+          border-bottom: none !important;
+        }
+        .react-flow__controls-button:hover {
+          background-color: var(--bg-hover) !important;
+          color: var(--text-primary) !important;
+          fill: var(--text-primary) !important;
+        }
+        .react-flow__controls-button svg {
+          fill: currentColor !important;
+        }
+      `}</style>
     </div>
+  );
+}
+
+export function ThreatCanvas(props: ThreatCanvasProps) {
+  return (
+    <ReactFlowProvider>
+      <ThreatCanvasInner {...props} />
+    </ReactFlowProvider>
   );
 }

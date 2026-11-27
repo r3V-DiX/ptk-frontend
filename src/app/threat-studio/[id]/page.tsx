@@ -3,18 +3,34 @@
 import React, { use, useState, useMemo, useCallback } from 'react';
 import {
   useThreatModel,
+  useCreateComponent,
   useUpdateCanvasPositions,
   useVerifyThreat,
+  useCreateDataFlow,
 } from '@/features/threat-studio/api/useThreatModels';
-import { ThreatCanvas } from '@/features/threat-studio/components/ThreatCanvas';
+import {
+  ThreatCanvas,
+  type CanvasBoundary,
+  type CanvasComponent,
+  type CanvasDataFlow,
+} from '@/features/threat-studio/components/ThreatCanvas';
 import { StudioHeader } from '@/features/threat-studio/components/StudioHeader';
 import { LeftPanel } from '@/features/threat-studio/components/LeftPanel';
 import { RightPanel } from '@/features/threat-studio/components/RightPanel';
 import { countOpenAssumptions } from '@/features/threat-studio/utils/roleHelpers';
 import { SafeConsentModal } from '@/features/threat-studio/components/SafeConsentModal';
 import { ExportModal } from '@/features/threat-studio/components/ExportModal';
+import { CreateFlowModal } from '@/features/threat-studio/components/CreateFlowModal';
 import { TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
-import { Loader2 } from 'lucide-react';
+import { Loader2, HelpCircle, ArrowRight, X } from 'lucide-react';
+
+interface ThreatItem {
+  id: string;
+  title: string;
+  cwe_id?: string;
+  [key: string]: unknown;
+}
+
 
 export default function ThreatStudioDetailPage({
   params,
@@ -24,12 +40,84 @@ export default function ThreatStudioDetailPage({
   const { id } = use(params);
   const { data, isLoading, isError, error, refetch } = useThreatModel(id);
   const savePositions = useUpdateCanvasPositions(id);
+  const createComponentMut = useCreateComponent(id);
+  const createDataFlowMut = useCreateDataFlow(id);
   const verifyThreat = useVerifyThreat(id);
 
-  const [selectedComponent, setSelectedComponent] = useState<any | null>(null);
-  const [selectedThreat, setSelectedThreat] = useState<any | null>(null);
+  const [selectedComponent, setSelectedComponent] = useState<CanvasComponent | null>(null);
+  const [selectedThreat, setSelectedThreat] = useState<ThreatItem | null>(null);
+  const [connectingNodes, setConnectingNodes] = useState<{
+    sourceId: string;
+    targetId: string;
+    sourceName: string;
+    targetName: string;
+  } | null>(null);
+  const [leftPanelTab, setLeftPanelTab] = useState<'components' | 'assumptions'>('components');
+  const [isMobilePanelOpen, setIsMobilePanelOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [layoutEpoch, setLayoutEpoch] = useState(0);
+
+  const model = useMemo(() => data?.model ?? {}, [data?.model]);
+  const version = useMemo(() => data?.version ?? {}, [data?.version]);
+  const components: CanvasComponent[] = useMemo(() => (data?.components ?? []) as CanvasComponent[], [data?.components]);
+  const boundaries: CanvasBoundary[] = useMemo(() => (data?.boundaries ?? []) as CanvasBoundary[], [data?.boundaries]);
+  const dataFlows: CanvasDataFlow[] = useMemo(() => (data?.data_flows ?? []) as CanvasDataFlow[], [data?.data_flows]);
+  const threats = useMemo(() => data?.threats ?? [], [data?.threats]);
+  const assumptions = useMemo(() => data?.assumptions ?? [], [data?.assumptions]);
+  const openAssumptionsCount = useMemo(() => countOpenAssumptions(assumptions), [assumptions]);
+
+  const handleSavePositions = useCallback(
+    (nodes: { id: string; position: { x: number; y: number } }[]) => {
+      savePositions.mutate(nodes);
+    },
+    [savePositions]
+  );
+
+  const handleSelectComponent = useCallback((comp: CanvasComponent | null) => {
+    setSelectedComponent(comp);
+  }, []);
+
+  const handleConnectFlow = useCallback(
+    ({ source, target }: { source: string; target: string }) => {
+      const sourceComp = components.find((c) => c.id === source);
+      const targetComp = components.find((c) => c.id === target);
+      const sourceName = typeof sourceComp?.name === 'string'
+        ? sourceComp.name
+        : typeof sourceComp?.label === 'string'
+          ? (sourceComp.label as string)
+          : 'Source Component';
+      const targetName = typeof targetComp?.name === 'string'
+        ? targetComp.name
+        : typeof targetComp?.label === 'string'
+          ? (targetComp.label as string)
+          : 'Target Component';
+
+      setConnectingNodes({
+        sourceId: source,
+        targetId: target,
+        sourceName,
+        targetName,
+      });
+    },
+    [components]
+  );
+
+  const handleQuickAddComponent = useCallback(
+    (type: 'process' | 'datastore' | 'gateway' | 'external_entity' = 'process') => {
+      const typeLabelMap: Record<string, string> = {
+        process: 'Application Service',
+        datastore: 'Primary Database',
+        gateway: 'API Gateway',
+        external_entity: 'External Client',
+      };
+      createComponentMut.mutate({
+        name: typeLabelMap[type] || 'New Component',
+        component_type: type,
+        position: { x: 260, y: 180 },
+      });
+    },
+    [createComponentMut]
+  );
 
   if (isLoading) {
     return (
@@ -64,26 +152,6 @@ export default function ThreatStudioDetailPage({
     );
   }
 
-  const model = useMemo(() => data?.model ?? {}, [data?.model]);
-  const version = useMemo(() => data?.version ?? {}, [data?.version]);
-  const components = useMemo(() => data?.components ?? [], [data?.components]);
-  const boundaries = useMemo(() => data?.boundaries ?? [], [data?.boundaries]);
-  const dataFlows = useMemo(() => data?.data_flows ?? [], [data?.data_flows]);
-  const threats = useMemo(() => data?.threats ?? [], [data?.threats]);
-  const assumptions = useMemo(() => data?.assumptions ?? [], [data?.assumptions]);
-  const openAssumptionsCount = useMemo(() => countOpenAssumptions(assumptions), [assumptions]);
-
-  const handleSavePositions = useCallback(
-    (nodes: { id: string; position: { x: number; y: number } }[]) => {
-      savePositions.mutate(nodes);
-    },
-    [savePositions]
-  );
-
-  const handleSelectComponent = useCallback((comp: any | null) => {
-    setSelectedComponent(comp);
-  }, []);
-
   return (
     <div className="flex h-screen flex-col bg-[var(--bg-primary)] p-3 gap-3 overflow-hidden select-none">
       {/* 1. Header Toolbar */}
@@ -98,11 +166,71 @@ export default function ThreatStudioDetailPage({
       />
 
       {openAssumptionsCount > 0 && (
-        <div
-          role="status"
-          className="mb-3 flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-300"
+        <button
+          type="button"
+          onClick={() => {
+            setLeftPanelTab('assumptions');
+            setIsMobilePanelOpen(true);
+          }}
+          aria-label={`View ${openAssumptionsCount} unconfirmed assumptions in left panel`}
+          className="mb-1 flex w-full items-center justify-between rounded-xl border border-[var(--warning-border)] bg-[var(--warning-dim)] px-4 py-2.5 text-xs text-[var(--warning-text)] transition-all hover:bg-[var(--warning-border)]/20 hover:border-[var(--warning)] cursor-pointer group shadow-2xs shrink-0"
         >
-          <span>{openAssumptionsCount} {openAssumptionsCount === 1 ? "assumption" : "assumptions"} to confirm</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <HelpCircle className="size-4 text-[var(--warning)] shrink-0" />
+            <span className="font-medium truncate">
+              <strong className="font-bold">{openAssumptionsCount}</strong>{' '}
+              {openAssumptionsCount === 1 ? 'assumption requires' : 'assumptions require'} confirmation
+            </span>
+            <span className="hidden sm:inline text-[11px] opacity-80 truncate">
+              — review inferred trust boundaries and encryption settings
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 font-semibold text-[11px] text-[var(--warning)] group-hover:translate-x-0.5 transition-transform shrink-0">
+            <span>Review in Panel</span>
+            <ArrowRight className="size-3.5" />
+          </div>
+        </button>
+      )}
+
+      {/* Mobile Left Panel Drawer */}
+      {isMobilePanelOpen && (
+        <div className="fixed inset-0 z-40 flex md:hidden bg-[var(--bg-overlay)] backdrop-blur-xs">
+          <div className="relative w-[320px] max-w-[85vw] h-full bg-[var(--bg-card)] border-r border-[var(--border-subtle)] p-3 shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]">
+              <span className={TS_TYPOGRAPHY.cardHeader}>Architecture Navigator</span>
+              <button
+                type="button"
+                onClick={() => setIsMobilePanelOpen(false)}
+                className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                aria-label="Close navigator panel"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <LeftPanel
+                modelId={id}
+                components={components}
+                assumptions={assumptions}
+                selectedComponentId={selectedComponent?.id}
+                activeTab={leftPanelTab}
+                onTabChange={setLeftPanelTab}
+                isDraft={Boolean(version?.is_draft ?? true)}
+                onSelectComponent={(comp) => {
+                  setSelectedComponent(comp);
+                  setIsMobilePanelOpen(false);
+                }}
+                onRefresh={() => refetch()}
+                onQuickAddComponent={(type) => {
+                  handleQuickAddComponent(type);
+                  setIsMobilePanelOpen(false);
+                }}
+                isCreatingComponent={createComponentMut.isPending}
+              />
+            </div>
+          </div>
+          <div className="flex-1" onClick={() => setIsMobilePanelOpen(false)} />
         </div>
       )}
 
@@ -115,10 +243,15 @@ export default function ThreatStudioDetailPage({
             components={components}
             assumptions={assumptions}
             selectedComponentId={selectedComponent?.id}
+            activeTab={leftPanelTab}
+            onTabChange={setLeftPanelTab}
+            isDraft={Boolean(version?.is_draft ?? true)}
             onSelectComponent={(comp) => {
-              setSelectedComponent((prev: any) => (prev?.id === comp?.id ? null : comp));
+              setSelectedComponent((prev) => (prev?.id === comp?.id ? null : comp));
             }}
             onRefresh={() => refetch()}
+            onQuickAddComponent={handleQuickAddComponent}
+            isCreatingComponent={createComponentMut.isPending}
           />
         </div>
 
@@ -131,6 +264,10 @@ export default function ThreatStudioDetailPage({
             selectedComponentId={selectedComponent?.id}
             onSelectComponent={handleSelectComponent}
             onSavePositions={handleSavePositions}
+            onCreateComponent={(payload) => createComponentMut.mutate(payload)}
+            onConnectFlow={handleConnectFlow}
+            isCreatingComponent={createComponentMut.isPending}
+            isDraft={Boolean(version?.is_draft ?? true)}
             layoutEpoch={layoutEpoch}
           />
         </div>
@@ -146,6 +283,24 @@ export default function ThreatStudioDetailPage({
           />
         </div>
       </div>
+
+      {/* Create Data Flow Modal */}
+      <CreateFlowModal
+        isOpen={Boolean(connectingNodes)}
+        sourceName={connectingNodes?.sourceName ?? ''}
+        targetName={connectingNodes?.targetName ?? ''}
+        isSubmitting={createDataFlowMut.isPending}
+        onClose={() => setConnectingNodes(null)}
+        onSubmit={async (flowData) => {
+          if (!connectingNodes) return;
+          await createDataFlowMut.mutateAsync({
+            source_component_id: connectingNodes.sourceId,
+            target_component_id: connectingNodes.targetId,
+            ...flowData,
+          });
+          setConnectingNodes(null);
+        }}
+      />
 
       {/* Safe Consent Verification Modal */}
       <SafeConsentModal

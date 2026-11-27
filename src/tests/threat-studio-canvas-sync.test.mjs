@@ -188,3 +188,48 @@ test('syncThreatStudioEdges preserves stable reference when edges are unchanged'
   assert.equal(modifiedResult.hasChanges, true);
   assert.equal(modifiedResult.updatedEdges[0].animated, true);
 });
+
+test('syncThreatStudioNodes updates boundary node when boundary bounds or coordinates change', () => {
+  const prevIncomingPositions = new Map();
+  prevIncomingPositions.set('boundary-1', { x: 40, y: 40 });
+
+  const currentNodes = [
+    {
+      id: 'boundary-1',
+      type: 'boundaryGroup',
+      position: { x: 40, y: 40 },
+      data: {
+        id: '1',
+        name: 'Public Internet',
+        boundary_type: 'internet',
+        bounds: { x: 40, y: 40, width: 360, height: 480 },
+      },
+      measured: { width: 360, height: 480 },
+    },
+  ];
+
+  // Incoming boundary has newly staggered X coordinate
+  const initialNodes = [
+    {
+      id: 'boundary-1',
+      type: 'boundaryGroup',
+      position: { x: 440, y: 40 },
+      data: {
+        id: '1',
+        name: 'Public Internet',
+        boundary_type: 'internet',
+        bounds: { x: 440, y: 40, width: 360, height: 480 },
+      },
+    },
+  ];
+
+  const { updatedNodes, hasChanges } = syncThreatStudioNodes(
+    currentNodes,
+    initialNodes,
+    prevIncomingPositions
+  );
+
+  assert.equal(hasChanges, true, 'Boundary coordinate change must trigger sync update');
+  assert.equal(updatedNodes[0].position.x, 440, 'Boundary X position must update to 440');
+  assert.equal(updatedNodes[0].data.bounds.x, 440);
+});

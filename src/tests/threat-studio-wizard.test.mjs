@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { parseApiError } from './compiled/api/parseApiError.js';
+
 // Pure JS mirrors of Threat Studio F1/F1b helpers (matching repo's src/tests/*.test.mjs pattern)
 const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 
@@ -79,5 +81,57 @@ describe('Threat Studio F1b: Role Gating, Assumptions, and Import Helpers', () =
     assert.equal(validateImportPayload('{bad').valid, false);
     assert.equal(validateImportPayload('{"openapi":"3.0.0"}').valid, true);
     assert.equal(validateImportPayload('x'.repeat(MAX_IMPORT_BYTES + 1)).valid, false);
+  });
+
+  it('parses ptkClient 422 NO_COMPLETED_SCAN rejection accurately', () => {
+    const ptkErr = {
+      code: 'API_ERROR',
+      error: {
+        code: 'API_ERROR',
+        detail: {
+          code: 'NO_COMPLETED_SCAN',
+          location: '$.target_id',
+          message: 'Run a scan on this target first',
+        },
+        status_code: 422,
+      },
+    };
+    const parsed = parseApiError(ptkErr);
+    assert.equal(parsed.code, 'NO_COMPLETED_SCAN');
+    assert.equal(parsed.message, 'Run a scan on this target first');
+    assert.equal(parsed.location, '$.target_id');
+  });
+
+  it('parses FastAPI raw 422 detail object and envelope errors', () => {
+    const rawFastApiErr = {
+      response: {
+        status: 422,
+        data: {
+          detail: {
+            code: 'NO_DISCOVERY_DATA',
+            location: '$.target_id',
+            message: 'No discovery data found',
+          },
+        },
+      },
+    };
+    const parsed = parseApiError(rawFastApiErr);
+    assert.equal(parsed.code, 'NO_DISCOVERY_DATA');
+    assert.equal(parsed.message, 'No discovery data found');
+    assert.equal(parsed.location, '$.target_id');
+  });
+
+  it('parses 413, 429 with Retry-After, and timeout errors', () => {
+    const p413 = parseApiError({ error: { status_code: 413 } });
+    assert.equal(p413.code, 'PAYLOAD_TOO_LARGE');
+
+    const p429 = parseApiError({
+      response: { status: 429, headers: { 'retry-after': '30' } },
+    });
+    assert.equal(p429.code, 'RATE_LIMITED');
+    assert.equal(p429.retryAfter, 30);
+
+    const pTimeout = parseApiError({ error: { code: 'TIMEOUT_ERROR' } });
+    assert.equal(pTimeout.code, 'TIMEOUT_ERROR');
   });
 });

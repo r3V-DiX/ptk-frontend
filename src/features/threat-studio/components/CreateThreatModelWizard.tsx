@@ -44,6 +44,7 @@ export function CreateThreatModelWizard({
   const [targetId, setTargetId] = useState('');
   const [archetype, setArchetype] = useState<ArchetypeId | ''>('');
   const [templateArchetype, setTemplateArchetype] = useState<ArchetypeId>('three_tier_web');
+  const [seedStarterTopology, setSeedStarterTopology] = useState(true);
 
   // Import state
   const [rawImportText, setRawImportText] = useState('');
@@ -161,6 +162,7 @@ export function CreateThreatModelWizard({
           name: name.trim(),
           target_id: targetId || undefined,
           archetype: templateArchetype,
+          seed_starter_topology: seedStarterTopology,
         });
         onCreated({ id: res.id, openAssumptionsCount: res.open_assumptions_count });
       }
@@ -460,27 +462,68 @@ export function CreateThreatModelWizard({
 
         {/* Path C: Template */}
         {tab === 'template' && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {ARCHETYPE_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setTemplateArchetype(opt.id)}
-                className={`rounded-xl border p-3 text-left transition ${
-                  templateArchetype === opt.id
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10'
-                    : 'border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]'
-                }`}
-              >
-                <div className="flex items-center gap-2 font-medium text-sm">
-                  <Shield className="size-4 text-[var(--accent-primary)]" />
-                  {opt.label}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {ARCHETYPE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTemplateArchetype(opt.id)}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    templateArchetype === opt.id
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10'
+                      : 'border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-medium text-sm">
+                    <Shield className="size-4 text-[var(--accent-primary)]" />
+                    {opt.label}
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                    {opt.description}
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            {/* Template Architecture Blueprint Preview */}
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="font-semibold text-xs text-[var(--text-primary)]">
+                  Template Architecture Blueprint
                 </div>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {opt.description}
-                </p>
-              </button>
-            ))}
+                <span className="rounded-full bg-[var(--accent-subtle)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                  4 Components · 3 Flows · 3 Trust Zones
+                </span>
+              </div>
+
+              <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                {templateArchetype === 'three_tier_web' &&
+                  'Includes Web Browser (External), Edge Reverse Proxy & WAF, Application Backend Service, and Relational PostgreSQL Database.'}
+                {templateArchetype === 'cloud_native_microservices' &&
+                  'Includes Web/Mobile Client (External), API Ingress Gateway, Core Order & Auth Microservice, and Managed Cache/DB.'}
+                {templateArchetype === 'iot_embedded_device' &&
+                  'Includes Remote Network Attacker, MQTT Telemetry Gateway, Device Firmware Controller, and Hardware Bus/Keystore.'}
+                {templateArchetype === 'enterprise_corporate_ad' &&
+                  'Includes Perimeter Threat Actor, Corporate VPN Gateway, Domain Member Workstation, and Primary Domain Controller (AD DS).'}
+              </div>
+
+              <div className="flex items-center gap-2 pt-1.5 border-t border-[var(--border-subtle)]">
+                <input
+                  id="tm-seed-starter"
+                  type="checkbox"
+                  checked={seedStarterTopology}
+                  onChange={(e) => setSeedStarterTopology(e.target.checked)}
+                  className="rounded border-[var(--border-default)] text-[var(--accent-primary)] focus:ring-[var(--accent-primary)] cursor-pointer"
+                />
+                <label
+                  htmlFor="tm-seed-starter"
+                  className="text-xs text-[var(--text-primary)] font-medium cursor-pointer"
+                >
+                  Seed starter architecture topology &amp; initial STRIDE threats (recommended)
+                </label>
+              </div>
+            </div>
           </div>
         )}
 
@@ -495,7 +538,9 @@ export function CreateThreatModelWizard({
               <span>{apiError.code}</span>
             </div>
             <p className="text-xs">
-              {isNoScanError ? 'Run a scan on this target first. ' : ''}
+              {isNoScanError && !apiError.message.toLowerCase().includes('run a scan')
+                ? 'Run a scan on this target first. '
+                : ''}
               {apiError.message}
             </p>
             {isNoScanError && (

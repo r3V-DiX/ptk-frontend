@@ -98,6 +98,7 @@ export interface TemplateRequest {
   workspace_id?: string;
   target_id?: string;
   archetype: ArchetypeId;
+  seed_starter_topology?: boolean;
 }
 
 export interface TemplateResponse {
@@ -108,7 +109,7 @@ export interface TemplateResponse {
 }
 
 export interface LinkTargetRequest {
-  target_id: string;
+  target_id: string | null;
 }
 
 export interface LinkTargetResponse {
