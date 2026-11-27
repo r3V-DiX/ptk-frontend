@@ -101,13 +101,14 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(reports.includes('display_name.toLowerCase() === host'));
   });
 
-  await t.test('AI Pentest tab embeds the existing view with a preselected target and never rewrites the URL', () => {
+  await t.test('AI Pentest tab is a scoped panel with a locked target and never rewrites the URL', () => {
     const tab = read('../features/targets/components/TargetAiPentestTab.tsx');
-    assert.ok(tab.includes('<AIPenTestView') && tab.includes('embeddedTarget'));
-    const view = read('../features/ai-pentest/components/AIPenTestView.tsx');
-    assert.ok(view.includes('if (embeddedTarget) return;'));
+    assert.ok(tab.includes('<TargetAiPentestPanel') && tab.includes('target={scoped}'));
+    const panel = read('../features/ai-pentest/components/TargetAiPentestPanel.tsx');
+    assert.ok(panel.includes('lockedTarget: target') && panel.includes('ws.openDialog(target.id, true)'));
+    assert.ok(!panel.includes('router.replace') && !panel.includes('router.push'));
     const data = read('../features/ai-pentest/hooks/use-ai-pentest-data.ts');
-    assert.ok(data.includes('if (!lockedTarget)'));
+    assert.ok(data.includes('if (!lockedId)'));
   });
 
   await t.test('Intelligence embeds Risk + AI Summary and no longer renders a second findings list', () => {

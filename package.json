@@ -13,7 +13,8 @@
     "start": "next start",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
-    "test": "node --test src/tests/*.test.mjs"
+    "test": "node --import ./src/tests/helpers/ts-resolve.mjs --test src/tests/*.test.mjs",
+    "test:ui": "vitest run"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

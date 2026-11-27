@@ -272,7 +272,9 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     assert.match(md, /### 1\. \[HIGH\] Broken Object-Level Authorization \(BOLA\)/);
     assert.match(md, /\* \*\*Endpoint:\*\* `GET \/api\/v1\/users\/user_victim_123`/);
     assert.match(md, /\* \*\*CVSS (?:3\.1 )?Score:\*\* 8\.5/);
-    assert.match(md, /curl -H "Authorization: Bearer attacker_token"/);
+    // Credentials in a proof-of-concept are masked before they leave the browser.
+    assert.match(md, /curl -H "Authorization: \*\*\*"/);
+    assert.doesNotMatch(md, /attacker_token/);
 
     // Section 4: Test Registry Audit Trail
     assert.match(md, /\| `test_exec_001` \| BOLA \| `GET \/api\/v1\/users\/user_victim_123` \| user_attacker \| \*\*VERIFIED\*\* \| 120ms \|/);
@@ -302,11 +304,31 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     const md = payload.text;
 
     assert.match(md, /Grade A \(Clean \/ Properly Restricted\)/);
-    assert.match(
-      md,
-      /No exploitable authorization vulnerabilities were detected\./
-    );
+    assert.match(md, /No exploitable vulnerabilities were confirmed in the tested scope\./);
+    assert.match(md, /does not prove the target is free of issues/);
     assert.doesNotMatch(md, /### 1\. \[/);
+  });
+
+  await t.test('3b. exportExecutiveMarkdown: No grade is exported for FAILED or CANCELLED runs', async () => {
+    for (const status of ['FAILED', 'CANCELLED', 'ATTACK_PLANNING']) {
+      lastCapturedDownload = null;
+      exportExecutiveMarkdown({ ...mockRun, status }, [], 'x.internal', { ...mockAuditReport, overall_risk_grade: 'A' }, [], []);
+      const { text } = await getCapturedPayload();
+      assert.doesNotMatch(text, /Grade [A-F]/);
+      assert.match(text, /Not graded/);
+    }
+  });
+
+  await t.test('3c. exportExecutiveMarkdown: No CVSS, impact or remediation is invented for a sparse finding', async () => {
+    lastCapturedDownload = null;
+    const sparse = { id: 'f', title: 'Sparse finding', severity: 'critical', endpoint: null, method: null, cvss: null, status: 'open' };
+    exportExecutiveMarkdown(mockRun, [], 'x.internal', { ...mockAuditReport, findings: [sparse] }, [], [sparse]);
+    const { text } = await getCapturedPayload();
+    assert.match(text, /### 1\. \[CRITICAL\] Sparse finding/);
+    assert.doesNotMatch(text, /CVSS/);
+    assert.doesNotMatch(text, /\*\*Impact:\*\*/);
+    assert.doesNotMatch(text, /\*\*Remediation Guidance:\*\*/);
+    assert.doesNotMatch(text, /9\.8/);
   });
 
   await t.test('4. exportSarifReport: Strict SARIF 2.1.0 compliance and finding scoping', async () => {
