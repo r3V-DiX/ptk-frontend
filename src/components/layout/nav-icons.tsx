@@ -14,6 +14,7 @@ import {
   Bug,
   ShareNetwork,
   ChartBar,
+  ShieldCheck,
 } from '@phosphor-icons/react';
 import type { NavIconKey, NavLinkConfig } from './nav-config';
 import type { NavItem } from './Sidebar-nav';
@@ -34,6 +35,7 @@ const ICONS: Record<NavIconKey, ReactNode> = {
   intelligence: <Brain       size={ICON_SIZE} weight="regular" />,
   exploits:     <Bug         size={ICON_SIZE} weight="regular" />,
   threatGraph:  <ShareNetwork size={ICON_SIZE} weight="regular" />,
+  pqc:          <ShieldCheck size={ICON_SIZE} weight="regular" />,
   reports:      <ChartBar    size={ICON_SIZE} weight="regular" />,
 };
 
