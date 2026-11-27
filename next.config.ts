@@ -68,6 +68,10 @@ const nextConfig: NextConfig = {
         source: '/r/:token*',
         destination: `${backendUrl}/r/:token*`,
       },
+      {
+        source: '/api/v2/:path*',
+        destination: `${backendUrl}/api/v2/:path*`,
+      },
     ];
   },
   async headers() {
