@@ -55,6 +55,7 @@ export type EntitlementFeatureCode =
   | 'ai_insights'
   | 'ai_remediation'
   | 'threat_graph'
+  | 'pqc'
   | 'clients'
   | 'engagements'
   | 'pdf_reports'
