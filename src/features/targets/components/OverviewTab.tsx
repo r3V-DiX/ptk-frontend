@@ -10,6 +10,7 @@ import { useAssetIntelligence } from '@/features/targets/intelligence';
 import { AiSummaryCard } from './overview/AiSummaryCard';
 import { AtRiskSubdomainsCard, type AtRiskChild } from './overview/AtRiskSubdomainsCard';
 import { AttackSurfaceCard } from './overview/AttackSurfaceCard';
+import { ThreatStudioCard } from './overview/ThreatStudioCard';
 import { FirstScanCard } from './overview/FirstScanCard';
 import { FindingsPerScanChart } from './overview/FindingsPerScanChart';
 import { HeroScore } from './overview/HeroScore';
@@ -196,6 +197,9 @@ export function OverviewTab({
                         onAction={runSetupAction}
                         index={9}
                     />
+                )}
+                {!isGroup && (
+                    <ThreatStudioCard targetId={target.id} host={target.host} />
                 )}
             </div>
         </div>

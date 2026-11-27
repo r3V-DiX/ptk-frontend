@@ -119,6 +119,7 @@ export const SIDEBAR_NAV: readonly NavSectionConfig[] = [
     label: 'Security',
     entries: [
       { href: '/dashboard/findings', label: 'Findings', icon: 'findings' },
+      { href: '/threat-studio', label: 'Threat Studio', icon: 'intelligence', description: 'Architecture DFD, STRIDE & pentest verification.' },
       {
         id: 'intelligence',
         label: 'Intelligence',
