@@ -125,7 +125,25 @@ export interface EvidenceRecordItem {
   source_execution_id?: string | null;
   confidence: number;
   observed_at?: string | null;
+  expires_at?: string | null;
   raw_evidence?: Record<string, unknown>;
+}
+
+export interface FreshnessSummary {
+  fresh_count: number;
+  stale_count: number;
+  expired_count: number;
+  has_stale_or_expired: boolean;
+}
+
+export interface RevalidateResponse {
+  status: string;
+  version_id: string;
+  scan_id?: string | null;
+  scan_age_days?: number | null;
+  revalidated_count: number;
+  dormant_count: number;
+  timestamp: string;
 }
 
 export const ARCHETYPE_OPTIONS: {

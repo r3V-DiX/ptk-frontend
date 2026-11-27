@@ -10,6 +10,8 @@ import {
   Download,
   Target,
   ShieldAlert,
+  RefreshCw,
+  AlertTriangle,
 } from 'lucide-react';
 import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '../constants/theme';
 import { ptkClient } from '@/lib/api/client';
@@ -18,6 +20,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useLinkTarget } from '../api/useThreatModels';
 import { parseApiError } from '../api/parseApiError';
 import { canLinkTarget, canPublish } from '../utils/roleHelpers';
+import type { FreshnessSummary } from '../types/threatStudio';
 import { PublishVersionModal } from './PublishVersionModal';
 import { TargetLinkModal } from './TargetLinkModal';
 
@@ -40,6 +43,9 @@ interface StudioHeaderProps {
   onAutoLayout: () => void;
   onOpenExport: () => void;
   onRefresh: () => void;
+  onRevalidate?: () => void;
+  isRevalidating?: boolean;
+  freshnessSummary?: FreshnessSummary | null;
 }
 
 export function formatArchetype(archetype?: string): string {
@@ -68,6 +74,9 @@ export function StudioHeader({
   onAutoLayout,
   onOpenExport,
   onRefresh,
+  onRevalidate,
+  isRevalidating = false,
+  freshnessSummary,
 }: StudioHeaderProps) {
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
@@ -247,6 +256,37 @@ export function StudioHeader({
           <Sparkles className="size-3.5 text-[var(--accent-primary-text)]" />
           <span>Auto-Layout</span>
         </button>
+
+        {Boolean(model?.target_id) && onRevalidate && (
+          <button
+            type="button"
+            onClick={onRevalidate}
+            disabled={isRevalidating}
+            className={`${
+              freshnessSummary?.has_stale_or_expired
+                ? 'inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold px-3 h-8 bg-[var(--sev-medium-subtle)] text-[var(--sev-medium)] border border-[var(--sev-medium-border)] hover:bg-[var(--sev-medium-subtle)]/80 transition-all cursor-pointer'
+                : `${TS_BUTTONS.secondary} h-8 px-3 text-xs`
+            }`}
+            title={
+              freshnessSummary?.has_stale_or_expired
+                ? `${freshnessSummary.stale_count + freshnessSummary.expired_count} components have stale/expired evidence. Click to revalidate against latest scan.`
+                : 'Revalidate architecture components against latest target scan'
+            }
+          >
+            {freshnessSummary?.has_stale_or_expired ? (
+              <AlertTriangle className="size-3.5 text-[var(--sev-medium)]" />
+            ) : (
+              <RefreshCw className={`size-3.5 ${isRevalidating ? 'animate-spin' : ''}`} />
+            )}
+            <span>
+              {isRevalidating
+                ? 'Revalidating...'
+                : freshnessSummary?.has_stale_or_expired
+                  ? `Revalidate (${freshnessSummary.stale_count + freshnessSummary.expired_count} Stale)`
+                  : 'Revalidate'}
+            </span>
+          </button>
+        )}
 
         <button
           type="button"

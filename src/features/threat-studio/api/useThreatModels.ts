@@ -16,6 +16,7 @@ import type {
   ImportResponse,
   LinkTargetRequest,
   LinkTargetResponse,
+  RevalidateResponse,
   TemplateRequest,
   TemplateResponse,
 } from '../types/threatStudio';
@@ -254,6 +255,23 @@ export function usePublishThreatModel(modelId: string) {
         {}
       );
       return unwrap<PublishVersionResponse>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+      qc.invalidateQueries({ queryKey: ['threat-models'] });
+    },
+  });
+}
+
+export function useRevalidateThreatModel(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await ptkClient.post<RevalidateResponse>(
+        `${API_BASE}/${modelId}/revalidate`,
+        {}
+      );
+      return unwrap<RevalidateResponse>(res);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['threat-model', modelId] });

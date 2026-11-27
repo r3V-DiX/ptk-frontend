@@ -14,15 +14,41 @@ export const GatewayNode = memo(function GatewayNode({
 }) {
   const isLocked = (data.locked_fields || []).length > 0;
   const provenance = data.provenance || 'scan_verified';
+  const freshness = data.freshness_status;
+  const ageDays = data.evidence_age_days;
   const confidence =
-    data.confidence !== undefined
-      ? Math.round(data.confidence * 100)
-      : provenance === 'scan_verified'
-        ? 95
-        : 80;
+    data.effective_confidence !== undefined
+      ? Math.round(data.effective_confidence * 100)
+      : data.confidence !== undefined
+        ? Math.round(data.confidence * 100)
+        : provenance === 'scan_verified'
+          ? 95
+          : 80;
 
   const renderProvenanceBadge = () => {
     if (provenance === 'scan_verified') {
+      if (freshness === 'expired') {
+        return (
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--sev-high)] bg-[var(--sev-high-subtle)] px-1.5 py-0.5 rounded border border-[var(--sev-high-border)]"
+            title={`Evidence Expired (${ageDays ?? 30}d old) · Decayed to ${confidence}%`}
+          >
+            <span className="size-1.5 rounded-full bg-[var(--sev-high)]" />
+            Expired · {ageDays ?? 30}d
+          </span>
+        );
+      }
+      if (freshness === 'stale') {
+        return (
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--sev-medium)] bg-[var(--sev-medium-subtle)] px-1.5 py-0.5 rounded border border-[var(--sev-medium-border)]"
+            title={`Evidence Stale (${ageDays}d old) · Decayed to ${confidence}%`}
+          >
+            <span className="size-1.5 rounded-full bg-[var(--sev-medium)]" />
+            Stale · {ageDays}d
+          </span>
+        );
+      }
       return (
         <span
           className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] px-1.5 py-0.5 rounded"

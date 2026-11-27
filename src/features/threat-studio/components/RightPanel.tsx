@@ -10,6 +10,12 @@ import {
   Filter,
   ShieldCheck,
   CheckCircle2,
+  FileSearch,
+  ArrowRight,
+  Info,
+  Clock,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 import {
   TS_BUTTONS,
@@ -22,40 +28,113 @@ import {
 interface RightPanelProps {
   threats: any[];
   dataFlows?: any[];
+  components?: any[];
   selectedComponent: any | null;
   onClearSelectedComponent: () => void;
+  selectedThreat?: any | null;
+  onSelectThreat?: (threat: any | null) => void;
   onSelectThreatToVerify: (threat: any) => void;
   hasTarget: boolean;
   evidenceRecords?: any[];
+  onRevalidate?: () => void;
+  isRevalidating?: boolean;
 }
 
 export function RightPanel({
   threats,
   dataFlows = [],
+  components = [],
   selectedComponent,
   onClearSelectedComponent,
+  selectedThreat,
+  onSelectThreat,
   onSelectThreatToVerify,
   hasTarget,
   evidenceRecords = [],
+  onRevalidate,
+  isRevalidating = false,
 }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState<'register' | 'not_tested'>('register');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
+  // Match evidence records for the selected component
   const componentEvidence = useMemo(() => {
     if (!selectedComponent || !evidenceRecords || evidenceRecords.length === 0) return [];
     const refs = (selectedComponent.evidence_refs || []) as string[];
     return evidenceRecords.filter((rec: any) => refs.includes(rec.id));
   }, [selectedComponent, evidenceRecords]);
 
+  // Dynamic evidence-weighted confidence for selected component
   const compConfidence = useMemo(() => {
     if (!selectedComponent) return 0;
+    if (selectedComponent.effective_confidence !== undefined) {
+      return Math.round(Number(selectedComponent.effective_confidence) * 100);
+    }
     if (selectedComponent.confidence !== undefined) {
       return Math.round(Number(selectedComponent.confidence) * 100);
     }
     if (selectedComponent.provenance === 'scan_verified') return 95;
     if (selectedComponent.provenance === 'manual' || selectedComponent.provenance === 'user_defined') return 100;
-    return 70;
+    return 65;
   }, [selectedComponent]);
+
+  const baseConfidence = useMemo(() => {
+    if (!selectedComponent) return 0;
+    const b = selectedComponent.base_confidence ?? selectedComponent.confidence;
+    return b !== undefined ? Math.round(Number(b) * 100) : 80;
+  }, [selectedComponent]);
+
+  const freshnessStatus = selectedComponent?.freshness_status;
+  const evidenceAgeDays = selectedComponent?.evidence_age_days;
+  const lastRevalidatedAt = selectedComponent?.last_revalidated_at;
+  const isDormant = selectedComponent?.is_dormant;
+
+  // Match evidence records for the selected threat
+  const threatEvidence = useMemo(() => {
+    if (!selectedThreat || !evidenceRecords || evidenceRecords.length === 0) return [];
+    const refs = (selectedThreat.evidence_refs || []) as string[];
+    return evidenceRecords.filter((rec: any) => refs.includes(rec.id));
+  }, [selectedThreat, evidenceRecords]);
+
+  // Find linked architecture component or data flow for selected threat
+  const targetCompOrFlow = useMemo(() => {
+    if (!selectedThreat) return null;
+    if (selectedThreat.component_id && components.length > 0) {
+      const c = components.find((comp: any) => comp.id === selectedThreat.component_id);
+      if (c) {
+        return {
+          type: 'component',
+          name: c.name || 'Component',
+          componentType: c.component_type || 'process',
+          provenance: c.provenance || 'inferred',
+          confidence: c.confidence !== undefined ? Math.round(Number(c.confidence) * 100) : 70,
+        };
+      }
+    }
+    if (selectedThreat.data_flow_id && dataFlows.length > 0) {
+      const f = dataFlows.find((fl: any) => fl.id === selectedThreat.data_flow_id);
+      if (f) {
+        return {
+          type: 'flow',
+          name: f.label || `${f.protocol || 'Data'} Flow`,
+          componentType: f.protocol || 'flow',
+          provenance: f.provenance || 'inferred',
+          confidence: f.confidence !== undefined ? Math.round(Number(f.confidence) * 100) : 70,
+        };
+      }
+    }
+    return null;
+  }, [selectedThreat, components, dataFlows]);
+
+  // Dynamic evidence-weighted confidence for selected threat
+  const threatConfidence = useMemo(() => {
+    if (!selectedThreat) return 0;
+    if (threatEvidence.length > 0) {
+      const maxConf = Math.max(...threatEvidence.map((e: any) => Number(e.confidence ?? 0.9)));
+      return Math.round(maxConf * 100);
+    }
+    return 65;
+  }, [selectedThreat, threatEvidence]);
 
   const notTestedThreats = threats.filter(
     (t: any) => !['tested_exploitable', 'tested_no_finding', 'mitigated'].includes(t.current_state)
@@ -100,8 +179,166 @@ export function RightPanel({
 
   return (
     <aside className={`${TS_SURFACES.card} flex flex-col h-full overflow-hidden`}>
-      {/* Header / Selection banner */}
-      {selectedComponent ? (
+      {/* 1. THREAT INSPECTOR (When a Threat is explicitly selected) */}
+      {selectedThreat ? (
+        <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--accent-subtle)]/25 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className={TS_TYPOGRAPHY.eyebrow}>Threat Finding Inspector</span>
+              <h3 className="text-[13px] font-bold text-[var(--text-primary)] leading-snug">
+                {selectedThreat.title}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSelectThreat && onSelectThreat(null)}
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
+              title="Close threat inspector"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          {/* Badges line: Category, CWE, State, Risk */}
+          <div className="flex items-center gap-1.5 flex-wrap text-[10.5px]">
+            <span className="font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+              {selectedThreat.category}
+            </span>
+            {selectedThreat.cwe_id && (
+              <span className="font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
+                {selectedThreat.cwe_id}
+              </span>
+            )}
+            {selectedThreat.rule_id && (
+              <span className="font-mono text-[var(--accent-primary-text)] bg-[var(--bg-card)] px-1.5 py-0.5 rounded border border-[var(--accent-border)] font-semibold">
+                {selectedThreat.rule_id}
+              </span>
+            )}
+            <span
+              className={`rounded-full px-2 py-0.5 font-semibold ${
+                TS_THREAT_STATE_STYLES[selectedThreat.current_state]?.className ||
+                TS_THREAT_STATE_STYLES.hypothesis.className
+              }`}
+            >
+              {TS_THREAT_STATE_STYLES[selectedThreat.current_state]?.label || 'Hypothesis'}
+            </span>
+            <span className="font-mono font-bold text-[var(--text-primary)] ml-auto">
+              Risk: {selectedThreat.inherent_risk_score}
+            </span>
+          </div>
+
+          <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
+            {selectedThreat.description}
+          </p>
+
+          {/* Architecture Target Context */}
+          {targetCompOrFlow && (
+            <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1 text-[11px]">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+                Target Architecture Element
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[var(--text-primary)] truncate max-w-[200px]" title={targetCompOrFlow.name}>
+                  {targetCompOrFlow.name}
+                </span>
+                <span className="text-[10px] font-mono text-[var(--accent-primary-text)] capitalize">
+                  {targetCompOrFlow.componentType} · {targetCompOrFlow.provenance}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Evidence Provenance Card */}
+          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2 text-[11px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                Threat Evidence Provenance
+              </span>
+              <span className="font-mono text-[10.5px] font-bold text-[var(--text-primary)]">
+                {threatConfidence}% Confidence
+              </span>
+            </div>
+
+            {/* Confidence Bar */}
+            <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  threatEvidence.length > 0 ? 'bg-[var(--accent-primary)]' : 'bg-[var(--sev-medium)]'
+                }`}
+                style={{ width: `${threatConfidence}%` }}
+              />
+            </div>
+
+            {/* Status explanation */}
+            {threatEvidence.length > 0 ? (
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                  <CheckCircle2 className="size-3" /> Backed by Scan Evidence ({threatEvidence.length})
+                </span>
+                <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                  {threatEvidence.map((ev: any) => (
+                    <div
+                      key={ev.id}
+                      className="p-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-semibold text-[var(--text-primary)]">
+                          {ev.source_tool} · {ev.evidence_type}
+                        </span>
+                        <span className="text-[9.5px] font-mono text-[var(--accent-primary-text)] font-bold">
+                          {Math.round((ev.confidence ?? 1.0) * 100)}% conf
+                        </span>
+                      </div>
+                      {ev.source_execution_id && (
+                        <div className="text-[9.5px] font-mono text-[var(--text-muted)] truncate" title={ev.source_execution_id}>
+                          Scan ID: {ev.source_execution_id}
+                        </div>
+                      )}
+                      {ev.observed_at && (
+                        <div className="text-[9.5px] text-[var(--text-muted)]">
+                          Observed: {new Date(ev.observed_at).toLocaleDateString()}
+                        </div>
+                      )}
+                      {ev.raw_evidence?.routes && Array.isArray(ev.raw_evidence.routes) && (
+                        <div className="text-[9.5px] font-mono text-[var(--text-secondary)] truncate">
+                          Routes: {ev.raw_evidence.routes.slice(0, 2).join(', ')}
+                          {ev.raw_evidence.routes.length > 2 && ` (+${ev.raw_evidence.routes.length - 2} more)`}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] text-[var(--text-muted)] space-y-1">
+                <div className="flex items-center gap-1 font-semibold text-[var(--sev-medium-text)]">
+                  <Info className="size-3" /> Heuristic Hypothesis
+                </div>
+                <p className="leading-relaxed">
+                  Generated from architecture topology rules. No active scan findings or endpoint observations directly confirmed this condition yet.
+                </p>
+              </div>
+            )}
+
+            {/* Verify CTA */}
+            {hasTarget &&
+              !['tested_exploitable', 'tested_no_finding', 'mitigated'].includes(selectedThreat.current_state) && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectThreatToVerify(selectedThreat)}
+                    className={`${TS_BUTTONS.primary} w-full`}
+                    style={{ height: '30px', fontSize: '11.5px' }}
+                  >
+                    <Play className="size-3" />
+                    Verify with PTK
+                  </button>
+                </div>
+              )}
+          </div>
+        </div>
+      ) : selectedComponent ? (
+        /* 2. COMPONENT INSPECTOR (When a Component is selected) */
         <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--accent-subtle)]/20">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -117,6 +354,7 @@ export function RightPanel({
               type="button"
               onClick={onClearSelectedComponent}
               className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+              title="Close element inspector"
             >
               <X className="size-4" />
             </button>
@@ -128,26 +366,48 @@ export function RightPanel({
               <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
                 Provenance & Confidence
               </span>
-              <span className="font-mono text-[10.5px] font-bold text-[var(--text-primary)]">
-                {compConfidence}%
-              </span>
+              <div className="flex items-center gap-1.5 font-mono">
+                {baseConfidence !== compConfidence && (
+                  <span className="line-through text-[var(--text-muted)] text-[10.5px]" title="Base confidence before evidence aging">
+                    {baseConfidence}%
+                  </span>
+                )}
+                <span className={`font-mono text-[11px] font-bold ${
+                  freshnessStatus === 'expired'
+                    ? 'text-[var(--sev-high)]'
+                    : freshnessStatus === 'stale'
+                      ? 'text-[var(--sev-medium)]'
+                      : 'text-[var(--text-primary)]'
+                }`}>
+                  {compConfidence}%
+                </span>
+                {baseConfidence !== compConfidence && (
+                  <span className="text-[9.5px] text-[var(--sev-medium)] font-sans" title="Decayed due to evidence age">
+                    (Decayed)
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Confidence Bar */}
             <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  selectedComponent.provenance === 'scan_verified'
-                    ? 'bg-[var(--accent-primary)]'
-                    : selectedComponent.provenance === 'manual' || selectedComponent.provenance === 'user_defined'
-                      ? 'bg-[var(--status-success)]'
-                      : 'bg-[var(--sev-medium)]'
+                  freshnessStatus === 'expired'
+                    ? 'bg-[var(--sev-high)]'
+                    : freshnessStatus === 'stale'
+                      ? 'bg-[var(--sev-medium)]'
+                      : selectedComponent.provenance === 'scan_verified'
+                        ? 'bg-[var(--accent-primary)]'
+                        : selectedComponent.provenance === 'manual' || selectedComponent.provenance === 'user_defined'
+                          ? 'bg-[var(--status-success)]'
+                          : 'bg-[var(--sev-medium)]'
                 }`}
                 style={{ width: `${compConfidence}%` }}
               />
             </div>
 
-            {/* Provenance Pill */}
+            {/* Provenance & Freshness Badges */}
             <div className="flex items-center gap-1.5 flex-wrap">
               {selectedComponent.provenance === 'scan_verified' ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
@@ -162,10 +422,57 @@ export function RightPanel({
                   Inferred Heuristic
                 </span>
               )}
+
+              {/* Freshness Status Pill */}
+              {freshnessStatus === 'fresh' && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]" title="Evidence is fresh (< 14 days old)">
+                  <Clock className="size-3" /> Fresh {evidenceAgeDays !== undefined && evidenceAgeDays !== null ? `(${evidenceAgeDays}d)` : ''}
+                </span>
+              )}
+              {freshnessStatus === 'stale' && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--sev-medium-subtle)] text-[var(--sev-medium)] border border-[var(--sev-medium-border)]" title="Evidence is stale (15-30 days old). Confidence decays dynamically.">
+                  <AlertTriangle className="size-3" /> Stale ({evidenceAgeDays}d)
+                </span>
+              )}
+              {freshnessStatus === 'expired' && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--sev-high-subtle)] text-[var(--sev-high)] border border-[var(--sev-high-border)]" title="Evidence is expired (> 30 days old or past TTL). Revalidation recommended.">
+                  <AlertTriangle className="size-3" /> Expired ({evidenceAgeDays ?? 30}d)
+                </span>
+              )}
+              {isDormant && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]" title="Endpoints not observed in latest completed scan">
+                  Dormant
+                </span>
+              )}
             </div>
 
+            {/* Revalidation Action & Age Info */}
+            {hasTarget && (
+              <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                <div className="text-[10px] text-[var(--text-muted)]">
+                  {lastRevalidatedAt ? (
+                    <span>Revalidated: {new Date(lastRevalidatedAt).toLocaleDateString()}</span>
+                  ) : (
+                    <span>Not yet revalidated</span>
+                  )}
+                </div>
+                {onRevalidate && (
+                  <button
+                    type="button"
+                    onClick={onRevalidate}
+                    disabled={isRevalidating}
+                    className={`${TS_BUTTONS.secondary} text-[10.5px] px-2 py-1 h-7 flex items-center gap-1.5`}
+                    title="Revalidate architecture against latest scan results"
+                  >
+                    <RefreshCw className={`size-3 ${isRevalidating ? 'animate-spin' : ''}`} />
+                    <span>{isRevalidating ? 'Revalidating...' : 'Revalidate'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Linked Scan Evidence Records */}
-            {componentEvidence.length > 0 && (
+            {componentEvidence.length > 0 ? (
               <div className="space-y-1.5 pt-1">
                 <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
                   Supporting Scan Evidence ({componentEvidence.length})
@@ -198,6 +505,12 @@ export function RightPanel({
                   ))}
                 </div>
               </div>
+            ) : (
+              <p className="text-[10.5px] text-[var(--text-muted)] italic">
+                {selectedComponent.provenance === 'inferred'
+                  ? 'Inferred by topology heuristics; no direct scan probe observed this element.'
+                  : 'User-specified architecture component.'}
+              </p>
             )}
           </div>
 
@@ -217,6 +530,7 @@ export function RightPanel({
           )}
         </div>
       ) : (
+        /* 3. DEFAULT HEADER (STRIDE Register & Filter Tabs) */
         <div className="p-3 border-b border-[var(--border-subtle)] space-y-2.5">
           <div className="flex gap-1 rounded-xl bg-[var(--bg-elevated)] p-1" role="tablist">
             <button
@@ -287,11 +601,17 @@ export function RightPanel({
             const isExploitable = t.current_state === 'tested_exploitable';
             const isMitigated = t.current_state === 'mitigated';
             const hasEvidence = Array.isArray(t.evidence_refs) && t.evidence_refs.length > 0;
+            const isSelected = selectedThreat?.id === t.id;
 
             return (
               <div
                 key={t.id}
-                className={`${TS_SURFACES.elevated} p-3 space-y-2 transition-all duration-150 hover:border-[var(--border-strong)] border border-[var(--border-subtle)] rounded-xl`}
+                onClick={() => onSelectThreat && onSelectThreat(t)}
+                className={`${TS_SURFACES.elevated} p-3 space-y-2 transition-all duration-150 cursor-pointer rounded-xl ${
+                  isSelected
+                    ? 'ring-2 ring-[var(--accent-primary)] border-transparent bg-[var(--accent-subtle)]/15 shadow-sm'
+                    : 'border border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -305,10 +625,27 @@ export function RightPanel({
                     )}
                     {hasEvidence ? (
                       <span
-                        className="inline-flex items-center gap-0.5 font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] font-medium"
-                        title="Backed by scan discovery evidence"
+                        className={`inline-flex items-center gap-0.5 font-mono text-[9.5px] px-1.5 py-0.5 rounded border font-medium ${
+                          t.freshness_status === 'expired'
+                            ? 'bg-[var(--sev-high-subtle)] text-[var(--sev-high)] border-[var(--sev-high-border)]'
+                            : t.freshness_status === 'stale'
+                              ? 'bg-[var(--sev-medium-subtle)] text-[var(--sev-medium)] border-[var(--sev-medium-border)]'
+                              : 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border-[var(--accent-border)]'
+                        }`}
+                        title={
+                          t.freshness_status === 'expired'
+                            ? `Evidence Expired (${t.evidence_age_days ?? 30}d old)`
+                            : t.freshness_status === 'stale'
+                              ? `Evidence Stale (${t.evidence_age_days}d old)`
+                              : 'Backed by fresh scan discovery evidence'
+                        }
                       >
-                        <ShieldCheck className="size-2.5" /> Scan Evidence
+                        <ShieldCheck className="size-2.5" />
+                        {t.freshness_status === 'expired'
+                          ? `Expired · ${t.evidence_age_days ?? 30}d`
+                          : t.freshness_status === 'stale'
+                            ? `Stale · ${t.evidence_age_days}d`
+                            : 'Scan Evidence'}
                       </span>
                     ) : (
                       <span
@@ -372,7 +709,10 @@ export function RightPanel({
                   {hasTarget && !isTestedNoFinding && !isExploitable && !isMitigated && (
                     <button
                       type="button"
-                      onClick={() => onSelectThreatToVerify(t)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectThreatToVerify(t);
+                      }}
                       className={TS_BUTTONS.primary}
                       style={{ height: '28px', padding: '0 10px', fontSize: '11px' }}
                     >

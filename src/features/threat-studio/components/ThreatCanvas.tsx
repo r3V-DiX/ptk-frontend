@@ -85,6 +85,13 @@ export interface CanvasComponent {
   trust_boundary_id?: string | null;
   provenance?: string;
   confidence?: number;
+  base_confidence?: number;
+  effective_confidence?: number;
+  freshness_status?: 'fresh' | 'stale' | 'expired' | 'manual' | 'inferred';
+  evidence_age_days?: number | null;
+  last_revalidated_at?: string | null;
+  latest_evidence_id?: string | null;
+  is_dormant?: boolean;
   evidence_refs?: string[];
   locked_fields?: string[];
   clustered_endpoint_keys?: string[];

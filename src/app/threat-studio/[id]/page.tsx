@@ -7,6 +7,7 @@ import {
   useUpdateCanvasPositions,
   useVerifyThreat,
   useCreateDataFlow,
+  useRevalidateThreatModel,
 } from '@/features/threat-studio/api/useThreatModels';
 import {
   ThreatCanvas,
@@ -43,6 +44,7 @@ export default function ThreatStudioDetailPage({
   const createComponentMut = useCreateComponent(id);
   const createDataFlowMut = useCreateDataFlow(id);
   const verifyThreat = useVerifyThreat(id);
+  const revalidateMut = useRevalidateThreatModel(id);
 
   const [selectedComponent, setSelectedComponent] = useState<CanvasComponent | null>(null);
   const [selectedThreat, setSelectedThreat] = useState<ThreatItem | null>(null);
@@ -75,6 +77,9 @@ export default function ThreatStudioDetailPage({
 
   const handleSelectComponent = useCallback((comp: CanvasComponent | null) => {
     setSelectedComponent(comp);
+    if (comp) {
+      setSelectedThreat(null);
+    }
   }, []);
 
   const handleConnectFlow = useCallback(
@@ -163,6 +168,9 @@ export default function ThreatStudioDetailPage({
         onAutoLayout={() => setLayoutEpoch((prev) => prev + 1)}
         onOpenExport={() => setIsExportOpen(true)}
         onRefresh={() => refetch()}
+        onRevalidate={() => revalidateMut.mutate()}
+        isRevalidating={revalidateMut.isPending}
+        freshnessSummary={data?.freshness_summary}
       />
 
       {openAssumptionsCount > 0 && (
@@ -279,11 +287,19 @@ export default function ThreatStudioDetailPage({
           <RightPanel
             threats={threats}
             dataFlows={dataFlows}
+            components={components}
             selectedComponent={selectedComponent}
             onClearSelectedComponent={() => setSelectedComponent(null)}
+            selectedThreat={selectedThreat}
+            onSelectThreat={(t) => {
+              setSelectedThreat(t);
+              if (t) setSelectedComponent(null);
+            }}
             onSelectThreatToVerify={(threat) => setSelectedThreat(threat)}
             hasTarget={Boolean(model.target_id)}
             evidenceRecords={data?.evidence_records ?? []}
+            onRevalidate={() => revalidateMut.mutate()}
+            isRevalidating={revalidateMut.isPending}
           />
         </div>
       </div>
