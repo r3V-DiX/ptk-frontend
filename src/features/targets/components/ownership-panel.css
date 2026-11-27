@@ -482,21 +482,6 @@
 
 .ovp-help { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--text-muted); }
 .ovp-help strong { font-weight: 600; color: var(--text-secondary); }
-.ovp-short {
-  padding: 1px 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-primary-text);
-  background: var(--accent-primary-muted);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-.ovp-short:hover { color: #fff; background: var(--accent-primary); }
-.ovp-short[data-done='true'] { color: var(--status-success); background: var(--status-success-bg); }
-
 .ovp-warn {
   display: flex;
   gap: 14px;

@@ -117,23 +117,6 @@ export function OwnershipCopyField({ label, value, ariaLabel, toastLabel, help }
   );
 }
 
-/** Small clickable value (e.g. the registrar short name) that copies on click. */
-export function OwnershipCopyChip({ value, toastLabel }: { value: string; toastLabel: string }) {
-  const { copy, copied } = useOwnershipCopy(toastLabel);
-  return (
-    <button
-      type="button"
-      className="ovp-short focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
-      data-done={copied}
-      title="Click to copy"
-      aria-label={`Copy ${toastLabel}`}
-      onClick={() => { void copy(value); }}
-    >
-      {safeText(value)}
-    </button>
-  );
-}
-
 /* ── Lost-token warning ─────────────────────────────────── */
 
 interface TokenLostProps {

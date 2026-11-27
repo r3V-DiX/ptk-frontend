@@ -5,7 +5,8 @@
 import React from 'react';
 import { ListChecks, Server } from 'lucide-react';
 import type { OwnershipChallenge } from '../services/targets.service';
-import { OwnershipCard, OwnershipCopyChip, OwnershipCopyField, OwnershipNotes, OwnershipStepsCard, OwnershipTokenLost, OwnershipVerifyFooter, ProviderChips } from './OwnershipCardParts';
+import { relativeRecordName } from '../lib/dns-record-name';
+import { OwnershipCard, OwnershipCopyField, OwnershipNotes, OwnershipStepsCard, OwnershipTokenLost, OwnershipVerifyFooter, ProviderChips } from './OwnershipCardParts';
 
 interface Props {
   challenge: OwnershipChallenge;
@@ -13,7 +14,6 @@ interface Props {
   working: boolean;
   actionError: string | null;
   actionMessage: string | null;
-  targetHost: string;
   lastChecked?: Date | null;
   onSwitchMethod?: () => void;
   onRegenerate?: () => void;
@@ -21,14 +21,10 @@ interface Props {
 
 const PROVIDERS = ['Cloudflare', 'GoDaddy', 'Namecheap', 'AWS Route 53', 'Google Domains', 'Hover'];
 
-function escapeRegExp(s: string) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-
-export function DnsTxtVerificationMethod({ challenge, onVerify, working, actionError, actionMessage, targetHost, lastChecked, onSwitchMethod, onRegenerate }: Props) {
+export function DnsTxtVerificationMethod({ challenge, onVerify, working, actionError, actionMessage, lastChecked, onSwitchMethod, onRegenerate }: Props) {
   const recordValue = challenge.token_secret ? `ptk-verification=${challenge.token_secret}` : '';
 
-  const shortName = challenge.expected_record_name
-    ? challenge.expected_record_name.replace(new RegExp('\\.?' + escapeRegExp(targetHost) + '$'), '')
-    : '';
+  const relativeName = relativeRecordName(challenge.expected_record_name);
 
   const steps: React.ReactNode[] = [
     <>
@@ -62,18 +58,16 @@ export function DnsTxtVerificationMethod({ challenge, onVerify, working, actionE
           </div>
         </div>
 
-        <OwnershipCopyField
-          label="Record name"
-          value={challenge.expected_record_name}
-          ariaLabel="Copy record name"
-          toastLabel="record name"
-          help={shortName && shortName !== challenge.expected_record_name ? (
-            <p className="ovp-help">
-              <strong>Cloudflare, GoDaddy, Namecheap</strong> and most registrars auto-append your domain — if yours does this, enter only:{' '}
-              <OwnershipCopyChip value={shortName} toastLabel="short record name" />
-            </p>
-          ) : undefined}
-        />
+        <OwnershipCopyField label="Full name" value={challenge.expected_record_name} ariaLabel="Copy full record name" toastLabel="record name" />
+
+        {relativeName && (
+          <OwnershipCopyField
+            label="If your provider adds the domain automatically, enter"
+            value={relativeName}
+            ariaLabel="Copy relative record name"
+            toastLabel="relative record name"
+          />
+        )}
 
         {challenge.token_secret ? (
           <OwnershipCopyField label="Record value" value={recordValue} ariaLabel="Copy record value" toastLabel="record value" />

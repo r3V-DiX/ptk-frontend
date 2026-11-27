@@ -292,7 +292,7 @@ export function OwnershipVerificationPanel({ targetId, targetHost, initialStatus
           />
           <div className="ovp-grid">
             {isDns
-              ? <DnsTxtVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} targetHost={targetHost} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('HTTP_WELL_KNOWN')} onRegenerate={() => handleRegenerate('DNS_TXT')} />
+              ? <DnsTxtVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('HTTP_WELL_KNOWN')} onRegenerate={() => handleRegenerate('DNS_TXT')} />
               : <HttpFileVerificationMethod challenge={challenge} onVerify={handleVerify} working={working} actionError={null} actionMessage={message} lastChecked={lastCheckedAt} onSwitchMethod={() => setSwitchPendingTo('DNS_TXT')} onRegenerate={() => handleRegenerate('HTTP_WELL_KNOWN')} />}
           </div>
         </>
