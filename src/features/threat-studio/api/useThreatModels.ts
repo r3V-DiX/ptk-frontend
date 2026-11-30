@@ -22,6 +22,7 @@ import type {
   RevalidateResponse,
   TemplateRequest,
   TemplateResponse,
+  ThreatModelsListResponse,
 } from '../types/threatStudio';
 
 const API_BASE = '/api/v2/threat-models';
@@ -35,12 +36,23 @@ export function useThreatModels(workspaceId?: string) {
   return useQuery({
     queryKey: ['threat-models', workspaceId],
     queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const res = await ptkClient.get<{ items: any[] }>(API_BASE, {
+      const res = await ptkClient.get<ThreatModelsListResponse>(API_BASE, {
         params: workspaceId ? { workspace_id: workspaceId } : undefined,
       });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return unwrap<{ items: any[] }>(res);
+      return unwrap<ThreatModelsListResponse>(res);
+    },
+  });
+}
+
+export function useDeleteThreatModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (modelId: string) => {
+      const res = await ptkClient.delete<{ status: string; id: string }>(`${API_BASE}/${modelId}`);
+      return unwrap<{ status: string; id: string }>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-models'] });
     },
   });
 }

@@ -10,6 +10,46 @@ export type ArchetypeId =
 
 export type ImportFormat = 'openapi' | 'otm' | 'threat_dragon';
 
+export interface ThreatModelListItem {
+  id: string;
+  name: string;
+  target_id: string | null;
+  target_name?: string | null;
+  target_host?: string | null;
+  archetype: ArchetypeId | string;
+  current_version_num: number;
+  is_draft: boolean;
+  components_count: number;
+  threats_count: number;
+  critical_high_count: number;
+  threats_by_severity: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+  };
+  mitigated_threats_count: number;
+  open_assumptions_count: number;
+  quality_score: number;
+  quality_level: 'healthy' | 'fair' | 'needs_attention';
+  has_stale_evidence: boolean;
+  updated_at: string | null;
+}
+
+export interface ThreatStudioSummary {
+  total_models: number;
+  targets_covered: number;
+  total_threats: number;
+  critical_high_threats: number;
+  mitigated_threats: number;
+  has_stale_evidence: boolean;
+}
+
+export interface ThreatModelsListResponse {
+  summary?: ThreatStudioSummary;
+  items: ThreatModelListItem[];
+}
+
 export interface ParsedApiError {
   code: string;
   message: string;
