@@ -228,6 +228,105 @@ export function useCreateComponent(modelId: string) {
   });
 }
 
+export function useDeleteComponent(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (componentId: string) => {
+      const res = await ptkClient.delete<{ status: string; id: string }>(
+        `${API_BASE}/${modelId}/components/${componentId}`
+      );
+      return unwrap<{ status: string; id: string }>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
+  });
+}
+
+export function useUpdateComponent(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      componentId,
+      payload,
+    }: {
+      componentId: string;
+      payload: {
+        name?: string;
+        component_type?: 'process' | 'datastore' | 'gateway' | 'external_entity';
+        boundary_id?: string;
+        position?: { x: number; y: number };
+        sensitivity_score?: number;
+        technologies?: string[];
+        clustered_endpoint_keys?: string[];
+      };
+    }) => {
+      const res = await ptkClient.patch<any>(
+        `${API_BASE}/${modelId}/components/${componentId}`,
+        payload
+      );
+      return unwrap<any>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
+  });
+}
+
+export function useCreateCustomThreat(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      component_id?: string;
+      data_flow_id?: string;
+      category: string;
+      title: string;
+      description: string;
+      severity?: 'critical' | 'high' | 'medium' | 'low';
+      cwe_id?: string;
+      mitigation?: string;
+    }) => {
+      const res = await ptkClient.post<any>(`${API_BASE}/${modelId}/threats`, payload);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
+  });
+}
+
+export function useUpdateThreat(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      threatId,
+      payload,
+    }: {
+      threatId: string;
+      payload: {
+        title?: string;
+        description?: string;
+        severity?: 'critical' | 'high' | 'medium' | 'low';
+        category?: string;
+        cwe_id?: string;
+        mitigation?: string;
+        current_state?: string;
+      };
+    }) => {
+      const res = await ptkClient.patch<any>(`${API_BASE}/${modelId}/threats/${threatId}`, payload);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
+  });
+}
+
+export function useDeleteThreat(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (threatId: string) => {
+      const res = await ptkClient.delete<{ status: string; id: string }>(
+        `${API_BASE}/${modelId}/threats/${threatId}`
+      );
+      return unwrap<{ status: string; id: string }>(res);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['threat-model', modelId] }),
+  });
+}
+
 export interface CrownJewelItem {
   id: string;
   component_id: string;

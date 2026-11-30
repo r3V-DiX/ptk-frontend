@@ -4,9 +4,15 @@ import React, { use, useState, useMemo, useCallback } from 'react';
 import {
   useThreatModel,
   useCreateComponent,
+  useDeleteComponent,
+  useUpdateComponent,
+  useCreateCustomThreat,
+  useUpdateThreat,
+  useDeleteThreat,
   useUpdateCanvasPositions,
   useVerifyThreat,
   useCreateDataFlow,
+  useDeleteDataFlow,
   useRevalidateThreatModel,
 } from '@/features/threat-studio/api/useThreatModels';
 import {
@@ -23,6 +29,8 @@ import { SafeConsentModal } from '@/features/threat-studio/components/SafeConsen
 import { ExportModal } from '@/features/threat-studio/components/ExportModal';
 import { ModelQualityModal } from '@/features/threat-studio/components/ModelQualityModal';
 import { CreateFlowModal } from '@/features/threat-studio/components/CreateFlowModal';
+import { CreateCustomThreatModal } from '@/features/threat-studio/components/CreateCustomThreatModal';
+import { EditComponentModal } from '@/features/threat-studio/components/EditComponentModal';
 import { TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
 import { Loader2, HelpCircle, ArrowRight, X } from 'lucide-react';
 
@@ -43,13 +51,38 @@ export default function ThreatStudioDetailPage({
   const { data, isLoading, isError, error, refetch } = useThreatModel(id);
   const savePositions = useUpdateCanvasPositions(id);
   const createComponentMut = useCreateComponent(id);
+  const deleteComponentMut = useDeleteComponent(id);
+  const updateComponentMut = useUpdateComponent(id);
   const createDataFlowMut = useCreateDataFlow(id);
+  const deleteDataFlowMut = useDeleteDataFlow(id);
+  const createCustomThreatMut = useCreateCustomThreat(id);
+  const updateThreatMut = useUpdateThreat(id);
+  const deleteThreatMut = useDeleteThreat(id);
   const verifyThreat = useVerifyThreat(id);
   const revalidateMut = useRevalidateThreatModel(id);
 
   const [selectedComponent, setSelectedComponent] = useState<CanvasComponent | null>(null);
   const [selectedThreat, setSelectedThreat] = useState<ThreatItem | null>(null);
   const [selectedAttackPath, setSelectedAttackPath] = useState<any | null>(null);
+
+  const handleDeleteComponent = useCallback(
+    (componentId: string) => {
+      deleteComponentMut.mutate(componentId, {
+        onSuccess: () => {
+          if (selectedComponent?.id === componentId) {
+            setSelectedComponent(null);
+          }
+          if (selectedThreat?.component_id === componentId) {
+            setSelectedThreat(null);
+          }
+          if (selectedAttackPath?.hop_components?.includes(componentId)) {
+            setSelectedAttackPath(null);
+          }
+        },
+      });
+    },
+    [deleteComponentMut, selectedComponent, selectedThreat, selectedAttackPath]
+  );
   const [connectingNodes, setConnectingNodes] = useState<{
     sourceId: string;
     targetId: string;
@@ -61,6 +94,8 @@ export default function ThreatStudioDetailPage({
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isQualityOpen, setIsQualityOpen] = useState(false);
   const [layoutEpoch, setLayoutEpoch] = useState(0);
+  const [canvasCustomThreatComp, setCanvasCustomThreatComp] = useState<CanvasComponent | null>(null);
+  const [canvasEditComp, setCanvasEditComp] = useState<CanvasComponent | null>(null);
 
   const model = useMemo(() => data?.model ?? {}, [data?.model]);
   const version = useMemo(() => data?.version ?? {}, [data?.version]);
@@ -286,7 +321,11 @@ export default function ThreatStudioDetailPage({
             onSelectComponent={handleSelectComponent}
             onSavePositions={handleSavePositions}
             onCreateComponent={(payload) => createComponentMut.mutate(payload)}
+            onDeleteComponent={handleDeleteComponent}
+            onDeleteFlow={(flowId) => deleteDataFlowMut.mutate(flowId)}
             onConnectFlow={handleConnectFlow}
+            onAddThreat={(comp) => setCanvasCustomThreatComp(comp)}
+            onEditComponent={(comp) => setCanvasEditComp(comp)}
             isCreatingComponent={createComponentMut.isPending}
             isDraft={Boolean(version?.is_draft ?? true)}
             layoutEpoch={layoutEpoch}
@@ -324,6 +363,24 @@ export default function ThreatStudioDetailPage({
             evidenceRecords={data?.evidence_records ?? []}
             onRevalidate={() => revalidateMut.mutate()}
             isRevalidating={revalidateMut.isPending}
+            boundaries={boundaries}
+            onDeleteComponent={handleDeleteComponent}
+            onUpdateComponent={async (componentId, payload) => {
+              await updateComponentMut.mutateAsync({ componentId, payload });
+            }}
+            onCreateCustomThreat={async (payload) => {
+              await createCustomThreatMut.mutateAsync(payload);
+            }}
+            onUpdateThreat={async (threatId, payload) => {
+              await updateThreatMut.mutateAsync({ threatId, payload });
+            }}
+            onDeleteThreat={async (threatId) => {
+              await deleteThreatMut.mutateAsync(threatId);
+              if (selectedThreat?.id === threatId) {
+                setSelectedThreat(null);
+              }
+            }}
+            isDraft={Boolean(version?.is_draft ?? true)}
           />
         </div>
       </div>
@@ -333,14 +390,25 @@ export default function ThreatStudioDetailPage({
         isOpen={Boolean(connectingNodes)}
         sourceName={connectingNodes?.sourceName ?? ''}
         targetName={connectingNodes?.targetName ?? ''}
+        sourceId={connectingNodes?.sourceId}
+        targetId={connectingNodes?.targetId}
+        availableTargets={components
+          .filter((c) => c.id !== connectingNodes?.sourceId)
+          .map((c) => ({ id: c.id, name: c.name || c.id }))}
         isSubmitting={createDataFlowMut.isPending}
         onClose={() => setConnectingNodes(null)}
         onSubmit={async (flowData) => {
           if (!connectingNodes) return;
+          const targetId = flowData.target_component_id || connectingNodes.targetId;
+          if (!targetId) return;
           await createDataFlowMut.mutateAsync({
             source_component_id: connectingNodes.sourceId,
-            target_component_id: connectingNodes.targetId,
-            ...flowData,
+            target_component_id: targetId,
+            protocol: flowData.protocol,
+            label: flowData.label,
+            is_encrypted: flowData.is_encrypted,
+            requires_auth: flowData.requires_auth,
+            data_classification: flowData.data_classification,
           });
           setConnectingNodes(null);
         }}
@@ -382,6 +450,36 @@ export default function ThreatStudioDetailPage({
           }
         }}
       />
+
+      {/* Canvas Context Menu: Create Custom Threat Modal */}
+      {canvasCustomThreatComp && (
+        <CreateCustomThreatModal
+          isOpen={Boolean(canvasCustomThreatComp)}
+          components={(components || []).map((c) => ({ id: c.id, name: c.name || c.id }))}
+          defaultComponentId={canvasCustomThreatComp.id}
+          isSubmitting={createCustomThreatMut.isPending}
+          onClose={() => setCanvasCustomThreatComp(null)}
+          onSubmit={async (payload) => {
+            await createCustomThreatMut.mutateAsync(payload);
+            setCanvasCustomThreatComp(null);
+          }}
+        />
+      )}
+
+      {/* Canvas Context Menu: Edit Component Modal */}
+      {canvasEditComp && (
+        <EditComponentModal
+          isOpen={Boolean(canvasEditComp)}
+          component={canvasEditComp}
+          boundaries={boundaries}
+          isSubmitting={updateComponentMut.isPending}
+          onClose={() => setCanvasEditComp(null)}
+          onSubmit={async (payload) => {
+            await updateComponentMut.mutateAsync({ componentId: canvasEditComp.id, payload });
+            setCanvasEditComp(null);
+          }}
+        />
+      )}
     </div>
   );
 }

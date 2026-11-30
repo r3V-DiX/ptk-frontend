@@ -28,6 +28,7 @@ import { BoundaryGroupNode } from './nodes/BoundaryGroupNode';
 import { syncThreatStudioEdges, syncThreatStudioNodes } from '../utils/canvasHelpers';
 import { layoutThreatStudioGraph } from '../utils/layoutHelpers';
 import { ComponentPalette, type ComponentType } from './ComponentPalette';
+import { CanvasContextMenu } from './CanvasContextMenu';
 
 const nodeTypes = {
   process: ProcessNode,
@@ -132,11 +133,15 @@ interface ThreatCanvasProps {
   onSelectComponent?: (component: CanvasComponent | null) => void;
   onSavePositions: (nodes: { id: string; position: { x: number; y: number } }[]) => void;
   onConnectFlow?: (connection: { source: string; target: string }) => void;
+  onAddThreat?: (component: CanvasComponent) => void;
+  onEditComponent?: (component: CanvasComponent) => void;
   onCreateComponent?: (payload: {
     name: string;
     component_type: ComponentType;
     position: { x: number; y: number };
   }) => void;
+  onDeleteComponent?: (componentId: string) => void;
+  onDeleteFlow?: (flowId: string) => void;
   isCreatingComponent?: boolean;
   isDraft?: boolean;
   layoutEpoch?: number;
@@ -153,12 +158,28 @@ function ThreatCanvasInner({
   onSelectComponent,
   onSavePositions,
   onConnectFlow,
+  onAddThreat,
+  onEditComponent,
   onCreateComponent,
+  onDeleteComponent,
+  onDeleteFlow,
   isCreatingComponent,
   isDraft = true,
   layoutEpoch,
 }: ThreatCanvasProps) {
   const { fitView, screenToFlowPosition, setCenter } = useReactFlow();
+  const [contextMenu, setContextMenu] = React.useState<{
+    x: number;
+    y: number;
+    component: CanvasComponent;
+  } | null>(null);
+
+  // Automatically dismiss context menu if the targeted component was deleted or removed
+  React.useEffect(() => {
+    if (contextMenu && !components.some((c) => c.id === contextMenu.component.id)) {
+      setContextMenu(null);
+    }
+  }, [components, contextMenu]);
   const initialNodes: Node[] = useMemo(() => {
     // 1. Trust Boundary Background Nodes (zIndex: -1) with guaranteed non-overlapping layout
     const defaultWidth = 360;
@@ -397,6 +418,30 @@ function ThreatCanvasInner({
     [onConnectFlow]
   );
 
+  const handleNodesDelete = useCallback(
+    (deletedNodes: Node[]) => {
+      if (!isDraft || !onDeleteComponent) return;
+      for (const node of deletedNodes) {
+        if (node.type !== 'boundaryGroup') {
+          onDeleteComponent(node.id);
+        }
+      }
+    },
+    [isDraft, onDeleteComponent]
+  );
+
+  const handleEdgesDelete = useCallback(
+    (deletedEdges: Edge[]) => {
+      if (!isDraft || !onDeleteFlow) return;
+      for (const edge of deletedEdges) {
+        if (edge.id) {
+          onDeleteFlow(edge.id);
+        }
+      }
+    },
+    [isDraft, onDeleteFlow]
+  );
+
   const runAutoLayout = useCallback(async () => {
     try {
       const { updatedNodes } = await layoutThreatStudioGraph(nodes, edges, boundaries);
@@ -509,6 +554,8 @@ function ThreatCanvasInner({
         defaultEdgeOptions={{ type: 'smoothstep' }}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onNodesDelete={handleNodesDelete}
+        onEdgesDelete={handleEdgesDelete}
         onNodeDragStop={handleNodeDragStop}
         onConnect={handleConnect}
         onDragOver={(e) => {
@@ -540,9 +587,26 @@ function ThreatCanvasInner({
         onNodeClick={(_, node) => {
           if (node.type !== 'boundaryGroup') {
             onSelectComponent?.((node.data.raw || node.data) as CanvasComponent);
+            setContextMenu(null);
           }
         }}
-        onPaneClick={() => onSelectComponent?.(null)}
+        onNodeContextMenu={(event, node) => {
+          if (node.type === 'boundaryGroup') {
+            setContextMenu(null);
+            return;
+          }
+          event.preventDefault();
+          const comp = (node.data.raw || node.data) as CanvasComponent;
+          onSelectComponent?.(comp);
+          setContextMenu({ x: event.clientX, y: event.clientY, component: comp });
+        }}
+        onNodeDragStart={() => setContextMenu(null)}
+        onMoveStart={() => setContextMenu(null)}
+        onPaneContextMenu={() => setContextMenu(null)}
+        onPaneClick={() => {
+          onSelectComponent?.(null);
+          setContextMenu(null);
+        }}
         fitView
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.2}
@@ -581,6 +645,26 @@ function ThreatCanvasInner({
           }}
         />
       </ReactFlow>
+
+      {/* Floating Canvas Quick-Action Context Menu */}
+      {contextMenu && (
+        <CanvasContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          component={contextMenu.component}
+          isDraft={isDraft}
+          onClose={() => setContextMenu(null)}
+          onAddThreat={onAddThreat}
+          onEditComponent={onEditComponent}
+          onFilterThreats={(comp) => {
+            onSelectComponent?.(comp);
+          }}
+          onConnectFlow={(comp) => {
+            onConnectFlow?.({ source: comp.id, target: '' });
+          }}
+          onDeleteComponent={onDeleteComponent}
+        />
+      )}
 
       {/* Scoped CSS overrides for watermark suppression and canvas controls styling */}
       <style>{`

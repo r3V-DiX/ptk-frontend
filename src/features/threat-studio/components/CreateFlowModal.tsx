@@ -1,26 +1,20 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  X,
-  ArrowRight,
-  ShieldCheck,
-  AlertTriangle,
-  Lock,
-  Unlock,
-  Key,
-  Layers,
-  Loader2,
-} from 'lucide-react';
-import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '../constants/theme';
+import { X, ArrowRight, ShieldCheck, AlertTriangle, Lock, Unlock, Key, Loader2 } from 'lucide-react';
+import { TS_BUTTONS, TS_SURFACES } from '../constants/theme';
 
 interface CreateFlowModalProps {
   isOpen: boolean;
   sourceName: string;
-  targetName: string;
+  targetName?: string;
+  sourceId?: string;
+  targetId?: string;
+  availableTargets?: Array<{ id: string; name: string }>;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (data: {
+    target_component_id?: string;
     label?: string;
     protocol: string;
     is_encrypted: boolean;
@@ -29,54 +23,45 @@ interface CreateFlowModalProps {
   }) => Promise<void>;
 }
 
-const COMMON_PROTOCOLS = [
-  'HTTPS',
-  'HTTP',
-  'gRPC',
-  'SQL/TCP',
-  'WebSocket',
-  'TLS/TCP',
-  'DNS/UDP',
-  'SSH',
-];
+const COMMON_PROTOCOLS = ['HTTPS', 'HTTP', 'gRPC', 'SQL/TCP', 'WebSocket', 'TLS/TCP', 'DNS/UDP', 'SSH'];
 
 export function CreateFlowModal({
   isOpen,
   sourceName,
-  targetName,
+  targetName = '',
+  sourceId,
+  targetId,
+  availableTargets = [],
   isSubmitting,
   onClose,
   onSubmit,
 }: CreateFlowModalProps) {
   const [protocol, setProtocol] = useState('HTTPS');
-  const [customProtocol, setCustomProtocol] = useState('');
   const [label, setLabel] = useState('');
   const [isEncrypted, setIsEncrypted] = useState(true);
   const [requiresAuth, setRequiresAuth] = useState(true);
-  const [dataClassification, setDataClassification] = useState<
-    'public' | 'internal' | 'pii' | 'financial'
-  >('internal');
+  const [dataClassification, setDataClassification] = useState<'public' | 'internal' | 'pii' | 'financial'>('internal');
+  const [chosenTargetId, setChosenTargetId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
-
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setProtocol('HTTPS');
-    setCustomProtocol('');
     setLabel('');
     setIsEncrypted(true);
     setRequiresAuth(true);
     setDataClassification('internal');
+    setChosenTargetId(targetId || (availableTargets[0]?.id ?? ''));
     setError(null);
-
     dialogRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, targetId, availableTargets, onClose]);
 
   if (!isOpen) return null;
 
@@ -84,22 +69,27 @@ export function CreateFlowModal({
     setProtocol(val);
     if (val === 'HTTP' || val === 'DNS/UDP') {
       setIsEncrypted(false);
-    } else if (val === 'HTTPS' || val === 'gRPC' || val === 'TLS/TCP') {
+    } else if (['HTTPS', 'gRPC', 'TLS/TCP'].includes(val)) {
       setIsEncrypted(true);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const resolvedProtocol = protocol === 'CUSTOM' ? customProtocol.trim() : protocol;
-    if (!resolvedProtocol) {
-      setError('Please specify a valid network protocol');
+    const finalTargetId = targetId || chosenTargetId;
+    if (!finalTargetId) {
+      setError('Please select a target component to connect');
       return;
     }
-
+    if (sourceId && finalTargetId === sourceId) {
+      setError('Source and target component cannot be the same');
+      return;
+    }
+    setError(null);
     try {
       await onSubmit({
-        protocol: resolvedProtocol,
+        target_component_id: finalTargetId,
+        protocol,
         label: label.trim() || undefined,
         is_encrypted: isEncrypted,
         requires_auth: requiresAuth,
@@ -109,6 +99,8 @@ export function CreateFlowModal({
       setError(err?.message || 'Failed to create data flow');
     }
   };
+
+  const hasNoTargets = !targetId && availableTargets.length === 0;
 
   return (
     <div
@@ -120,7 +112,7 @@ export function CreateFlowModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`${TS_SURFACES.card} relative w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] shadow-xl overflow-hidden p-6 space-y-5 animate-in fade-in-50 zoom-in-95`}
+        className={`${TS_SURFACES.card} relative w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] shadow-xl overflow-hidden p-6 space-y-4 animate-in fade-in-50 zoom-in-95`}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
@@ -143,41 +135,58 @@ export function CreateFlowModal({
 
         {/* Source ➔ Target Visual Indicator */}
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
-          <div className="flex-1 truncate">
-            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">
-              Source
-            </span>
+          <div className="flex-1 min-w-0">
+            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Source</span>
             <span className="font-semibold text-[var(--text-primary)] truncate block" title={sourceName}>
               {sourceName}
             </span>
           </div>
-          <div className="flex items-center gap-1 text-[var(--accent-primary)] px-2">
-            <div className="h-0.5 w-6 bg-[var(--accent-primary)]" />
+          <div className="flex items-center gap-1 text-[var(--accent-primary)] px-2 shrink-0">
+            <div className="h-0.5 w-5 bg-[var(--accent-primary)]" />
             <ArrowRight className="size-4 shrink-0" />
           </div>
-          <div className="flex-1 truncate text-right">
-            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">
-              Target
-            </span>
-            <span className="font-semibold text-[var(--text-primary)] truncate block" title={targetName}>
-              {targetName}
-            </span>
+          <div className="flex-1 min-w-0 text-right">
+            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">Target</span>
+            {targetId || !availableTargets.length ? (
+              <span className="font-semibold text-[var(--text-primary)] truncate block" title={targetName}>
+                {targetName || 'Target Component'}
+              </span>
+            ) : (
+              <select
+                value={chosenTargetId}
+                onChange={(e) => setChosenTargetId(e.target.value)}
+                className="mt-0.5 w-full text-xs bg-[var(--bg-card)] border border-[var(--border-strong)] rounded px-1.5 py-0.5 text-[var(--text-primary)] font-medium text-right cursor-pointer"
+                aria-label="Target Component"
+              >
+                {availableTargets.map((t) => (
+                  <option key={t.id} value={t.id} className="text-left">
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {hasNoTargets && (
+          <div className="p-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)] text-center">
+            No other components found. Add another component to the architecture first.
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {/* Protocol Selection */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label htmlFor="flow-protocol" className="block text-xs font-semibold text-[var(--text-secondary)]">
               Protocol
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-1.5">
               {COMMON_PROTOCOLS.map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => handleProtocolChange(p)}
-                  className={`rounded-lg py-1.5 px-2 text-xs font-mono font-medium border text-center transition-all cursor-pointer ${
+                  className={`rounded-lg py-1 px-2 text-xs font-mono font-medium border text-center transition-all cursor-pointer ${
                     protocol === p
                       ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] font-bold'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -190,7 +199,7 @@ export function CreateFlowModal({
           </div>
 
           {/* Flow Label */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label htmlFor="flow-label" className="block text-xs font-semibold text-[var(--text-secondary)]">
               Flow Label (Optional)
             </label>
@@ -205,58 +214,40 @@ export function CreateFlowModal({
           </div>
 
           {/* Encryption & Auth Toggles */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            {/* Encryption toggle */}
+          <div className="grid grid-cols-2 gap-2.5 pt-0.5">
             <div
               onClick={() => setIsEncrypted(!isEncrypted)}
-              className={`rounded-xl border p-3 cursor-pointer transition-colors select-none ${
-                isEncrypted
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]/30'
-                  : 'border-amber-500/40 bg-amber-500/10'
+              className={`rounded-xl border p-2.5 cursor-pointer transition-colors select-none ${
+                isEncrypted ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]/30' : 'border-amber-500/40 bg-amber-500/10'
               }`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Transit Encryption
-                </span>
-                {isEncrypted ? (
-                  <Lock className="size-3.5 text-[var(--accent-primary)]" />
-                ) : (
-                  <Unlock className="size-3.5 text-amber-500" />
-                )}
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">Transit Encryption</span>
+                {isEncrypted ? <Lock className="size-3.5 text-[var(--accent-primary)]" /> : <Unlock className="size-3.5 text-amber-500" />}
               </div>
-              <span
-                className={`text-[11px] font-medium block ${
-                  isEncrypted ? 'text-[var(--status-success)]' : 'text-amber-600 dark:text-amber-400'
-                }`}
-              >
+              <span className={`text-[11px] font-medium block ${isEncrypted ? 'text-[var(--status-success)]' : 'text-amber-600 dark:text-amber-400'}`}>
                 {isEncrypted ? '✓ Encrypted (TLS/mTLS)' : '⚠ Plaintext Flow'}
               </span>
             </div>
 
-            {/* Requires Auth toggle */}
             <div
               onClick={() => setRequiresAuth(!requiresAuth)}
-              className={`rounded-xl border p-3 cursor-pointer transition-colors select-none ${
-                requiresAuth
-                  ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)]'
+              className={`rounded-xl border p-2.5 cursor-pointer transition-colors select-none ${
+                requiresAuth ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)]' : 'border-[var(--border-subtle)] bg-[var(--bg-card)]'
               }`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Authentication
-                </span>
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">Authentication</span>
                 <Key className="size-3.5 text-[var(--text-muted)]" />
               </div>
               <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
-                {requiresAuth ? 'Requires Auth (JWT/mTLS)' : 'Unauthenticated'}
+                {requiresAuth ? 'Requires Auth' : 'Unauthenticated'}
               </span>
             </div>
           </div>
 
           {/* Data Classification */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label htmlFor="flow-data-class" className="block text-xs font-semibold text-[var(--text-secondary)]">
               Data Classification
             </label>
@@ -274,38 +265,20 @@ export function CreateFlowModal({
           </div>
 
           {!isEncrypted && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
-            >
+            <div role="alert" className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300">
               <AlertTriangle className="size-4 shrink-0" />
-              <span>
-                Plaintext data flows crossing trust boundaries trigger STRIDE Information Disclosure &amp; Tampering findings.
-              </span>
+              <span>Plaintext data flows crossing trust boundaries trigger STRIDE Information Disclosure &amp; Tampering findings.</span>
             </div>
           )}
 
-          {error && (
-            <p role="alert" className="text-xs text-red-500 font-medium">
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="text-xs text-red-500 font-medium">{error}</p>}
 
           {/* Action buttons */}
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className={TS_BUTTONS.secondary}
-            >
+            <button type="button" onClick={onClose} disabled={isSubmitting} className={TS_BUTTONS.secondary}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`${TS_BUTTONS.primary} min-w-[120px]`}
-            >
+            <button type="submit" disabled={isSubmitting || hasNoTargets} className={`${TS_BUTTONS.primary} min-w-[120px]`}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />

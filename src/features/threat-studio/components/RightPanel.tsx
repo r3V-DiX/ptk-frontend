@@ -19,7 +19,12 @@ import {
   Route,
   Gem,
   Crosshair,
+  Edit3,
+  Trash2,
+  Plus,
 } from 'lucide-react';
+import { CreateCustomThreatModal } from './CreateCustomThreatModal';
+import { EditComponentModal } from './EditComponentModal';
 import {
   TS_BUTTONS,
   TS_SEVERITY_STYLES,
@@ -34,6 +39,7 @@ interface RightPanelProps {
   threats: any[];
   dataFlows?: any[];
   components?: any[];
+  boundaries?: any[];
   attackPaths?: any[];
   crownJewels?: any[];
   selectedAttackPath?: any | null;
@@ -47,12 +53,19 @@ interface RightPanelProps {
   evidenceRecords?: any[];
   onRevalidate?: () => void;
   isRevalidating?: boolean;
+  onDeleteComponent?: (componentId: string) => void;
+  onUpdateComponent?: (componentId: string, payload: any) => Promise<void>;
+  onCreateCustomThreat?: (payload: any) => Promise<void>;
+  onUpdateThreat?: (threatId: string, payload: any) => Promise<void>;
+  onDeleteThreat?: (threatId: string) => Promise<void>;
+  isDraft?: boolean;
 }
 
 export function RightPanel({
   threats,
   dataFlows = [],
   components = [],
+  boundaries = [],
   attackPaths = [],
   crownJewels = [],
   selectedAttackPath,
@@ -66,9 +79,20 @@ export function RightPanel({
   evidenceRecords = [],
   onRevalidate,
   isRevalidating = false,
+  onDeleteComponent,
+  onUpdateComponent,
+  onCreateCustomThreat,
+  onUpdateThreat,
+  onDeleteThreat,
+  isDraft = true,
 }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState<'register' | 'attack_paths' | 'not_tested'>('register');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [showCreateThreatModal, setShowCreateThreatModal] = useState(false);
+  const [showEditComponentModal, setShowEditComponentModal] = useState(false);
+  const [confirmDeleteComp, setConfirmDeleteComp] = useState(false);
+  const [confirmDeleteThreat, setConfirmDeleteThreat] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   let orgRole: string | null = null;
   let isPlatformAdmin = false;
@@ -188,7 +212,16 @@ export function RightPanel({
       if (categoryFilter === 'Mitigated') {
         return t.current_state === 'mitigated';
       }
-      return (t.category || '').toLowerCase() === categoryFilter.toLowerCase();
+      if ((t.category || '').toLowerCase() === categoryFilter.toLowerCase()) {
+        return true;
+      }
+      const tc = (t.category || '').toLowerCase().replace(/[^a-z]/g, '');
+      const fc = categoryFilter.toLowerCase().replace(/[^a-z]/g, '');
+      if (tc === fc) return true;
+      if (fc === 'dos' && (tc === 'denialofservice' || tc.includes('dos'))) return true;
+      if (fc === 'infodisclosure' && (tc === 'informationdisclosure' || tc.includes('infodisclosure'))) return true;
+      if (fc === 'elevation' && (tc === 'elevationofprivilege' || tc.includes('elevation'))) return true;
+      return false;
     }
     return true;
   });
@@ -241,6 +274,11 @@ export function RightPanel({
                 {selectedThreat.rule_id}
               </span>
             )}
+            {selectedThreat.is_custom && (
+              <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                Custom
+              </span>
+            )}
             <span
               className={`rounded-full px-2 py-0.5 font-semibold ${
                 TS_THREAT_STATE_STYLES[selectedThreat.current_state]?.className ||
@@ -257,6 +295,17 @@ export function RightPanel({
           <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
             {selectedThreat.description}
           </p>
+
+          {selectedThreat.mitigation && (
+            <div className="p-2.5 rounded-lg bg-[var(--status-success-bg)]/20 border border-[var(--status-success-border)] space-y-1 text-[11px]">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--status-success)] flex items-center gap-1">
+                <ShieldCheck className="size-3 text-[var(--status-success)]" /> Recommended Mitigation
+              </span>
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                {selectedThreat.mitigation}
+              </p>
+            </div>
+          )}
 
           {/* Architecture Target Context */}
           {targetCompOrFlow && (
@@ -472,6 +521,52 @@ export function RightPanel({
                 </div>
               );
             })()}
+
+            {/* Custom Threat Delete Action */}
+            {isDraft && (selectedThreat.is_custom || selectedThreat.source === 'user_defined') && (
+              <div className="pt-2 border-t border-[var(--border-subtle)]/50 flex items-center justify-between">
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">Custom Analyst Threat</span>
+                {confirmDeleteThreat ? (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-[var(--sev-critical-text)] font-semibold">Delete?</span>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={async () => {
+                        if (!onDeleteThreat || !selectedThreat) return;
+                        setIsDeleting(true);
+                        try {
+                          await onDeleteThreat(selectedThreat.id);
+                          setConfirmDeleteThreat(false);
+                          onSelectThreat?.(null);
+                        } finally {
+                          setIsDeleting(false);
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] hover:opacity-90 cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteThreat(false)}
+                      className="px-2 py-0.5 rounded text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteThreat(true)}
+                    className="flex items-center gap-1 text-[11px] text-[var(--sev-critical-text)] hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="size-3" />
+                    Delete Threat
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       ) : selectedComponent ? (
@@ -665,6 +760,60 @@ export function RightPanel({
               </div>
             </div>
           )}
+
+          {/* Component Action Controls */}
+          {isDraft && (
+            <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowEditComponentModal(true)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
+              >
+                <Edit3 className="size-3.5 text-[var(--accent-primary-text)]" />
+                Edit Component
+              </button>
+
+              {confirmDeleteComp ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-[var(--sev-critical-text)] font-semibold">Delete?</span>
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => {
+                      if (!onDeleteComponent || !selectedComponent) return;
+                      setIsDeleting(true);
+                      try {
+                        onDeleteComponent(selectedComponent.id);
+                        setConfirmDeleteComp(false);
+                      } finally {
+                        setIsDeleting(false);
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] hover:opacity-90 cursor-pointer"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteComp(false)}
+                    className="px-2 py-0.5 rounded text-[10.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteComp(true)}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] border border-transparent hover:border-[var(--sev-critical-border)] transition-colors cursor-pointer"
+                  title="Delete component, connected data flows, and associated threats"
+                >
+                  <Trash2 className="size-3.5" />
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         /* 3. DEFAULT HEADER (STRIDE Register & Filter Tabs) */
@@ -711,27 +860,40 @@ export function RightPanel({
             </button>
           </div>
 
-          {/* Quick filter pills with scroll padding (only for threat register tabs) */}
+          {/* Quick filter pills & Custom Threat trigger */}
           {activeTab !== 'attack_paths' && (
-            <div className="flex gap-1 overflow-x-auto pb-1 px-0.5">
-              {categories.map((cat) => (
+            <div className="flex items-center justify-between gap-1 pt-0.5">
+              <div className="flex gap-1 overflow-x-auto pb-1 px-0.5 flex-1">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                      categoryFilter === cat
+                        ? 'bg-[var(--accent-primary)] text-white'
+                        : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {cat === 'all'
+                      ? 'All'
+                      : cat === 'Mitigated'
+                        ? `Mitigated (${mitigatedThreats.length})`
+                        : cat}
+                  </button>
+                ))}
+              </div>
+              {isDraft && onCreateCustomThreat && (
                 <button
-                  key={cat}
                   type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-                    categoryFilter === cat
-                      ? 'bg-[var(--accent-primary)] text-white'
-                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
+                  onClick={() => setShowCreateThreatModal(true)}
+                  className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white border border-[var(--accent-border)] transition-colors cursor-pointer"
+                  title="Add custom user-defined threat"
                 >
-                  {cat === 'all'
-                    ? 'All'
-                    : cat === 'Mitigated'
-                      ? `Mitigated (${mitigatedThreats.length})`
-                      : cat}
+                  <Plus className="size-3" />
+                  Custom
                 </button>
-              ))}
+              )}
             </div>
           )}
         </div>
@@ -920,6 +1082,16 @@ export function RightPanel({
                     <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
                       {t.category}
                     </span>
+                    {t.rule_id && (
+                      <span className="font-mono text-[9.5px] text-[var(--text-muted)] bg-[var(--bg-elevated)] px-1 py-0.5 rounded border border-[var(--border-subtle)] font-medium">
+                        {t.rule_id}
+                      </span>
+                    )}
+                    {t.is_custom && (
+                      <span className="font-mono text-[9.5px] font-semibold px-1 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                        Custom
+                      </span>
+                    )}
                     {t.cwe_id && (
                       <span className="font-mono text-[10px] text-[var(--text-muted)]">
                         {t.cwe_id}
@@ -1047,6 +1219,35 @@ export function RightPanel({
           })
         )}
       </div>
+      )}
+
+      {/* Create Custom Threat Modal */}
+      {onCreateCustomThreat && (
+        <CreateCustomThreatModal
+          isOpen={showCreateThreatModal}
+          components={(components || []).map((c: any) => ({ id: c.id, name: c.name || c.id }))}
+          defaultComponentId={selectedComponent?.id}
+          isSubmitting={isDeleting}
+          onClose={() => setShowCreateThreatModal(false)}
+          onSubmit={async (payload) => {
+            await onCreateCustomThreat(payload);
+          }}
+        />
+      )}
+
+      {/* Edit Component Modal */}
+      {onUpdateComponent && (
+        <EditComponentModal
+          isOpen={showEditComponentModal}
+          component={selectedComponent}
+          boundaries={boundaries}
+          isSubmitting={isDeleting}
+          onClose={() => setShowEditComponentModal(false)}
+          onSubmit={async (payload) => {
+            if (!selectedComponent) return;
+            await onUpdateComponent(selectedComponent.id, payload);
+          }}
+        />
       )}
     </aside>
   );
