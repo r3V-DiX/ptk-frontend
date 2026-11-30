@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShieldCheck, X, AlertTriangle } from 'lucide-react';
 import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '../constants/theme';
+import { parseApiError } from '../api/parseApiError';
+import type { ParsedApiError } from '../types/threatStudio';
 
 interface SafeConsentModalProps {
   threat: { id: string; title: string; cwe_id?: string } | null;
@@ -25,18 +27,34 @@ export function SafeConsentModal({
   const [environment, setEnvironment] = useState('staging');
   const [toolTier, setToolTier] = useState('safe_read');
   const [rateLimitRps, setRateLimitRps] = useState(5);
+  const [apiError, setApiError] = useState<ParsedApiError | null>(null);
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+
+  useEffect(() => {
+    setApiError(null);
+  }, [threat?.id]);
 
   if (!threat) return null;
 
+  const isBusy = isSubmitting || localSubmitting;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onConfirm({
-      threatId: threat.id,
-      environment,
-      tool_tier: toolTier,
-      rate_limit_rps: rateLimitRps,
-    });
-    onClose();
+    setApiError(null);
+    setLocalSubmitting(true);
+    try {
+      await onConfirm({
+        threatId: threat.id,
+        environment,
+        tool_tier: toolTier,
+        rate_limit_rps: rateLimitRps,
+      });
+      onClose();
+    } catch (err) {
+      setApiError(parseApiError(err));
+    } finally {
+      setLocalSubmitting(false);
+    }
   };
 
   return (
@@ -62,6 +80,32 @@ export function SafeConsentModal({
             CWE: {threat.cwe_id || 'N/A'} · Enforces ScopeValidator &amp; NetworkEgressGuard
           </div>
         </div>
+
+        {apiError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] p-3 text-xs text-[var(--sev-critical-text)] space-y-1"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="size-4 shrink-0 text-[var(--sev-critical-dot)]" />
+              <span>
+                {apiError.code === 'VERIFICATION_DISABLED'
+                  ? 'Active Verification Disabled'
+                  : apiError.code === 'HTTP_403' || apiError.code === 'FORBIDDEN'
+                  ? 'Access Denied'
+                  : apiError.code}
+              </span>
+            </div>
+            <p className="leading-relaxed">{apiError.message}</p>
+            {apiError.code === 'VERIFICATION_DISABLED' && (
+              <p className="font-mono text-[11px] opacity-80 pt-1">
+                Active verification is currently disabled in backend configuration. Set{' '}
+                <code className="font-bold text-[var(--text-primary)]">THREAT_STUDIO_VERIFICATION_ENABLED=true</code>{' '}
+                in backend environment.
+              </p>
+            )}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
@@ -104,11 +148,11 @@ export function SafeConsentModal({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className={TS_BUTTONS.secondary}>
+            <button type="button" onClick={onClose} disabled={isBusy} className={TS_BUTTONS.secondary}>
               Cancel
             </button>
-            <button type="submit" disabled={isSubmitting} className={TS_BUTTONS.primary}>
-              {isSubmitting ? 'Dispatching...' : 'Approve & Run Verification'}
+            <button type="submit" disabled={isBusy} className={TS_BUTTONS.primary}>
+              {isBusy ? 'Dispatching...' : 'Approve & Run Verification'}
             </button>
           </div>
         </form>

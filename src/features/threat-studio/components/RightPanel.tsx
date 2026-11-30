@@ -24,6 +24,8 @@ import {
   TS_THREAT_STATE_STYLES,
   TS_TYPOGRAPHY,
 } from '../constants/theme';
+import { useAuth } from '@/contexts/auth-context';
+import { canVerify } from '../utils/roleHelpers';
 
 interface RightPanelProps {
   threats: any[];
@@ -56,6 +58,17 @@ export function RightPanel({
 }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState<'register' | 'not_tested'>('register');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+
+  let orgRole: string | null = null;
+  let isPlatformAdmin = false;
+  try {
+    const auth = useAuth();
+    orgRole = auth.orgRole;
+    isPlatformAdmin = auth.isPlatformAdmin;
+  } catch {
+    // Graceful fallback outside AuthProvider
+  }
+  const allowVerify = canVerify(orgRole, isPlatformAdmin);
 
   // Match evidence records for the selected component
   const componentEvidence = useMemo(() => {
@@ -327,12 +340,19 @@ export function RightPanel({
                   <button
                     type="button"
                     onClick={() => onSelectThreatToVerify(selectedThreat)}
+                    disabled={!allowVerify}
+                    title={!allowVerify ? 'Admin or Owner privileges required to run pentest verification' : undefined}
                     className={`${TS_BUTTONS.primary} w-full`}
                     style={{ height: '30px', fontSize: '11.5px' }}
                   >
                     <Play className="size-3" />
                     Verify with PTK
                   </button>
+                  {!allowVerify && (
+                    <p className="mt-1 text-center text-[10.5px] text-[var(--text-muted)]">
+                      Admin or Owner role required to run verification
+                    </p>
+                  )}
                 </div>
               )}
           </div>
