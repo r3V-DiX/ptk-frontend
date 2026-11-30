@@ -139,9 +139,14 @@ export function SafeConsentModal({
               onChange={(e) => setToolTier(e.target.value)}
               className={`${TS_SURFACES.select} w-full`}
             >
-              <option value="safe_read">Safe Read-Only Probes</option>
-              <option value="active_probe">Active Non-Destructive Probes</option>
+              <option value="safe_read">Safe Read-Only Probes (GET / HEAD)</option>
+              <option value="active_probe">Active Non-Destructive Probes (GET / POST / PUT)</option>
             </select>
+            <p className="mt-1 text-[11px] text-[var(--text-muted)] leading-normal">
+              {toolTier === 'safe_read'
+                ? 'Safe Read-Only probes query safe methods (GET, HEAD). Mutating methods (POST, PUT) are skipped to prevent state changes.'
+                : 'Active Non-Destructive probes safely test POST/PUT endpoints using bounded synthetic requests.'}
+            </p>
           </div>
 
           <div>

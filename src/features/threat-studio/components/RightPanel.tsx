@@ -358,6 +358,25 @@ export function RightPanel({
                     {selectedThreat.status_reason}
                   </p>
                 )}
+                {selectedThreat.latest_verification.not_covered &&
+                  selectedThreat.latest_verification.not_covered.length > 0 && (
+                    <div className="border-t border-[var(--border-subtle)]/50 pt-1 text-[10px] space-y-1">
+                      <span className="font-semibold text-[var(--text-muted)] uppercase tracking-wider text-[9px] block">
+                        Scope Exclusions &amp; Safety Guards:
+                      </span>
+                      {selectedThreat.latest_verification.not_covered.map((nc: string, idx: number) => (
+                        <div key={idx} className="text-[var(--sev-medium-text)] flex items-start gap-1">
+                          <span className="text-[var(--text-muted)]">•</span>
+                          <span>{nc}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                {selectedThreat.latest_verification.result === 'inconclusive' && (
+                  <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-[10px] text-[var(--text-secondary)]">
+                    <strong className="font-semibold text-[var(--text-primary)]">Tip:</strong> If endpoints were skipped due to <code className="font-mono text-[var(--accent-primary-text)]">safe_read</code> restriction, re-run verification using <strong className="text-[var(--text-primary)]">Active Non-Destructive Probes</strong>.
+                  </div>
+                )}
               </div>
             )}
 
