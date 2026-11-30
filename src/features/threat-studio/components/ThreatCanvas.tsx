@@ -18,7 +18,7 @@ import {
   type MiniMapNodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Layers } from 'lucide-react';
+import { Layers, Gem, Crosshair, X, ShieldCheck, ShieldAlert } from 'lucide-react';
 
 import { ProcessNode } from './nodes/ProcessNode';
 import { DatastoreNode } from './nodes/DatastoreNode';
@@ -125,6 +125,9 @@ interface ThreatCanvasProps {
   components: CanvasComponent[];
   boundaries?: CanvasBoundary[];
   dataFlows: CanvasDataFlow[];
+  crownJewels?: any[];
+  selectedAttackPath?: any | null;
+  onClearAttackPath?: () => void;
   selectedComponentId?: string | null;
   onSelectComponent?: (component: CanvasComponent | null) => void;
   onSavePositions: (nodes: { id: string; position: { x: number; y: number } }[]) => void;
@@ -143,6 +146,9 @@ function ThreatCanvasInner({
   components,
   boundaries = [],
   dataFlows,
+  crownJewels = [],
+  selectedAttackPath,
+  onClearAttackPath,
   selectedComponentId,
   onSelectComponent,
   onSavePositions,
@@ -200,75 +206,115 @@ function ThreatCanvasInner({
     });
 
     // 2. Component Nodes
-    const compNodes: Node[] = components.map((c) => ({
-      id: c.id,
-      type: c.component_type || 'process',
-      position: c.position || { x: 0, y: 0 },
-      data: {
+    const activeHops = selectedAttackPath?.hop_components || [];
+    const activeChokes = selectedAttackPath?.choke_point_ids || [];
+    const jewelCompIds = new Set((crownJewels || []).map((j: any) => j.component_id));
+
+    const compNodes: Node[] = components.map((c) => {
+      const isCrownJewel = jewelCompIds.has(c.id) || (c.sensitivity_score !== undefined && c.sensitivity_score >= 4);
+      const isInActivePath = Boolean(selectedAttackPath && activeHops.includes(c.id));
+      const isChokePoint = Boolean(selectedAttackPath && activeChokes.includes(c.id));
+      const isDimmed = Boolean(selectedAttackPath && !isInActivePath);
+
+      return {
         id: c.id,
-        name: c.name,
-        component_type: c.component_type,
-        provenance: c.provenance,
-        locked_fields: c.locked_fields || [],
-        clustered_endpoint_keys: c.clustered_endpoint_keys || [],
-        sensitivity_score: c.sensitivity_score ?? 1,
-        technology_stack: c.technology_stack || [],
-        has_unauthenticated_routes:
-          c.has_unauthenticated_routes ||
-          (c.clustered_endpoint_keys || []).some(
-            (k: string) =>
-              k.toLowerCase().includes('public') ||
-              k.toLowerCase().includes('auth') ||
-              k.toLowerCase().includes('login')
-          ),
-        raw: c,
-      },
-      selected: c.id === selectedComponentId,
-    }));
+        type: c.component_type || 'process',
+        position: c.position || { x: 0, y: 0 },
+        style: isDimmed
+          ? { opacity: 0.25, transition: 'opacity 0.2s ease-in-out' }
+          : { transition: 'opacity 0.2s ease-in-out' },
+        data: {
+          id: c.id,
+          name: c.name,
+          component_type: c.component_type,
+          provenance: c.provenance,
+          locked_fields: c.locked_fields || [],
+          clustered_endpoint_keys: c.clustered_endpoint_keys || [],
+          sensitivity_score: c.sensitivity_score ?? 1,
+          technology_stack: c.technology_stack || [],
+          isCrownJewel,
+          isInActivePath,
+          isChokePoint,
+          has_unauthenticated_routes:
+            c.has_unauthenticated_routes ||
+            (c.clustered_endpoint_keys || []).some(
+              (k: string) =>
+                k.toLowerCase().includes('public') ||
+                k.toLowerCase().includes('auth') ||
+                k.toLowerCase().includes('login')
+            ),
+          raw: c,
+        },
+        selected: c.id === selectedComponentId,
+      };
+    });
 
     return [...boundaryNodes, ...compNodes];
-  }, [components, boundaries, selectedComponentId]);
+  }, [components, boundaries, selectedComponentId, selectedAttackPath, crownJewels]);
 
-  const initialEdges: Edge[] = useMemo(
-    () =>
-      dataFlows.map((f) => {
-        const isEncrypted = f.is_encrypted;
-        return {
-          id: f.id,
-          source: f.source_component_id,
-          target: f.target_component_id,
-          type: 'smoothstep',
-          label: f.label ? `${f.label} (${f.protocol || 'HTTP'})` : f.protocol || '',
-          animated: !isEncrypted,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            width: 14,
-            height: 14,
-            color: isEncrypted ? 'var(--accent-primary)' : 'var(--sev-high)',
-          },
-          style: {
-            stroke: isEncrypted ? 'var(--accent-primary)' : 'var(--sev-high)',
-            strokeWidth: 2,
-            strokeDasharray: isEncrypted ? undefined : '5,5',
-          },
-          labelStyle: {
-            fontSize: 10,
-            fontFamily: 'var(--font-mono, monospace)',
-            fill: 'var(--text-secondary)',
-            fontWeight: 600,
-          },
-          labelBgStyle: {
-            fill: 'var(--bg-elevated)',
-            fillOpacity: 0.95,
-            stroke: 'var(--border-subtle)',
-            strokeWidth: 1,
-          },
-          labelBgPadding: [6, 3] as [number, number],
-          labelBgBorderRadius: 6,
-        };
-      }),
-    [dataFlows]
-  );
+  const initialEdges: Edge[] = useMemo(() => {
+    const activeHops = selectedAttackPath?.hop_components || [];
+    const activeHopEdges = new Set<string>();
+    for (let i = 0; i < activeHops.length - 1; i++) {
+      activeHopEdges.add(`${activeHops[i]}->${activeHops[i + 1]}`);
+    }
+
+    return dataFlows.map((f) => {
+      const isEncrypted = f.is_encrypted;
+      const isPathEdge = activeHopEdges.has(`${f.source_component_id}->${f.target_component_id}`);
+      const isDimmed = Boolean(selectedAttackPath && !isPathEdge);
+
+      let strokeColor = isEncrypted ? 'var(--accent-primary)' : 'var(--sev-high)';
+      let strokeWidth = 2;
+      let isAnimated = !isEncrypted;
+
+      if (isPathEdge) {
+        strokeColor = 'var(--sev-critical)';
+        strokeWidth = 3.5;
+        isAnimated = true;
+      } else if (isDimmed) {
+        strokeColor = 'var(--border-subtle)';
+        strokeWidth = 1;
+        isAnimated = false;
+      }
+
+      return {
+        id: f.id,
+        source: f.source_component_id,
+        target: f.target_component_id,
+        type: 'smoothstep',
+        label: f.label ? `${f.label} (${f.protocol || 'HTTP'})` : f.protocol || '',
+        animated: isAnimated,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: isPathEdge ? 18 : 14,
+          height: isPathEdge ? 18 : 14,
+          color: strokeColor,
+        },
+        style: {
+          stroke: strokeColor,
+          strokeWidth,
+          strokeDasharray: isPathEdge ? '6,4' : isEncrypted ? undefined : '5,5',
+          opacity: isDimmed ? 0.2 : 1,
+          transition: 'all 0.2s ease-in-out',
+        },
+        labelStyle: {
+          fontSize: 10,
+          fontFamily: 'var(--font-mono, monospace)',
+          fill: isPathEdge ? 'var(--sev-critical)' : 'var(--text-secondary)',
+          fontWeight: isPathEdge ? 700 : 600,
+        },
+        labelBgStyle: {
+          fill: 'var(--bg-elevated)',
+          fillOpacity: 0.95,
+          stroke: isPathEdge ? 'var(--sev-critical-border)' : 'var(--border-subtle)',
+          strokeWidth: isPathEdge ? 1.5 : 1,
+        },
+        labelBgPadding: [6, 3] as [number, number],
+        labelBgBorderRadius: 6,
+      };
+    });
+  }, [dataFlows, selectedAttackPath]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -388,6 +434,38 @@ function ThreatCanvasInner({
 
   return (
     <div className="relative h-full w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] overflow-hidden shadow-xs">
+      {/* Floating Active Attack Path Banner */}
+      {selectedAttackPath && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-xl border border-[var(--sev-critical-border)] bg-[var(--bg-elevated)]/95 px-4 py-2 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <span className="p-1 rounded-md bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)]">
+              <Gem className="size-4" />
+            </span>
+            <div>
+              <div className="text-[10.5px] font-bold text-[var(--sev-critical)] uppercase tracking-wider">
+                Active Attack Traversal Overlay
+              </div>
+              <div className="text-[12px] font-semibold text-[var(--text-primary)]">
+                Target: {selectedAttackPath.crown_jewel_name || 'Crown Jewel Asset'} •{' '}
+                <span className={selectedAttackPath.is_blocked ? 'text-[var(--accent-primary-text)]' : 'text-[var(--sev-critical)]'}>
+                  {selectedAttackPath.is_blocked ? 'Blocked' : 'Open Attack Vector'}
+                </span>
+              </div>
+            </div>
+          </div>
+          {onClearAttackPath && (
+            <button
+              type="button"
+              onClick={onClearAttackPath}
+              className="ml-2 flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
+            >
+              <X className="size-3" />
+              Clear Path
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Canvas legend */}
       <div className="absolute left-3 bottom-3 z-10 flex items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 px-3 py-1.5 backdrop-blur-xs text-[11px] text-[var(--text-muted)] pointer-events-none">
         <div className="flex items-center gap-1.5">
@@ -401,6 +479,14 @@ function ThreatCanvasInner({
         <div className="flex items-center gap-1.5">
           <Layers className="size-3 text-[var(--text-muted)]" />
           <span>Trust Boundary</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Gem className="size-3 text-[var(--sev-critical)]" />
+          <span>Crown Jewel</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Crosshair className="size-3 text-[var(--sev-high)]" />
+          <span>Choke Point</span>
         </div>
       </div>
 

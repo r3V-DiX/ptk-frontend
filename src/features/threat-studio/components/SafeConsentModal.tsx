@@ -24,15 +24,26 @@ export function SafeConsentModal({
   onConfirm,
   isSubmitting,
 }: SafeConsentModalProps) {
+  const isRateLimitThreat =
+    threat?.cwe_id === 'CWE-770' ||
+    threat?.cwe_id === 'CWE-400' ||
+    threat?.cwe_id === 'CWE-799' ||
+    threat?.title?.toLowerCase().includes('rate limit');
+
   const [environment, setEnvironment] = useState('staging');
-  const [toolTier, setToolTier] = useState('safe_read');
+  const [toolTier, setToolTier] = useState(isRateLimitThreat ? 'active_probe' : 'safe_read');
   const [rateLimitRps, setRateLimitRps] = useState(5);
   const [apiError, setApiError] = useState<ParsedApiError | null>(null);
   const [localSubmitting, setLocalSubmitting] = useState(false);
 
   useEffect(() => {
     setApiError(null);
-  }, [threat?.id]);
+    if (isRateLimitThreat) {
+      setToolTier('active_probe');
+    } else {
+      setToolTier('safe_read');
+    }
+  }, [threat?.id, isRateLimitThreat]);
 
   if (!threat) return null;
 
@@ -142,6 +153,14 @@ export function SafeConsentModal({
               <option value="safe_read">Safe Read-Only Probes (GET / HEAD)</option>
               <option value="active_probe">Active Non-Destructive Probes (GET / POST / PUT)</option>
             </select>
+            {isRateLimitThreat && toolTier === 'safe_read' && (
+              <div className="mt-1.5 flex items-start gap-1.5 rounded-md border border-[var(--sev-medium-border)] bg-[var(--sev-medium-bg)] p-2 text-[11px] text-[var(--sev-medium-text)]">
+                <AlertTriangle className="size-3.5 shrink-0 mt-0.5 text-[var(--sev-medium-dot)]" />
+                <span>
+                  <strong>Notice:</strong> Rate limiting verification ({threat.cwe_id || 'CWE-770'}) requires <strong>Active Non-Destructive Probes</strong> for burst testing. Running under Safe Read-Only will return inconclusive.
+                </span>
+              </div>
+            )}
             <p className="mt-1 text-[11px] text-[var(--text-muted)] leading-normal">
               {toolTier === 'safe_read'
                 ? 'Safe Read-Only probes query safe methods (GET, HEAD). Mutating methods (POST, PUT) are skipped to prevent state changes.'

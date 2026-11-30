@@ -228,6 +228,27 @@ export function useCreateComponent(modelId: string) {
   });
 }
 
+export interface CrownJewelItem {
+  id: string;
+  component_id: string;
+  label: string;
+  sensitivity_tier: number;
+  rationale?: string | null;
+  is_auto_promoted: boolean;
+}
+
+export interface AttackPathItem {
+  id: string;
+  crown_jewel_id: string;
+  crown_jewel_name?: string;
+  hop_components: string[];
+  choke_point_ids: string[];
+  ordered_threat_ids: string[];
+  composite_score: number;
+  is_blocked: boolean;
+  blocking_control_ids?: string[];
+}
+
 export interface CreateDataFlowPayload {
   source_component_id: string;
   target_component_id: string;

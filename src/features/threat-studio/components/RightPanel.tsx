@@ -16,6 +16,9 @@ import {
   Clock,
   AlertTriangle,
   RefreshCw,
+  Route,
+  Gem,
+  Crosshair,
 } from 'lucide-react';
 import {
   TS_BUTTONS,
@@ -31,6 +34,10 @@ interface RightPanelProps {
   threats: any[];
   dataFlows?: any[];
   components?: any[];
+  attackPaths?: any[];
+  crownJewels?: any[];
+  selectedAttackPath?: any | null;
+  onSelectAttackPath?: (path: any | null) => void;
   selectedComponent: any | null;
   onClearSelectedComponent: () => void;
   selectedThreat?: any | null;
@@ -46,6 +53,10 @@ export function RightPanel({
   threats,
   dataFlows = [],
   components = [],
+  attackPaths = [],
+  crownJewels = [],
+  selectedAttackPath,
+  onSelectAttackPath,
   selectedComponent,
   onClearSelectedComponent,
   selectedThreat,
@@ -56,7 +67,7 @@ export function RightPanel({
   onRevalidate,
   isRevalidating = false,
 }: RightPanelProps) {
-  const [activeTab, setActiveTab] = useState<'register' | 'not_tested'>('register');
+  const [activeTab, setActiveTab] = useState<'register' | 'attack_paths' | 'not_tested'>('register');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
   let orgRole: string | null = null;
@@ -96,6 +107,9 @@ export function RightPanel({
     const b = selectedComponent.base_confidence ?? selectedComponent.confidence;
     return b !== undefined ? Math.round(Number(b) * 100) : 80;
   }, [selectedComponent]);
+
+  const compMap = useMemo(() => new Map((components || []).map((c: any) => [c.id, c])), [components]);
+  const jewelMap = useMemo(() => new Map((crownJewels || []).map((j: any) => [j.id, j])), [crownJewels]);
 
   const freshnessStatus = selectedComponent?.freshness_status;
   const evidenceAgeDays = selectedComponent?.evidence_age_days;
@@ -353,6 +367,17 @@ export function RightPanel({
                 <div className="font-mono text-[10.5px] text-[var(--text-primary)]">
                   Module: <span className="text-[var(--accent-primary-text)] font-semibold">{selectedThreat.latest_verification.module}</span>
                 </div>
+                {selectedThreat.latest_verification.module === 'rate_limit' && (
+                  <div className="text-[10px] text-[var(--text-secondary)] font-mono">
+                    Mode: <span className="text-[var(--text-primary)] font-semibold">15-Request Burst Throttling Test</span>
+                  </div>
+                )}
+                {selectedThreat.latest_verification.linked_finding_id && (
+                  <div className="text-[10px] text-[var(--sev-critical-text)] font-mono flex items-center gap-1">
+                    <span>Finding Logged:</span>
+                    <span className="font-semibold underline">{selectedThreat.latest_verification.linked_finding_id}</span>
+                  </div>
+                )}
                 {selectedThreat.status_reason && (
                   <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed italic border-t border-[var(--border-subtle)]/50 pt-1">
                     {selectedThreat.status_reason}
@@ -661,6 +686,19 @@ export function RightPanel({
             <button
               type="button"
               role="tab"
+              aria-selected={activeTab === 'attack_paths'}
+              onClick={() => setActiveTab('attack_paths')}
+              className={`flex-1 rounded-[9px] py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
+                activeTab === 'attack_paths'
+                  ? 'bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)] font-bold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Attack Paths ({attackPaths.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeTab === 'not_tested'}
               onClick={() => setActiveTab('not_tested')}
               className={`flex-1 rounded-[9px] py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
@@ -673,31 +711,183 @@ export function RightPanel({
             </button>
           </div>
 
-          {/* Quick filter pills with scroll padding */}
-          <div className="flex gap-1 overflow-x-auto pb-1 px-0.5">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-                  categoryFilter === cat
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {cat === 'all'
-                  ? 'All'
-                  : cat === 'Mitigated'
-                    ? `Mitigated (${mitigatedThreats.length})`
-                    : cat}
-              </button>
-            ))}
-          </div>
+          {/* Quick filter pills with scroll padding (only for threat register tabs) */}
+          {activeTab !== 'attack_paths' && (
+            <div className="flex gap-1 overflow-x-auto pb-1 px-0.5">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                    categoryFilter === cat
+                      ? 'bg-[var(--accent-primary)] text-white'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {cat === 'all'
+                    ? 'All'
+                    : cat === 'Mitigated'
+                      ? `Mitigated (${mitigatedThreats.length})`
+                      : cat}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Threats list */}
+      {/* Main Panel Content: Attack Paths OR Threats List */}
+      {activeTab === 'attack_paths' ? (
+        <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+          {attackPaths.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[var(--text-muted)]">
+              No attack paths detected to Crown Jewels.
+            </div>
+          ) : (
+            attackPaths.map((path: any) => {
+              const isSelected = selectedAttackPath?.id === path.id;
+              const targetJewel = jewelMap.get(path.crown_jewel_id);
+              const targetComp = targetJewel ? compMap.get(targetJewel.component_id) : null;
+              const targetName = targetJewel?.label || targetComp?.name || path.crown_jewel_name || 'Target Asset';
+              const isBlocked = path.is_blocked;
+
+              return (
+                <div
+                  key={path.id}
+                  onClick={() => onSelectAttackPath?.(isSelected ? null : path)}
+                  className={`${TS_SURFACES.elevated} p-3 space-y-2.5 transition-all duration-150 cursor-pointer rounded-xl border ${
+                    isSelected
+                      ? 'ring-2 ring-[var(--sev-critical)] border-transparent bg-[var(--sev-critical-subtle)]/15 shadow-sm'
+                      : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {/* Header: Target Jewel & Block Status */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="p-1 rounded-md bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)] border border-[var(--sev-critical-border)] shrink-0">
+                        <Gem className="size-3.5" />
+                      </span>
+                      <span className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                        {targetName}
+                      </span>
+                      <span className="font-mono text-[9.5px] px-1.5 py-0.2 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                        Tier {targetJewel?.sensitivity_tier ?? 5}
+                      </span>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                        isBlocked
+                          ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]'
+                          : 'bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)] border border-[var(--sev-critical-border)]'
+                      }`}
+                    >
+                      {isBlocked ? (
+                        <>
+                          <ShieldCheck className="size-3" />
+                          Blocked
+                        </>
+                      ) : (
+                        <>
+                          <ShieldAlert className="size-3" />
+                          Open Vector
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Metrics: Score, Hops, Choke Points */}
+                  <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)] font-mono">
+                    <span>
+                      Cost:{' '}
+                      <strong className="text-[var(--text-primary)]">
+                        {typeof path.composite_score === 'number' ? path.composite_score.toFixed(2) : path.composite_score}
+                      </strong>
+                    </span>
+                    <span>•</span>
+                    <span>
+                      Hops:{' '}
+                      <strong className="text-[var(--text-primary)]">
+                        {path.hop_components?.length ?? 0}
+                      </strong>
+                    </span>
+                    <span>•</span>
+                    <span>
+                      Choke Points:{' '}
+                      <strong className="text-[var(--text-primary)]">
+                        {path.choke_point_ids?.length ?? 0}
+                      </strong>
+                    </span>
+                  </div>
+
+                  {/* Traversal Hops Breadcrumb */}
+                  <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1">
+                    <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
+                      Traversal Route
+                    </div>
+                    <div className="flex items-center gap-1 flex-wrap text-[11px]">
+                      {path.hop_components?.map((hopId: string, idx: number) => {
+                        const comp = compMap.get(hopId);
+                        const isChoke = path.choke_point_ids?.includes(hopId);
+                        const isLast = idx === (path.hop_components?.length ?? 0) - 1;
+
+                        return (
+                          <React.Fragment key={hopId}>
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] ${
+                                isLast
+                                  ? 'bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)] font-semibold border border-[var(--sev-critical-border)]'
+                                  : isChoke
+                                    ? 'bg-[var(--sev-high-subtle)] text-[var(--sev-high)] font-semibold border border-[var(--sev-high-border)]'
+                                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                              }`}
+                              title={isChoke ? 'Choke Point Dominator' : undefined}
+                            >
+                              {isChoke && <Crosshair className="size-2.5" />}
+                              {comp?.name || hopId.slice(0, 8)}
+                            </span>
+                            {!isLast && (
+                              <ArrowRight className="size-3 text-[var(--text-muted)] shrink-0" />
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Correlated Threats */}
+                  {path.ordered_threat_ids && path.ordered_threat_ids.length > 0 && (
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)]">
+                      <AlertTriangle className="size-3 text-[var(--sev-high)]" />
+                      <span>
+                        {path.ordered_threat_ids.length} active threats correlated along this route
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Action pill */}
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectAttackPath?.(isSelected ? null : path);
+                      }}
+                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--sev-critical)] text-white'
+                          : 'bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                      }`}
+                    >
+                      {isSelected ? 'Clear Canvas Highlight' : 'Highlight on Canvas'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {displayedThreats.length === 0 ? (
           <div className="py-12 text-center text-xs text-[var(--text-muted)]">
@@ -857,6 +1047,7 @@ export function RightPanel({
           })
         )}
       </div>
+      )}
     </aside>
   );
 }

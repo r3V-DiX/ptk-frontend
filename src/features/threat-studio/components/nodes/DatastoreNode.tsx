@@ -2,7 +2,7 @@
 
 import React, { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Database, Star, Lock } from 'lucide-react';
+import { Database, Star, Lock, Gem, Crosshair } from 'lucide-react';
 import { TS_CANVAS_NODE_STYLES, TS_TYPOGRAPHY } from '../../constants/theme';
 
 export const DatastoreNode = memo(function DatastoreNode({
@@ -12,14 +12,20 @@ export const DatastoreNode = memo(function DatastoreNode({
   data: any;
   selected?: boolean;
 }) {
-  const isCrownJewel = data.sensitivity_score >= 4;
+  const isCrownJewel = Boolean(data.isCrownJewel || data.sensitivity_score >= 4);
+  const isChokePoint = Boolean(data.isChokePoint);
+  const isInActivePath = Boolean(data.isInActivePath);
   const isLocked = (data.locked_fields || []).length > 0;
   const stack = data.technology_stack || [];
 
   return (
     <div
       className={`${TS_CANVAS_NODE_STYLES.datastore} relative w-[210px] p-3 transition-all duration-200 ${
-        selected ? 'ring-2 ring-[var(--sev-medium)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-md' : 'hover:shadow-sm'
+        isInActivePath
+          ? 'ring-2 ring-[var(--sev-critical)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-lg'
+          : selected
+            ? 'ring-2 ring-[var(--sev-medium)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-md'
+            : 'hover:shadow-sm'
       }`}
     >
       <Handle
@@ -45,8 +51,20 @@ export const DatastoreNode = memo(function DatastoreNode({
 
         <div className="flex items-center gap-1 shrink-0">
           {isCrownJewel && (
-            <span title="Candidate Crown Jewel Asset" className="text-[var(--sev-medium)]">
-              <Star className="size-3.5 fill-current" />
+            <span
+              title="Crown Jewel Asset"
+              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9.5px] font-bold bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)] border border-[var(--sev-critical-border)]"
+            >
+              <Gem className="size-3" />
+              <span>JEWEL</span>
+            </span>
+          )}
+          {isChokePoint && (
+            <span
+              title="Choke Point Dominator"
+              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9.5px] font-bold bg-[var(--sev-high-subtle)] text-[var(--sev-high)] border border-[var(--sev-high-border)]"
+            >
+              <Crosshair className="size-3" />
             </span>
           )}
           {isLocked && (

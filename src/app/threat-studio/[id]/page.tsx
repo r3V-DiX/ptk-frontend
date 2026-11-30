@@ -49,6 +49,7 @@ export default function ThreatStudioDetailPage({
 
   const [selectedComponent, setSelectedComponent] = useState<CanvasComponent | null>(null);
   const [selectedThreat, setSelectedThreat] = useState<ThreatItem | null>(null);
+  const [selectedAttackPath, setSelectedAttackPath] = useState<any | null>(null);
   const [connectingNodes, setConnectingNodes] = useState<{
     sourceId: string;
     targetId: string;
@@ -67,6 +68,8 @@ export default function ThreatStudioDetailPage({
   const boundaries: CanvasBoundary[] = useMemo(() => (data?.boundaries ?? []) as CanvasBoundary[], [data?.boundaries]);
   const dataFlows: CanvasDataFlow[] = useMemo(() => (data?.data_flows ?? []) as CanvasDataFlow[], [data?.data_flows]);
   const threats = useMemo(() => data?.threats ?? [], [data?.threats]);
+  const crownJewels = useMemo(() => data?.crown_jewels ?? [], [data?.crown_jewels]);
+  const attackPaths = useMemo(() => data?.attack_paths ?? [], [data?.attack_paths]);
   const assumptions = useMemo(() => data?.assumptions ?? [], [data?.assumptions]);
   const openAssumptionsCount = useMemo(() => countOpenAssumptions(assumptions), [assumptions]);
   const qualitySummary = useMemo(() => data?.quality_summary ?? null, [data?.quality_summary]);
@@ -276,6 +279,9 @@ export default function ThreatStudioDetailPage({
             components={components}
             boundaries={boundaries}
             dataFlows={dataFlows}
+            crownJewels={crownJewels}
+            selectedAttackPath={selectedAttackPath}
+            onClearAttackPath={() => setSelectedAttackPath(null)}
             selectedComponentId={selectedComponent?.id}
             onSelectComponent={handleSelectComponent}
             onSavePositions={handleSavePositions}
@@ -287,18 +293,31 @@ export default function ThreatStudioDetailPage({
           />
         </div>
 
-        {/* Right Panel: STRIDE Register, Not Tested Filter & Node Inspector */}
+        {/* Right Panel: STRIDE Register, Attack Paths & Node Inspector */}
         <div className="w-[380px] shrink-0 h-full">
           <RightPanel
             threats={threats}
             dataFlows={dataFlows}
             components={components}
+            attackPaths={attackPaths}
+            crownJewels={crownJewels}
+            selectedAttackPath={selectedAttackPath}
+            onSelectAttackPath={(path) => {
+              setSelectedAttackPath(path);
+              if (path) {
+                setSelectedComponent(null);
+                setSelectedThreat(null);
+              }
+            }}
             selectedComponent={selectedComponent}
             onClearSelectedComponent={() => setSelectedComponent(null)}
             selectedThreat={selectedThreat}
             onSelectThreat={(t) => {
               setSelectedThreat(t);
-              if (t) setSelectedComponent(null);
+              if (t) {
+                setSelectedComponent(null);
+                setSelectedAttackPath(null);
+              }
             }}
             onSelectThreatToVerify={(threat) => setSelectedThreat(threat)}
             hasTarget={Boolean(model.target_id)}

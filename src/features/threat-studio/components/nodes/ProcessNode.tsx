@@ -2,7 +2,7 @@
 
 import React, { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Server, Lock, AlertCircle } from 'lucide-react';
+import { Server, Lock, AlertCircle, Gem, Crosshair } from 'lucide-react';
 import { TS_CANVAS_NODE_STYLES, TS_TYPOGRAPHY } from '../../constants/theme';
 
 export const ProcessNode = memo(function ProcessNode({
@@ -15,6 +15,9 @@ export const ProcessNode = memo(function ProcessNode({
   const routes = data.clustered_endpoint_keys || [];
   const isLocked = (data.locked_fields || []).length > 0;
   const isUnauth = data.has_unauthenticated_routes;
+  const isCrownJewel = Boolean(data.isCrownJewel);
+  const isChokePoint = Boolean(data.isChokePoint);
+  const isInActivePath = Boolean(data.isInActivePath);
   const isDormant = data.is_dormant;
   const freshness = data.freshness_status;
   const ageDays = data.evidence_age_days;
@@ -95,7 +98,11 @@ export const ProcessNode = memo(function ProcessNode({
   return (
     <div
       className={`${TS_CANVAS_NODE_STYLES.process} relative w-[210px] p-3 transition-all duration-200 ${
-        selected ? 'ring-2 ring-[var(--accent-primary)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-md' : 'hover:shadow-sm'
+        isInActivePath
+          ? 'ring-2 ring-[var(--sev-critical)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-lg'
+          : selected
+            ? 'ring-2 ring-[var(--accent-primary)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-md'
+            : 'hover:shadow-sm'
       }`}
     >
       <Handle
@@ -119,11 +126,31 @@ export const ProcessNode = memo(function ProcessNode({
           </div>
         </div>
 
-        {isLocked && (
-          <span title="Locked against scan overwrites" className="shrink-0 text-[var(--text-muted)]">
-            <Lock className="size-3.5" />
-          </span>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {isCrownJewel && (
+            <span
+              title="Crown Jewel Asset"
+              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9.5px] font-bold bg-[var(--sev-critical-subtle)] text-[var(--sev-critical)] border border-[var(--sev-critical-border)]"
+            >
+              <Gem className="size-3" />
+              <span>JEWEL</span>
+            </span>
+          )}
+          {isChokePoint && (
+            <span
+              title="Choke Point Dominator"
+              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9.5px] font-bold bg-[var(--sev-high-subtle)] text-[var(--sev-high)] border border-[var(--sev-high-border)]"
+            >
+              <Crosshair className="size-3" />
+              <span>CHOKE</span>
+            </span>
+          )}
+          {isLocked && (
+            <span title="Locked against scan overwrites" className="shrink-0 text-[var(--text-muted)]">
+              <Lock className="size-3.5" />
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-[11px]">
