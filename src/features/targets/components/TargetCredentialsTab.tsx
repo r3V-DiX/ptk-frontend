@@ -47,7 +47,7 @@ export interface TargetCredential {
     validation_status: 'valid' | 'expired' | 'failed' | 'untested' | 'inconclusive' | 'unreachable';
     validation_error: string | null;
     created_at: string | null;
-    credentials: Record<string, any>;
+    credentials: Record<string, unknown>;
 }
 
 export interface TargetCredentialsTabProps {
@@ -507,6 +507,8 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                     targetHost={targetHost}
                     onSave={handleCreate}
                     onClose={() => setIsAddModalOpen(false)}
+                    existingRoles={credentials.map(c => c.role_name)}
+                    hasBaselineRole={credentials.some(c => c.is_baseline_role)}
                 />
             )}
 

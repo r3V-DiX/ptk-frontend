@@ -44,7 +44,7 @@ export function TargetInventory({
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
-  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortField, setSortField] = useState<SortField>('v');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);

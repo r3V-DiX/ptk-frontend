@@ -92,7 +92,8 @@ export default function TargetsPage() {
     useEffect(() => {
         const addParam = searchParams.get('add') || searchParams.get('target');
         if (addParam) {
-            setInitialAddHost(addParam);
+            // `?add=1` just opens the popup; any other value prefills the host.
+            setInitialAddHost(addParam === '1' || addParam === 'true' ? '' : addParam);
             setShowInventory(true);
         }
     }, [searchParams]);
@@ -315,7 +316,7 @@ export default function TargetsPage() {
             )}
 
             <TargetHeaderCard
-                totalCount={loading ? null : apiTargets.length}
+                totalCount={loading ? undefined : apiTargets.filter(t => !t.is_group).length}
                 onOpenAdd={() => setShowInventory(true)}
                 onOpenBulk={() => setShowBulk(true)}
                 selectedCount={selection.selectedIds.size}

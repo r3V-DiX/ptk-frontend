@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowRight } from '@phosphor-icons/react';
+import { CircleCheck, CircleDashed, CircleX, type LucideIcon } from 'lucide-react';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import { GradeBadge } from '@/components/targets/TargetCells';
 import {
@@ -14,6 +15,8 @@ import {
 import { useCountUp } from '@/hooks/use-count-up';
 
 type SegmentId = 'atrisk' | 'healthy' | 'unscanned';
+
+const SEGMENT_ICON: Record<SegmentId, LucideIcon> = { atrisk: CircleX, healthy: CircleCheck, unscanned: CircleDashed };
 
 const RADIUS = 70;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -72,9 +75,22 @@ export default function TargetOverview({
             className="ptk-rise rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm overflow-hidden px-5 sm:px-6 pt-3.5 pb-4"
             style={{ '--ptk-delay': '55ms' } as CSSProperties}
         >
-            <div className="flex items-center justify-between gap-3 mb-3">
-                <h2 className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">Security overview</h2>
-                <span className="text-xs text-[var(--text-muted)]">Based on your latest scans</span>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3 min-w-0 flex-wrap">
+                    <h2 className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">Security overview</h2>
+                    <span
+                        aria-label={`${total} ${total === 1 ? 'target' : 'targets'}`}
+                        className="inline-flex items-center gap-1.5 shrink-0 h-6 pl-1 pr-2.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs font-semibold text-[var(--text-secondary)] shadow-2xs"
+                    >
+                        <b className="grid place-items-center min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-mono text-[11px] font-bold tabular-nums">{total}</b>
+                        {total === 1 ? 'target' : 'targets'}
+                    </span>
+                    <span className="hidden xl:inline text-xs text-[var(--text-muted)] truncate">
+                        {stats.scannedCount === 0
+                            ? 'No scans yet. Scan a target to see its score.'
+                            : `Based on the latest scan of ${stats.scannedCount} of ${total} target${total === 1 ? '' : 's'}`}
+                    </span>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -128,8 +144,8 @@ export default function TargetOverview({
                         </div>
                     </div>
 
-                    <div className="flex-1 min-w-0 grid gap-1" role="group" aria-label="Targets by status">
-                        <h3 className={`${zoneLabel} mb-1`}>Targets by status</h3>
+                    <div className="flex-1 min-w-0 grid gap-0.5" role="group" aria-label="Targets by status">
+                        <h3 className={`${zoneLabel} mb-0.5`}>Targets by status</h3>
                         {segments.map(s => {
                             const on = activeRiskFilter === s.id;
                             return (
@@ -142,15 +158,21 @@ export default function TargetOverview({
                                     onFocus={() => setHovered(s.id)}
                                     onBlur={() => setHovered(null)}
                                     aria-pressed={on}
-                                    className={`flex items-center gap-2.5 w-full px-3 py-1.5 rounded-xl border text-[13px] font-semibold cursor-pointer transition-colors duration-[160ms] ${
+                                    className={`group/row flex items-center gap-2 w-full px-2.5 py-1 rounded-lg border text-[12.5px] font-semibold cursor-pointer transition-colors duration-[160ms] ${
                                         on
                                             ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary-text)]'
                                             : 'bg-[var(--bg-card)] border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
                                     }`}
                                 >
-                                    <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                                    {(() => {
+                                        const Icon = SEGMENT_ICON[s.id];
+                                        return <Icon size={16} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 transition-transform duration-200 group-hover/row:translate-x-0.5" style={{ color: s.color }} />;
+                                    })()}
                                     {s.label}
                                     <b className="ml-auto font-mono font-semibold">{s.count}</b>
+                                    <span className="w-9 text-right font-mono text-[11.5px] font-medium text-[var(--text-muted)] tabular-nums">
+                                        {Math.round((s.count / total) * 100)}%
+                                    </span>
                                 </button>
                             );
                         })}

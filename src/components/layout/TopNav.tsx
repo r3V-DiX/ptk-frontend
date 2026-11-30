@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { List as Menu, SidebarSimple } from '@phosphor-icons/react';
+import { List as Menu } from '@phosphor-icons/react';
 import { useBreadcrumb } from '@/contexts/breadcrumb-context';
-import { useSidebarStore } from '@/lib/store/sideBarStore';
 import { TopNavActions } from './TopNavActions';
 
 interface TopNavProps {
@@ -62,8 +61,6 @@ function truncateId(seg: string): string {
 export default function TopNav({ onMenuClick }: TopNavProps) {
   const pathname      = usePathname();
   const { overrides, trail } = useBreadcrumb();
-  const collapsed     = useSidebarStore(s => s.collapsed);
-  const toggleSidebar = useSidebarStore(s => s.toggle);
   const [scrolled, setScrolled] = useState(false);
 
   // <main> is the shell's scroll container; scroll events don't bubble, so listen in capture.
@@ -81,8 +78,15 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   const rootPrefix      = isSubRoute ? '/' + allSegments[0] : '';
   const displaySegments = isSubRoute ? allSegments.slice(1) : allSegments;
 
-  const resolveLabel = (seg: string): string => {
+  const resolveLabel = (seg: string, i?: number, segs?: string[]): string => {
     if (overrides[seg])     return overrides[seg];
+    const prev = i !== undefined && i > 0 && segs ? segs[i - 1] : undefined;
+    if (seg === 'new') {
+      if (prev === 'ai-pentest') return 'New Assessment';
+      if (prev === 'scheduled-scans') return 'New Schedule';
+      if (prev === 'reports' || prev === 'builder') return 'New Report';
+      return 'New Scan';
+    }
     if (breadcrumbMap[seg]) return breadcrumbMap[seg];
     if (isIdSegment(seg))   return truncateId(seg);
     return seg.charAt(0).toUpperCase() + seg.slice(1);
@@ -93,7 +97,7 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
     ? trail.map(c => ({ key: c.label, label: c.label, href: c.href }))
     : displaySegments.map((seg, i) => ({
         key:   seg,
-        label: resolveLabel(seg),
+        label: resolveLabel(seg, i, displaySegments),
         href:  i === displaySegments.length - 1 ? undefined : rootPrefix + '/' + displaySegments.slice(0, i + 1).join('/'),
         isId:  isIdSegment(seg),
       }));

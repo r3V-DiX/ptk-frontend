@@ -67,7 +67,7 @@ export default function ScoreHistory({ state, scanId, completedTime, score, issu
                 </div>
             ) : (
                 <div
-                    className="animate-pulse rounded-xl bg-[var(--bg-elevated)]"
+                    className="sr-skel rounded-xl"
                     style={{ height: CHART_HEIGHT }}
                     aria-busy="true"
                     aria-label="Loading score history"

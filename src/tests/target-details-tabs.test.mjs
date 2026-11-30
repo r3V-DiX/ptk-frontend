@@ -105,7 +105,7 @@ test('Target Details tab consolidation', async (t) => {
     const tab = read('../features/targets/components/TargetAiPentestTab.tsx');
     assert.ok(tab.includes('<TargetAiPentestPanel') && tab.includes('target={scoped}'));
     const panel = read('../features/ai-pentest/components/TargetAiPentestPanel.tsx');
-    assert.ok(panel.includes('lockedTarget: target') && panel.includes('ws.openDialog(target.id, true)'));
+    assert.ok(panel.includes('lockedTarget: target') && panel.includes('ws.startAssessment(target.id, true)'));
     assert.ok(!panel.includes('router.replace') && !panel.includes('router.push'));
     const data = read('../features/ai-pentest/hooks/use-ai-pentest-data.ts');
     assert.ok(data.includes('if (!lockedId)'));

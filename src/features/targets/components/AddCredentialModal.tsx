@@ -1,20 +1,20 @@
 'use client';
 // src/features/targets/components/AddCredentialModal.tsx
-// Two-column credential setup modal with auth type cards, JWT expiry detection,
-// smart probe path defaults, and per-type extraction guides.
+// Refined Add Role Credential modal matching docs/ui-reference/add-role-credential.html
+// UI ONLY: Preserves exact backend payloads, API endpoints, and handler contracts.
 
-import React, { useState, useEffect } from 'react';
-import {
-  X, Key, Cookie, Hash, User, Loader2,
-  AlertTriangle, CheckCircle2, Info, Search,
-} from 'lucide-react';
-import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import React, { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  X, Key, Cookie, Hash, User, Shield, Lock, Eye, EyeOff,
+  ChevronDown, AlertCircle, AlertTriangle, Search, Loader2,
+} from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import './add-role-credential.css';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type AuthType = 'bearer' | 'cookie_jar' | 'custom_headers' | 'basic';
+export type AuthType = 'bearer' | 'cookie_jar' | 'custom_headers' | 'basic';
 
 export interface AddCredentialPayload {
   role_name: string;
@@ -24,492 +24,1149 @@ export interface AddCredentialPayload {
   is_baseline_role: boolean;
 }
 
-interface Props {
+export interface Props {
   targetId: string;
   targetHost: string;
   onSave: (data: AddCredentialPayload) => Promise<void>;
   onClose: () => void;
+  existingRoles?: readonly string[];
+  hasBaselineRole?: boolean;
 }
 
-// ── Constants ─────────────────────────────────────────────────────────────────
+// ── Role Definitions ──────────────────────────────────────────────────────────
 
-const AUTH_TYPES: { type: AuthType; label: string; sub: string; icon: React.ElementType }[] = [
-  { type: 'bearer',         label: 'Bearer Token',    sub: 'JWT / API key',       icon: Key     },
-  { type: 'cookie_jar',     label: 'Cookie Jar',      sub: 'Session cookies',     icon: Cookie  },
-  { type: 'custom_headers', label: 'Custom Headers',  sub: 'X-API-Key etc.',      icon: Hash    },
-  { type: 'basic',          label: 'Basic Auth',      sub: 'Username / password', icon: User    },
+interface RoleOption {
+  id: string;
+  label: string;
+  description: string;
+  icon: React.ElementType;
+}
+
+const BUILTIN_ROLES: RoleOption[] = [
+  { id: 'user',          label: 'user',          description: 'Standard account',     icon: User   },
+  { id: 'admin',         label: 'admin',         description: 'Elevated privileges',  icon: Shield },
+  { id: 'platformadmin', label: 'platformadmin', description: 'Platform-wide control', icon: Lock   },
+  { id: 'auditor',       label: 'auditor',       description: 'Read-only review',     icon: Eye    },
+];
+
+// ── Auth Method Definitions ───────────────────────────────────────────────────
+
+interface AuthMethodOption {
+  type: AuthType;
+  name: string;
+  description: string;
+  icon: React.ElementType;
+}
+
+const AUTH_METHODS: AuthMethodOption[] = [
+  { type: 'bearer',         name: 'Bearer',  description: 'JWT or API key',            icon: Key    },
+  { type: 'cookie_jar',     name: 'Cookie',  description: 'Session cookies',           icon: Cookie },
+  { type: 'custom_headers', name: 'Headers', description: 'Custom headers like X-API-Key', icon: Hash },
+  { type: 'basic',          name: 'Basic',   description: 'Username and password',     icon: User   },
+];
+
+// ── Extraction Guides ─────────────────────────────────────────────────────────
+
+interface GuideContent {
+  title: string;
+  steps: string[];
+  code?: string;
+  tip: string;
+}
+
+const GUIDES: Record<AuthType, GuideContent> = {
+  bearer: {
+    title: 'Where do I find the token?',
+    steps: [
+      'Open DevTools (F12), go to the Network tab and pick the XHR or Fetch filter.',
+      'Log in or refresh, then click any /api/ request.',
+      'Under Request Headers, find Authorization: Bearer eyJhbGciOiJIUzI1...',
+      'Copy what follows “Bearer ” and paste it above.',
+    ],
+    code: 'Bearer eyJhbGciOiJIUzI1...',
+    tip: 'Pasting the full “Bearer eyJ…” header works; the prefix is removed for you. Not in the headers? Check Application → Local Storage for access_token, token or jwt.',
+  },
+  cookie_jar: {
+    title: 'Where do I find the cookies?',
+    steps: [
+      'Open DevTools (F12) and go to the Application tab.',
+      'Select Cookies, then your target’s domain.',
+      'Copy the session cookies (like session or JSESSIONID) as name=value pairs separated by semicolons.',
+    ],
+    tip: 'Or copy the whole Cookie request header from the Network tab.',
+  },
+  custom_headers: {
+    title: 'Where do I find the header?',
+    steps: [
+      'Open the Network tab and click an authenticated request.',
+      'Under Request Headers, find the custom header, for example X-API-Key.',
+      'Add its name and value above.',
+    ],
+    tip: 'Empty rows are ignored when you save.',
+  },
+  basic: {
+    title: 'What do I enter?',
+    steps: [
+      'Enter the username and password for this role.',
+      'They are sent as a Base64 Authorization header on every request.',
+    ],
+    tip: 'Use a dedicated test account, not a real user’s login. For form-based logins, use Cookie or Bearer instead.',
+  },
+};
+
+// ── Suggested Verification Paths ──────────────────────────────────────────────
+
+const SUGGESTED_PATHS: { path: string; desc: string }[] = [
+  { path: '/api/v2/auth/me', desc: 'Current user, API v2' },
+  { path: '/api/me',         desc: 'Current user' },
+  { path: '/api/v1/profile', desc: 'User profile, API v1' },
+  { path: '/auth/session',   desc: 'Session check' },
 ];
 
 const PROBE_DEFAULTS: Record<AuthType, string> = {
   bearer:         '/api/v2/auth/me',
   cookie_jar:     '/api/v2/auth/me',
-  custom_headers: '/api/health',
-  basic:          '/',
+  custom_headers: '/api/v2/auth/me',
+  basic:          '/api/v2/auth/me',
 };
 
-interface Guide {
-  steps: { text: string; code?: string }[];
-  tip: string;
-  alt?: string;
+// ── JWT Helper ────────────────────────────────────────────────────────────────
+
+interface JwtDecoded {
+  exp?: number;
+  [key: string]: unknown;
 }
 
-const GUIDES: Record<AuthType, Guide> = {
-  bearer: {
-    steps: [
-      { text: 'Open DevTools (F12) → Network tab → click the XHR or Fetch filter.' },
-      { text: 'Log in or refresh the page, then click any /api/ request in the list.' },
-      { text: 'Go to Headers → Request Headers and find the Authorization field — it looks like: ', code: 'Bearer eyJhbGciOiJIUzI1...' },
-      { text: 'Copy everything after "Bearer " and paste it into the token field below.' },
-    ],
-    tip: 'You can paste the full "Bearer eyJ..." header — the prefix is stripped automatically. JWTs show expiry once pasted.',
-    alt: 'Can\'t find it? Try Application tab → Local Storage → look for access_token, token, or jwt.',
-  },
-  cookie_jar: {
-    steps: [
-      { text: 'Open DevTools (F12) → Application tab (Chrome) or Storage tab (Firefox).' },
-      { text: 'Expand Cookies in the left panel → click your domain.' },
-      { text: 'Copy the auth cookies (e.g. session_id, auth_token, csrf_token) and paste as:', code: 'session_id=abc123; csrf_token=xyz' },
-      { text: 'Include every cookie the site needs — missing one often causes the session to fail.' },
-    ],
-    tip: 'The scanner sends these cookies as-is with every request. Session cookies expire like normal — update when your session expires.',
-    alt: 'Alternative: Network tab → any request → Headers → Request Headers → Cookie row.',
-  },
-  custom_headers: {
-    steps: [
-      { text: 'Find the auth header name from your API docs (e.g. X-API-Key, X-Auth-Token).' },
-      { text: 'Or check DevTools → Network → any request → Request Headers for X- prefixed fields.' },
-      { text: 'Paste one header per line in the field:', code: 'X-API-Key: sk_live_abc123' },
-    ],
-    tip: 'Do not add Authorization or Cookie here — use Bearer or Cookie Jar types for those instead.',
-  },
-  basic: {
-    steps: [
-      { text: 'Enter the username and password for this role.' },
-      { text: 'The scanner sends them as HTTP Basic Auth with every request:', code: 'Authorization: Basic <base64>' },
-      { text: 'Use a dedicated test account — never a real user\'s credentials.' },
-    ],
-    tip: 'Basic auth is common for internal tools and legacy APIs. Credentials are base64-encoded in transit.',
-  },
-};
-
-// ── JWT expiry helper ─────────────────────────────────────────────────────────
-
-function decodeJwtExpiry(token: string): Date | null {
+function decodeJwt(token: string): JwtDecoded | null {
   try {
-    const parts = token.trim().replace(/^Bearer\s+/i, '').split('.');
-    if (parts.length !== 3) return null;
-    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-    if (!payload.exp || typeof payload.exp !== 'number') return null;
-    return new Date(payload.exp * 1000);
+    const parts = token.trim().replace(/^\s*(authorization:\s*)?bearer\s+/i, '').split('.');
+    if (parts.length < 2) return null;
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const decoded = atob(padded);
+    return JSON.parse(decodeURIComponent(escape(decoded)));
   } catch {
     return null;
   }
 }
 
+function formatDuration(seconds: number): string {
+  const abs = Math.abs(seconds);
+  const d = Math.floor(abs / 86400);
+  const h = Math.floor((abs % 86400) / 3600);
+  const m = Math.floor((abs % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function AddCredentialModal({ targetId, targetHost, onSave, onClose }: Props) {
-  const [roleName,    setRoleName]    = useState('user');
-  const [authType,    setAuthType]    = useState<AuthType>('bearer');
+export function AddCredentialModal({
+  targetId,
+  targetHost,
+  onSave,
+  onClose,
+  existingRoles = [],
+  hasBaselineRole = false,
+}: Props) {
+  // Role selection state
+  const [roleIndex, setRoleIndex] = useState(0); // 0..3 builtin, 4 custom
+  const [customRole, setCustomRole] = useState('');
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [roleHi, setRoleHi] = useState(-1);
+
+  // Auth method state
+  const [authType, setAuthType] = useState<AuthType>('bearer');
+
+  // Fields
   const [bearerToken, setBearerToken] = useState('');
-  const [cookiesRaw,  setCookiesRaw]  = useState('');
-  const [headersRaw,  setHeadersRaw]  = useState('');
-  const [basicUser,   setBasicUser]   = useState('');
-  const [basicPass,   setBasicPass]   = useState('');
-  const [probePath,   setProbePath]   = useState(PROBE_DEFAULTS.bearer);
-  const [isBaseline,  setIsBaseline]  = useState(false);
-  const [saving,      setSaving]      = useState(false);
-  const [error,       setError]       = useState('');
-  const [mounted,     setMounted]     = useState(false);
+  const [maskToken, setMaskToken] = useState(true);
+
+  const [cookieJar, setCookieJar] = useState('');
+
+  const [headers, setHeaders] = useState<{ id: string; key: string; value: string }[]>([
+    { id: 'h-1', key: 'X-API-Key', value: '' },
+  ]);
+
+  const [basicUser, setBasicUser] = useState('');
+  const [basicPass, setBasicPass] = useState('');
+  const [maskBasicPass, setMaskBasicPass] = useState(true);
+
+  // Guide accordion
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  // Verification endpoint
+  const [probePath, setProbePath] = useState(PROBE_DEFAULTS.bearer);
+  const [probeMenuOpen, setProbeMenuOpen] = useState(false);
+  const [probeHi, setProbeHi] = useState(-1);
+
+  // Auto-discover state
   const [discovering, setDiscovering] = useState(false);
-  const [discoverResult, setDiscoverResult] = useState<{ path: string; confidence: string; method: string } | null>(null);
-  const [discoverError,  setDiscoverError]  = useState<string | null>(null);
+  const [discoverResult, setDiscoverResult] = useState<{
+    path: string;
+    method: string;
+    confidence?: string;
+    latencyMs?: number;
+    statusCode?: number;
+  } | null>(null);
+  const [discoverError, setDiscoverError] = useState<string | null>(null);
 
-  useEffect(() => { setMounted(true); }, []);
+  // Reference role
+  const [isBaseline, setIsBaseline] = useState(false);
 
-  // Update probe default when auth type changes
+  // Save / Lifecycle states
+  const [saving, setSaving] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  // Refs for accessibility & focus trap
+  const modalRef = useRef<HTMLDivElement>(null);
+  const roleSelRef = useRef<HTMLDivElement>(null);
+  const roleTrigRef = useRef<HTMLButtonElement>(null);
+  const customRoleInputRef = useRef<HTMLInputElement>(null);
+  const probeSelRef = useRef<HTMLDivElement>(null);
+  const probeInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<Element | null>(null);
+
+  // Store trigger element on mount to restore focus on close
   useEffect(() => {
-    setProbePath(PROBE_DEFAULTS[authType]);
-  }, [authType]);
+    if (typeof document !== 'undefined') {
+      triggerRef.current = document.activeElement;
+    }
+    return () => {
+      if (triggerRef.current instanceof HTMLElement) {
+        triggerRef.current.focus();
+      }
+    };
+  }, []);
 
-  // JWT expiry state
-  const jwtExpiry = authType === 'bearer' ? decodeJwtExpiry(bearerToken) : null;
-  const jwtExpired  = jwtExpiry !== null && jwtExpiry < new Date();
-  const jwtSoonExp  = jwtExpiry !== null && !jwtExpired &&
-    (jwtExpiry.getTime() - Date.now()) < 24 * 60 * 60 * 1000;
-
-  // Keyboard close
+  // Close menus on click outside
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
+    const handleDocumentClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (roleSelRef.current && !roleSelRef.current.contains(target)) {
+        setRoleMenuOpen(false);
+      }
+      if (probeSelRef.current && !probeSelRef.current.contains(target)) {
+        setProbeMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleDocumentClick);
+    return () => document.removeEventListener('mousedown', handleDocumentClick);
+  }, []);
 
-  const handleDiscover = async () => {
+  const handleSelectAuthType = (type: AuthType) => {
+    setAuthType(type);
+    setProbePath(PROBE_DEFAULTS[type]);
+  };
+
+  // Derived role name
+  const effectiveRoleName = useMemo(() => {
+    if (roleIndex < BUILTIN_ROLES.length) {
+      return BUILTIN_ROLES[roleIndex].id;
+    }
+    return customRole.trim();
+  }, [roleIndex, customRole]);
+
+  // Duplicate role check
+  const isDuplicateRole = useMemo(() => {
+    const targetName = effectiveRoleName.toLowerCase();
+    if (!targetName) return false;
+    return existingRoles.some((r) => r.toLowerCase() === targetName);
+  }, [effectiveRoleName, existingRoles]);
+
+  // Clean bearer token
+  const cleanedBearer = useMemo(() => {
+    return bearerToken.trim().replace(/^\s*(authorization:\s*)?bearer\s+/i, '');
+  }, [bearerToken]);
+
+  // JWT analysis
+  const jwtDecoded = useMemo(() => {
+    if (authType !== 'bearer' || !cleanedBearer) return null;
+    return decodeJwt(cleanedBearer);
+  }, [authType, cleanedBearer]);
+
+  const jwtStatus = useMemo(() => {
+    if (authType !== 'bearer') return null;
+    if (!cleanedBearer) return { state: 'empty', label: 'Paste the token to check its expiry.' };
+    if (!jwtDecoded) return { state: 'opaque', label: 'Opaque token', sub: 'Not a JWT, so there’s no expiry to check.' };
+    if (typeof jwtDecoded.exp === 'number') {
+      const remainingSeconds = jwtDecoded.exp - now / 1000;
+      if (remainingSeconds <= 0) {
+        return {
+          state: 'expired',
+          label: 'Expired',
+          sub: `${formatDuration(remainingSeconds)} ago. Grab a fresh token.`,
+        };
+      }
+      return {
+        state: 'valid',
+        label: 'Valid JWT',
+        sub: `Expires in ${formatDuration(remainingSeconds)}`,
+      };
+    }
+    return { state: 'no_exp', label: 'JWT', sub: 'No expiry claim.' };
+  }, [authType, cleanedBearer, jwtDecoded, now]);
+
+  // Validation
+  const isValid = useMemo(() => {
+    if (!effectiveRoleName || isDuplicateRole) return false;
+    if (authType === 'bearer') {
+      if (!cleanedBearer || cleanedBearer.length < 8) return false;
+      if (jwtStatus?.state === 'expired') return false;
+      return true;
+    }
+    if (authType === 'cookie_jar') {
+      return cookieJar.trim().includes('=') || cookieJar.trim().startsWith('{');
+    }
+    if (authType === 'custom_headers') {
+      return headers.some((h) => h.key.trim().length > 0 && h.value.trim().length > 0);
+    }
+    if (authType === 'basic') {
+      return basicUser.trim().length > 0 && basicPass.length > 0;
+    }
+    return false;
+  }, [effectiveRoleName, isDuplicateRole, authType, cleanedBearer, jwtStatus, cookieJar, headers, basicUser, basicPass]);
+
+  // Close helper
+  const handleClose = useCallback(() => {
+    if (saving) return;
+    onClose();
+  }, [saving, onClose]);
+
+  // Keyboard navigation & Esc ordering
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (roleMenuOpen) {
+          e.stopPropagation();
+          setRoleMenuOpen(false);
+          return;
+        }
+        if (probeMenuOpen) {
+          e.stopPropagation();
+          setProbeMenuOpen(false);
+          return;
+        }
+        handleClose();
+      }
+
+      // Focus trap
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const list = Array.from(focusables).filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null);
+        if (list.length === 0) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [roleMenuOpen, probeMenuOpen, handleClose]);
+
+  // Role selector handlers
+  const handleSelectRole = (idx: number) => {
+    setRoleIndex(idx);
+    setRoleMenuOpen(false);
+    setRoleHi(-1);
+    if (idx === BUILTIN_ROLES.length) {
+      setTimeout(() => customRoleInputRef.current?.focus(), 150);
+    } else {
+      roleTrigRef.current?.focus();
+    }
+  };
+
+  const handleRoleKeyDown = (e: React.KeyboardEvent) => {
+    const totalOptions = BUILTIN_ROLES.length + 1;
+    if (!roleMenuOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setRoleMenuOpen(true);
+        setRoleHi(roleIndex);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setRoleHi((prev) => (prev + 1) % totalOptions);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setRoleHi((prev) => (prev - 1 + totalOptions) % totalOptions);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (roleHi >= 0 && roleHi < totalOptions) {
+        handleSelectRole(roleHi);
+      }
+    }
+  };
+
+  // Probe selector handlers
+  const handleSelectProbe = (path: string) => {
+    setProbePath(path);
+    setProbeMenuOpen(false);
+    setProbeHi(-1);
+    setDiscoverResult(null);
+    probeInputRef.current?.focus();
+  };
+
+  const handleProbeKeyDown = (e: React.KeyboardEvent) => {
+    const total = SUGGESTED_PATHS.length;
+    if (!probeMenuOpen) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setProbeMenuOpen(true);
+        setProbeHi(0);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setProbeHi((prev) => (prev + 1) % total);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setProbeHi((prev) => (prev - 1 + total) % total);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (probeHi >= 0 && probeHi < total) {
+        handleSelectProbe(SUGGESTED_PATHS[probeHi].path);
+      }
+    }
+  };
+
+  // Custom Headers dynamic rows
+  const handleAddHeader = () => {
+    setHeaders((prev) => [...prev, { id: `h-${Date.now()}`, key: '', value: '' }]);
+  };
+
+  const handleRemoveHeader = (id: string) => {
+    setHeaders((prev) => (prev.length > 1 ? prev.filter((h) => h.id !== id) : [{ id: `h-${Date.now()}`, key: '', value: '' }]));
+  };
+
+  const handleUpdateHeader = (id: string, field: 'key' | 'value', val: string) => {
+    setHeaders((prev) => prev.map((h) => (h.id === id ? { ...h, [field]: val } : h)));
+  };
+
+  // Auto-discover execution
+  const handleAutoDiscover = async () => {
     if (discovering) return;
     setDiscovering(true);
-    setDiscoverResult(null);
     setDiscoverError(null);
+    setDiscoverResult(null);
 
-    // Build a minimal payload to send to the discovery endpoint
     let payload: Record<string, unknown> = {};
-    if (authType === 'bearer' && bearerToken.trim()) {
-      const clean = bearerToken.trim().replace(/^Bearer\s+/i, '');
-      payload = { token: clean, user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined };
-    } else if (authType === 'cookie_jar' && cookiesRaw.trim()) {
+    if (authType === 'bearer' && cleanedBearer) {
+      payload = { token: cleanedBearer, user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined };
+    } else if (authType === 'cookie_jar' && cookieJar.trim()) {
       try {
-        payload = cookiesRaw.trim().startsWith('{')
-          ? JSON.parse(cookiesRaw)
-          : { cookies: Object.fromEntries(cookiesRaw.split(';').map(c => { const [k,...v] = c.split('='); return [k.trim(), v.join('=').trim()]; }).filter(([k,v]) => k && v)) };
-      } catch { payload = {}; }
+        payload = cookieJar.trim().startsWith('{')
+          ? JSON.parse(cookieJar)
+          : {
+              cookies: Object.fromEntries(
+                cookieJar
+                  .split(';')
+                  .map((c) => {
+                    const [k, ...v] = c.split('=');
+                    return [k.trim(), v.join('=').trim()];
+                  })
+                  .filter(([k, v]) => k && v)
+              ),
+            };
+      } catch {
+        payload = {};
+      }
+    } else if (authType === 'custom_headers') {
+      const activeHeaders = Object.fromEntries(
+        headers.filter((h) => h.key.trim() && h.value.trim()).map((h) => [h.key.trim(), h.value.trim()])
+      );
+      payload = { headers: activeHeaders };
     } else if (authType === 'basic' && basicUser.trim()) {
       payload = { username: basicUser.trim(), password: basicPass };
     }
 
+    const startTs = Date.now();
     try {
-      const res = await ptkClient.post(
-        `/api/v2/targets/${targetId}/credentials/probe-discover`,
-        { auth_type: authType, payload },
-      );
+      const res = await ptkClient.post(`/api/v2/targets/${targetId}/credentials/probe-discover`, {
+        auth_type: authType,
+        payload,
+      });
       const data = res.data?.data ?? res.data;
-      if (data.discovered_path) {
+      const latency = Date.now() - startTs;
+
+      if (data?.discovered_path) {
         setProbePath(data.discovered_path);
-        setDiscoverResult({ path: data.discovered_path, confidence: data.confidence, method: data.method });
+        setDiscoverResult({
+          path: data.discovered_path,
+          method: data.method || 'GET',
+          confidence: data.confidence,
+          latencyMs: latency,
+          statusCode: 200,
+        });
       } else {
-        setDiscoverError(data.error || 'No valid probe endpoint found. Enter one manually.');
+        setDiscoverError(data?.error || 'No valid probe endpoint found. Enter one manually.');
       }
-    } catch (e: unknown) {
-      setDiscoverError(e instanceof Error ? e.message : 'Discovery failed.');
+    } catch (err: unknown) {
+      setDiscoverError(err instanceof Error ? err.message : 'Discovery probe failed.');
     } finally {
       setDiscovering(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+  // Submission handler
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!isValid || saving) return;
 
-    if (jwtExpired) {
-      setError('This token has already expired — paste a fresh one before saving.');
-      return;
-    }
+    setSaveError(null);
 
     let payload: Record<string, unknown> = {};
 
     if (authType === 'bearer') {
-      if (!bearerToken.trim()) { setError('Bearer token is required.'); return; }
-      let clean = bearerToken.trim().replace(/^Bearer\s+/i, '');
-      if (clean.startsWith('{')) {
+      let token = cleanedBearer;
+      if (token.startsWith('{')) {
         try {
-          const p = JSON.parse(clean);
-          clean = (p.bearer_token || p.token || p.access_token || p.session_token || clean) as string;
-        } catch {}
+          const parsed = JSON.parse(token);
+          token = (parsed.bearer_token || parsed.token || parsed.access_token || token) as string;
+        } catch {
+          // ignore
+        }
       }
-      payload = { token: clean, user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined };
+      payload = {
+        token,
+        user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
+      };
     } else if (authType === 'cookie_jar') {
-      if (!cookiesRaw.trim()) { setError('Session cookies are required.'); return; }
       try {
-        payload = cookiesRaw.trim().startsWith('{')
-          ? JSON.parse(cookiesRaw)
-          : { cookies: Object.fromEntries(cookiesRaw.split(';').map(c => { const [k,...v] = c.split('='); return [k.trim(), v.join('=').trim()]; }).filter(([k,v]) => k && v)) };
-        if (!Object.keys(payload.cookies ?? payload).length) { setError('Provide at least one valid cookie (key=value).'); return; }
-      } catch { setError('Invalid format. Use key=val; pairs or JSON.'); return; }
+        payload = cookieJar.trim().startsWith('{')
+          ? JSON.parse(cookieJar)
+          : {
+              cookies: Object.fromEntries(
+                cookieJar
+                  .split(';')
+                  .map((c) => {
+                    const [k, ...v] = c.split('=');
+                    return [k.trim(), v.join('=').trim()];
+                  })
+                  .filter(([k, v]) => k && v)
+              ),
+            };
+      } catch {
+        setSaveError('Invalid cookie format. Use name=value; pairs or JSON.');
+        return;
+      }
     } else if (authType === 'custom_headers') {
-      if (!headersRaw.trim()) { setError('At least one header is required.'); return; }
-      try {
-        payload = headersRaw.trim().startsWith('{')
-          ? JSON.parse(headersRaw)
-          : { headers: Object.fromEntries(headersRaw.split('\n').map(h => { const [k,...v] = h.split(':'); return [k.trim(), v.join(':').trim()]; }).filter(([k,v]) => k && v)) };
-        if (!Object.keys(payload.headers ?? payload).length) { setError('Provide at least one header (Header-Name: value).'); return; }
-      } catch { setError('Invalid format. Use "Header: Value" per line or JSON.'); return; }
-    } else {
-      if (!basicUser.trim()) { setError('Username is required.'); return; }
-      payload = { username: basicUser.trim(), password: basicPass };
+      const validHeaders = headers.filter((h) => h.key.trim() && h.value.trim());
+      if (validHeaders.length === 0) {
+        setSaveError('At least one header name and value is required.');
+        return;
+      }
+      payload = {
+        headers: Object.fromEntries(validHeaders.map((h) => [h.key.trim(), h.value.trim()])),
+      };
+    } else if (authType === 'basic') {
+      payload = {
+        username: basicUser.trim(),
+        password: basicPass,
+      };
     }
 
     setSaving(true);
     try {
       await onSave({
-        role_name:       roleName.trim().toLowerCase(),
-        auth_type:       authType,
+        role_name: effectiveRoleName.toLowerCase(),
+        auth_type: authType,
         payload,
-        probe_path:      probePath.trim() || undefined,
+        probe_path: probePath.trim() || undefined,
         is_baseline_role: isBaseline,
       });
+
+      // Show "Saved ✓" feedback before closing
+      setSavedSuccess(true);
+      setTimeout(() => {
+        onClose();
+      }, 700);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save credential.');
       setSaving(false);
+      setSaveError(err instanceof Error ? err.message : 'Failed to save credential.');
     }
   };
 
+  const activeMethodIndex = AUTH_METHODS.findIndex((m) => m.type === authType);
   const guide = GUIDES[authType];
 
-  const inp: React.CSSProperties = {
-    width: '100%', padding: '8px 12px', fontSize: 12,
-    background: 'var(--bg-elevated)',
-    border: '1px solid var(--border-default)',
-    borderRadius: 'var(--radius-sm)',
-    color: 'var(--text-primary)', outline: 'none',
-    fontFamily: 'var(--font-mono)',
-  };
+  if (!mounted || typeof document === 'undefined') return null;
 
-  const content = (
-    <div
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1100,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 16, background: 'rgba(0,0,0,0.45)',
-        backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
-        animation: 'ptk-fade-in 0.18s ease',
-      }}
-    >
-      <div style={{
-        width: '100%', maxWidth: 880,
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: 'var(--radius-md)',
-        boxShadow: '0 24px 60px rgba(0,0,0,0.3)',
-        display: 'flex', flexDirection: 'column',
-        height: 'min(660px, calc(100vh - 64px))',
-        overflow: 'hidden',
-        animation: 'ptk-dialog-in 0.26s cubic-bezier(0.16,1,0.3,1)',
-      }}>
-
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Add Role Credential</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
-              Target: <span style={{ fontFamily: 'var(--font-mono)' }}>{targetHost}</span>
-            </div>
-          </div>
-          <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--text-muted)', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0 }}>
-
-          {/* Left — form */}
-          <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {/* Role name */}
+  return createPortal(
+    <div className="arc-root">
+      <div
+        className="arc-scrim arc-on"
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !saving) handleClose();
+        }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="arc-ttl"
+      >
+        <div className="arc-modal" ref={modalRef}>
+          {/* ── Header ── */}
+          <div className="arc-head">
             <div>
-              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Role Name</label>
-              <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-                {['user', 'admin', 'platformadmin', 'auditor'].map(r => (
-                  <button key={r} type="button" onClick={() => setRoleName(r)}
-                    style={{ padding: '3px 10px', borderRadius: 'var(--radius-sm)', fontSize: 11, cursor: 'pointer', border: `1px solid ${roleName === r ? 'var(--accent-primary)' : 'var(--border-default)'}`, background: roleName === r ? 'var(--accent-primary-muted)' : 'var(--bg-elevated)', color: roleName === r ? 'var(--accent-primary)' : 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
-                    {r}
-                  </button>
-                ))}
+              <h2 id="arc-ttl">Add Role Credential</h2>
+              <div className="arc-target">
+                Target: <code>{targetHost}</code>
               </div>
-              <input type="text" value={roleName} onChange={e => setRoleName(e.target.value)} placeholder="or type a custom role name" style={inp} />
             </div>
+            <button
+              className="arc-x"
+              type="button"
+              onClick={handleClose}
+              disabled={saving}
+              aria-label="Close"
+              title="Close (Esc)"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
 
-            {/* Auth type cards */}
-            <div>
-              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>Authentication Method</label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                {AUTH_TYPES.map(({ type, label, sub, icon: Icon }) => {
-                  const sel = authType === type;
+          {/* ── Form Body ── */}
+          <form className="arc-form" onSubmit={handleSubmit} noValidate>
+            {/* 1. Role Section */}
+            <section style={{ '--d': 0 } as React.CSSProperties}>
+              <div className="arc-lbl">
+                <span>Role</span>
+                {isDuplicateRole && (
+                  <small style={{ color: 'var(--arc-bad)', fontWeight: 600 }}>Role already exists</small>
+                )}
+              </div>
+
+              <div className={`arc-rsel ${roleMenuOpen ? 'arc-open' : ''}`} ref={roleSelRef}>
+                <button
+                  type="button"
+                  className="arc-rtrig"
+                  ref={roleTrigRef}
+                  onClick={() => setRoleMenuOpen((o) => !o)}
+                  onKeyDown={handleRoleKeyDown}
+                  aria-haspopup="listbox"
+                  aria-expanded={roleMenuOpen}
+                  aria-label="Role"
+                >
+                  <span className="arc-rico">
+                    {roleIndex < BUILTIN_ROLES.length ? (
+                      React.createElement(BUILTIN_ROLES[roleIndex].icon, { size: 16 })
+                    ) : (
+                      <User size={16} />
+                    )}
+                  </span>
+                  <span className="arc-rtx">
+                    <b>
+                      {roleIndex < BUILTIN_ROLES.length
+                        ? BUILTIN_ROLES[roleIndex].label
+                        : customRole.trim() || 'Custom role'}
+                    </b>
+                    <small>
+                      {roleIndex < BUILTIN_ROLES.length
+                        ? BUILTIN_ROLES[roleIndex].description
+                        : 'Name your own'}
+                    </small>
+                  </span>
+                  <ChevronDown className="arc-rchev" aria-hidden="true" />
+                </button>
+
+                {/* Dropdown Menu */}
+                <ul className="arc-rmenu" role="listbox" aria-label="Role choices">
+                  {BUILTIN_ROLES.map((r, i) => {
+                    const isSel = roleIndex === i;
+                    const isHi = roleHi === i;
+                    return (
+                      <li
+                        key={r.id}
+                        role="option"
+                        aria-selected={isSel}
+                        style={{ '--k': i } as React.CSSProperties}
+                        className={`${isSel ? 'arc-sel' : ''} ${isHi ? 'arc-hi' : ''}`}
+                        onClick={() => handleSelectRole(i)}
+                      >
+                        <span className="arc-rico">
+                          <r.icon size={15} />
+                        </span>
+                        <span className="arc-rtx">
+                          <b>{r.label}</b>
+                          <small>{r.description}</small>
+                        </span>
+                      </li>
+                    );
+                  })}
+
+                  {/* Custom Role Option */}
+                  <li
+                    role="option"
+                    aria-selected={roleIndex === BUILTIN_ROLES.length}
+                    style={{ '--k': BUILTIN_ROLES.length } as React.CSSProperties}
+                    className={`arc-cu ${roleIndex === BUILTIN_ROLES.length ? 'arc-sel' : ''} ${
+                      roleHi === BUILTIN_ROLES.length ? 'arc-hi' : ''
+                    }`}
+                    onClick={() => handleSelectRole(BUILTIN_ROLES.length)}
+                  >
+                    <span className="arc-rico">
+                      <User size={15} />
+                    </span>
+                    <span className="arc-rtx">
+                      <b>Custom role</b>
+                      <small>Name your own</small>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Custom Role Input Accordion */}
+              <div className={`arc-rcustom ${roleIndex === BUILTIN_ROLES.length ? 'arc-on' : ''}`}>
+                <div>
+                  <input
+                    ref={customRoleInputRef}
+                    className="arc-field"
+                    type="text"
+                    placeholder="Enter custom role name (e.g. billing_admin)"
+                    value={customRole}
+                    onChange={(e) => setCustomRole(e.target.value)}
+                    spellCheck={false}
+                    autoComplete="off"
+                    aria-label="Custom role name"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Authentication Tabs */}
+            <section style={{ '--d': 1 } as React.CSSProperties}>
+              <div className="arc-lbl">
+                <span>Authentication</span>
+              </div>
+              <div
+                className="arc-seg"
+                style={{ '--i': Math.max(0, activeMethodIndex) } as React.CSSProperties}
+                role="tablist"
+                aria-label="Authentication method"
+              >
+                {AUTH_METHODS.map((m) => {
+                  const on = authType === m.type;
+                  const Icon = m.icon;
                   return (
-                    <button key={type} type="button" onClick={() => setAuthType(type)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 'var(--radius-sm)', cursor: 'pointer', border: `1px solid ${sel ? 'var(--accent-primary)' : 'var(--border-default)'}`, background: sel ? 'var(--accent-primary-muted)' : 'var(--bg-elevated)', textAlign: 'left' }}>
-                      <Icon size={16} style={{ color: sel ? 'var(--accent-primary)' : 'var(--text-muted)', flexShrink: 0 }} aria-hidden="true" />
-                      <div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: sel ? 'var(--accent-primary)' : 'var(--text-primary)' }}>{label}</div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{sub}</div>
-                      </div>
+                    <button
+                      key={m.type}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      className={on ? 'arc-on' : ''}
+                      onClick={() => handleSelectAuthType(m.type)}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{m.name}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
+              <div className="arc-mdesc">{AUTH_METHODS[activeMethodIndex]?.description}</div>
+            </section>
 
-            {/* Auth fields */}
-            {authType === 'bearer' && (
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Bearer Token</label>
-                <textarea rows={2} value={bearerToken} onChange={e => setBearerToken(e.target.value)}
-                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-                  style={{ ...inp, resize: 'none', fontFamily: 'var(--font-mono)' }} />
-                {/* JWT expiry indicator */}
-                {jwtExpiry && (
-                  <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: jwtExpired ? 'var(--sev-high-text)' : jwtSoonExp ? 'var(--sev-medium-text)' : 'var(--status-success)' }}>
-                    {jwtExpired ? <AlertTriangle size={12} /> : jwtSoonExp ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />}
-                    {jwtExpired
-                      ? `Token expired ${jwtExpiry.toLocaleString()} — paste a fresh one`
-                      : jwtSoonExp
-                        ? `Token expires ${jwtExpiry.toLocaleString()} — update it soon`
-                        : `Token valid until ${jwtExpiry.toLocaleString()}`}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {authType === 'cookie_jar' && (
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Session Cookies</label>
-                <textarea rows={2} value={cookiesRaw} onChange={e => setCookiesRaw(e.target.value)}
-                  placeholder="session_id=abc123; csrf_token=xyz789"
-                  style={{ ...inp, resize: 'none', fontFamily: 'var(--font-mono)' }} />
-              </div>
-            )}
-
-            {authType === 'custom_headers' && (
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Custom Headers</label>
-                <textarea rows={2} value={headersRaw} onChange={e => setHeadersRaw(e.target.value)}
-                  placeholder={'X-API-Key: secret_key_123\nX-Org-ID: org_456'}
-                  style={{ ...inp, resize: 'none', fontFamily: 'var(--font-mono)' }} />
-              </div>
-            )}
-
-            {authType === 'basic' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Username</label>
-                  <input type="text" value={basicUser} onChange={e => setBasicUser(e.target.value)} style={{ ...inp, fontFamily: 'var(--font-sans)' }} />
+            {/* 3. Method Form Panels & Extraction Guide */}
+            <section style={{ '--d': 2 } as React.CSSProperties}>
+              {/* Bearer Panel */}
+              <div className={`arc-panel ${authType === 'bearer' ? 'arc-on' : ''}`}>
+                <div className="arc-lbl">
+                  <span>Bearer token</span>
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Password</label>
-                  <input type="password" value={basicPass} onChange={e => setBasicPass(e.target.value)} style={{ ...inp, fontFamily: 'var(--font-sans)' }} />
+                <div className="arc-wrap">
+                  <textarea
+                    className={`arc-field ${maskToken ? 'arc-mask' : ''}`}
+                    rows={3}
+                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                    value={bearerToken}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/^\s*(authorization:\s*)?bearer\s+/i, '');
+                      setBearerToken(v);
+                    }}
+                    spellCheck={false}
+                    style={{ paddingRight: 46 }}
+                  />
+                  <button
+                    className="arc-eye"
+                    type="button"
+                    onClick={() => setMaskToken((m) => !m)}
+                    aria-label={maskToken ? 'Show token' : 'Hide token'}
+                    title={maskToken ? 'Show token' : 'Hide token'}
+                  >
+                    {maskToken ? <Eye size={17} /> : <EyeOff size={17} />}
+                  </button>
+                </div>
+
+                {/* Expiry / status */}
+                <div className="arc-status">
+                  {jwtStatus?.state === 'valid' && (
+                    <span className="arc-pill arc-ok">
+                      <span>Valid JWT</span>
+                    </span>
+                  )}
+                  {jwtStatus?.state === 'expired' && (
+                    <span className="arc-pill arc-bad">
+                      <span>Expired</span>
+                    </span>
+                  )}
+                  {jwtStatus?.state === 'opaque' && (
+                    <span className="arc-pill arc-n">
+                      <span>Opaque token</span>
+                    </span>
+                  )}
+                  {jwtStatus?.state === 'no_exp' && (
+                    <span className="arc-pill arc-n">
+                      <span>JWT</span>
+                    </span>
+                  )}
+                  <span>{jwtStatus?.sub || jwtStatus?.label}</span>
                 </div>
               </div>
-            )}
 
-            {/* Probe path + auto-discover */}
-            <div>
-              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
-                Verification Endpoint
-              </label>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="text" value={probePath} onChange={e => { setProbePath(e.target.value); setDiscoverResult(null); }} style={{ ...inp, flex: 1 }}
-                  placeholder="/api/v2/auth/me" />
-                <button
-                  type="button"
-                  onClick={handleDiscover}
-                  disabled={discovering || (!bearerToken.trim() && !cookiesRaw.trim() && !basicUser.trim())}
-                  title="Auto-discover the best probe endpoint for this target"
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 11px', fontSize: 11, fontWeight: 600, background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: discovering ? 'wait' : 'pointer', color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0, opacity: (!bearerToken.trim() && !cookiesRaw.trim() && !basicUser.trim()) ? 0.4 : 1 }}
-                >
-                  {discovering
-                    ? <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
-                    : <Search size={12} aria-hidden="true" />}
-                  {discovering ? 'Scanning…' : 'Auto-discover'}
+              {/* Cookie Panel */}
+              <div className={`arc-panel ${authType === 'cookie_jar' ? 'arc-on' : ''}`}>
+                <div className="arc-lbl">
+                  <span>Session cookies</span>
+                  <small>name=value; name2=value2</small>
+                </div>
+                <textarea
+                  className="arc-field"
+                  rows={3}
+                  placeholder="sessionid=9f2c1a…; csrftoken=7b3e…"
+                  value={cookieJar}
+                  onChange={(e) => setCookieJar(e.target.value)}
+                  spellCheck={false}
+                />
+              </div>
+
+              {/* Custom Headers Panel */}
+              <div className={`arc-panel ${authType === 'custom_headers' ? 'arc-on' : ''}`}>
+                <div className="arc-lbl">
+                  <span>Headers</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {headers.map((h, i) => (
+                    <div key={h.id} className="arc-kv">
+                      <input
+                        className="arc-field"
+                        placeholder="Header name"
+                        value={h.key}
+                        onChange={(e) => handleUpdateHeader(h.id, 'key', e.target.value)}
+                        spellCheck={false}
+                        aria-label={`Header name ${i + 1}`}
+                      />
+                      <input
+                        className="arc-field"
+                        placeholder="Value"
+                        value={h.value}
+                        onChange={(e) => handleUpdateHeader(h.id, 'value', e.target.value)}
+                        spellCheck={false}
+                        aria-label={`Header value ${i + 1}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveHeader(h.id)}
+                        aria-label="Remove header"
+                        title="Remove header"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button className="arc-link" type="button" onClick={handleAddHeader}>
+                  + Add header
                 </button>
               </div>
 
-              {/* Discovery feedback */}
-              {discoverResult && (
-                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--status-success)' }}>
-                  <CheckCircle2 size={12} aria-hidden="true" />
-                  Found via {discoverResult.method.replace('_', ' ')} — confidence: {discoverResult.confidence}
+              {/* Basic Auth Panel */}
+              <div className={`arc-panel ${authType === 'basic' ? 'arc-on' : ''}`}>
+                <div className="arc-lbl">
+                  <span>Credentials</span>
                 </div>
-              )}
-              {discoverError && (
-                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--sev-medium-text)' }}>
-                  <AlertTriangle size={12} aria-hidden="true" />
-                  {discoverError}
+                <div className="arc-two">
+                  <input
+                    className="arc-field"
+                    type="text"
+                    placeholder="Username"
+                    value={basicUser}
+                    onChange={(e) => setBasicUser(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <div className="arc-wrap">
+                    <input
+                      className="arc-field"
+                      type={maskBasicPass ? 'password' : 'text'}
+                      placeholder="Password"
+                      value={basicPass}
+                      onChange={(e) => setBasicPass(e.target.value)}
+                      autoComplete="off"
+                      style={{ paddingRight: 40 }}
+                    />
+                    <button
+                      className="arc-eye"
+                      type="button"
+                      onClick={() => setMaskBasicPass((m) => !m)}
+                      aria-label={maskBasicPass ? 'Show password' : 'Hide password'}
+                      title={maskBasicPass ? 'Show password' : 'Hide password'}
+                    >
+                      {maskBasicPass ? <Eye size={17} /> : <EyeOff size={17} />}
+                    </button>
+                  </div>
                 </div>
-              )}
-              {!discoverResult && !discoverError && (
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginTop: 4 }}>
-                  A JSON API endpoint returning 200 when authenticated and 401 when not. Use Auto-discover to find it automatically.
-                </span>
-              )}
-            </div>
+              </div>
 
-            {/* Baseline toggle */}
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--text-secondary)' }}>
-              <input type="checkbox" checked={isBaseline} onChange={e => setIsBaseline(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
-              <span><strong>Set as reference role</strong> — lowest-privilege account used as baseline for BOLA / IDOR cross-testing</span>
-            </label>
-          </div>
+              {/* Collapsible "Where do I find this?" Guide */}
+              <div className={`arc-acc ${guideOpen ? 'arc-open' : ''}`}>
+                <button
+                  type="button"
+                  className="arc-acc-trigger"
+                  onClick={() => setGuideOpen((o) => !o)}
+                  aria-expanded={guideOpen}
+                >
+                  <span>{guideOpen ? 'Hide steps' : guide.title}</span>
+                  <ChevronDown aria-hidden="true" />
+                </button>
 
-          {/* Right — guide panel (equal width, no scroll) */}
-          <div style={{ flex: 1, minWidth: 0, borderLeft: '1px solid var(--border-default)', background: 'var(--bg-elevated)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' }}>
+                <div className="arc-acc-b">
+                  <div>
+                    <div className="arc-guide">
+                      {guide.steps.map((s, i) => (
+                        <div key={i} className="arc-step">
+                          <i>{i + 1}</i>
+                          <div>
+                            {s}
+                            {i === 2 && guide.code && <span className="arc-code">{guide.code}</span>}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="arc-tip">{guide.tip}</div>
+                      <button
+                        type="button"
+                        className="arc-hide"
+                        onClick={() => setGuideOpen(false)}
+                      >
+                        Hide steps
+                        <ChevronDown className="rotate-180" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-            {/* Section header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-              <Info size={12} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>How to extract</span>
-            </div>
+            {/* 4. Verification Endpoint Section */}
+            <section style={{ '--d': 3 } as React.CSSProperties}>
+              <div className="arc-lbl">
+                <span>Verification endpoint</span>
+              </div>
+              <div className="arc-verify">
+                <div
+                  className={`arc-rsel arc-epsel ${probeMenuOpen ? 'arc-open' : ''}`}
+                  ref={probeSelRef}
+                >
+                  <span className="arc-mth">GET</span>
+                  <input
+                    ref={probeInputRef}
+                    className="arc-field"
+                    type="text"
+                    value={probePath}
+                    onChange={(e) => {
+                      setProbePath(e.target.value);
+                      setDiscoverResult(null);
+                      setDiscoverError(null);
+                      setProbeMenuOpen(true);
+                    }}
+                    onFocus={() => setProbeMenuOpen(true)}
+                    onClick={() => setProbeMenuOpen(true)}
+                    onKeyDown={handleProbeKeyDown}
+                    spellCheck={false}
+                    autoComplete="off"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-haspopup="listbox"
+                    aria-expanded={probeMenuOpen}
+                    aria-controls="arc-probe-menu"
+                    aria-label="Verification endpoint"
+                  />
+                  <button
+                    className="arc-eb"
+                    type="button"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setProbeMenuOpen((o) => !o);
+                    }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    aria-label="Show suggested paths"
+                    title={probeMenuOpen ? 'Hide suggested paths' : 'Show suggested paths'}
+                  >
+                    <ChevronDown aria-hidden="true" />
+                  </button>
 
-            {/* Steps — no scroll, compact */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, flexShrink: 0 }}>
-              {guide.steps.map((step, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 17, height: 17, borderRadius: '50%', background: 'var(--accent-primary-muted)', color: 'var(--accent-primary)', fontSize: 9, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>
-                    {i + 1}
+                  {/* Suggested Paths Menu */}
+                  <ul
+                    id="arc-probe-menu"
+                    className="arc-rmenu"
+                    role="listbox"
+                    aria-label="Suggested verification paths"
+                  >
+                    {SUGGESTED_PATHS.map((p, i) => {
+                      const isSel = probePath === p.path;
+                      const isHi = probeHi === i;
+                      return (
+                        <li
+                          key={p.path}
+                          role="option"
+                          aria-selected={isSel}
+                          style={{ '--k': i } as React.CSSProperties}
+                          className={`${isSel ? 'arc-sel' : ''} ${isHi ? 'arc-hi' : ''}`}
+                          onMouseDown={(e) => {
+                            e.preventDefault(); // Prevent input blur before click
+                            handleSelectProbe(p.path);
+                          }}
+                          onClick={() => handleSelectProbe(p.path)}
+                        >
+                          <span className="arc-mth">GET</span>
+                          <span className="arc-rtx">
+                            <b>{p.path}</b>
+                            <small>{p.desc}</small>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                <button
+                  className={`arc-disc ${discovering ? 'arc-busy' : ''}`}
+                  type="button"
+                  onClick={handleAutoDiscover}
+                  disabled={discovering || !effectiveRoleName}
+                  title="Auto-discover endpoint for this target"
+                >
+                  {discovering ? <Loader2 size={16} /> : <Search size={16} />}
+                  <span>{discovering ? 'Scanning…' : 'Auto-discover'}</span>
+                </button>
+              </div>
+
+              {/* Status Line */}
+              <div className="arc-hint">
+                {discovering && (
+                  <>
+                    <span className="arc-sp" />
+                    <span>Checking common probe endpoints…</span>
+                  </>
+                )}
+                {!discovering && discoverResult && (
+                  <>
+                    <span className="arc-pill arc-ok">
+                      <span>Verified</span>
+                    </span>
+                    <span>
+                      GET <code>{discoverResult.path}</code> returned {discoverResult.statusCode || 200}
+                      {discoverResult.latencyMs ? ` in ${discoverResult.latencyMs} ms` : ''}
+                      {discoverResult.confidence ? ` (${discoverResult.confidence} confidence)` : ''}
+                    </span>
+                  </>
+                )}
+                {!discovering && discoverError && (
+                  <>
+                    <span className="arc-pill arc-bad">
+                      <span>Check failed</span>
+                    </span>
+                    <span>{discoverError}</span>
+                  </>
+                )}
+                {!discovering && !discoverResult && !discoverError && (
+                  <span>Should return 200 when signed in and 401 when not.</span>
+                )}
+              </div>
+            </section>
+
+            {/* 5. Reference Role Switch */}
+            <section style={{ '--d': 4 } as React.CSSProperties}>
+              <label className="arc-sw">
+                <div>
+                  <b>Set as reference role</b>
+                  <span>Lowest-privilege account, used as the baseline for BOLA / IDOR cross-testing.</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isBaseline}
+                  onChange={(e) => setIsBaseline(e.target.checked)}
+                />
+                <span className="arc-track" />
+              </label>
+
+              {/* Baseline overwrite warning if another role is already baseline */}
+              {isBaseline && hasBaselineRole && (
+                <div className="arc-warn-banner mt-2">
+                  <AlertTriangle aria-hidden="true" />
+                  <span>
+                    Another role is already configured as the baseline. Enabling this will set this role as the new reference role.
                   </span>
-                  <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                    {step.text}
-                    {step.code && (
-                      <code style={{ display: 'block', marginTop: 3, padding: '3px 6px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)', wordBreak: 'break-all' }}>
-                        {step.code}
-                      </code>
-                    )}
-                  </p>
                 </div>
-              ))}
-            </div>
+              )}
+            </section>
 
-            {/* Tip */}
-            <div style={{ padding: '8px 10px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', borderLeft: '3px solid var(--accent-primary)', flexShrink: 0 }}>
-              <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--accent-primary)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>Tip</div>
-              <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>{guide.tip}</p>
-            </div>
-
-            {/* Alt method */}
-            {guide.alt && (
-              <div style={{ padding: '8px 10px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', borderLeft: '3px solid var(--sev-medium-text)', flexShrink: 0 }}>
-                <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--sev-medium-text)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>Alternative</div>
-                <p style={{ fontSize: 11, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>{guide.alt}</p>
+            {/* Inline Save Error Banner */}
+            {saveError && (
+              <div className="arc-error-banner" role="alert">
+                <AlertCircle aria-hidden="true" />
+                <span>{saveError}</span>
               </div>
             )}
+          </form>
 
-            {/* Clickable probe paths */}
-            <div style={{ padding: '8px 10px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', flexShrink: 0 }}>
-              <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Probe paths — click to use</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                {['/api/v2/auth/me', '/api/me', '/api/v1/profile', '/auth/session'].map(p => (
-                  <button key={p} type="button" onClick={() => setProbePath(p)}
-                    style={{ padding: '2px 8px', fontSize: 10, fontFamily: 'var(--font-mono)', color: probePath === p ? 'var(--accent-primary)' : 'var(--text-muted)', background: probePath === p ? 'var(--accent-primary-muted)' : 'var(--bg-elevated)', border: `1px solid ${probePath === p ? 'var(--accent-primary)' : 'var(--border-default)'}`, borderRadius: 'var(--radius-sm)', cursor: 'pointer' }}>
-                    {p}
-                  </button>
-                ))}
-              </div>
+          {/* ── Footer ── */}
+          <div className="arc-foot">
+            <p>
+              <Lock aria-hidden="true" />
+              Credentials stay scoped to this target.
+            </p>
+            <div className="arc-btns">
+              <button
+                className="arc-btn"
+                type="button"
+                onClick={handleClose}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button
+                className={`arc-btn arc-btn-pri ${saving ? 'arc-busy' : ''} ${savedSuccess ? 'arc-done' : ''}`}
+                type="button"
+                onClick={() => handleSubmit()}
+                disabled={!isValid || saving || savedSuccess}
+              >
+                {savedSuccess ? 'Saved ✓' : saving ? 'Saving…' : 'Save Credential'}
+              </button>
             </div>
           </div>
         </div>
-
-        {/* Footer — fixed height, error shown inline left of buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', borderTop: '1px solid var(--border-default)', flexShrink: 0 }}>
-          {error ? (
-            <div role="alert" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: 'var(--sev-high-text)', background: 'var(--sev-high-bg)', border: '1px solid var(--sev-high-border)', borderRadius: 'var(--radius-sm)', padding: '5px 10px' }}>
-              <AlertTriangle size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{error}</span>
-            </div>
-          ) : (
-            <div style={{ flex: 1 }} />
-          )}
-          <button type="button" onClick={onClose}
-            style={{ padding: '7px 16px', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', background: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', flexShrink: 0 }}>
-            Cancel
-          </button>
-          <button type="button" onClick={handleSubmit} disabled={saving || jwtExpired}
-            style={{ padding: '7px 20px', fontSize: 12, fontWeight: 700, color: '#fff', background: saving || jwtExpired ? 'var(--bg-elevated)' : 'var(--accent-primary)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: saving || jwtExpired ? 'not-allowed' : 'pointer', opacity: saving || jwtExpired ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            {saving && <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />}
-            {saving ? 'Saving…' : 'Save Credential'}
-          </button>
-        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
-
-  if (!mounted || typeof document === 'undefined') return null;
-  return createPortal(content, document.body);
 }

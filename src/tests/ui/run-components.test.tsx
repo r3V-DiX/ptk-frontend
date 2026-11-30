@@ -6,7 +6,7 @@ import { setReducedMotion } from './setup';
 import { makeFinding, makeRun, TARGETS } from './fixtures';
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
-const service = vi.hoisted(() => ({ cancelRun: vi.fn(), deleteRun: vi.fn(), launchRun: vi.fn(), retestFinding: vi.fn() }));
+const service = vi.hoisted(() => ({ cancelRun: vi.fn(), deleteRun: vi.fn(), retestFinding: vi.fn() }));
 vi.mock('@/contexts/toast-context', () => ({ useToast: () => toast }));
 vi.mock('@/features/ai-pentest/services/ai-pentest.service', () => ({ aiPentestService: service }));
 
@@ -20,8 +20,6 @@ import { SlidingTabs } from '@/features/ai-pentest/components/ui/SlidingTabs';
 import { GradeRing } from '@/features/ai-pentest/components/ui/GradeRing';
 import { ProgressBar } from '@/features/ai-pentest/components/ui/ProgressBar';
 import { Stepper } from '@/features/ai-pentest/components/ui/Stepper';
-import { RunList } from '@/features/ai-pentest/components/RunList';
-import { TargetsCard } from '@/features/ai-pentest/components/TargetsCard';
 import { StopRunModal, DeleteRunModal } from '@/features/ai-pentest/components/RunConfirmModals';
 import { useAIPentestActions } from '@/features/ai-pentest/hooks/use-ai-pentest-actions';
 import { useAIPentestData } from '@/features/ai-pentest/hooks/use-ai-pentest-data';
@@ -36,22 +34,22 @@ beforeEach(() => {
 
 describe('run banners and the grade rule', () => {
   it('FAILED shows the real error message, partial results and no grade', () => {
-    render(<RunBanner run={makeRun({ status: 'FAILED', error_message: 'Target did not respond: connection timed out.' })} partialCount={2} />);
+    render(<RunBanner run={makeRun({ status: 'FAILED', error_message: 'Target did not respond: connection timed out.' })} partialCount={2} testsExecuted={3} endpointsMapped={4} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Target did not respond: connection timed out.');
     expect(screen.getByRole('alert')).toHaveTextContent('2 partial results');
     expect(screen.getByRole('alert')).toHaveTextContent('No security grade');
   });
 
   it('CANCELLED shows a neutral "Stopped by you" note', () => {
-    render(<RunBanner run={makeRun({ status: 'CANCELLED' })} partialCount={0} />);
+    render(<RunBanner run={makeRun({ status: 'CANCELLED' })} partialCount={0} testsExecuted={3} endpointsMapped={4} />);
     expect(screen.getByRole('status')).toHaveTextContent('Stopped by you');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('renders nothing for active and completed runs', () => {
-    const { container, rerender } = render(<RunBanner run={makeRun()} partialCount={0} />);
+    const { container, rerender } = render(<RunBanner run={makeRun()} partialCount={0} testsExecuted={3} endpointsMapped={4} />);
     expect(container).toBeEmptyDOMElement();
-    rerender(<RunBanner run={makeRun({ status: 'COMPLETED' })} partialCount={0} />);
+    rerender(<RunBanner run={makeRun({ status: 'COMPLETED' })} partialCount={0} testsExecuted={3} endpointsMapped={4} />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -205,37 +203,7 @@ describe('tabs, menu and progress semantics', () => {
   });
 });
 
-describe('lists and cards', () => {
-  const targets = [{ id: 't1', host: 'api.example.com' }];
-
-  it('rows link to the run and show honest findings text per status', () => {
-    const runs = [
-      makeRun({ id: 'arun_aaaaaaaaaaaaaaaa', status: 'COMPLETED', progress_percent: 100, findings_count: 0, completed_at: '2026-01-01T10:05:00Z' }),
-      makeRun({ id: 'arun_bbbbbbbbbbbbbbbb', status: 'FAILED', progress_percent: 25, findings_count: 0 }),
-      makeRun({ id: 'arun_cccccccccccccccc', status: 'CANCELLED', progress_percent: 40, findings_count: 3 }),
-    ];
-    render(<RunList runs={runs} targets={targets} now={NOW} emptyTitle="None" emptyHint="hint" />);
-    expect(screen.getByRole('link', { name: /Open run aaaaaaaa on api.example.com/ })).toHaveAttribute('href', '/dashboard/ai-pentest/arun_aaaaaaaaaaaaaaaa');
-    expect(screen.getByText('None found')).toBeInTheDocument();
-    expect(screen.getByText('Stopped at Mapping surface · 25%')).toBeInTheDocument();
-    expect(screen.getByText('partial')).toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
-  });
-
-  it('shows the empty state', () => {
-    render(<RunList runs={[]} targets={targets} now={NOW} emptyTitle="No assessments match" emptyHint="Try a different search." />);
-    expect(screen.getByText('No assessments match')).toBeInTheDocument();
-  });
-
-  it('Targets card links unverified targets to Verify, offers Run for verified, and notes truncation', async () => {
-    const onRun = vi.fn();
-    render(<TargetsCard targets={TARGETS} runs={[]} liveRun={null} mayBeTruncated now={NOW} onRun={onRun} />);
-    expect(screen.getByRole('link', { name: 'Verify' })).toHaveAttribute('href', '/dashboard/targets/t2');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Run assessment on api.example.com' }));
-    expect(onRun).toHaveBeenCalledWith('t1');
-    expect(screen.getByText(/Some targets may not be listed/)).toBeInTheDocument();
-  });
-
+describe('live card', () => {
   it('live card shows the latest agent line as text and Stop calls back', async () => {
     const onStop = vi.fn();
     const log = { id: 'l1', agent_run_id: 'r', timestamp: '2026-01-01T10:00:00Z', phase: 'p', log_type: 'observation' as const, message: 'HTTP 401 <b>x</b>' };
@@ -291,13 +259,11 @@ describe('actions surface errors instead of failing silently', () => {
     expect(toast.success).toHaveBeenCalledWith('Run deleted');
   });
 
-  it('stop failure and launch failure surface a toast', async () => {
+  it('stop failure surfaces a toast', async () => {
     service.cancelRun.mockRejectedValue(new Error('network'));
-    service.launchRun.mockRejectedValue(new Error('network'));
     const { result } = setup();
     await act(async () => { expect(await result.current.cancel('arun_92f3b1c07d4e5a68')).toBe(false); });
-    await act(async () => { expect(await result.current.launch({ target_id: 't1' })).toBeNull(); });
-    expect(toast.error).toHaveBeenCalledTimes(2);
+    expect(toast.error).toHaveBeenCalledTimes(1);
   });
 });
 

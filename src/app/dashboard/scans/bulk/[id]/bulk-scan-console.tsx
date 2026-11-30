@@ -3,8 +3,9 @@
 // Live console: one ring that shows live progress, then the final score; heading, elapsed, checks, per-tool progress.
 
 import React, { useState } from 'react';
-import { ChevronDown, SlidersHorizontal, Sparkles, TriangleAlert, X } from 'lucide-react';
-import { getScoreBand, formatClock, pluralise } from '@/features/scans/lib/scan-metrics';
+import { ChevronDown, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { getScoreBand, formatClock, pluralise, SEVERITY_COLOR, type SeverityCounts } from '@/features/scans/lib/scan-metrics';
+import { SEVERITY_CONFIG, SEV_ORDER } from '@/lib/utils/severity';
 import type { AverageScore, BulkCounts, BulkView, ConsolidationProgress, ToolOutcome } from './bulk-scan-model';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { ErrorDetailTooltip } from '@/components/ui/ErrorDetailTooltip';
@@ -53,6 +54,8 @@ interface BulkScanConsoleProps {
   targetsDone: number;
   /** Unique issues (consolidated findings). */
   issues: number;
+  /** Unique findings by severity; drives the results breakdown on a finished scan. */
+  severity?: SeverityCounts;
   error?: string | null;
   elapsedSeconds: number | null;
   totalTargets: number;
@@ -124,6 +127,7 @@ export function BulkScanConsole({
   checksTotal,
   targetsDone,
   issues,
+  severity,
   error,
   elapsedSeconds,
   totalTargets,
@@ -132,7 +136,6 @@ export function BulkScanConsole({
   consolidation,
   average,
   failures,
-  profile,
   panel,
 }: BulkScanConsoleProps) {
   const consolidating = isConsolidating(counts, consolidation);
@@ -338,14 +341,6 @@ export function BulkScanConsole({
                 </div>
               ))}
             </div>
-            {final && profile && (
-              <div className="bs-profile-row">
-                <div className="bs-profile" title={profile.hint ?? profile.label}>
-                  <SlidersHorizontal size={12} aria-hidden />
-                  <span>{profile.label}</span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -380,6 +375,29 @@ export function BulkScanConsole({
               })}
             </div>
           </>
+        )}
+
+        {final && severity && SEV_ORDER.reduce((sum, key) => sum + severity[key], 0) > 0 && (
+          <div className="mt-4 border-t border-[var(--border-subtle)] pt-3.5 text-left" data-testid="bulk-results-breakdown">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              <span>Findings by severity</span>
+              <span className="tabular-nums normal-case tracking-normal">{pluralise(SEV_ORDER.reduce((sum, key) => sum + severity[key], 0), 'issue')}</span>
+            </div>
+            <div className="mt-2.5 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={SEV_ORDER.map((key) => `${severity[key]} ${SEVERITY_CONFIG[key].label}`).join(', ')}>
+              {SEV_ORDER.filter((key) => severity[key] > 0).map((key) => (
+                <i key={key} className="block h-full rounded-full" style={{ flexGrow: severity[key], backgroundColor: SEVERITY_COLOR[key] }} />
+              ))}
+            </div>
+            <ul className="m-0 mt-2.5 grid list-none grid-cols-2 gap-x-4 gap-y-1.5 p-0 sm:grid-cols-5">
+              {SEV_ORDER.map((key) => (
+                <li key={key} className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]" style={{ opacity: severity[key] === 0 ? 0.5 : 1 }}>
+                  <i className="size-2 shrink-0 rounded-full" style={{ backgroundColor: SEVERITY_COLOR[key] }} aria-hidden />
+                  <span>{SEVERITY_CONFIG[key].label}</span>
+                  <b className="ml-auto font-bold tabular-nums text-[var(--text-primary)] sm:ml-0">{severity[key]}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {showConsolidation && consolidation && (

@@ -55,18 +55,19 @@ const ASIDE_CLASS =
     'grid content-center gap-3 border-t border-[var(--border-subtle)] pt-4 sm:col-span-2 xl:col-span-1 xl:w-full xl:max-w-[36rem] xl:justify-self-end xl:border-l xl:border-t-0 xl:py-1 xl:pl-8 xl:pt-1';
 
 function HeroSkeleton() {
+    const sk = (d: number) => cssVars({ '--sk-d': `${d}ms` });
     return (
-        <div className={CARD_CLASS} style={cssVars({ '--gc': 'var(--accent-primary)' })} aria-busy="true" aria-label="Loading score">
-            <div className="mx-auto size-24 animate-pulse rounded-full bg-[var(--bg-elevated)] sm:mx-0 sm:size-[112px]" />
-            <div className="grid min-w-0 gap-3">
-                <div className="h-4 w-48 animate-pulse rounded bg-[var(--bg-elevated)]" />
-                {[0, 1, 2].map(row => (
-                    <div key={row} className="h-[9px] max-w-[36rem] animate-pulse rounded-md bg-[var(--bg-elevated)]" />
+        <div className={CARD_CLASS} style={cssVars({ '--gc': 'var(--accent-primary)' })} role="status" aria-busy="true" aria-label="Loading score">
+            <div className="sr-skel mx-auto size-24 rounded-full sm:mx-0 sm:size-[112px]" style={sk(0)} />
+            <div className="grid min-w-0 gap-3.5">
+                <div className="sr-skel h-4 w-48 rounded-md" style={sk(80)} />
+                {[100, 84, 66].map((w, row) => (
+                    <div key={row} className="sr-skel h-2.5 rounded-full" style={{ ...sk(160 + row * 80), width: `${w}%`, maxWidth: '36rem' }} />
                 ))}
             </div>
             <div className={ASIDE_CLASS}>
-                <div className="animate-pulse rounded-xl bg-[var(--bg-elevated)]" style={{ height: CHART_HEIGHT + 34 }} />
-                <div className="h-[42px] animate-pulse rounded-[11px] bg-[var(--bg-elevated)]" />
+                <div className="sr-skel rounded-xl" style={{ ...sk(200), height: CHART_HEIGHT + 34 }} />
+                <div className="sr-skel h-[42px] rounded-[11px]" style={sk(320)} />
             </div>
         </div>
     );
