@@ -21,6 +21,7 @@ import { RightPanel } from '@/features/threat-studio/components/RightPanel';
 import { countOpenAssumptions } from '@/features/threat-studio/utils/roleHelpers';
 import { SafeConsentModal } from '@/features/threat-studio/components/SafeConsentModal';
 import { ExportModal } from '@/features/threat-studio/components/ExportModal';
+import { ModelQualityModal } from '@/features/threat-studio/components/ModelQualityModal';
 import { CreateFlowModal } from '@/features/threat-studio/components/CreateFlowModal';
 import { TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
 import { Loader2, HelpCircle, ArrowRight, X } from 'lucide-react';
@@ -57,6 +58,7 @@ export default function ThreatStudioDetailPage({
   const [leftPanelTab, setLeftPanelTab] = useState<'components' | 'assumptions'>('components');
   const [isMobilePanelOpen, setIsMobilePanelOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isQualityOpen, setIsQualityOpen] = useState(false);
   const [layoutEpoch, setLayoutEpoch] = useState(0);
 
   const model = useMemo(() => data?.model ?? {}, [data?.model]);
@@ -67,6 +69,7 @@ export default function ThreatStudioDetailPage({
   const threats = useMemo(() => data?.threats ?? [], [data?.threats]);
   const assumptions = useMemo(() => data?.assumptions ?? [], [data?.assumptions]);
   const openAssumptionsCount = useMemo(() => countOpenAssumptions(assumptions), [assumptions]);
+  const qualitySummary = useMemo(() => data?.quality_summary ?? null, [data?.quality_summary]);
 
   const handleSavePositions = useCallback(
     (nodes: { id: string; position: { x: number; y: number } }[]) => {
@@ -171,6 +174,8 @@ export default function ThreatStudioDetailPage({
         onRevalidate={() => revalidateMut.mutate()}
         isRevalidating={revalidateMut.isPending}
         freshnessSummary={data?.freshness_summary}
+        qualitySummary={qualitySummary}
+        onOpenQuality={() => setIsQualityOpen(true)}
       />
 
       {openAssumptionsCount > 0 && (
@@ -339,6 +344,24 @@ export default function ThreatStudioDetailPage({
         modelName={model.name || 'Threat_Model'}
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
+      />
+
+      {/* Model Quality & Coverage Modal */}
+      <ModelQualityModal
+        modelId={id}
+        versionNum={version?.version_num}
+        isOpen={isQualityOpen}
+        onClose={() => setIsQualityOpen(false)}
+        fallbackSummary={qualitySummary}
+        onSelectEntity={(entityType, entityId) => {
+          if (entityType === 'component') {
+            const comp = components.find((c) => c.id === entityId);
+            if (comp) {
+              setSelectedComponent(comp);
+              setSelectedThreat(null);
+            }
+          }
+        }}
       />
     </div>
   );

@@ -10,6 +10,7 @@ import {
   Download,
   Target,
   ShieldAlert,
+  ShieldCheck,
   RefreshCw,
   AlertTriangle,
 } from 'lucide-react';
@@ -20,7 +21,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useLinkTarget } from '../api/useThreatModels';
 import { parseApiError } from '../api/parseApiError';
 import { canLinkTarget, canPublish } from '../utils/roleHelpers';
-import type { FreshnessSummary } from '../types/threatStudio';
+import type { FreshnessSummary, ThreatModelQualitySummary } from '../types/threatStudio';
 import { PublishVersionModal } from './PublishVersionModal';
 import { TargetLinkModal } from './TargetLinkModal';
 
@@ -46,6 +47,8 @@ interface StudioHeaderProps {
   onRevalidate?: () => void;
   isRevalidating?: boolean;
   freshnessSummary?: FreshnessSummary | null;
+  qualitySummary?: ThreatModelQualitySummary | null;
+  onOpenQuality?: () => void;
 }
 
 export function formatArchetype(archetype?: string): string {
@@ -77,6 +80,8 @@ export function StudioHeader({
   onRevalidate,
   isRevalidating = false,
   freshnessSummary,
+  qualitySummary,
+  onOpenQuality,
 }: StudioHeaderProps) {
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
@@ -285,6 +290,29 @@ export function StudioHeader({
                   ? `Revalidate (${freshnessSummary.stale_count + freshnessSummary.expired_count} Stale)`
                   : 'Revalidate'}
             </span>
+          </button>
+        )}
+
+        {qualitySummary && onOpenQuality && (
+          <button
+            type="button"
+            onClick={onOpenQuality}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold px-2.5 h-8 border transition-all cursor-pointer ${
+              qualitySummary.quality_score >= 85
+                ? 'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/30 hover:bg-[var(--status-success)]/20'
+                : qualitySummary.quality_score >= 70
+                ? 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/30 hover:bg-[var(--status-warning)]/20'
+                : 'bg-[var(--status-error)]/10 text-[var(--status-error)] border-[var(--status-error)]/30 hover:bg-[var(--status-error)]/20'
+            }`}
+            title={`Threat Model Quality: ${qualitySummary.quality_score}/100. Evaluated Coverage: ${qualitySummary.coverage_percentage}%. ${qualitySummary.total_gaps} coverage gaps.`}
+          >
+            <ShieldCheck className="size-3.5" />
+            <span>Quality: {qualitySummary.quality_score}%</span>
+            {qualitySummary.total_gaps > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-black/20">
+                {qualitySummary.total_gaps} gaps
+              </span>
+            )}
           </button>
         )}
 

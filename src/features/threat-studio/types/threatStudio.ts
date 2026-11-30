@@ -136,6 +136,84 @@ export interface FreshnessSummary {
   has_stale_or_expired: boolean;
 }
 
+export interface ThreatModelQualitySummary {
+  quality_score: number;
+  coverage_percentage: number;
+  total_gaps: number;
+  total_diagnostics: number;
+  high_severity_count: number;
+  medium_severity_count: number;
+  low_severity_count: number;
+  evaluated_with_threat_count: number;
+  evaluated_no_threat_count: number;
+  inconclusive_count: number;
+  not_applicable_count: number;
+  evaluated_at: string;
+}
+
+export interface CoverageGapItem {
+  entity_type: 'component' | 'data_flow';
+  entity_id: string;
+  entity_name: string;
+  category: string;
+  reason: string;
+  missing_condition: string;
+  resolution_action: string;
+}
+
+export interface CategoryEvaluationItem {
+  category: string;
+  status: 'evaluated_with_threat' | 'evaluated_no_threat' | 'inconclusive' | 'not_applicable' | 'not_evaluated';
+  rule_ids: string[];
+  threat_ids: string[];
+  gap?: {
+    reason: string;
+    missing_condition: string;
+    resolution_action: string;
+  } | null;
+}
+
+export interface EntityCoverageItem {
+  entity_type: 'component' | 'data_flow';
+  entity_id: string;
+  entity_name: string;
+  evaluations: Record<string, CategoryEvaluationItem>;
+}
+
+export interface QualityDiagnosticItem {
+  id: string;
+  category: 'coverage_gap' | 'architecture_gap' | 'evidence_quality' | 'duplicate_overlap' | 'risk_inconsistency';
+  severity: 'high' | 'medium' | 'low' | 'info';
+  title: string;
+  description: string;
+  why_it_matters: string;
+  affected_entity_type: 'component' | 'data_flow' | 'threat' | 'architecture';
+  affected_entity_id?: string | null;
+  affected_entity_name?: string | null;
+  remediation_action: string;
+}
+
+export interface QualityReportResponse {
+  version_id: string;
+  model_id: string;
+  quality_score: number;
+  evaluated_at: string;
+  summary: Record<string, unknown>;
+  coverage: {
+    total_evaluations: number;
+    evaluated_with_threat_count: number;
+    evaluated_no_threat_count: number;
+    inconclusive_count: number;
+    not_applicable_count: number;
+    not_evaluated_count: number;
+    coverage_percentage: number;
+    by_category: Record<string, Record<string, number>>;
+    gaps: CoverageGapItem[];
+    entity_coverages: EntityCoverageItem[];
+  };
+  diagnostics: QualityDiagnosticItem[];
+}
+
 export interface RevalidateResponse {
   status: string;
   version_id: string;

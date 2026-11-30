@@ -18,6 +18,7 @@ import type {
   ImportResponse,
   LinkTargetRequest,
   LinkTargetResponse,
+  QualityReportResponse,
   RevalidateResponse,
   TemplateRequest,
   TemplateResponse,
@@ -54,6 +55,20 @@ export function useThreatModel(modelId: string, versionNum?: number) {
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrap<any>(res);
+    },
+    enabled: Boolean(modelId),
+  });
+}
+
+export function useThreatModelQuality(modelId: string, versionNum?: number) {
+  return useQuery({
+    queryKey: ['threat-model-quality', modelId, versionNum],
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const res = await ptkClient.get<any>(`${API_BASE}/${modelId}/quality`, {
+        params: versionNum !== undefined ? { version_num: versionNum } : undefined,
+      });
+      return unwrap<QualityReportResponse>(res);
     },
     enabled: Boolean(modelId),
   });
