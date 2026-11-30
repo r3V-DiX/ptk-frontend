@@ -10,6 +10,7 @@ import {
   ChevronDown, AlertCircle, AlertTriangle, Search, Loader2,
 } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
+import { CredentialGuide, GUIDE_ICONS as G, type GuideContent } from './CredentialGuide';
 import './add-role-credential.css';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -67,13 +68,6 @@ const AUTH_METHODS: AuthMethodOption[] = [
 
 // ── Extraction Guides ─────────────────────────────────────────────────────────
 
-interface GuideContent {
-  title: string;
-  steps: string[];
-  code?: string;
-  tip: string;
-}
-
 const GUIDES: Record<AuthType, GuideContent> = {
   bearer: {
     title: 'Where do I find the token?',
@@ -83,6 +77,7 @@ const GUIDES: Record<AuthType, GuideContent> = {
       'Under Request Headers, find Authorization: Bearer eyJhbGciOiJIUzI1...',
       'Copy what follows “Bearer ” and paste it above.',
     ],
+    flow: [{ label: 'DevTools', icon: G.Terminal }, { label: 'Request', icon: G.MousePointerClick }, { label: 'Header', icon: G.Key }, { label: 'Paste', icon: G.ClipboardPaste }],
     code: 'Bearer eyJhbGciOiJIUzI1...',
     tip: 'Pasting the full “Bearer eyJ…” header works; the prefix is removed for you. Not in the headers? Check Application → Local Storage for access_token, token or jwt.',
   },
@@ -93,6 +88,7 @@ const GUIDES: Record<AuthType, GuideContent> = {
       'Select Cookies, then your target’s domain.',
       'Copy the session cookies (like session or JSESSIONID) as name=value pairs separated by semicolons.',
     ],
+    flow: [{ label: 'Application', icon: G.Database }, { label: 'Cookies', icon: G.Cookie }, { label: 'Copy', icon: G.ClipboardPaste }],
     tip: 'Or copy the whole Cookie request header from the Network tab.',
   },
   custom_headers: {
@@ -102,6 +98,7 @@ const GUIDES: Record<AuthType, GuideContent> = {
       'Under Request Headers, find the custom header, for example X-API-Key.',
       'Add its name and value above.',
     ],
+    flow: [{ label: 'Network', icon: G.Activity }, { label: 'Header', icon: G.Key }, { label: 'Add', icon: G.Plus }],
     tip: 'Empty rows are ignored when you save.',
   },
   basic: {
@@ -110,6 +107,7 @@ const GUIDES: Record<AuthType, GuideContent> = {
       'Enter the username and password for this role.',
       'They are sent as a Base64 Authorization header on every request.',
     ],
+    flow: [{ label: 'Username', icon: G.User }, { label: 'Encoded', icon: G.Lock }],
     tip: 'Use a dedicated test account, not a real user’s login. For form-based logins, use Cookie or Bearer instead.',
   },
 };
@@ -950,26 +948,7 @@ export function AddCredentialModal({
 
                 <div className="arc-acc-b">
                   <div>
-                    <div className="arc-guide">
-                      {guide.steps.map((s, i) => (
-                        <div key={i} className="arc-step">
-                          <i>{i + 1}</i>
-                          <div>
-                            {s}
-                            {i === 2 && guide.code && <span className="arc-code">{guide.code}</span>}
-                          </div>
-                        </div>
-                      ))}
-                      <div className="arc-tip">{guide.tip}</div>
-                      <button
-                        type="button"
-                        className="arc-hide"
-                        onClick={() => setGuideOpen(false)}
-                      >
-                        Hide steps
-                        <ChevronDown className="rotate-180" aria-hidden="true" />
-                      </button>
-                    </div>
+                    <CredentialGuide key={authType} guide={guide} open={guideOpen} onHide={() => setGuideOpen(false)} />
                   </div>
                 </div>
               </div>
