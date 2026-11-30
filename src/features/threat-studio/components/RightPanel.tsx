@@ -333,9 +333,81 @@ export function RightPanel({
               </div>
             )}
 
+            {/* Active Verification Outcome Card (if run previously or in progress) */}
+            {selectedThreat.latest_verification && (
+              <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+                    <ShieldCheck className="size-3 text-[var(--accent-primary-text)]" /> Active Verification
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold font-mono ${
+                      TS_THREAT_STATE_STYLES[selectedThreat.latest_verification.result]?.className ||
+                      'text-[var(--text-secondary)] bg-[var(--bg-elevated)]'
+                    }`}
+                  >
+                    {TS_THREAT_STATE_STYLES[selectedThreat.latest_verification.result]?.label ||
+                      selectedThreat.latest_verification.result}
+                  </span>
+                </div>
+                <div className="font-mono text-[10.5px] text-[var(--text-primary)]">
+                  Module: <span className="text-[var(--accent-primary-text)] font-semibold">{selectedThreat.latest_verification.module}</span>
+                </div>
+                {selectedThreat.status_reason && (
+                  <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed italic border-t border-[var(--border-subtle)]/50 pt-1">
+                    {selectedThreat.status_reason}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Verify CTA */}
-            {hasTarget &&
-              !['tested_exploitable', 'tested_no_finding', 'mitigated'].includes(selectedThreat.current_state) && (
+            {(() => {
+              const isVerifying =
+                ['queued', 'running'].includes(selectedThreat.current_state) ||
+                ['queued', 'running'].includes(selectedThreat.latest_verification?.result);
+
+              const isTestedOrMitigated = [
+                'tested_exploitable',
+                'tested_no_finding',
+                'mitigated',
+              ].includes(selectedThreat.current_state);
+
+              if (isVerifying) {
+                return (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      disabled
+                      className={`${TS_BUTTONS.secondary} w-full opacity-80 cursor-wait flex items-center justify-center gap-1.5`}
+                      style={{ height: '30px', fontSize: '11.5px' }}
+                    >
+                      <RefreshCw className="size-3 animate-spin text-[var(--accent-primary)]" />
+                      Verification in progress...
+                    </button>
+                    <p className="mt-1 text-center text-[10.5px] text-[var(--text-muted)]">
+                      Active probe queued or running against target
+                    </p>
+                  </div>
+                );
+              }
+
+              if (!hasTarget) {
+                return (
+                  <div className="pt-2">
+                    <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10.5px] text-[var(--text-muted)] flex items-center gap-1.5">
+                      <Info className="size-3.5 shrink-0 text-[var(--accent-primary-text)]" />
+                      <span>Link a Target in the header to run active verification.</span>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (isTestedOrMitigated) {
+                return null;
+              }
+
+              return (
                 <div className="pt-2">
                   <button
                     type="button"
@@ -354,7 +426,8 @@ export function RightPanel({
                     </p>
                   )}
                 </div>
-              )}
+              );
+            })()}
           </div>
         </div>
       ) : selectedComponent ? (

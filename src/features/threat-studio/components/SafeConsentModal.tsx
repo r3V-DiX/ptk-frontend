@@ -93,10 +93,21 @@ export function SafeConsentModal({
                   ? 'Active Verification Disabled'
                   : apiError.code === 'HTTP_403' || apiError.code === 'FORBIDDEN'
                   ? 'Access Denied'
+                  : apiError.code === 'HTTP_409' || apiError.code === 'CONFLICT'
+                  ? 'Verification In Progress'
+                  : apiError.code === 'RATE_LIMITED'
+                  ? 'Rate Limit Exceeded'
+                  : apiError.code === 'HTTP_404' || apiError.code === 'NOT_FOUND'
+                  ? 'Target or Threat Not Found'
                   : apiError.code}
               </span>
             </div>
             <p className="leading-relaxed">{apiError.message}</p>
+            {apiError.retryAfter && (
+              <p className="font-mono text-[11px] opacity-80 pt-1">
+                Rate limit active: please wait {apiError.retryAfter}s before retrying.
+              </p>
+            )}
             {apiError.code === 'VERIFICATION_DISABLED' && (
               <p className="font-mono text-[11px] opacity-80 pt-1">
                 Active verification is currently disabled in backend configuration. Set{' '}

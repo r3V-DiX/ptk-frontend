@@ -79,6 +79,16 @@ export const TS_THREAT_STATE_STYLES: Record<
     className:
       'text-[var(--sev-info-text)] bg-[var(--sev-info-bg)] border border-[var(--sev-info-border)]',
   },
+  queued: {
+    label: 'Verification Queued',
+    className:
+      'text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] animate-pulse',
+  },
+  running: {
+    label: 'Verifying...',
+    className:
+      'text-[var(--accent-primary-text)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] animate-pulse',
+  },
   mitigated: {
     label: 'Mitigated by Control',
     className:
