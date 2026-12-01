@@ -433,3 +433,146 @@ export function useRevalidateThreatModel(modelId: string) {
     },
   });
 }
+
+export function useUpdateDataFlow(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      flowId,
+      payload,
+    }: {
+      flowId: string;
+      payload: {
+        label?: string;
+        protocol?: string;
+        is_encrypted?: boolean;
+        requires_auth?: boolean;
+        data_classification?: 'public' | 'internal' | 'pii' | 'financial';
+      };
+    }) => {
+      const res = await ptkClient.patch(`${API_BASE}/${modelId}/flows/${flowId}`, payload);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+    },
+  });
+}
+
+export function useCreateBoundary(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      name: string;
+      boundary_type?: string;
+      bounds?: { x: number; y: number; width: number; height: number };
+    }) => {
+      const res = await ptkClient.post(`${API_BASE}/${modelId}/boundaries`, payload);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+    },
+  });
+}
+
+export function useUpdateBoundary(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      boundaryId,
+      payload,
+    }: {
+      boundaryId: string;
+      payload: { name?: string; boundary_type?: string; bounds?: Record<string, number> };
+    }) => {
+      const res = await ptkClient.patch(`${API_BASE}/${modelId}/boundaries/${boundaryId}`, payload);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+    },
+  });
+}
+
+export function useDeleteBoundary(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (boundaryId: string) => {
+      const res = await ptkClient.delete(`${API_BASE}/${modelId}/boundaries/${boundaryId}`);
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+    },
+  });
+}
+
+export interface ThreatHistoryItem {
+  state: string;
+  set_by?: string | null;
+  set_at?: string | null;
+  reason?: string | null;
+  expires_at?: string | null;
+}
+
+export function useThreatHistory(modelId: string, threatId?: string | null) {
+  return useQuery({
+    queryKey: ['threat-history', modelId, threatId],
+    queryFn: async () => {
+      const res = await ptkClient.get<{ items: ThreatHistoryItem[]; total: number }>(
+        `${API_BASE}/${modelId}/threats/${threatId}/history`
+      );
+      return unwrap<{ items: ThreatHistoryItem[]; total: number }>(res);
+    },
+    enabled: Boolean(modelId && threatId),
+    retry: 1,
+  });
+}
+
+export function useVersionDiff(modelId: string, baseVersion: number, targetVersion: number, enabled = true) {
+  return useQuery({
+    queryKey: ['threat-model-diff', modelId, baseVersion, targetVersion],
+    queryFn: async () => {
+      const res = await ptkClient.get<any>(
+        `${API_BASE}/${modelId}/diff?base_version=${baseVersion}&target_version=${targetVersion}`
+      );
+      return unwrap<any>(res);
+    },
+    enabled: Boolean(modelId && enabled && baseVersion !== targetVersion),
+  });
+}
+
+export function useDriftMerge(modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await ptkClient.post(`${API_BASE}/${modelId}/drift/merge`, {});
+      return unwrap<any>(res);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+      qc.invalidateQueries({ queryKey: ['threat-model-diff', modelId] });
+    },
+  });
+}
+
+export function useVerificationRunPolling(modelId: string, runId?: string | null) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ['verification-run', modelId, runId],
+    queryFn: async () => {
+      const res = await ptkClient.get<any>(`${API_BASE}/${modelId}/runs/${runId}`);
+      const data = unwrap<any>(res);
+      if (data?.result && !['queued', 'running'].includes(data.result)) {
+        qc.invalidateQueries({ queryKey: ['threat-model', modelId] });
+      }
+      return data;
+    },
+    enabled: Boolean(modelId && runId),
+    refetchInterval: (query) => {
+      const res = query.state.data?.result;
+      return res === 'queued' || res === 'running' ? 2500 : false;
+    },
+  });
+}

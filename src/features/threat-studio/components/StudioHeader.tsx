@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   RefreshCw,
   AlertTriangle,
+  GitCompare,
 } from 'lucide-react';
 import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '../constants/theme';
 import { ptkClient } from '@/lib/api/client';
@@ -24,6 +25,7 @@ import { canLinkTarget, canPublish } from '../utils/roleHelpers';
 import type { FreshnessSummary, ThreatModelQualitySummary } from '../types/threatStudio';
 import { PublishVersionModal } from './PublishVersionModal';
 import { TargetLinkModal } from './TargetLinkModal';
+import { VersionDiffDrawer } from './VersionDiffDrawer';
 
 interface StudioHeaderProps {
   model: {
@@ -85,6 +87,7 @@ export function StudioHeader({
 }: StudioHeaderProps) {
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
+  const [isDiffDrawerOpen, setIsDiffDrawerOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [targetError, setTargetError] = useState<string | null>(null);
 
@@ -158,21 +161,46 @@ export function StudioHeader({
               {model?.name || 'Threat Model'}
             </h1>
 
-            {/* Version badge */}
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold font-mono tracking-tight ${
-                isDraft
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]'
-                  : 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]'
-              }`}
-            >
-              {isDraft ? (
-                <span className="size-1.5 rounded-full bg-[var(--accent-primary)] animate-pulse" />
-              ) : (
-                <Lock className="size-2.5" />
-              )}
-              v{versionNumber} {isDraft ? '(Draft)' : '(Locked)'}
-            </span>
+            {/* Version badge + Diff trigger (only interactive when version > 1) */}
+            {versionNumber > 1 ? (
+              <button
+                type="button"
+                onClick={() => setIsDiffDrawerOpen(true)}
+                aria-label={`Compare version v${versionNumber - 1} to v${versionNumber}`}
+                aria-haspopup="dialog"
+                aria-expanded={isDiffDrawerOpen}
+                title={`Compare changes from v${versionNumber - 1} to v${versionNumber}`}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold font-mono tracking-tight transition-opacity hover:opacity-85 cursor-pointer ${
+                  isDraft
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]'
+                    : 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]'
+                }`}
+              >
+                {isDraft ? (
+                  <span className="size-1.5 rounded-full bg-[var(--accent-primary)] animate-pulse" />
+                ) : (
+                  <Lock className="size-2.5" />
+                )}
+                <span>v{versionNumber} {isDraft ? '(Draft)' : '(Locked)'}</span>
+                <GitCompare className="size-2.5 ml-0.5 opacity-75" />
+              </button>
+            ) : (
+              <span
+                title="Publish a baseline version to enable version comparison"
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold font-mono tracking-tight ${
+                  isDraft
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]'
+                    : 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]'
+                }`}
+              >
+                {isDraft ? (
+                  <span className="size-1.5 rounded-full bg-[var(--accent-primary)] animate-pulse" />
+                ) : (
+                  <Lock className="size-2.5" />
+                )}
+                <span>v{versionNumber} {isDraft ? '(Draft)' : '(Locked)'}</span>
+              </span>
+            )}
 
             {/* Archetype badge */}
             <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
@@ -316,27 +344,7 @@ export function StudioHeader({
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            if (allowLinkTarget) {
-              setTargetError(null);
-              setIsTargetModalOpen(true);
-            }
-          }}
-          disabled={!allowLinkTarget}
-          className={`${TS_BUTTONS.secondary} h-8 px-3 text-xs`}
-          title={
-            !isDraft
-              ? 'Cannot change target on a locked baseline snapshot'
-              : allowLinkTarget
-              ? 'Link or change target scope'
-              : 'Viewer role cannot modify target scope'
-          }
-        >
-          <Target className="size-3.5 text-[var(--accent-primary)]" />
-          <span>{currentTarget ? 'Change Target' : 'Link Target'}</span>
-        </button>
+        <div className="h-6 w-px bg-[var(--border-subtle)] mx-0.5 hidden sm:block" />
 
         <button
           type="button"
@@ -386,6 +394,15 @@ export function StudioHeader({
         error={targetError}
         onClose={() => setIsTargetModalOpen(false)}
         onSave={handleSaveTarget}
+      />
+
+      <VersionDiffDrawer
+        isOpen={isDiffDrawerOpen}
+        modelId={model?.id || ''}
+        baseVersion={versionNumber > 1 ? versionNumber - 1 : 1}
+        targetVersion={versionNumber}
+        isDraft={isDraft}
+        onClose={() => setIsDiffDrawerOpen(false)}
       />
     </header>
   );

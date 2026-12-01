@@ -64,8 +64,8 @@ describe('Threat Studio: Evidence Freshness, Confidence Decay & Revalidation Lif
   });
 
   it('verifies RightPanel displays Freshness Pill, Decay Disclosure, and Revalidate action in Component Inspector', () => {
-    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
-    const content = fs.readFileSync(rightPanelPath, 'utf8');
+    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
+    const content = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf8')).join('\n');
 
     assert.ok(content.includes('freshnessStatus'), 'RightPanel must read freshnessStatus');
     assert.ok(content.includes('baseConfidence'), 'RightPanel must compute baseConfidence');
@@ -78,8 +78,8 @@ describe('Threat Studio: Evidence Freshness, Confidence Decay & Revalidation Lif
   });
 
   it('verifies RightPanel displays freshness badges on Threat cards in STRIDE register', () => {
-    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
-    const content = fs.readFileSync(rightPanelPath, 'utf8');
+    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
+    const content = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf8')).join('\n');
 
     assert.ok(content.includes('t.freshness_status === \'expired\''), 'Threat card must check for expired threat evidence');
     assert.ok(procIncludes(content, 'Expired ·'), 'Threat card must render Expired threat evidence pill');

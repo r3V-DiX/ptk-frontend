@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 describe('Threat Studio: STRIDE Rule Engine & Assumptions Feedback Loop', () => {
-  const rightPanelPath = path.resolve('ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
+  const rightPanelPath = path.resolve('ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
   const themePath = path.resolve('ptk-frontend/src/features/threat-studio/constants/theme.ts');
   const feedbackPath = path.resolve('ptk-backend/app/threat_modeling/analysis/stride_feedback.py');
   const studioPath = path.resolve('ptk-backend/app/api/v2/threat_models/studio.py');
 
-  const rightPanelSource = fs.readFileSync(rightPanelPath, 'utf-8');
+  const rightPanelSource = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf-8')).join('\n');
   const themeSource = fs.readFileSync(themePath, 'utf-8');
   const feedbackSource = fs.readFileSync(feedbackPath, 'utf-8');
   const studioSource = fs.readFileSync(studioPath, 'utf-8');

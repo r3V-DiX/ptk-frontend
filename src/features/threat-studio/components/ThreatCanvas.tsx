@@ -29,6 +29,7 @@ import { syncThreatStudioEdges, syncThreatStudioNodes } from '../utils/canvasHel
 import { layoutThreatStudioGraph } from '../utils/layoutHelpers';
 import { ComponentPalette, type ComponentType } from './ComponentPalette';
 import { CanvasContextMenu } from './CanvasContextMenu';
+import { CanvasPalette } from './CanvasPalette';
 
 const nodeTypes = {
   process: ProcessNode,
@@ -135,6 +136,9 @@ interface ThreatCanvasProps {
   onConnectFlow?: (connection: { source: string; target: string }) => void;
   onAddThreat?: (component: CanvasComponent) => void;
   onEditComponent?: (component: CanvasComponent) => void;
+  onEditFlow?: (flow: CanvasDataFlow) => void;
+  onSelectFlow?: (flow: CanvasDataFlow | null) => void;
+  onAddBoundary?: () => void;
   onCreateComponent?: (payload: {
     name: string;
     component_type: ComponentType;
@@ -160,6 +164,9 @@ function ThreatCanvasInner({
   onConnectFlow,
   onAddThreat,
   onEditComponent,
+  onEditFlow,
+  onSelectFlow,
+  onAddBoundary,
   onCreateComponent,
   onDeleteComponent,
   onDeleteFlow,
@@ -607,6 +614,16 @@ function ThreatCanvasInner({
           onSelectComponent?.(null);
           setContextMenu(null);
         }}
+        onEdgeClick={(_, edge) => {
+          const flow = (dataFlows || []).find((f) => f.id === edge.id);
+          if (flow) {
+            if (onSelectFlow) {
+              onSelectFlow(flow);
+            } else {
+              onEditFlow?.(flow);
+            }
+          }
+        }}
         fitView
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.2}
@@ -645,6 +662,19 @@ function ThreatCanvasInner({
           }}
         />
       </ReactFlow>
+
+      {/* Floating DFD Element Palette */}
+      <CanvasPalette
+        isDraft={isDraft}
+        onAddComponent={(type) =>
+          onCreateComponent?.({
+            name: `New ${type.replace('_', ' ')}`,
+            component_type: type,
+            position: { x: 220, y: 180 },
+          })
+        }
+        onAddBoundary={onAddBoundary}
+      />
 
       {/* Floating Canvas Quick-Action Context Menu */}
       {contextMenu && (

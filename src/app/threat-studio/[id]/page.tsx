@@ -12,7 +12,9 @@ import {
   useUpdateCanvasPositions,
   useVerifyThreat,
   useCreateDataFlow,
+  useUpdateDataFlow,
   useDeleteDataFlow,
+  useCreateBoundary,
   useRevalidateThreatModel,
 } from '@/features/threat-studio/api/useThreatModels';
 import {
@@ -29,6 +31,8 @@ import { SafeConsentModal } from '@/features/threat-studio/components/SafeConsen
 import { ExportModal } from '@/features/threat-studio/components/ExportModal';
 import { ModelQualityModal } from '@/features/threat-studio/components/ModelQualityModal';
 import { CreateFlowModal } from '@/features/threat-studio/components/CreateFlowModal';
+import { EditFlowModal } from '@/features/threat-studio/components/EditFlowModal';
+import { CreateBoundaryModal } from '@/features/threat-studio/components/CreateBoundaryModal';
 import { CreateCustomThreatModal } from '@/features/threat-studio/components/CreateCustomThreatModal';
 import { EditComponentModal } from '@/features/threat-studio/components/EditComponentModal';
 import { TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
@@ -54,7 +58,9 @@ export default function ThreatStudioDetailPage({
   const deleteComponentMut = useDeleteComponent(id);
   const updateComponentMut = useUpdateComponent(id);
   const createDataFlowMut = useCreateDataFlow(id);
+  const updateDataFlowMut = useUpdateDataFlow(id);
   const deleteDataFlowMut = useDeleteDataFlow(id);
+  const createBoundaryMut = useCreateBoundary(id);
   const createCustomThreatMut = useCreateCustomThreat(id);
   const updateThreatMut = useUpdateThreat(id);
   const deleteThreatMut = useDeleteThreat(id);
@@ -64,6 +70,7 @@ export default function ThreatStudioDetailPage({
   const [selectedComponent, setSelectedComponent] = useState<CanvasComponent | null>(null);
   const [selectedThreat, setSelectedThreat] = useState<ThreatItem | null>(null);
   const [selectedAttackPath, setSelectedAttackPath] = useState<any | null>(null);
+  const [selectedFlow, setSelectedFlow] = useState<CanvasDataFlow | null>(null);
 
   const handleDeleteComponent = useCallback(
     (componentId: string) => {
@@ -96,6 +103,8 @@ export default function ThreatStudioDetailPage({
   const [layoutEpoch, setLayoutEpoch] = useState(0);
   const [canvasCustomThreatComp, setCanvasCustomThreatComp] = useState<CanvasComponent | null>(null);
   const [canvasEditComp, setCanvasEditComp] = useState<CanvasComponent | null>(null);
+  const [editingFlow, setEditingFlow] = useState<CanvasDataFlow | null>(null);
+  const [isAddBoundaryOpen, setIsAddBoundaryOpen] = useState(false);
 
   const model = useMemo(() => data?.model ?? {}, [data?.model]);
   const version = useMemo(() => data?.version ?? {}, [data?.version]);
@@ -120,6 +129,16 @@ export default function ThreatStudioDetailPage({
     setSelectedComponent(comp);
     if (comp) {
       setSelectedThreat(null);
+      setSelectedFlow(null);
+    }
+  }, []);
+
+  const handleSelectFlow = useCallback((flow: CanvasDataFlow | null) => {
+    setSelectedFlow(flow);
+    if (flow) {
+      setSelectedComponent(null);
+      setSelectedThreat(null);
+      setSelectedAttackPath(null);
     }
   }, []);
 
@@ -326,6 +345,9 @@ export default function ThreatStudioDetailPage({
             onConnectFlow={handleConnectFlow}
             onAddThreat={(comp) => setCanvasCustomThreatComp(comp)}
             onEditComponent={(comp) => setCanvasEditComp(comp)}
+            onEditFlow={(flow) => setEditingFlow(flow)}
+            onSelectFlow={handleSelectFlow}
+            onAddBoundary={() => setIsAddBoundaryOpen(true)}
             isCreatingComponent={createComponentMut.isPending}
             isDraft={Boolean(version?.is_draft ?? true)}
             layoutEpoch={layoutEpoch}
@@ -335,6 +357,7 @@ export default function ThreatStudioDetailPage({
         {/* Right Panel: STRIDE Register, Attack Paths & Node Inspector */}
         <div className="w-[380px] shrink-0 h-full">
           <RightPanel
+            modelId={id}
             threats={threats}
             dataFlows={dataFlows}
             components={components}
@@ -346,6 +369,7 @@ export default function ThreatStudioDetailPage({
               if (path) {
                 setSelectedComponent(null);
                 setSelectedThreat(null);
+                setSelectedFlow(null);
               }
             }}
             selectedComponent={selectedComponent}
@@ -356,8 +380,12 @@ export default function ThreatStudioDetailPage({
               if (t) {
                 setSelectedComponent(null);
                 setSelectedAttackPath(null);
+                setSelectedFlow(null);
               }
             }}
+            selectedFlow={selectedFlow}
+            onClearSelectedFlow={() => setSelectedFlow(null)}
+            onEditFlow={(flow) => setEditingFlow(flow)}
             onSelectThreatToVerify={(threat) => setSelectedThreat(threat)}
             hasTarget={Boolean(model.target_id)}
             evidenceRecords={data?.evidence_records ?? []}
@@ -480,6 +508,33 @@ export default function ThreatStudioDetailPage({
           }}
         />
       )}
+      {/* Edit Data Flow Modal */}
+      {editingFlow && (
+        <EditFlowModal
+          isOpen={Boolean(editingFlow)}
+          flow={editingFlow}
+          sourceName={components.find((c) => c.id === editingFlow.source_component_id)?.name || 'Source'}
+          targetName={components.find((c) => c.id === editingFlow.target_component_id)?.name || 'Target'}
+          isSubmitting={updateDataFlowMut.isPending || deleteDataFlowMut.isPending}
+          onClose={() => setEditingFlow(null)}
+          onSubmit={async (payload) => {
+            await updateDataFlowMut.mutateAsync({ flowId: editingFlow.id, payload });
+          }}
+          onDelete={async (flowId) => {
+            await deleteDataFlowMut.mutateAsync(flowId);
+          }}
+        />
+      )}
+
+      {/* Create Trust Boundary Modal */}
+      <CreateBoundaryModal
+        isOpen={isAddBoundaryOpen}
+        isSubmitting={createBoundaryMut.isPending}
+        onClose={() => setIsAddBoundaryOpen(false)}
+        onSubmit={async (payload) => {
+          await createBoundaryMut.mutateAsync(payload);
+        }}
+      />
     </div>
   );
 }

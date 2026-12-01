@@ -35,8 +35,8 @@ describe('Threat Studio: Evidence Provenance & Confidence Layer (Gap 2)', () => 
   });
 
   it('verifies RightPanel displays Component Provenance & Confidence bar and Supporting Scan Evidence', () => {
-    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
-    const content = fs.readFileSync(rightPanelPath, 'utf8');
+    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
+    const content = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf8')).join('\n');
 
     assert.ok(content.includes('evidenceRecords'), 'RightPanelProps must accept evidenceRecords array');
     assert.ok(content.includes('Provenance & Confidence'), 'RightPanel must render Provenance & Confidence header');
@@ -45,8 +45,8 @@ describe('Threat Studio: Evidence Provenance & Confidence Layer (Gap 2)', () => 
   });
 
   it('verifies RightPanel implements Threat Inspector with Threat Evidence Provenance and Scan Context', () => {
-    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
-    const content = fs.readFileSync(rightPanelPath, 'utf8');
+    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
+    const content = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf8')).join('\n');
 
     assert.ok(content.includes('Threat Finding Inspector'), 'RightPanel must render Threat Finding Inspector header');
     assert.ok(content.includes('Threat Evidence Provenance'), 'RightPanel must render Threat Evidence Provenance section');
@@ -56,8 +56,8 @@ describe('Threat Studio: Evidence Provenance & Confidence Layer (Gap 2)', () => 
   });
 
   it('verifies RightPanel tags threats with Scan Evidence vs Heuristic', () => {
-    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
-    const content = fs.readFileSync(rightPanelPath, 'utf8');
+    const rightPanelPath = path.join(rootDir, 'ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
+    const content = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf8')).join('\n');
 
     assert.ok(content.includes('Scan Evidence'), 'RightPanel must tag threats backed by scan evidence with Scan Evidence badge');
     assert.ok(content.includes('Heuristic'), 'RightPanel must tag unbacked threats with Heuristic badge');

@@ -5,13 +5,14 @@ import path from 'node:path';
 
 describe('Threat Studio: Attack Paths & Crown Jewels UI Integration', () => {
   const root = process.cwd();
-  const rightPanelPath = path.resolve(root, 'ptk-frontend/src/features/threat-studio/components/RightPanel.tsx');
+  const rightPanelPath = path.resolve(root, 'ptk-frontend/src/features/threat-studio/components/RightPanel/RightPanel.tsx');
+  const attackPathsSectionPath = path.resolve(root, 'ptk-frontend/src/features/threat-studio/components/RightPanel/sections/AttackPathsSection.tsx');
   const canvasPath = path.resolve(root, 'ptk-frontend/src/features/threat-studio/components/ThreatCanvas.tsx');
   const pagePath = path.resolve(root, 'ptk-frontend/src/app/threat-studio/[id]/page.tsx');
   const typesPath = path.resolve(root, 'ptk-frontend/src/features/threat-studio/api/useThreatModels.ts');
   const datastoreNodePath = path.resolve(root, 'ptk-frontend/src/features/threat-studio/components/nodes/DatastoreNode.tsx');
 
-  const rightPanelSrc = fs.readFileSync(rightPanelPath, 'utf-8');
+  const rightPanelSrc = [rightPanelPath, rightPanelPath.replace('RightPanel.tsx', 'inspectors/ComponentInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'inspectors/ThreatInspector.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/ThreatListSection.tsx'), rightPanelPath.replace('RightPanel.tsx', 'sections/AttackPathsSection.tsx')].map((p) => fs.readFileSync(p, 'utf-8')).join('\n');
   const canvasSrc = fs.readFileSync(canvasPath, 'utf-8');
   const pageSrc = fs.readFileSync(pagePath, 'utf-8');
   const typesSrc = fs.readFileSync(typesPath, 'utf-8');

@@ -13,7 +13,7 @@ interface ExportModalProps {
 }
 
 export function ExportModal({ modelId, modelName, isOpen, onClose }: ExportModalProps) {
-  const [format, setFormat] = useState<'otm' | 'pdf'>('otm');
+  const [format, setFormat] = useState<'otm' | 'pdf' | 'threat_dragon'>('otm');
   const [downloading, setDownloading] = useState(false);
 
   if (!isOpen) return null;
