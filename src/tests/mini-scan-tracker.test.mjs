@@ -420,3 +420,60 @@ test('Bulk scans feed the tracker without duplicating child scans', () => {
   );
   assert.ok(serviceSource.includes('ptk:bulk-scan-started'), 'Bulk service must announce created bulk scans');
 });
+
+// ── AI Pentest assessments in the tracker (logic is covered in mini-tracker-agent-runs.test.mjs) ──
+const trackerFile = (name) => readFileSync(new URL(`../components/scans/mini-tracker/${name}`, import.meta.url), 'utf8');
+
+test('Assessments are merged into items and runningCount, and scan polling still depends on scans only', () => {
+  const hook = trackerFile('use-mini-scan-tracker.ts');
+  assert.ok(hook.includes('useAgentRunTracker'), 'Hook must include the assessment tracker');
+  assert.ok(hook.includes('const runningCount = scanRunningCount + agentRunningCount'), 'runningCount must include assessments');
+  assert.ok(hook.includes('[...scans, ...bulks, ...agentRuns]'), 'items must include assessments');
+  assert.ok(hook.includes('scanRunningCount > 0 ? 3000 : 15000'), 'Scan polling cadence must stay scan-only');
+  assert.ok(hook.includes('enabled: isAuthenticated && !isScansPage'), 'Assessments are not polled on the scans pages');
+});
+
+test('Assessment hook: interval selection, pause, focus, launch event, cache and abort', () => {
+  const hook = trackerFile('use-agent-run-tracker.ts');
+  assert.ok(hook.includes('useLivePoll(refresh, pollIntervalMs(hasActive), enabled)'), 'Polls through the shared live poll (pauses while hidden)');
+  assert.ok(hook.includes("addEventListener('focus'"), 'Refreshes on window focus');
+  assert.ok(hook.includes('AGENT_RUN_STARTED_EVENT'), 'Listens for the launch event');
+  assert.ok(hook.includes('ptk-active-agent-runs-cache'), 'Uses its own sessionStorage key');
+  assert.ok(hook.includes('requestRef.current?.abort()'), 'Aborts in-flight requests');
+  assert.ok(hook.includes('isHiddenOnPath'), 'Applies the visibility rules');
+  assert.ok(!/\bany\b/.test(hook), 'No any');
+});
+
+test('The launch flow announces the run after launchRun succeeds and nothing else changes', () => {
+  const flow = readFileSync(new URL('../features/ai-pentest/components/new/NewAssessmentFlow.tsx', import.meta.url), 'utf8');
+  const launch = flow.indexOf('await aiPentestService.launchRun(');
+  const announce = flow.indexOf('announceAgentRunStarted(run)');
+  assert.ok(launch !== -1 && announce > launch, 'announce must come after launchRun');
+  assert.ok(flow.indexOf("setPhase('started')") > announce, 'announce must not delay the started phase');
+  assert.ok(flow.includes('router.push(runHref(run.id))'), 'Redirect is unchanged');
+});
+
+test('Assessment rows are a separate component and the scan row renderer is untouched', () => {
+  const tracker = trackerFile('MiniScanTracker.tsx');
+  assert.ok(tracker.includes('<AgentRunRow'), 'Tracker renders assessments through AgentRunRow');
+  assert.ok(tracker.includes('const scan: MiniTrackerScan = item;'), 'Scan row renderer must stay');
+  assert.ok(tracker.includes('{runningText}'), 'Header shows the running label');
+  const row = trackerFile('AgentRunRow.tsx');
+  assert.ok(row.includes('AI Pentest'), 'Rows carry an AI Pentest label');
+  assert.ok(row.includes('aria-hidden="true"'), 'Decorative icons are hidden from assistive tech');
+});
+
+test('Assessment styles: scoped, one new keyframe, only transform and opacity, reduced-motion fallback', () => {
+  const css = trackerFile('agent-run-tracker.css');
+  const keyframes = css.match(/@keyframes [\w-]+/g) ?? [];
+  assert.deepEqual(keyframes, ['@keyframes mst-agent-scan']);
+  const body = css.match(/@keyframes mst-agent-scan \{([\s\S]*?)\n\}/)[1];
+  const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+  assert.ok(props.every((p) => p === 'transform' || p === 'opacity'), `animated properties: ${props.join(', ')}`);
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'Reduced-motion fallback');
+  assert.ok(css.includes('var(--status-info'), 'Uses the app info blue token');
+  const selectors = css.replace(/@keyframes[\s\S]*?\n\}\n/g, '').replace(/\/\*[\s\S]*?\*\//g, '').match(/^[^@{}\n][^{}]*(?=\{)/gm) ?? [];
+  for (const sel of selectors) {
+    assert.ok(/\.mst-/.test(sel), `selector must be tracker-scoped: ${sel.trim()}`);
+  }
+});

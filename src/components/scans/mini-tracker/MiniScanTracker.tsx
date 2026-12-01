@@ -4,7 +4,8 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMiniScanTracker, type MiniTrackerScan, type MiniTrackerBulk } from './use-mini-scan-tracker';
-import { isBulkItem, type MiniTrackerItem, type TargetRowState } from './tracker-helpers';
+import { isAgentRunItem, isBulkItem, runningLabel, type MiniTrackerItem, type TargetRowState } from './tracker-helpers';
+import { AgentRadar, AgentRunRow } from './AgentRunRow';
 import { useCopilotDocking } from './use-copilot-docking';
 import './mini-scan-tracker.css';
 
@@ -181,6 +182,10 @@ export function MiniScanTracker() {
 
   const activeScans = items.filter((s) => s.state === 'running');
   const hasRunning = activeScans.length > 0;
+  const agentRunning = activeScans.filter(isAgentRunItem).length;
+  // Only assessments are running: the pill takes the AI Pentest look. With any scan running it stays the scan pill.
+  const agentOnly = hasRunning && agentRunning === activeScans.length;
+  const runningText = runningLabel(runningCount - agentRunning, agentRunning);
 
   // Calculate overall percentage of running scans
   const activePct = useMemo(() => {
@@ -402,6 +407,14 @@ export function MiniScanTracker() {
     [router]
   );
 
+  const handleAgentRunOpen = useCallback(
+    (runId: string) => {
+      setExpanded(false);
+      router.push(`/dashboard/ai-pentest/${encodeURIComponent(runId)}`);
+    },
+    [router]
+  );
+
   const handleBulkRowClick = useCallback(
     (bulkId: string) => {
       router.push(`/dashboard/scans/bulk/${encodeURIComponent(bulkId)}`);
@@ -604,6 +617,7 @@ export function MiniScanTracker() {
   // Row Renderer per Concept A
   const renderRow = (item: MiniTrackerItem) => {
     if (isBulkItem(item)) return renderBulkRow(item);
+    if (isAgentRunItem(item)) return <AgentRunRow key={item.id} run={item} onOpen={handleAgentRunOpen} />;
     const scan: MiniTrackerScan = item;
     let icon = <CheckIcon />;
     if (scan.state === 'running') icon = <SpinnerIcon />;
@@ -722,9 +736,7 @@ export function MiniScanTracker() {
           <b>Mini Scanning Engine</b>
           <small>
             <span className={`mst-livedot ${runningCount === 0 ? 'mst-livedot-idle' : ''}`} aria-hidden="true" />
-            <span>
-              {runningCount} scan{runningCount === 1 ? '' : 's'} running
-            </span>
+            <span>{runningText}</span>
           </small>
         </div>
         <div className="mst-acts">
@@ -843,18 +855,18 @@ export function MiniScanTracker() {
             <button
               ref={pillRef}
               type="button"
-              className={`mst-pill ${hasRunning ? 'running' : ''} ${justCompleted ? 'just-completed' : ''}`}
+              className={`mst-pill ${hasRunning ? 'running' : ''} ${agentOnly ? 'mst-pill-agent' : ''} ${justCompleted ? 'just-completed' : ''}`}
               onPointerDown={handlePointerDown}
               aria-label={
                 hasRunning
-                  ? `Scan in progress: ${displayPct}% (${runningCount} scan${runningCount === 1 ? '' : 's'} running)`
+                  ? `${agentOnly ? 'Assessment' : 'Scan'} in progress: ${displayPct}% (${runningText})`
                   : justCompleted
                   ? 'Scan completed: 100%'
                   : 'Open scan tracker'
               }
               title={
                 hasRunning
-                  ? `Scan in progress: ${displayPct}% (${runningCount} scan${runningCount === 1 ? '' : 's'} running) — Click to view`
+                  ? `Scan in progress: ${displayPct}% (${runningText}) — Click to view`
                   : justCompleted
                   ? 'Scan completed: 100%'
                   : 'Mini Scanning Engine'
@@ -882,7 +894,7 @@ export function MiniScanTracker() {
               )}
 
               <span className="mst-ring" aria-hidden="true" />
-              <RadarIcon isRunning={hasRunning} />
+              {agentOnly ? <AgentRadar /> : <RadarIcon isRunning={hasRunning} />}
 
               {hasRunning && (
                 <span className="mst-cbadge" aria-hidden="true">

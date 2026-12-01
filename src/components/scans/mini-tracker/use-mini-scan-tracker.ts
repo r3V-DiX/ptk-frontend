@@ -11,6 +11,7 @@ import { useWebSocket } from '@/contexts/websocket-context';
 import { useAuth } from '@/contexts/auth-context';
 import { logger } from '@/lib/utils/logger';
 
+import { useAgentRunTracker } from './use-agent-run-tracker';
 import {
   type MiniTrackerScan,
   type MiniTrackerBulk,
@@ -135,16 +136,25 @@ export function useMiniScanTracker({ panelOpen, expandedBulkIds }: DetailScope) 
     return pathname === '/dashboard/scans' || pathname.startsWith('/dashboard/scans/');
   }, [pathname]);
 
-  const runningCount = useMemo(() => {
+  // Scan polling and the scan elapsed timer depend on scans only; assessments have their own hook.
+  const scanRunningCount = useMemo(() => {
     return (
       scans.filter((s) => s.state === 'running').length +
       bulks.filter((b) => b.state === 'running').length
     );
   }, [scans, bulks]);
 
+  const { items: agentRuns, runningCount: agentRunningCount } = useAgentRunTracker({
+    pathname,
+    enabled: isAuthenticated && !isScansPage,
+    workspaceKey: activeOrgId,
+  });
+
+  const runningCount = scanRunningCount + agentRunningCount;
+
   const items = useMemo<MiniTrackerItem[]>(
-    () => [...scans, ...bulks].sort(compareByCreatedDesc),
-    [scans, bulks]
+    () => [...scans, ...bulks, ...agentRuns].sort(compareByCreatedDesc),
+    [scans, bulks, agentRuns]
   );
 
   // Fetch the live target list (and current targets) for bulk scans that are running or expanded
@@ -387,17 +397,17 @@ export function useMiniScanTracker({ panelOpen, expandedBulkIds }: DetailScope) 
     // Immediate execution upon entering non-scans route
     refreshScans();
 
-    const intervalMs = runningCount > 0 ? 3000 : 15000;
+    const intervalMs = scanRunningCount > 0 ? 3000 : 15000;
     const timer = setInterval(() => {
       refreshScans();
     }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [isScansPage, isAuthenticated, runningCount, refreshScans]);
+  }, [isScansPage, isAuthenticated, scanRunningCount, refreshScans]);
 
   // Running elapsed timer tick: every 1s, increment elapsed time for active scans
   useEffect(() => {
-    if (runningCount === 0 || isScansPage) return;
+    if (scanRunningCount === 0 || isScansPage) return;
 
     const timer = setInterval(() => {
       setScans((prev) =>
@@ -421,12 +431,13 @@ export function useMiniScanTracker({ panelOpen, expandedBulkIds }: DetailScope) 
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [runningCount, isScansPage]);
+  }, [scanRunningCount, isScansPage]);
 
   return {
     items,
     bulkTargets,
     runningCount,
+    scanRunningCount,
     isScansPage,
     loading,
     refreshScans,
