@@ -38,57 +38,7 @@ import CountUp from '@/components/ui/CountUp';
 import { useToast } from '@/contexts/toast-context';
 import { formatOrgName } from '@/lib/utils/string';
 import { extractApiError } from '@/lib/utils/api-error';
-
-function StatusIndicator({
-  status,
-}: {
-  status: 'healthy' | 'warning' | 'critical' | 'offline' | 'unknown' | string;
-}) {
-  const s = status.toLowerCase();
-
-  if (s === 'healthy' || s === 'active') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0] shadow-2xs">
-        <span className="size-2 rounded-full bg-[#047857]" />
-        Healthy
-      </span>
-    );
-  }
-
-  if (s === 'warning' || s === 'degraded' || s === 'suspended') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] shadow-2xs">
-        <span className="size-2 rounded-full bg-[#D97706]" />
-        Warning
-      </span>
-    );
-  }
-
-  if (s === 'critical' || s === 'failed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] shadow-2xs animate-pulse">
-        <span className="size-2 rounded-full bg-[#DC2626]" />
-        Critical
-      </span>
-    );
-  }
-
-  if (s === 'offline' || s === 'unavailable' || s === 'archived') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
-        <span className="size-2 rounded-full bg-[#64748B]" />
-        Offline
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
-      <span className="size-2 rounded-full bg-[#64748B]" />
-      Unknown
-    </span>
-  );
-}
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 function AdminOrganizationsPageContent() {
   const { success, error: showError, info: showInfo } = useToast();
@@ -239,7 +189,7 @@ function AdminOrganizationsPageContent() {
             </h1>
 
             <div className="flex items-center pl-1">
-              <StatusIndicator status={suspendedOrgs > 0 ? 'warning' : 'healthy'} />
+              <StatusBadge status={suspendedOrgs > 0 ? 'warning' : 'healthy'} />
             </div>
           </div>
 

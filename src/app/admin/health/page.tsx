@@ -39,57 +39,7 @@ import { useWebSocket } from '@/contexts/websocket-context';
 import { useToast } from '@/contexts/toast-context';
 import type { OperationalAlert } from '@/features/platform-admin/types';
 import { extractApiError } from '@/lib/utils/api-error';
-
-function StatusIndicator({
-  status,
-}: {
-  status: 'healthy' | 'warning' | 'critical' | 'offline' | 'unknown' | string;
-}) {
-  const s = status.toLowerCase();
-
-  if (s === 'healthy') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-        Healthy
-      </span>
-    );
-  }
-
-  if (s === 'warning' || s === 'degraded') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-        Warning
-      </span>
-    );
-  }
-
-  if (s === 'critical' || s === 'failed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
-        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-        Critical
-      </span>
-    );
-  }
-
-  if (s === 'offline' || s === 'unavailable') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-        <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-        Offline
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-      Unknown
-    </span>
-  );
-}
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export default function AdminHealthPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -183,7 +133,7 @@ export default function AdminHealthPage() {
 
             {/* Standardized header status badge */}
             <div className="flex items-center pl-1">
-              <StatusIndicator status={overallStatus === 'healthy' ? 'healthy' : overallStatus === 'degraded' ? 'warning' : 'critical'} />
+              <StatusBadge status={overallStatus === 'healthy' ? 'healthy' : overallStatus === 'degraded' ? 'warning' : 'critical'} />
             </div>
           </div>
 
@@ -499,7 +449,7 @@ export default function AdminHealthPage() {
                   <span className="text-xs text-[var(--text-muted)]">Relational Store</span>
                 </div>
               </div>
-              <StatusIndicator status={subsystems?.database?.status ?? 'healthy'} />
+              <StatusBadge status={subsystems?.database?.status ?? 'healthy'} />
             </div>
 
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
@@ -522,7 +472,7 @@ export default function AdminHealthPage() {
                   <span className="text-xs text-[var(--text-muted)]">Cache &amp; Tokens</span>
                 </div>
               </div>
-              <StatusIndicator status={subsystems?.redis?.status ?? 'healthy'} />
+              <StatusBadge status={subsystems?.redis?.status ?? 'healthy'} />
             </div>
 
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
@@ -545,7 +495,7 @@ export default function AdminHealthPage() {
                   <span className="text-xs text-[var(--text-muted)]">FastAPI v2 Engine</span>
                 </div>
               </div>
-              <StatusIndicator status={subsystems?.api?.status ?? 'healthy'} />
+              <StatusBadge status={subsystems?.api?.status ?? 'healthy'} />
             </div>
 
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
@@ -568,7 +518,7 @@ export default function AdminHealthPage() {
                   <span className="text-xs text-[var(--text-muted)]">Task Dispatchers</span>
                 </div>
               </div>
-              <StatusIndicator status={subsystems?.celery_workers?.status ?? 'healthy'} />
+              <StatusBadge status={subsystems?.celery_workers?.status ?? 'healthy'} />
             </div>
 
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono">
@@ -604,7 +554,7 @@ export default function AdminHealthPage() {
                   <span className="text-xs text-[var(--text-muted)]">Redis Async Pub/Sub</span>
                 </div>
               </div>
-              <StatusIndicator status={wsStats?.diagnostics?.status ?? subsystems?.websocket?.status ?? 'healthy'} />
+              <StatusBadge status={wsStats?.diagnostics?.status ?? subsystems?.websocket?.status ?? 'healthy'} />
             </div>
 
             {/* Quick Metrics Grid */}

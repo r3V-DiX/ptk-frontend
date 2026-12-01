@@ -21,7 +21,7 @@ import {
   PlatformScheduledScanItem,
   PlatformScheduledScanHistoryItem,
 } from '@/features/platform-admin/types';
-import { StatusIndicator } from './StatusIndicator';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export interface ScheduledScanDetailDrawerProps {
   selectedScan: PlatformScheduledScanItem | null;
@@ -92,7 +92,7 @@ export function ScheduledScanDetailDrawer({
                 <h3 className="text-base font-bold text-[var(--text-primary)] m-0">
                   {selectedScan.label || selectedScan.target || `Bulk Schedule (${selectedScan.targets?.length ?? 0} targets)`}
                 </h3>
-                <StatusIndicator status={selectedScan.is_active ? 'active' : 'paused'} />
+                <StatusBadge status={selectedScan.is_active ? 'active' : 'paused'} label={selectedScan.is_active ? 'Fleet Active' : 'Emergency Paused'} />
               </div>
               <p className="text-xs text-[var(--text-muted)] m-0 mt-0.5 font-mono">
                 ID: {selectedScan.id} · Org: {selectedScan.org_id}

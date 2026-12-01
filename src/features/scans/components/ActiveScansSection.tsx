@@ -5,7 +5,8 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ScanProgressCard from '@/components/scans/ScanProgressCard';
-import { StatusPill, CategoryBadge } from './ScanBadges';
+import { CategoryBadge } from './ScanBadges';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { mono } from './scans-shared';
 import type { SingleScan, BulkScan } from './scans-shared';
 
@@ -69,7 +70,7 @@ export default function ActiveScansSection({
                                 </div>
                                 <span style={{ fontSize: 10, color: 'var(--text-faint)', ...mono }}>…{b.id.slice(-10)}</span>
                             </div>
-                            <StatusPill status={b.status} />
+                            <StatusBadge status={b.status} />
                         </div>
 
                         <div style={{ marginBottom: 8 }}>

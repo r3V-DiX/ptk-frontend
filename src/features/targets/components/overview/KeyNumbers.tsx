@@ -44,18 +44,18 @@ export function KeyNumbers({ isGroup, total, outcomes, open, urgent, fixed, fixR
     ];
 
     return (
-        <div className="p-[24px_28px_26px]">
-            <div className="mb-3.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">Key numbers</div>
-            <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
+        <div className="p-[18px_24px_20px]">
+            <div className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">Key numbers</div>
+            <div className="grid grid-cols-2 gap-2.5 [&>*:last-child:nth-child(odd)]:col-span-2">
                 {tiles.map((t, i) => {
                     const style: CssVars = { '--i': i };
                     return (
-                        <div key={t.label} tabIndex={0} title={t.hover} style={style} className="ovw-kt ovw-rv min-w-0 cursor-default rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-[15px_16px] outline-offset-2">
+                        <div key={t.label} tabIndex={0} title={t.hover} style={style} className="ovw-kt ovw-rv min-w-0 cursor-default rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-[11px_14px] outline-offset-2">
                             <div className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">{t.label}</div>
-                            <b className={`mt-[7px] block font-mono text-[30px] font-semibold leading-none tracking-[-0.04em] ${t.tone === 'urgent' ? 'text-[var(--sev-high-text)]' : 'text-[var(--text-primary)]'}`}>
-                                <CountValue value={t.value} suffix={t.suffix} delayMs={300 + i * 80} />
+                            <b className={`mt-1 block font-mono text-[24px] font-semibold leading-none tracking-[-0.04em] ${t.tone === 'urgent' ? 'text-[var(--sev-high-text)]' : 'text-[var(--text-primary)]'}`}>
+                                <CountValue value={t.value} suffix={t.suffix} delayMs={100 + i * 50} durationMs={600} />
                             </b>
-                            <small className="mt-1.5 block truncate text-[12px] leading-snug text-[var(--text-muted)]">{t.note}</small>
+                            <small className="mt-1 block truncate text-[11.5px] leading-snug text-[var(--text-muted)]">{t.note}</small>
                         </div>
                     );
                 })}

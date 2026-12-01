@@ -4,7 +4,8 @@
 // Derives stages from tool list + toolStatuses from useScanPolling.
 
 import React from 'react';
-import { CheckCircle2, XCircle, Clock, Loader, TimerOff } from 'lucide-react';
+import { StatusIcon } from '@/components/ui/status/StatusBadge';
+import { resolveStatus } from '@/components/ui/status/status-map';
 import type { ToolStatus } from '@/features/scans/hooks/use-scan-polling';
 import { getToolDisplayName } from '@/lib/config/tools';
 
@@ -20,64 +21,6 @@ interface Props {
     scanStatus:    string;
     compact?:      boolean;
 }
-
-const STATUS_CFG: Record<ToolStatus, {
-    icon:    React.ReactNode;
-    color:   string;
-    bg:      string;
-    border:  string;
-    label:   string;
-    animate: boolean;
-}> = {
-    running: {
-        icon:    <Loader size={11} />,
-        color:   'var(--accent-primary)',
-        bg:      'var(--accent-subtle)',
-        border:  'var(--accent-border)',
-        label:   'Running',
-        animate: true,
-    },
-    done: {
-        icon:    <CheckCircle2 size={11} />,
-        color:   'var(--status-success)',
-        bg:      'var(--status-success-bg)',
-        border:  'color-mix(in srgb, var(--status-success) 25%, transparent)',
-        label:   'Done',
-        animate: false,
-    },
-    failed: {
-        icon:    <XCircle size={11} />,
-        color:   'var(--sev-critical-text)',
-        bg:      'var(--sev-critical-bg)',
-        border:  'var(--sev-critical-border)',
-        label:   'Failed',
-        animate: false,
-    },
-    timed_out: {
-        icon:    <TimerOff size={11} />,
-        color:   'var(--sev-medium-text)',
-        bg:      'var(--sev-medium-bg)',
-        border:  'var(--sev-medium-border)',
-        label:   'Timed out',
-        animate: false,
-    },
-    pending: {
-        icon:    <Clock size={11} />,
-        color:   'var(--text-muted)',
-        bg:      'var(--bg-elevated)',
-        border:  'var(--border-default)',
-        label:   'Waiting',
-        animate: false,
-    },
-    cancelled: {
-        icon:    <Clock size={11} />,
-        color:   'var(--text-muted)',
-        bg:      'var(--bg-elevated)',
-        border:  'var(--border-default)',
-        label:   'Cancelled',
-        animate: false,
-    },
-};
 
 function normalizeToolStatus(rawStatus: string | undefined): ToolStatus {
     if (!rawStatus) return 'pending';
@@ -155,21 +98,13 @@ export function ScanPipeline({ tools, toolStatuses, currentTool, scanStatus, com
             {/* Stage list */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {stages.map((stage, idx) => {
-                    const cfg = STATUS_CFG[stage.status] ?? STATUS_CFG.pending;
+                    const { kind, label } = resolveStatus(stage.status);
                     const isLast = idx === stages.length - 1;
                     return (
                         <div key={stage.tool} style={{ display: 'flex', gap: compact ? 8 : 10 }}>
                             {/* Connector column */}
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 20, flexShrink: 0 }}>
-                                <div style={{
-                                    width: 20, height: 20, borderRadius: '50%',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    background: cfg.bg, border: `1.5px solid ${cfg.border}`,
-                                    color: cfg.color, flexShrink: 0,
-                                    animation: cfg.animate ? 'ops-spin 0.9s linear infinite' : 'none',
-                                }}>
-                                    {cfg.icon}
-                                </div>
+                                <StatusIcon kind={kind} />
                                 {!isLast && (
                                     <div style={{
                                         width: 1, flex: 1, minHeight: 10,
@@ -191,20 +126,8 @@ export function ScanPipeline({ tools, toolStatuses, currentTool, scanStatus, com
                                     }}>
                                         {getToolDisplayName(stage.tool)}
                                     </span>
-                                    <span style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: 4,
-                                        opacity: stage.status === 'pending' ? 0.6 : 1,
-                                    }}>
-                                        <span style={{
-                                            width: 6, height: 6, borderRadius: '50%',
-                                            background: cfg.color, flexShrink: 0, display: 'inline-block',
-                                        }} />
-                                        <span style={{
-                                            fontSize: 9, fontWeight: 600, textTransform: 'uppercase',
-                                            letterSpacing: '0.05em', color: cfg.color,
-                                        }}>
-                                            {cfg.label}
-                                        </span>
+                                    <span style={{ fontSize: 11, color: 'var(--text-muted)', opacity: stage.status === 'pending' ? 0.6 : 1 }}>
+                                        {label}
                                     </span>
                                 </div>
                             </div>

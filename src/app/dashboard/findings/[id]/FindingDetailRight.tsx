@@ -16,11 +16,12 @@ import {
 } from '@phosphor-icons/react';
 import type { Finding } from '@/lib/types/index';
 import { formatDate } from '@/features/findings/services/findings.service';
-import { STATUS_CFG, cvssColor, cvssLabel } from '@/components/findings/findings-shared';
+import { cvssColor, cvssLabel } from '@/components/findings/findings-shared';
 import { ageLabelVerbose } from '@/lib/utils/time';
 import { MetadataRow } from '@/components/investigation/primitives';
 import FindingAssigneeControl from '@/components/findings/FindingAssigneeControl';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 interface Props {
   finding: Finding;
@@ -64,7 +65,6 @@ const CardHeader = ({ icon, title }: { icon: React.ReactNode; title: string }) =
 export default function FindingDetailRight({ finding, status, onFindingUpdate }: Props) {
   const occ = finding.occurrence_count ?? 1;
   const hasRiskIds = !!(finding.owasp_category || finding.cwe_id || finding.cve_ids?.length || finding.cvss_vector);
-  const stCfg = STATUS_CFG[status as keyof typeof STATUS_CFG];
 
   return (
     <div style={{ position: 'sticky', top: 70, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -214,19 +214,7 @@ export default function FindingDetailRight({ finding, status, onFindingUpdate }:
             <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
               Current Status
             </span>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-sm)',
-                color: stCfg?.color ?? 'var(--text-muted)',
-                background: stCfg?.bg ?? 'var(--bg-elevated)',
-                border: `1px solid ${stCfg?.border ?? 'var(--border-default)'}`,
-              }}
-            >
-              {stCfg?.label ?? status}
-            </span>
+            <StatusBadge status={status} />
           </div>
         </div>
       </div>

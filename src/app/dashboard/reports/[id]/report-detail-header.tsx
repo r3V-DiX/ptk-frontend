@@ -8,6 +8,7 @@ import { ArrowLeft, FileText, Clock, Shield, Share2 } from 'lucide-react';
 import ReportsExportButtons from '../ReportsExportButtons';
 import { fmtDate } from './report-components';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 interface ReportDetailHeaderProps {
   scanId: string;
@@ -33,7 +34,6 @@ export function ReportDetailHeader({
   onShare,
 }: ReportDetailHeaderProps) {
   const router = useRouter();
-  const isCompleted = status?.toLowerCase() === 'completed' || status?.toLowerCase() === 'ready';
 
   return (
     <div className="space-y-4">
@@ -58,20 +58,7 @@ export function ReportDetailHeader({
               <div>
                 <h1 className="text-2xl sm:text-[28px] font-black tracking-tight font-mono text-[var(--text-primary)] m-0 flex items-center gap-3 flex-wrap">
                   <span>{target || 'Target Assessment'}</span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold font-sans border shadow-2xs ${
-                      isCompleted
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                        : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                    }`}
-                  >
-                    <span
-                      className={`size-2 rounded-full ${
-                        isCompleted ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50' : 'bg-rose-400'
-                      }`}
-                    />
-                    <span className="capitalize">{status || 'Ready'}</span>
-                  </span>
+                  <StatusBadge status={status || 'ready'} />
                 </h1>
                 <p className="text-xs font-mono text-[var(--text-muted)] mt-1 m-0">
                   Scan Reference: {scanId}

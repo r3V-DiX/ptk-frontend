@@ -14,6 +14,7 @@ import { useNewFindingIds } from '@/features/scans/hooks/use-new-finding-ids';
 import { cssVars } from '../scan-report-style';
 import type { LiveMode } from '@/features/scans/lib/scan-live';
 import ScanLiveFeedRow from './ScanLiveFeedRow';
+import { StatusBadge, type StatusKind } from '@/components/ui/status/StatusBadge';
 
 /** The feed shows the most severe findings; the full list opens with the results. */
 const MAX_ROWS = 12;
@@ -37,12 +38,12 @@ interface Props {
     onSelectFinding: (finding: Finding) => void;
 }
 
-const PILL: Record<LiveMode, { label: string; className: string }> = {
-    idle: { label: 'Waiting', className: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]' },
-    running: { label: 'Streaming', className: 'bg-[var(--accent-subtle)] text-[var(--accent-primary-text)]' },
-    done: { label: 'All checks finished', className: 'bg-[color-mix(in_srgb,var(--status-success)_11%,var(--bg-card))] text-[var(--status-success)]' },
-    failed: { label: 'Stopped', className: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]' },
-    stopped: { label: 'Cancelled', className: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]' },
+const PILL: Record<LiveMode, { label: string; kind: StatusKind }> = {
+    idle: { label: 'Waiting', kind: 'pending' },
+    running: { label: 'Streaming', kind: 'running' },
+    done: { label: 'All checks finished', kind: 'completed' },
+    failed: { label: 'Stopped', kind: 'failed' },
+    stopped: { label: 'Cancelled', kind: 'cancelled' },
 };
 
 function emptyMessage(mode: LiveMode): string {
@@ -98,10 +99,7 @@ export default function ScanLiveFeed({ findings, findingsLoaded, findingsError, 
                             : 'Everything this scan found.'}
                     </p>
                 </div>
-                <span className={`ml-auto inline-flex items-center gap-1.5 self-center rounded-full px-2.5 py-1 text-xs font-semibold ${pill.className}`}>
-                    <i className={`size-1.5 rounded-full bg-current ${mode === 'running' ? 'sr-pulse-dot' : ''}`} />
-                    {pill.label}
-                </span>
+                <span className="ml-auto self-center"><StatusBadge kind={pill.kind} label={pill.label} /></span>
             </div>
 
             <div className="mb-3.5 flex flex-wrap gap-2" role="group" aria-label="Findings by severity">

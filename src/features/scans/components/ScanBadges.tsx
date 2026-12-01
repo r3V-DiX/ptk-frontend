@@ -2,7 +2,7 @@
 // Small stateless badge/pill components used in scan rows and cards.
 'use client';
 import { useRef, useEffect } from 'react';
-import { mono, isActiveStatus, PRESET_CFG, inferPreset, STATUS_CFG, TABLE_COLS } from './scans-shared';
+import { mono, PRESET_CFG, inferPreset, TABLE_COLS } from './scans-shared';
 import type { ScanCategory } from './scans-shared';
 
 // ── ScanCheckbox ─────────────────────────────────────────────────────────────
@@ -52,43 +52,6 @@ export function ScanCheckbox({
                 ) : null}
             </span>
         </label>
-    );
-}
-
-// ── StatusPill ────────────────────────────────────────────────────────────────
-
-export function StatusPill({ status }: { status: string }) {
-    const cfg    = STATUS_CFG[status] ?? STATUS_CFG.queued;
-    const active = isActiveStatus(status);
-    const label  = status.charAt(0).toUpperCase() + status.slice(1);
-    return (
-        <span style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            padding: '3px 8px', fontSize: 11, fontWeight: 600,
-            color: cfg.color, backgroundColor: cfg.bg,
-            border: `1px solid ${cfg.border}`,
-            borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap',
-        }}>
-            <span style={{
-                position: 'relative',
-                width: 6, height: 6, flexShrink: 0,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-                {active && (
-                    <span style={{
-                        position: 'absolute', inset: 0, borderRadius: '50%',
-                        backgroundColor: cfg.dot,
-                        animation: 'scans-ping 1.2s ease-out infinite',
-                        opacity: 0.5,
-                    }} />
-                )}
-                <span style={{
-                    position: 'relative', width: 6, height: 6, borderRadius: '50%',
-                    backgroundColor: cfg.dot, flexShrink: 0,
-                }} />
-            </span>
-            {label}
-        </span>
     );
 }
 

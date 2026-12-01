@@ -13,6 +13,8 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { StatusIcon } from '@/components/ui/status/StatusBadge';
+import { resolveStatus } from '@/components/ui/status/status-map';
 import { Filter, X, Check, RotateCcw } from 'lucide-react';
 import type { ReportStatus, ReportFormat } from '../types';
 
@@ -41,13 +43,13 @@ export interface ReportFiltersProps {
   activeCount: number;
 }
 
-const STATUS_OPTIONS: { key: ReportStatus | 'all'; label: string; dotColor?: string }[] = [
+const STATUS_OPTIONS: { key: ReportStatus | 'all'; label: string }[] = [
   { key: 'all',     label: 'All Statuses' },
-  { key: 'READY',   label: 'Ready',   dotColor: 'var(--status-success)' },
-  { key: 'RUNNING', label: 'Running', dotColor: 'var(--status-info)' },
-  { key: 'QUEUED',  label: 'Queued',  dotColor: 'var(--text-muted)' },
-  { key: 'FAILED',  label: 'Failed',  dotColor: 'var(--sev-critical-dot)' },
-  { key: 'BLOCKED', label: 'Blocked', dotColor: 'var(--warning-text)' },
+  { key: 'READY',   label: 'Ready' },
+  { key: 'RUNNING', label: 'Running' },
+  { key: 'QUEUED',  label: 'Queued' },
+  { key: 'FAILED',  label: 'Failed' },
+  { key: 'BLOCKED', label: 'Blocked' },
 ];
 
 const FORMAT_OPTIONS: { key: ReportFormat | 'all'; label: string }[] = [
@@ -268,13 +270,7 @@ export function ReportFilters({
                       }`}
                     >
                       <div className="flex items-center gap-1.5 truncate">
-                        {opt.dotColor && (
-                          <span
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: opt.dotColor }}
-                            aria-hidden="true"
-                          />
-                        )}
+                        {opt.key !== 'all' && <StatusIcon kind={resolveStatus(opt.key).kind} />}
                         <span className="truncate">{opt.label}</span>
                       </div>
                       {isSelected && <Check size={12} className="shrink-0 text-[var(--accent-primary)]" />}

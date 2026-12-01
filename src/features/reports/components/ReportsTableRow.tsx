@@ -17,7 +17,7 @@ import { TableRow, TableCell } from '@/components/ui/Table';
 import { relativeTime, formatDateTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
 import { ReportSeverityBreakdown } from './ReportSeverityBreakdown';
-import { ReportStatusBadge } from './ReportStatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { ReportActionsMenu } from './ReportActionsMenu';
 import { REPORT_COLUMN_CLASSES } from './ReportsTable';
 import type { ReportListItem, ReportFormat } from '../types';
@@ -180,7 +180,7 @@ export function ReportsTableRow({
 
       {/* Status */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.status}`}>
-        <ReportStatusBadge status={item.latest_status} />
+        <StatusBadge status={item.latest_status} />
       </TableCell>
 
       {/* Actions */}

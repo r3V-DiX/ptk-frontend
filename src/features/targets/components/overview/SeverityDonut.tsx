@@ -43,8 +43,8 @@ export function SeverityDonut({ counts, onViewFindings }: SeverityDonutProps) {
     const hotCount = hot ? safeCount(counts[hot]) : 0;
 
     return (
-        <div className="p-[24px_28px_26px]">
-            <div className="mb-3.5 flex items-center justify-between gap-2.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">
+        <div className="p-[18px_24px_20px]">
+            <div className="mb-2.5 flex items-center justify-between gap-2.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">
                 Open findings by severity
                 <button
                     type="button"
@@ -57,9 +57,9 @@ export function SeverityDonut({ counts, onViewFindings }: SeverityDonutProps) {
                 </button>
             </div>
 
-            <div className={`flex flex-col items-start gap-6 sm:flex-row sm:items-center ${hot ? 'ovw-dim' : ''}`}>
+            <div className={`flex flex-col items-start gap-5 sm:flex-row sm:items-center ${hot ? 'ovw-dim' : ''}`}>
                 <div
-                    className="relative size-[172px] shrink-0"
+                    className="relative size-[132px] shrink-0"
                     role="img"
                     aria-label={`Open findings by severity: ${total} total. ${SEVERITY_KEYS.map(k => `${safeCount(counts[k])} ${k}`).join(', ')}.`}
                 >
@@ -87,10 +87,10 @@ export function SeverityDonut({ counts, onViewFindings }: SeverityDonutProps) {
                         })}
                     </svg>
                     <div key={hot ?? 'all'} className="ovw-swap pointer-events-none absolute inset-0 grid place-content-center text-center">
-                        <b className="font-mono text-[38px] font-semibold leading-none tracking-[-0.045em] text-[var(--text-primary)]">
-                            {hot ? hotCount : <CountValue value={total} durationMs={1000} />}
+                        <b className="font-mono text-[30px] font-semibold leading-none tracking-[-0.045em] text-[var(--text-primary)]">
+                            {hot ? hotCount : <CountValue value={total} durationMs={600} />}
                         </b>
-                        <small className="mt-1.5 text-[11.5px] font-semibold text-[var(--text-muted)]">
+                        <small className="mt-1 text-[11px] font-semibold text-[var(--text-muted)]">
                             {hotMeta ? `${hotMeta.label} · ${severityPercent(hotCount, total)}%` : 'open findings'}
                         </small>
                     </div>
@@ -108,7 +108,7 @@ export function SeverityDonut({ counts, onViewFindings }: SeverityDonutProps) {
                                 tabIndex={0}
                                 data-hot={hot === key}
                                 aria-label={`${meta.label}: ${count} findings`}
-                                className="ovw-legend-row -mx-2.5 grid grid-cols-[12px_1fr_auto_44px] items-center gap-2.5 rounded-[11px] px-2.5 py-[7px] text-[13.5px] outline-offset-0"
+                                className="ovw-legend-row -mx-2.5 grid grid-cols-[12px_1fr_auto_44px] items-center gap-2.5 rounded-[11px] px-2.5 py-[4px] text-[13px] outline-offset-0"
                                 onMouseEnter={() => enter(key)}
                                 onMouseLeave={leave}
                                 onFocus={() => enter(key)}
@@ -150,7 +150,7 @@ function InsightPanel({ counts, hot, onHold, onLeave, onViewFindings }: {
     const hotCount = hot ? safeCount(counts[hot]) : 0;
 
     let color = 'var(--status-success)';
-    let icon: ReactNode = <Check size={22} aria-hidden="true" />;
+    let icon: ReactNode = <Check size={18} aria-hidden="true" />;
     let title: string;
     let text: string;
     let share = 0;
@@ -166,14 +166,14 @@ function InsightPanel({ counts, hot, onHold, onLeave, onViewFindings }: {
     } else if (idle.kind === 'urgent') {
         color = 'var(--sev-critical-dot)';
         share = idle.percent;
-        icon = <AlertTriangle size={22} aria-hidden="true" />;
+        icon = <AlertTriangle size={18} aria-hidden="true" />;
         title = `${idle.count} high or critical finding${idle.count === 1 ? '' : 's'} to fix first`;
         text = `${idle.percent}% of your ${total} open findings.`;
         action = { label: 'Fix first', severity: idle.fixFirst ?? undefined };
     } else if (idle.kind === 'medium') {
         color = 'var(--sev-medium-dot)';
         share = idle.percent;
-        icon = <AlertTriangle size={22} aria-hidden="true" />;
+        icon = <AlertTriangle size={18} aria-hidden="true" />;
         title = 'No critical or high findings';
         text = `Next: ${idle.count} medium finding${idle.count === 1 ? '' : 's'} to plan.`;
         action = { label: `View ${idle.count}`, severity: 'medium' };
@@ -194,10 +194,10 @@ function InsightPanel({ counts, hot, onHold, onLeave, onViewFindings }: {
             style={style}
             onMouseEnter={onHold}
             onMouseLeave={onLeave}
-            className="ovw-insight ovw-swap mt-4 grid min-h-[86px] grid-cols-[46px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-3.5"
+            className="ovw-insight ovw-swap mt-3 grid min-h-[60px] grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
         >
             <span
-                className="ovw-insight-ic grid size-[46px] place-items-center rounded-[14px]"
+                className="ovw-insight-ic grid size-[38px] place-items-center rounded-[12px]"
                 style={{ color, backgroundColor: 'color-mix(in srgb, var(--ovw-col) 13%, var(--bg-card))' }}
             >
                 {icon}
@@ -205,7 +205,7 @@ function InsightPanel({ counts, hot, onHold, onLeave, onViewFindings }: {
             <div className="min-w-0">
                 <b className="block truncate text-[14.5px] font-semibold tracking-tight text-[var(--text-primary)]" title={title}>{title}</b>
                 <small className="mt-0.5 block truncate text-[12.5px] leading-snug text-[var(--text-muted)]" title={text}>{text}</small>
-                <div className="ovw-share mt-[9px] h-[5px] overflow-hidden rounded-full bg-[var(--border-default)]">
+                <div className="ovw-share mt-[7px] h-1 overflow-hidden rounded-full bg-[var(--border-default)]">
                     <i className="block h-full rounded-full" style={{ width: `${clampPct(share)}%`, backgroundColor: color }} />
                 </div>
             </div>
@@ -213,7 +213,7 @@ function InsightPanel({ counts, hot, onHold, onLeave, onViewFindings }: {
                 <button
                     type="button"
                     onClick={() => onViewFindings(action.severity)}
-                    className="ovw-pill inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-[13px] py-[7px] text-[12.5px] font-semibold text-[var(--text-secondary)] hover:border-[var(--ovw-col)] hover:bg-[var(--ovw-col)] hover:text-white"
+                    className="ovw-pill inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-[6px] text-[12.5px] font-semibold text-[var(--text-secondary)] hover:border-[var(--ovw-col)] hover:bg-[var(--ovw-col)] hover:text-white"
                 >
                     {action.label}
                     <ArrowRight size={13} aria-hidden="true" />

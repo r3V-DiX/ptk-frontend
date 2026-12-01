@@ -7,10 +7,8 @@ import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, Clock, MoreHorizontal, RefreshCw, Trash2, Zap } from 'lucide-react';
 import { useMagnetic } from '@/hooks/use-magnetic';
 import { formatScanDuration, pluralise } from '@/features/scans/lib/scan-metrics';
-import { statusLabel } from '@/lib/utils/scan-status';
-import { isLiveScanStatus } from '@/features/scans/hooks/use-scan-polling';
 import { ScanReportButton } from './ScanReportButton';
-import { STATUS_CFG } from './scans-shared';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export const PRESET_LABELS: Record<string, string> = {
     quick: 'Quick Check', recon: 'Recon', vuln: 'Vulnerability Scan', deep: 'Deep Assessment', custom: 'Custom',
@@ -55,8 +53,6 @@ export default function ScanHeader({
     const isCompleted = currentStatus === 'completed';
     const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
     const canRescan = (isCompleted || isCancelledOrFailed) && Boolean(target);
-    const statusColor = (STATUS_CFG[currentStatus] ?? STATUS_CFG.queued).color;
-    const isLive = isLiveScanStatus(currentStatus);
     const duration = liveElapsed ?? formatScanDuration(durationSeconds);
     const rescanLabel = preset && preset !== 'custom' ? 'Scan again' : 'Re-scan';
 
@@ -97,14 +93,7 @@ export default function ScanHeader({
                         )}
                     </h1>
                     <div className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[var(--text-muted)]">
-                        <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: statusColor }}>
-                            {isCompleted ? (
-                                <Check size={13} strokeWidth={2.4} />
-                            ) : (
-                                <i className={`size-1.5 rounded-full bg-current ${isLive && currentStatus !== 'queued' ? 'sr-pulse-dot' : ''}`} />
-                            )}
-                            <span>{statusLabel(currentStatus)}</span>
-                        </span>
+                        <StatusBadge status={currentStatus} />
                         {preset && (
                             <span className="inline-flex items-center gap-1.5">
                                 <Zap size={13} />

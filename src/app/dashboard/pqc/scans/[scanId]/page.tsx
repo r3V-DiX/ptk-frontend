@@ -22,11 +22,11 @@ import {
   PqcCodeFixDrawer,
   PqcExportButtons,
   PqcLockedPreview,
-  ScanStatusBadge,
   SeverityBadge,
 } from '@/features/pqc/components';
 import type { PqcCodeFixResponse, PqcFinding, PqcFindingDetail, PqcFindingStatus } from '@/features/pqc/types';
 import { extractApiError } from '@/lib/utils/api-error';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export default function PqcScanDetailPage() {
   const { isEntitled, isLoading } = useEntitlement('pqc');
@@ -154,7 +154,7 @@ function PqcScanDetailContent() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <ScanStatusBadge status={scan.status} />
+                <StatusBadge status={scan.status} />
                 <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
                   {scan.source}
                 </h1>

@@ -21,6 +21,7 @@ import { timeAgo } from '@/lib/utils/time';
 import type { ScheduledScan } from './types';
 import { getToolDisplayName } from '@/lib/config/tools';
 import { cn } from '@/lib/cn';
+import { StatusBadge, type StatusKind } from '@/components/ui/status/StatusBadge';
 
 export function formatNextRun(iso: string | null): { label: string; urgent: boolean; isOverdue: boolean; isSoon: boolean } {
   if (!iso) return { label: '—', urgent: false, isOverdue: false, isSoon: false };
@@ -55,8 +56,7 @@ export function statusInfo(scan: ScheduledScan) {
       today: false,
       color: 'var(--brand-primary)',
       label: `In Progress (${pct}%)`,
-      badgeClass: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
-      dotClass: 'bg-indigo-400 shadow-sm shadow-indigo-400/50 animate-pulse',
+      kind: 'running' as StatusKind,
     };
   }
 
@@ -67,8 +67,7 @@ export function statusInfo(scan: ScheduledScan) {
       today: false,
       color: 'var(--text-muted)',
       label: 'Paused',
-      badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]',
-      dotClass: 'bg-amber-500',
+      kind: 'paused' as StatusKind,
     };
   }
 
@@ -79,8 +78,7 @@ export function statusInfo(scan: ScheduledScan) {
       today,
       color: 'var(--danger)',
       label: 'Overdue',
-      badgeClass: 'bg-transparent text-[var(--text-primary)] border-transparent shadow-none font-medium',
-      dotClass: 'bg-amber-500',
+      kind: 'warning' as StatusKind,
     };
   }
 
@@ -91,8 +89,7 @@ export function statusInfo(scan: ScheduledScan) {
       today: true,
       color: 'var(--status-warning)',
       label: 'Due Soon',
-      badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-      dotClass: 'bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse',
+      kind: 'warning' as StatusKind,
     };
   }
 
@@ -103,8 +100,7 @@ export function statusInfo(scan: ScheduledScan) {
       today: true,
       color: 'var(--status-success)',
       label: 'Due Today',
-      badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-      dotClass: 'bg-emerald-400 shadow-sm shadow-emerald-400/50',
+      kind: 'pending' as StatusKind,
     };
   }
 
@@ -114,8 +110,7 @@ export function statusInfo(scan: ScheduledScan) {
     today: false,
     color: 'var(--status-success)',
     label: 'Active',
-    badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    dotClass: 'bg-emerald-400 shadow-sm shadow-emerald-400/50',
+    kind: 'completed' as StatusKind,
   };
 }
 
@@ -142,7 +137,7 @@ export function ScheduledScanRow({
   onTrigger,
 }: ScheduledScanRowProps) {
   const router = useRouter();
-  const { nextLabel, urgent, today, label, badgeClass, dotClass } = statusInfo(scan);
+  const { nextLabel, urgent, today, label, kind } = statusInfo(scan);
   const schedule = scan.cron_description || describeLocal(scan.cron_expression);
 
   const handleRowClick = () => {
@@ -158,10 +153,7 @@ export function ScheduledScanRow({
     >
       {/* Status Pill */}
       <td className="px-6 py-4.5 whitespace-nowrap">
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border shadow-2xs ${badgeClass}`}>
-          <span className={`size-2 rounded-full ${dotClass}`} />
-          <span>{label}</span>
-        </span>
+        <StatusBadge kind={kind} label={label} />
         {scan.active_execution && (
           <div className="mt-1">
             <Link

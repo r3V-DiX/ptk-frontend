@@ -3,7 +3,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { getTool, getToolDisplayName, TOOLS } from '@/lib/config/tools';
 import { timeAgo } from '@/lib/utils/time';
 import { Activity, ArrowUpRight, Timer } from 'lucide-react';

@@ -125,25 +125,6 @@ export function Avatar({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
   );
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  pending:    'var(--text-muted)',
-  processing: 'var(--accent-primary)',
-  completed:  'var(--status-success, #22c55e)',
-  rejected:   'var(--danger)',
-  granted:    'var(--status-success, #22c55e)',
-  withdrawn:  'var(--danger)',
-};
-
-export function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] ?? 'var(--text-muted)';
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 20, fontSize: 10, fontWeight: 600, color, backgroundColor: `${color}15`, border: `1px solid ${color}30`, fontFamily: 'var(--font-sans)', textTransform: 'capitalize' }}>
-      <span style={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: color }} />
-      {status}
-    </span>
-  );
-}
-
 export function DeleteConfirmModal({ onConfirm, onCancel, loading }: {
   onConfirm: () => void; onCancel: () => void; loading: boolean;
 }) {

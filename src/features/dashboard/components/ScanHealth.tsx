@@ -4,6 +4,7 @@
 // (scan_stats) with success rate = completed ÷ (completed + failed).
 
 import { Activity } from 'lucide-react';
+import { StatusIcon } from '@/components/ui/status/StatusBadge';
 import { timeAgo } from '@/lib/utils/time';
 import { DashCard } from './DashCard';
 import { Donut } from './Donut';
@@ -23,9 +24,9 @@ export function ScanHealth({ completed, failed, active, lastScanAt, className }:
   const rate = finished > 0 ? Math.round((completed / finished) * 100) : null;
 
   const rows = [
-    { key: 'completed', label: 'Success', value: completed, color: 'var(--status-success)' },
-    { key: 'failed',    label: 'Failed',  value: failed,    color: 'var(--sev-critical)' },
-    { key: 'active',    label: 'Active',  value: active,    color: 'var(--text-muted)' },
+    { key: 'completed', label: 'Success', value: completed, color: 'var(--status-done)', kind: 'completed' as const },
+    { key: 'failed',    label: 'Failed',  value: failed,    color: 'var(--status-failed)', kind: 'failed' as const },
+    { key: 'active',    label: 'Active',  value: active,    color: 'var(--status-info)', kind: 'running' as const },
   ];
 
   return (
@@ -58,7 +59,7 @@ export function ScanHealth({ completed, failed, active, lastScanAt, className }:
               {rows.map((r, i) => (
                 <div key={r.key} className={i === 0 ? 'min-w-0' : 'min-w-0 border-l border-[var(--border-subtle)] pl-3.5'}>
                   <small className="flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]">
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: r.color }} />
+                    <StatusIcon kind={r.kind} />
                     {r.label}
                   </small>
                   <b className="mt-0.5 block text-xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">

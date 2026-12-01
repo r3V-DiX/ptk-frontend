@@ -9,8 +9,6 @@ import {
   X,
   Trash2,
   FileText,
-  AlertTriangle,
-  CheckCircle2,
   Clock,
   XCircle,
   User,
@@ -24,6 +22,7 @@ import {
   FileCode,
 } from 'lucide-react';
 import type { PlatformPrivacyRequestItem } from '@/features/platform-admin/types';
+import { StatusBadge as SharedStatusBadge } from '@/components/ui/status/StatusBadge';
 
 interface PrivacyDetailModalProps {
   requestItem: PlatformPrivacyRequestItem;
@@ -60,44 +59,11 @@ export function RequestTypeBadge({ type }: { type: string }) {
 
 export function StatusBadge({ status, isOverdue }: { status: string; isOverdue?: boolean }) {
   const s = (status || '').toUpperCase();
-  if (isOverdue && (s === 'PENDING' || s === 'PROCESSING')) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">
-        <AlertTriangle size={12} />
-        OVERDUE ({s})
-      </span>
-    );
-  }
-  if (s === 'COMPLETED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-        <CheckCircle2 size={12} />
-        COMPLETED
-      </span>
-    );
-  }
-  if (s === 'PROCESSING') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
-        <Clock size={12} className="animate-spin" />
-        PROCESSING (45d)
-      </span>
-    );
-  }
-  if (s === 'REJECTED' || s === 'CANCELLED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-gray-500/15 text-gray-400 border border-gray-500/30">
-        <XCircle size={12} />
-        {s}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-      <span className="size-1.5 rounded-full bg-amber-400" />
-      Pending Review
-    </span>
-  );
+  if (isOverdue && (s === 'PENDING' || s === 'PROCESSING')) return <SharedStatusBadge kind="warning" label={`Overdue (${s})`} />;
+  if (s === 'PROCESSING') return <SharedStatusBadge kind="running" label="Processing (45d)" />;
+  if (s === 'REJECTED' || s === 'CANCELLED') return <SharedStatusBadge kind="cancelled" label={s} />;
+  if (s === 'COMPLETED') return <SharedStatusBadge status={s} />;
+  return <SharedStatusBadge kind="pending" label="Pending Review" />;
 }
 
 export function PrivacyDetailModal({

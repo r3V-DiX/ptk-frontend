@@ -28,9 +28,9 @@ import {
   PqcExportButtons,
   PqcLockedPreview,
   PqcTargetForms,
-  ScanStatusBadge,
 } from '@/features/pqc/components';
 import { extractApiError } from '@/lib/utils/api-error';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export default function PqcProjectDetailPage() {
   const { isEntitled, isLoading } = useEntitlement('pqc');
@@ -253,7 +253,7 @@ function PqcProjectDetailContent() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex flex-col gap-1 min-w-0">
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <ScanStatusBadge status={scan.status} />
+                        <StatusBadge status={scan.status} />
                         <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                           {scan.source}
                         </span>

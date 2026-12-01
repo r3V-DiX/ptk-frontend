@@ -68,7 +68,7 @@ describe('status badge', () => {
   ])('%s renders the "%s" label next to a decorative %s icon, with no pill, border or fill', (status, label, kind) => {
     const { container } = render(<RunStatusBadge status={status} />);
     const badge = screen.getByText(label).parentElement as HTMLElement;
-    expect(badge).toHaveClass('aip-status');
+    expect(badge).toHaveClass('ptk-status');
     expect(badge).toHaveAttribute('data-kind', kind);
     expect(badge.className).not.toMatch(/rounded|border|bg-|px-|py-/);
     expect(badge.getAttribute('style')).toBeNull();
@@ -80,24 +80,24 @@ describe('status badge', () => {
 
   it('swaps the icon when the status changes and flags the change for the entrance transition', () => {
     const { container, rerender } = render(<RunStatusBadge status="SURFACE_MAPPING" />);
-    expect(container.querySelector('.aip-status')).not.toHaveAttribute('data-changed');
+    expect(container.querySelector('.ptk-status')).not.toHaveAttribute('data-changed');
     rerender(<RunStatusBadge status="COMPLETED" />);
-    expect(container.querySelector('.aip-status')).toHaveAttribute('data-kind', 'completed');
-    expect(container.querySelector('.aip-status')).toHaveAttribute('data-changed');
+    expect(container.querySelector('.ptk-status')).toHaveAttribute('data-kind', 'completed');
+    expect(container.querySelector('.ptk-status')).toHaveAttribute('data-changed');
   });
 
   it('styles the four statuses exactly, spins running in 1.1s linear, and honours reduced motion', () => {
-    const css = readFileSync('src/features/ai-pentest/ai-pentest.css', 'utf8');
-    expect(css).not.toMatch(/--aip-status-\w+:\s*#/);
+    const css = readFileSync('src/components/ui/status/status-badge.css', 'utf8');
+    expect(css).not.toMatch(/--ptk-status-\w+:\s*#/);
     for (const token of ['--status-done', '--status-failed', '--accent-primary', '--status-cancelled']) expect(css).toContain(`var(${token})`);
-    expect(css).toMatch(/aip-status-spin 1\.1s linear infinite/);
+    expect(css).toMatch(/ptk-status-spin 1\.1s linear infinite/);
     expect(css).toMatch(/gap: 8px/);
     expect(css).toMatch(/translateX\(2px\)/);
     expect(css).toMatch(/cubic-bezier\(\.2, \.8, \.2, 1\)/);
     const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reduced).toMatch(/\.aip-status[^}]*animation: none !important/);
-    expect(reduced).toMatch(/\.aip-status:hover[^{]*\{ transform: none/);
-    expect(reduced).toMatch(/\.aip-stat-row:hover \.aip-stat-ico/);
+    expect(reduced).toMatch(/\.ptk-status[^}]*animation: none !important/);
+    expect(reduced).toMatch(/\.ptk-status:hover[^{]*\{ transform: none/);
+    expect(reduced).toMatch(/\.ptk-status-row:hover \.ptk-status-ico/);
   });
 });
 

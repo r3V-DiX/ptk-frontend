@@ -116,17 +116,3 @@ export function inferPreset(tools: string[]): string | null {
     }
     return best || null;
 }
-
-// ── Status config ─────────────────────────────────────────────────────────────
-
-export const STATUS_CFG: Record<string, { color: string; bg: string; border: string; dot: string }> = {
-    completed:   { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
-    running:     { color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
-    initializing:{ color: 'var(--status-success)',  bg: 'var(--status-success-bg)',  border: 'var(--success-border)',  dot: 'var(--status-success)'  },
-    merging:     { color: '#c084fc',                bg: 'rgba(147, 51, 234, 0.12)',  border: 'rgba(147, 51, 234, 0.3)',dot: '#a855f7'               },
-    queued:      { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-default)',  dot: 'var(--text-muted)'      },
-    cancelling:  { color: 'var(--warn)',             bg: 'var(--warn-dim)',           border: 'var(--warn-border)',     dot: 'var(--warn)'            },
-    failed:      { color: 'var(--status-error)',     bg: 'var(--status-error-bg)',    border: 'var(--danger-border)',   dot: 'var(--status-error)'    },
-    cancelled:   { color: 'var(--text-muted)',       bg: 'var(--bg-hover)',           border: 'var(--border-subtle)',   dot: 'var(--text-muted)'      },
-    timeout:     { color: 'var(--warn)',             bg: 'var(--warn-dim)',           border: 'var(--warn-border)',     dot: 'var(--warn)'            },
-};

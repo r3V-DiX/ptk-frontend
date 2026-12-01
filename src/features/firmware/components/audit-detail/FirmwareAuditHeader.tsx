@@ -19,6 +19,8 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import type { FirmwareAudit, FirmwareAsset } from '../../types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
+import { statusLabel } from '@/lib/utils/scan-status';
 
 interface FirmwareAuditHeaderProps {
   audit: FirmwareAudit | null;
@@ -79,28 +81,13 @@ export function FirmwareAuditHeader({
   const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'completed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-2xs">
-            <span className="size-1.5 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400/80 animate-pulse" />
-            Audit Complete
-          </span>
-        );
+        return <StatusBadge status={status} label="Audit Complete" />;
       case 'extracting':
       case 'analyzing':
       case 'pending':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs">
-            <span className="size-1.5 rounded-full bg-indigo-400 shadow-xs shadow-indigo-400/80 animate-pulse" />
-            <span className="capitalize">{audit?.current_stage || status}...</span>
-          </span>
-        );
+        return <StatusBadge status={status} label={statusLabel(audit?.current_stage || status)} />;
       case 'failed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
-            <span className="size-1.5 rounded-full bg-rose-400 shadow-xs shadow-rose-400/80" />
-            Audit Failed
-          </span>
-        );
+        return <StatusBadge status={status} label="Audit Failed" />;
       default:
         return null;
     }

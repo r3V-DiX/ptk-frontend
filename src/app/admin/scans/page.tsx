@@ -37,82 +37,7 @@ import { useAdminLiveScans } from '@/features/platform-admin/hooks/use-admin-liv
 import type { PlatformScanItem } from '@/features/platform-admin/types';
 import CountUp from '@/components/ui/CountUp';
 import { Wifi, WifiOff } from 'lucide-react';
-
-function StatusIndicator({
-  status,
-}: {
-  status: 'healthy' | 'warning' | 'critical' | 'offline' | 'running' | 'completed' | 'failed' | 'queued' | string;
-}) {
-  const s = (status || '').toLowerCase();
-
-  if (s === 'healthy' || s === 'completed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-        {s === 'completed' ? 'Completed' : 'Healthy'}
-      </span>
-    );
-  }
-
-  if (s === 'running' || s === 'warning' || s === 'degraded') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse" />
-        {s === 'running' ? 'Running' : 'Warning'}
-      </span>
-    );
-  }
-
-  if (s === 'failed' || s === 'critical' || s === 'cancelled' || s === 'aborted') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-        {s === 'failed' ? 'Failed' : s === 'cancelled' ? 'Cancelled' : 'Critical'}
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-      {status ? status.toUpperCase() : 'QUEUED'}
-    </span>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const s = (status || '').toUpperCase();
-  if (s === 'COMPLETED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-2xs">
-        <span className="size-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
-        COMPLETED
-      </span>
-    );
-  }
-  if (s === 'RUNNING') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-1.5 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse" />
-        RUNNING
-      </span>
-    );
-  }
-  if (s === 'FAILED' || s === 'CANCELLED' || s === 'ABORTED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
-        <span className="size-1.5 rounded-full bg-rose-400" />
-        {s}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-      <span className="size-1.5 rounded-full bg-gray-400" />
-      {s || 'QUEUED'}
-    </span>
-  );
-}
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export default function AdminScansPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -220,7 +145,7 @@ export default function AdminScansPage() {
                     </h1>
                   </div>
                   <div>
-                    <StatusIndicator status={runningScans > 0 ? 'running' : 'healthy'} />
+                    <StatusBadge status={runningScans > 0 ? 'running' : 'healthy'} />
                   </div>
                 </div>
               </div>

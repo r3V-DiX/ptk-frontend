@@ -11,57 +11,6 @@ import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
-export function StatusIndicator({
-  status,
-}: {
-  status: 'completed' | 'running' | 'queued' | 'failed' | 'cancelled' | string;
-}) {
-  const s = (status || '').toLowerCase();
-
-  if (s === 'completed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
-        Completed
-      </span>
-    );
-  }
-
-  if (s === 'running') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse" />
-        Running
-      </span>
-    );
-  }
-
-  if (s === 'queued') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-sky-400 shadow-sm shadow-sky-400/50" />
-        Queued
-      </span>
-    );
-  }
-
-  if (s === 'failed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-        Failed
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shadow-2xs">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-      {status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'}
-    </span>
-  );
-}
-
 const EXPORT_FORMATS = [
   { id: 'pdf', hint: 'Print ready' },
   { id: 'html', hint: 'Web page' },

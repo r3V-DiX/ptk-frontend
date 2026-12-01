@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { ScheduledScanV2 as ScheduledScan } from '@/features/scheduled-scans/types';
 import { cn } from '@/lib/cn';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 interface ScheduledScanHeroProps {
   id: string;
@@ -56,22 +57,7 @@ export function ScheduledScanHero({
       <div className="space-y-2 min-w-0 flex-1">
         {/* Status Badges */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium border',
-              scan.is_active
-                ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border-emerald-500/20'
-                : 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/20'
-            )}
-          >
-            <span
-              className={cn(
-                'size-1.5 rounded-full',
-                scan.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
-              )}
-            />
-            {scan.is_active ? 'Active Cadence' : 'Schedule Paused'}
-          </span>
+          <StatusBadge status={scan.is_active ? 'active' : 'paused'} label={scan.is_active ? 'Active Cadence' : 'Schedule Paused'} />
 
           {isBulk ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-medium font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20">

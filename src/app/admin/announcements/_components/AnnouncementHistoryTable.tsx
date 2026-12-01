@@ -8,8 +8,6 @@ import {
   Bell,
   Trash2,
   Eye,
-  CheckCircle2,
-  Clock,
   AlertTriangle,
   ShieldAlert,
   Sparkles,
@@ -20,6 +18,7 @@ import {
   Filter,
 } from 'lucide-react';
 import type { PlatformAnnouncement } from '@/features/platform-admin/types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 interface AnnouncementHistoryTableProps {
   announcements: PlatformAnnouncement[];
@@ -131,24 +130,12 @@ export function AnnouncementHistoryTable({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'SENT':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-            <CheckCircle2 size={11} /> Sent
-          </span>
-        );
+        return <StatusBadge kind="completed" label="Sent" />;
       case 'SENDING':
       case 'QUEUED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20 animate-pulse">
-            <Clock size={11} /> Processing
-          </span>
-        );
+        return <StatusBadge kind="running" label="Processing" />;
       default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-500 border border-red-500/20">
-            <AlertTriangle size={11} /> Failed
-          </span>
-        );
+        return <StatusBadge kind="failed" label="Failed" />;
     }
   };
 

@@ -4,6 +4,7 @@ import React from 'react';
 import { Cpu, RefreshCw, Plus, ShieldCheck } from 'lucide-react';
 
 import type { FirmwareAsset } from '../types';
+import { StatusBadge, type StatusKind } from '@/components/ui/status/StatusBadge';
 
 interface FirmwareHeaderProps {
   onUploadClick: () => void;
@@ -13,8 +14,7 @@ interface FirmwareHeaderProps {
   error?: string | null;
   statusBadge?: {
     label: string;
-    badgeClass: string;
-    dotClass: string;
+    kind: StatusKind;
     title?: string;
   };
 }
@@ -27,14 +27,13 @@ export function FirmwareHeader({
   error,
   statusBadge,
 }: FirmwareHeaderProps) {
-  const resolveStatus = () => {
+  const resolveStatus = (): NonNullable<FirmwareHeaderProps['statusBadge']> => {
     if (statusBadge) return statusBadge;
 
     if (loading) {
       return {
         label: 'Loading...',
-        badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)]',
-        dotClass: 'bg-indigo-500 animate-pulse',
+        kind: 'running',
         title: 'Loading firmware assets...',
       };
     }
@@ -42,8 +41,7 @@ export function FirmwareHeader({
     if (error) {
       return {
         label: 'Unavailable',
-        badgeClass: 'bg-rose-500/10 text-rose-400 border border-rose-500/20',
-        dotClass: 'bg-rose-400 shadow-sm shadow-rose-400/50',
+        kind: 'failed',
         title: error,
       };
     }
@@ -52,8 +50,7 @@ export function FirmwareHeader({
       if (assets.length === 0) {
         return {
           label: 'No Assets',
-          badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-default)]',
-          dotClass: 'bg-[var(--text-muted)]',
+          kind: 'pending',
           title: 'No firmware binary assets registered in the vault',
         };
       }
@@ -64,8 +61,7 @@ export function FirmwareHeader({
       if (unscannedCount === 0) {
         return {
           label: 'Ready',
-          badgeClass: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20',
-          dotClass: 'bg-emerald-500 shadow-sm shadow-emerald-500/50',
+          kind: 'completed',
           title: `${assets.length} firmware ${assets.length === 1 ? 'asset' : 'assets'} analyzed and ready`,
         };
       }
@@ -73,16 +69,14 @@ export function FirmwareHeader({
       if (auditedCount === 0) {
         return {
           label: `${assets.length} Unscanned`,
-          badgeClass: 'bg-amber-500/15 text-amber-400 border border-amber-500/30',
-          dotClass: 'bg-amber-400 shadow-sm shadow-amber-400/50',
+          kind: 'warning',
           title: `${assets.length} firmware ${assets.length === 1 ? 'asset' : 'assets'} awaiting initial audit`,
         };
       }
 
       return {
         label: `${auditedCount}/${assets.length} Audited`,
-        badgeClass: 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30',
-        dotClass: 'bg-indigo-400 shadow-sm shadow-indigo-400/50',
+        kind: 'pending',
         title: `${auditedCount} of ${assets.length} firmware assets audited`,
       };
     }
@@ -90,8 +84,7 @@ export function FirmwareHeader({
     // Default fallback if assets prop is omitted
     return {
       label: 'Ready',
-      badgeClass: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20',
-      dotClass: 'bg-emerald-500 shadow-sm shadow-emerald-500/50',
+      kind: 'completed',
       title: 'Firmware analysis engine ready',
     };
   };
@@ -109,12 +102,8 @@ export function FirmwareHeader({
             Firmware Lab
           </h1>
 
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-2xs ${status.badgeClass}`}
-            title={status.title}
-          >
-            <span className={`size-2 rounded-full ${status.dotClass}`} />
-            {status.label}
+          <span title={status.title}>
+            <StatusBadge kind={status.kind} label={status.label} />
           </span>
         </div>
 

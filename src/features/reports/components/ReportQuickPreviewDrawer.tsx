@@ -4,6 +4,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import {
   X,
   ExternalLink,
@@ -204,9 +205,7 @@ export function ReportQuickPreviewDrawer({
               <Clock size={12} className="text-[var(--text-faint)]" />
               <span>Generated {generatedAt ? relativeTime(generatedAt) : 'recently'}</span>
               <span>•</span>
-              <span className="capitalize text-[var(--text-secondary)] font-medium">
-                {reportItem.latest_status.toLowerCase()}
-              </span>
+              <StatusBadge status={reportItem.latest_status} />
             </div>
           </div>
 

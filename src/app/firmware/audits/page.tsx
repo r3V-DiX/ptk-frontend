@@ -19,6 +19,7 @@ import { logger } from '@/lib/utils/logger';
 import { extractApiError } from '@/lib/utils/api-error';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export default function FirmwareAuditsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
@@ -53,36 +54,6 @@ export default function FirmwareAuditsPage() {
   useEffect(() => {
     fetchAudits();
   }, []);
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-            <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-            Complete
-          </span>
-        );
-      case 'extracting':
-      case 'analyzing':
-      case 'pending':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs">
-            <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/50 animate-pulse" />
-            <span className="capitalize">{status}</span>
-          </span>
-        );
-      case 'failed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
-            <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-            Failed
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
 
   return (
     <div className="flex flex-col gap-8 w-full pb-20">
@@ -219,7 +190,7 @@ export default function FirmwareAuditsPage() {
                         </td>
 
                         <td className="py-3.5 px-5">
-                          {getStatusBadge(a.status)}
+                          <StatusBadge status={a.status} />
                         </td>
 
                         <td className="py-3.5 px-5">

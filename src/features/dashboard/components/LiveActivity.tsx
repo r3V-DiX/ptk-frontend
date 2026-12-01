@@ -6,6 +6,8 @@
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { DashCard } from './DashCard';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
+import { resolveStatus } from '@/components/ui/status/status-map';
 import { MoreLink, EmptyState } from './DashBits';
 import { stagger } from './dashboard-motion';
 import { timeAgo } from '@/lib/utils/time';
@@ -32,17 +34,6 @@ function groupConsecutiveByTarget(scans: RecentScanItem[]): GroupedScan[] {
   return groups;
 }
 
-const STATUS: Record<string, { label: string; color: string }> = {
-  completed:    { label: 'Completed',    color: 'var(--status-success)' },
-  running:      { label: 'Running',      color: 'var(--accent-primary)' },
-  initializing: { label: 'Initializing', color: 'var(--accent-primary)' },
-  queued:       { label: 'Queued',       color: 'var(--text-muted)' },
-  cancelling:   { label: 'Cancelling',   color: 'var(--sev-medium)' },
-  cancelled:    { label: 'Cancelled',    color: 'var(--text-muted)' },
-  failed:       { label: 'Failed',       color: 'var(--sev-critical)' },
-  timeout:      { label: 'Timeout',      color: 'var(--sev-critical)' },
-};
-
 function fmtDuration(seconds: number | null): string | null {
   if (seconds == null || seconds <= 0) return null;
   if (seconds < 60) return `${Math.round(seconds)}s`;
@@ -55,7 +46,7 @@ const MAX_EVENTS = 5;
 const MAX_TOOLS = 2;
 
 function Event({ scan, count, index }: { scan: RecentScanItem; count: number; index: number }) {
-  const cfg = STATUS[(scan.status || '').toLowerCase()] ?? STATUS.queued;
+  const { kind } = resolveStatus(scan.status);
   const live = scan.status === 'running' || scan.status === 'initializing';
   const duration = fmtDuration(scan.duration_seconds);
   const tools = scan.tools_used ?? [];
@@ -70,8 +61,8 @@ function Event({ scan, count, index }: { scan: RecentScanItem; count: number; in
         {/* Node on the timeline rail */}
         <span
           aria-hidden="true"
-          className="absolute left-[1px] top-[15px] size-[11px] rounded-full border-2 bg-[var(--bg-card)]"
-          style={{ borderColor: cfg.color, color: cfg.color }}
+          className="ptk-status-tone absolute left-[1px] top-[15px] size-[11px] rounded-full border-2 border-current bg-[var(--bg-card)]"
+          data-kind={kind}
         >
           {live && <i className="db-tl-ping" />}
         </span>
@@ -81,10 +72,7 @@ function Event({ scan, count, index }: { scan: RecentScanItem; count: number; in
             {scan.target}
             {count > 1 && <span className="ml-1.5 font-sans text-[11px] font-medium text-[var(--text-muted)]">· {count} scans</span>}
           </b>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium" style={{ color: cfg.color }}>
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-            {cfg.label}
-          </span>
+          <span className="shrink-0"><StatusBadge status={scan.status} /></span>
         </div>
 
         <small className="block truncate text-[11.5px] text-[var(--text-muted)]">

@@ -5,24 +5,28 @@
 import React from 'react';
 import { useCountUp } from '@/hooks/use-count-up';
 import { pluralise } from '@/features/scans/lib/scan-metrics';
+import { StatusIcon, type StatusKind } from '@/components/ui/status/StatusBadge';
 import type { BulkCounts } from './bulk-scan-model';
 
 interface CellProps {
   label: string;
   value: number;
   sub: string;
+  /** Status this cell counts; shows the shared status icon before the label. */
+  kind?: StatusKind;
   /** Colour applied when the value is above zero; muted otherwise. */
   tone?: string;
   /** The scan is in progress and this figure is moving: show a live dot, a gliding line and a pulse on change. */
   live?: boolean;
 }
 
-function Cell({ label, value, sub, tone, live = false }: CellProps) {
+function Cell({ label, value, sub, kind, tone, live = false }: CellProps) {
   const shown = useCountUp(value, 900, 200);
   const lit = tone && value > 0;
   return (
     <div className="bs-ov-cell relative grid min-w-0 content-start gap-0.5 overflow-hidden bg-[var(--bg-card)] px-5 py-4" data-live={live}>
       <small className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+        {kind && <StatusIcon kind={kind} />}
         {label}
         {live && <i className="bs-live-dot relative size-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden />}
       </small>
@@ -62,10 +66,11 @@ export function BulkScanOverview({ counts, issues, occurrences, childrenLoaded, 
         value={counts.total}
         sub={childrenLoaded < counts.total ? `${childrenLoaded} loaded` : counts.total === 1 ? '1 host' : `${counts.total} hosts`}
       />
-      <Cell label="Completed" value={counts.done} live={live && counts.running > 0} tone="var(--status-success)" sub={`${counts.finished} of ${counts.total} finished`} />
-      <Cell label="Running" value={counts.running} live={live && counts.running > 0} tone="var(--accent-primary)" sub={counts.running ? `${counts.running} scanning now` : 'Idle'} />
+      <Cell label="Completed" kind="completed" value={counts.done} live={live && counts.running > 0} tone="var(--status-success)" sub={`${counts.finished} of ${counts.total} finished`} />
+      <Cell label="Running" kind="running" value={counts.running} live={live && counts.running > 0} tone="var(--accent-primary)" sub={counts.running ? `${counts.running} scanning now` : 'Idle'} />
       <Cell
         label="Failed"
+        kind="failed"
         value={counts.failed}
         tone="var(--status-error)"
         sub={counts.failed ? `${pluralise(counts.failed, 'target')} had errors` : 'No errors'}

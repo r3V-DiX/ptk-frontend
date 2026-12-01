@@ -14,7 +14,7 @@ import {
   ToolStatus,
 } from '@/features/scans/hooks/use-scan-polling';
 import { getToolDisplayName } from '@/lib/config/tools';
-import ScanStatusBadge from './ScanStatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import ActionConfirmModal from '../ui/ActionConfirmModal';
 
 const mono: React.CSSProperties = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" };
@@ -26,55 +26,10 @@ interface Props {
   onDeleted?: (scanId: string) => void;
 }
 
-const TOOL_STATUS_STYLES: Record<ToolStatus, { bg: string; color: string; border: string }> = {
-  done:      { bg: 'var(--status-success-bg)', color: 'var(--status-success)',    border: 'color-mix(in srgb, var(--status-success) 20%, transparent)' },
-  running:   { bg: 'var(--accent-subtle)',     color: 'var(--accent-primary)',    border: 'var(--accent-border)' },
-  pending:   { bg: 'var(--bg-elevated)',       color: 'var(--text-muted)',        border: 'var(--border-default)' },
-  failed:    { bg: 'var(--sev-critical-bg)',   color: 'var(--sev-critical-text)', border: 'var(--sev-critical-border)' },
-  timed_out: { bg: 'var(--sev-medium-bg)',     color: 'var(--sev-medium-text)',   border: 'var(--sev-medium-border)' },
-  cancelled: { bg: 'var(--bg-elevated)',       color: 'var(--text-muted)',        border: 'var(--border-default)' },
-};
-
 function ToolStatusPill({ tool, status }: { tool: string; status: ToolStatus }) {
-  // Fall back to the 'pending' style for any status value the backend sends
-  // that isn't in TOOL_STATUS_STYLES (e.g. a future/new status word) instead
-  // of crashing the page — this pill is not worth taking down the whole
-  // scans dashboard over.
-  const s = TOOL_STATUS_STYLES[status] ?? TOOL_STATUS_STYLES.pending;
   return (
-    <span
-      title={status === 'timed_out' ? 'Tool timed out — partial results may be available' : undefined}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 5,
-        padding: '3px 8px', borderRadius: 'var(--radius-sm)',
-        fontSize: 11, fontWeight: status === 'running' ? 600 : 500,
-        backgroundColor: s.bg, color: s.color,
-        border: `1px solid ${s.border}`,
-        fontFamily: 'var(--font-sans)',
-      }}
-    >
-      {status === 'done' && (
-        <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: s.color, flexShrink: 0 }} />
-      )}
-      {status === 'running' && (
-        <span style={{ position: 'relative', display: 'inline-flex', width: 6, height: 6, flexShrink: 0 }}>
-          <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', backgroundColor: s.color, animation: 'spcard-ping 1s ease-out infinite', opacity: 0.5 }} />
-          <span style={{ position: 'relative', width: 6, height: 6, borderRadius: '50%', backgroundColor: s.color, display: 'block' }} />
-        </span>
-      )}
-      {status === 'failed' && (
-        <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ flexShrink: 0 }}>
-          <path d="M1.5 1.5l5 5M6.5 1.5l-5 5" stroke={s.color} strokeWidth="1.3" strokeLinecap="round" />
-        </svg>
-      )}
-      {status === 'timed_out' && (
-        <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style={{ flexShrink: 0 }}>
-          <circle cx="4" cy="4" r="3" stroke={s.color} strokeWidth="1.2" />
-          <path d="M4 2v2.5l1.2 1.2" stroke={s.color} strokeWidth="1.2" strokeLinecap="round" />
-          <path d="M6.5 6.5L7 7" stroke={s.color} strokeWidth="1.2" strokeLinecap="round" />
-        </svg>
-      )}
-      {getToolDisplayName(tool)}
+    <span title={status === 'timed_out' ? 'Tool timed out — partial results may be available' : undefined}>
+      <StatusBadge status={status} label={getToolDisplayName(tool)} />
     </span>
   );
 }
@@ -205,7 +160,7 @@ export default function ScanProgressCard({ scanId, initialStatus, onComplete, on
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
-          <ScanStatusBadge status={currentStatus} />
+          <StatusBadge status={currentStatus} />
 
           {/* Force Cancel button if stuck in cancelling */}
           {isCancelling && (
