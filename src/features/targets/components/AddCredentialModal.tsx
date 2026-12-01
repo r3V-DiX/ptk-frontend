@@ -12,6 +12,14 @@ import {
 import { ptkClient } from '@/lib/api/client';
 import { CredentialGuide, GUIDE_ICONS as G, type GuideContent } from './CredentialGuide';
 import './add-role-credential.css';
+import {
+  BUILTIN_ROLE_PRIVILEGE,
+  PRIVILEGE_LEVEL_OPTIONS,
+  normalizeRoleName,
+  privilegeLevelLabel,
+  validateRoleName,
+  type PrivilegeLevel,
+} from '../lib/role-privilege';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -23,6 +31,8 @@ export interface AddCredentialPayload {
   payload: Record<string, unknown>;
   probe_path?: string;
   is_baseline_role: boolean;
+  /** Only sent for custom roles; built-in roles keep their fixed mapping on the backend. */
+  privilege_level?: PrivilegeLevel;
 }
 
 export interface Props {
@@ -171,6 +181,8 @@ export function AddCredentialModal({
   // Role selection state
   const [roleIndex, setRoleIndex] = useState(0); // 0..3 builtin, 4 custom
   const [customRole, setCustomRole] = useState('');
+  const [customLevel, setCustomLevel] = useState<PrivilegeLevel | null>(null);
+  const [customTouched, setCustomTouched] = useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [roleHi, setRoleHi] = useState(-1);
 
@@ -270,8 +282,16 @@ export function AddCredentialModal({
     if (roleIndex < BUILTIN_ROLES.length) {
       return BUILTIN_ROLES[roleIndex].id;
     }
-    return customRole.trim();
+    return normalizeRoleName(customRole);
   }, [roleIndex, customRole]);
+
+  const isCustomRole = roleIndex >= BUILTIN_ROLES.length;
+
+  // Custom role name rules (shared with the backend): format, length, reserved names.
+  const customRoleError = useMemo(
+    () => (isCustomRole ? validateRoleName(customRole) : null),
+    [isCustomRole, customRole],
+  );
 
   // Duplicate role check
   const isDuplicateRole = useMemo(() => {
@@ -316,6 +336,8 @@ export function AddCredentialModal({
   // Validation
   const isValid = useMemo(() => {
     if (!effectiveRoleName || isDuplicateRole) return false;
+    // Custom roles need a valid name and an explicitly selected privilege level.
+    if (isCustomRole && (customRoleError !== null || customLevel === null)) return false;
     if (authType === 'bearer') {
       if (!cleanedBearer || cleanedBearer.length < 8) return false;
       if (jwtStatus?.state === 'expired') return false;
@@ -331,7 +353,7 @@ export function AddCredentialModal({
       return basicUser.trim().length > 0 && basicPass.length > 0;
     }
     return false;
-  }, [effectiveRoleName, isDuplicateRole, authType, cleanedBearer, jwtStatus, cookieJar, headers, basicUser, basicPass]);
+  }, [effectiveRoleName, isDuplicateRole, isCustomRole, customRoleError, customLevel, authType, cleanedBearer, jwtStatus, cookieJar, headers, basicUser, basicPass]);
 
   // Close helper
   const handleClose = useCallback(() => {
@@ -588,11 +610,12 @@ export function AddCredentialModal({
     setSaving(true);
     try {
       await onSave({
-        role_name: effectiveRoleName.toLowerCase(),
+        role_name: effectiveRoleName,
         auth_type: authType,
         payload,
         probe_path: probePath.trim() || undefined,
         is_baseline_role: isBaseline,
+        ...(isCustomRole && customLevel ? { privilege_level: customLevel } : {}),
       });
 
       // Show "Saved ✓" feedback before closing
@@ -742,13 +765,43 @@ export function AddCredentialModal({
                     type="text"
                     placeholder="Enter custom role name (e.g. billing_admin)"
                     value={customRole}
-                    onChange={(e) => setCustomRole(e.target.value)}
+                    onChange={(e) => { setCustomRole(e.target.value); setCustomTouched(true); }}
+                    onBlur={() => setCustomTouched(true)}
+                    tabIndex={isCustomRole ? 0 : -1}
+                    maxLength={64}
                     spellCheck={false}
                     autoComplete="off"
                     aria-label="Custom role name"
+                    aria-invalid={isCustomRole && customTouched && customRoleError !== null}
+                    aria-describedby={isCustomRole && customTouched && customRoleError ? 'arc-role-err' : undefined}
                   />
+                  {isCustomRole && customTouched && customRoleError && (
+                    <small id="arc-role-err" role="alert" className="arc-priv-err">{customRoleError}</small>
+                  )}
+                  <div className="arc-priv" role="radiogroup" aria-label="Privilege level" aria-required="true">
+                    <span className="arc-priv-ttl">Privilege level <em>required</em></span>
+                    {PRIVILEGE_LEVEL_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={customLevel === opt.id}
+                        className={`arc-priv-opt ${customLevel === opt.id ? 'arc-sel' : ''}`}
+                        disabled={!isCustomRole}
+                        onClick={() => setCustomLevel(opt.id)}
+                      >
+                        <b>{opt.label}</b>
+                        <span>{opt.description}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
+              {!isCustomRole && (
+                <p className="arc-priv-fixed">
+                  Privilege level: <b>{privilegeLevelLabel(BUILTIN_ROLE_PRIVILEGE[effectiveRoleName])}</b> (fixed for built-in roles)
+                </p>
+              )}
             </section>
 
             {/* 2. Authentication Tabs */}

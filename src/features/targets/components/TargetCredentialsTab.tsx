@@ -26,6 +26,7 @@ import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
 import { AddCredentialModal, type AddCredentialPayload } from './AddCredentialModal';
+import { privilegeBadgeText, isPrivilegeLevel, type PrivilegeLevel, type PrivilegeSource } from '../lib/role-privilege';
 import { EditCredentialModal } from './EditCredentialModal';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
@@ -43,11 +44,22 @@ export interface TargetCredential {
     auth_type: string;
     is_baseline_role: boolean;
     is_active: boolean;
+    /** Expected access level. Absent on responses from older backends. */
+    privilege_level?: PrivilegeLevel;
+    privilege_source?: PrivilegeSource;
     last_validated_at: string | null;
     validation_status: 'valid' | 'expired' | 'failed' | 'untested' | 'inconclusive' | 'unreachable';
     validation_error: string | null;
     created_at: string | null;
     credentials: Record<string, unknown>;
+}
+
+/** Elevated by trusted level; legacy credentials keep the previous name-based styling. */
+function isElevatedCredential(c: Pick<TargetCredential, 'role_name' | 'privilege_level' | 'privilege_source'>): boolean {
+    if (c.privilege_source && c.privilege_source !== 'legacy' && isPrivilegeLevel(c.privilege_level)) {
+        return c.privilege_level === 'elevated';
+    }
+    return c.role_name === 'admin';
 }
 
 export interface TargetCredentialsTabProps {
@@ -112,6 +124,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
             payload:          data.payload,
             probe_path:       data.probe_path,
             is_baseline_role: data.is_baseline_role,
+            ...(data.privilege_level ? { privilege_level: data.privilege_level } : {}),
         });
         setIsAddModalOpen(false);
         await fetchCredentials();
@@ -306,17 +319,23 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                         <div style={{
                                             width: 28, height: 28, borderRadius: '50%',
-                                            backgroundColor: c.role_name === 'admin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                                            backgroundColor: isElevatedCredential(c) ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            color: c.role_name === 'admin' ? '#ef4444' : '#3b82f6',
+                                            color: isElevatedCredential(c) ? '#ef4444' : '#3b82f6',
                                             flexShrink: 0,
                                         }}>
-                                            {c.role_name === 'admin' ? <Lock style={{ width: 14, height: 14 }} /> : <User style={{ width: 14, height: 14 }} />}
+                                            {isElevatedCredential(c) ? <Lock style={{ width: 14, height: 14 }} /> : <User style={{ width: 14, height: 14 }} />}
                                         </div>
                                         <div>
                                             <div style={{ fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
                                                 {c.role_name}
                                             </div>
+                                            <span
+                                                data-testid="credential-privilege"
+                                                style={{ display: 'block', fontSize: 10, fontWeight: 500, color: 'var(--text-muted)', marginTop: 1 }}
+                                            >
+                                                {privilegeBadgeText(c.privilege_level, c.privilege_source)}
+                                            </span>
                                             {c.is_baseline_role && (
                                                 <span style={{
                                                     fontSize: 9,

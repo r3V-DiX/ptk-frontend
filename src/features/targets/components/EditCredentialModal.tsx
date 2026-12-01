@@ -9,9 +9,20 @@ import {
   AlertTriangle, CheckCircle2, Info, Search, Eye,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import './edit-credential-modal.css';
 import { ptkClient } from '@/lib/api/client';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { TargetCredential } from './TargetCredentialsTab';
+import {
+  BUILTIN_ROLE_PRIVILEGE,
+  PRIVILEGE_LEVEL_OPTIONS,
+  isBuiltinRole,
+  isPrivilegeLevel,
+  normalizeRoleName,
+  privilegeLevelLabel,
+  validateRoleName,
+  type PrivilegeLevel,
+} from '../lib/role-privilege';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -56,6 +67,16 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
   const [newSecret,   setNewSecret]   = useState('');
   const [probePath,   setProbePath]   = useState(existingProbe);
   const [isBaseline,  setIsBaseline]  = useState(credential.is_baseline_role);
+  // Built-in credentials have no editable level; null forces an explicit choice if the role is
+  // renamed to a custom name. Legacy credentials show their stored value but only send a level
+  // once the user changes it (so merely opening and saving never converts a legacy credential).
+  const isLegacy = credential.privilege_source === 'legacy' || !credential.privilege_source;
+  const [level, setLevel] = useState<PrivilegeLevel | null>(
+    credential.privilege_source === 'builtin' || !isPrivilegeLevel(credential.privilege_level)
+      ? null
+      : credential.privilege_level,
+  );
+  const [levelTouched, setLevelTouched] = useState(false);
   const [saving,      setSaving]      = useState(false);
   const [error,       setError]       = useState('');
   const [discovering, setDiscovering] = useState(false);
@@ -74,6 +95,14 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
   // JWT expiry for new token (if pasted)
   const jwtExpiry  = authType === 'bearer' && newSecret ? decodeJwtExpiry(newSecret) : null;
   const jwtExpired = jwtExpiry !== null && jwtExpiry < new Date();
+
+  const normalizedRole = normalizeRoleName(roleName);
+  const roleIsBuiltin = isBuiltinRole(roleName);
+  const roleChanged = roleName.trim() !== credential.role_name;
+  // An unchanged stored name is never re-validated (legacy names predate the naming rules).
+  const roleError = roleChanged ? validateRoleName(roleName) : null;
+  const levelMissing = !roleIsBuiltin && level === null;
+  const invalid = roleError !== null || levelMissing;
 
   const handleDiscover = async () => {
     setDiscovering(true); setDiscoverOk(false); setDiscoverErr(null);
@@ -102,11 +131,16 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
   const handleSave = async () => {
     setError(''); setSaving(true);
     try {
+      if (invalid) { setSaving(false); return; }
       const body: Record<string, unknown> = {
-        role_name:        roleName.trim().toLowerCase(),
+        role_name:        roleChanged ? normalizedRole : credential.role_name,
         probe_path:       probePath.trim() || null,
         is_baseline_role: isBaseline,
       };
+      // Built-in roles keep their fixed mapping; legacy credentials only send a level once edited.
+      if (!roleIsBuiltin && level !== null && (!isLegacy || levelTouched || roleChanged)) {
+        body.privilege_level = level;
+      }
 
       // Only include payload if user pasted a new secret
       if (newSecret.trim()) {
@@ -180,10 +214,10 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
         </div>
 
         {/* Body */}
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0 }}>
+        <div className="ecm-body" style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0 }}>
 
           {/* Left — form */}
-          <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="ecm-form" style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
             {/* Role name */}
             <div>
@@ -196,7 +230,40 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
                   </button>
                 ))}
               </div>
-              <input type="text" value={roleName} onChange={e => setRoleName(e.target.value)} style={inp} />
+              <input type="text" value={roleName} onChange={e => setRoleName(e.target.value)} maxLength={64}
+                aria-invalid={roleError !== null} style={inp} />
+              {roleError && (
+                <div role="alert" style={{ marginTop: 5, fontSize: 11, color: 'var(--sev-high-text)' }}>{roleError}</div>
+              )}
+            </div>
+
+            {/* Privilege level */}
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+                Privilege Level{!roleIsBuiltin && <span style={{ fontWeight: 400, textTransform: 'none', marginLeft: 6 }}>(required)</span>}
+              </label>
+              {roleIsBuiltin ? (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <b>{privilegeLevelLabel(BUILTIN_ROLE_PRIVILEGE[normalizedRole])}</b> — fixed for built-in roles
+                </div>
+              ) : (
+                <>
+                  <div role="radiogroup" aria-label="Privilege level" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {PRIVILEGE_LEVEL_OPTIONS.map(opt => (
+                      <button key={opt.id} type="button" role="radio" aria-checked={level === opt.id}
+                        onClick={() => { setLevel(opt.id); setLevelTouched(true); }}
+                        title={opt.description}
+                        style={{ padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontSize: 12, cursor: 'pointer', border: `1px solid ${level === opt.id ? 'var(--accent-primary)' : 'var(--border-default)'}`, background: level === opt.id ? 'var(--accent-primary-muted)' : 'var(--bg-elevated)', color: level === opt.id ? 'var(--accent-primary)' : 'var(--text-secondary)', fontWeight: level === opt.id ? 600 : 500 }}>
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 5, fontSize: 11, color: 'var(--text-muted)' }}>
+                    {level ? PRIVILEGE_LEVEL_OPTIONS.find(o => o.id === level)?.description : 'Select the access this account is expected to have.'}
+                    {isLegacy && !levelTouched && ' Legacy role: the engine still infers privilege from the role name until you set a level.'}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Secret rotation */}
@@ -262,7 +329,7 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
           </div>
 
           {/* Right — context panel */}
-          <div style={{ flex: 1, minWidth: 0, borderLeft: '1px solid var(--border-default)', background: 'var(--bg-elevated)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
+          <div className="ecm-side" style={{ flex: 1, minWidth: 0, borderLeft: '1px solid var(--border-default)', background: 'var(--bg-elevated)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Info size={12} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
               <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Editing credential</span>
@@ -320,8 +387,8 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
             style={{ padding: '7px 16px', fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', background: 'transparent', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', flexShrink: 0 }}>
             Cancel
           </button>
-          <button type="button" onClick={handleSave} disabled={saving || jwtExpired}
-            style={{ padding: '7px 20px', fontSize: 12, fontWeight: 700, color: '#fff', background: saving || jwtExpired ? 'var(--bg-elevated)' : 'var(--accent-primary)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: saving || jwtExpired ? 'not-allowed' : 'pointer', opacity: saving || jwtExpired ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <button type="button" onClick={handleSave} disabled={saving || jwtExpired || invalid}
+            style={{ padding: '7px 20px', fontSize: 12, fontWeight: 700, color: '#fff', background: saving || jwtExpired || invalid ? 'var(--bg-elevated)' : 'var(--accent-primary)', border: 'none', borderRadius: 'var(--radius-sm)', cursor: saving || jwtExpired || invalid ? 'not-allowed' : 'pointer', opacity: saving || jwtExpired || invalid ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             {saving && <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />}
             {saving ? 'Saving…' : 'Save Changes'}
           </button>
