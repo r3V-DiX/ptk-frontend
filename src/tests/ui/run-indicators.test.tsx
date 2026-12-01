@@ -8,27 +8,30 @@ const ago = (s: number) => NOW - s * 1000;
 
 describe('LiveIndicator', () => {
   it('says "Live" with the age only when data refreshed within 15s', () => {
-    render(<LiveIndicator lastRefreshedAt={ago(4)} now={NOW} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Live');
-    expect(screen.getByRole('status')).toHaveTextContent('Updated 4s ago');
+    const { container } = render(<LiveIndicator lastRefreshedAt={ago(4)} now={NOW} />);
+    expect(container).toHaveTextContent('Live');
+    expect(container).toHaveTextContent('Updated 4s ago');
+    // The ticking age is not announced; only the state is.
+    expect(screen.getByRole('status')).toHaveTextContent(/^Live$/);
   });
 
   it('drops "Live" between 15s and 30s and keeps showing the age', () => {
-    render(<LiveIndicator lastRefreshedAt={ago(20)} now={NOW} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Updated 20s ago');
-    expect(screen.getByRole('status')).not.toHaveTextContent('Live');
+    const { container } = render(<LiveIndicator lastRefreshedAt={ago(20)} now={NOW} />);
+    expect(container).toHaveTextContent('Updated 20s ago');
+    expect(container).not.toHaveTextContent('Live');
   });
 
   it('shows an amber "Reconnecting…" when the last refresh is older than 30s', () => {
-    render(<LiveIndicator lastRefreshedAt={ago(45)} now={NOW} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Reconnecting…');
-    expect(screen.getByRole('status')).toHaveTextContent('Updated 45s ago');
-    expect(screen.getByRole('status').className).toContain('--sev-medium');
+    const { container } = render(<LiveIndicator lastRefreshedAt={ago(45)} now={NOW} />);
+    expect(container).toHaveTextContent('Reconnecting…');
+    expect(container).toHaveTextContent('Updated 45s ago');
+    expect(container.firstElementChild?.className).toContain('--sev-medium');
   });
 
   it('shows "Connecting…" before the first refresh, never "Live"', () => {
-    render(<LiveIndicator lastRefreshedAt={null} now={NOW} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Connecting…');
+    const { container } = render(<LiveIndicator lastRefreshedAt={null} now={NOW} />);
+    expect(container).toHaveTextContent('Connecting…');
+    expect(container).not.toHaveTextContent('Live');
   });
 });
 

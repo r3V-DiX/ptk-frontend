@@ -88,7 +88,8 @@ describe('status badge', () => {
 
   it('styles the four statuses exactly, spins running in 1.1s linear, and honours reduced motion', () => {
     const css = readFileSync('src/features/ai-pentest/ai-pentest.css', 'utf8');
-    for (const hex of ['#15803D', '#DC2626', '#2563EB', '#667085']) expect(css).toContain(hex);
+    expect(css).not.toMatch(/--aip-status-\w+:\s*#/);
+    for (const token of ['--status-done', '--status-failed', '--accent-primary', '--status-cancelled']) expect(css).toContain(`var(${token})`);
     expect(css).toMatch(/aip-status-spin 1\.1s linear infinite/);
     expect(css).toMatch(/gap: 8px/);
     expect(css).toMatch(/translateX\(2px\)/);

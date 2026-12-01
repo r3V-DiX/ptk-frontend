@@ -10,7 +10,7 @@ const service = vi.hoisted(() => ({ cancelRun: vi.fn(), deleteRun: vi.fn(), rete
 vi.mock('@/contexts/toast-context', () => ({ useToast: () => toast }));
 vi.mock('@/features/ai-pentest/services/ai-pentest.service', () => ({ aiPentestService: service }));
 
-import { RunBanner } from '@/features/ai-pentest/components/run/RunBanner';
+import { RunResult } from '@/features/ai-pentest/components/run/RunResult';
 import { OverviewTab } from '@/features/ai-pentest/components/run/OverviewTab';
 import { FindingsTab } from '@/features/ai-pentest/components/run/FindingsTab';
 import { SurfaceTab } from '@/features/ai-pentest/components/run/SurfaceTab';
@@ -34,26 +34,33 @@ beforeEach(() => {
 
 describe('run banners and the grade rule', () => {
   it('FAILED shows the real error message, partial results and no grade', () => {
-    render(<RunBanner run={makeRun({ status: 'FAILED', error_message: 'Target did not respond: connection timed out.' })} partialCount={2} testsExecuted={3} endpointsMapped={4} />);
+    render(<RunResult run={makeRun({ status: 'FAILED', error_message: 'Target did not respond: connection timed out.' })} findingsCount={2} testsExecuted={3} endpointsMapped={4} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Target did not respond: connection timed out.');
     expect(screen.getByRole('alert')).toHaveTextContent('2 partial results');
     expect(screen.getByRole('alert')).toHaveTextContent('No security grade');
   });
 
   it('CANCELLED shows a neutral "Stopped by you" note', () => {
-    render(<RunBanner run={makeRun({ status: 'CANCELLED' })} partialCount={0} testsExecuted={3} endpointsMapped={4} />);
+    render(<RunResult run={makeRun({ status: 'CANCELLED' })} findingsCount={0} testsExecuted={3} endpointsMapped={4} />);
     expect(screen.getByRole('status')).toHaveTextContent('Stopped by you');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('renders nothing for active and completed runs', () => {
-    const { container, rerender } = render(<RunBanner run={makeRun()} partialCount={0} testsExecuted={3} endpointsMapped={4} />);
-    expect(container).toBeEmptyDOMElement();
-    rerender(<RunBanner run={makeRun({ status: 'COMPLETED' })} partialCount={0} testsExecuted={3} endpointsMapped={4} />);
-    expect(container).toBeEmptyDOMElement();
+  it('COMPLETED with tests shows the duration and counts, not a warning', () => {
+    render(<RunResult run={makeRun({ status: 'COMPLETED', completed_at: '2026-01-01T10:12:40Z' })} findingsCount={2} testsExecuted={3} endpointsMapped={4} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Completed in 12m 40s');
+    expect(screen.getByRole('status')).toHaveTextContent('3 tests run · 4 endpoints mapped · 2 findings');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  const tabProps = { host: 'api.example.com', findings: [], onOpenFinding: vi.fn(), onShowAll: vi.fn(), onExport: vi.fn() };
+  it('COMPLETED that tested nothing says so, with the counts', () => {
+    render(<RunResult run={makeRun({ status: 'COMPLETED' })} findingsCount={0} testsExecuted={0} endpointsMapped={4} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing was tested');
+    expect(screen.getByRole('alert')).toHaveTextContent('Tests run0');
+    expect(screen.getByRole('alert')).toHaveTextContent('Endpoints mapped4');
+  });
+
+  const tabProps = { host: 'api.example.com', findings: [], logs: [], coverage: null, onOpenFinding: vi.fn(), onShowAll: vi.fn(), onShowActivity: vi.fn(), onExport: vi.fn() };
 
   it.each(['FAILED', 'CANCELLED', 'ATTACK_PLANNING', 'PENDING'] as const)('Overview shows no grade or report for a %s run', (status) => {
     render(<OverviewTab run={makeRun({ status })} grade={null} {...tabProps} />);
@@ -146,11 +153,11 @@ describe('attack surface and activity', () => {
     expect(screen.getByText('No endpoints yet')).toBeInTheDocument();
   });
 
-  it('activity is an aria-live log that appends and renders text only', () => {
+  it('activity is a log that appends and renders text only, without chatty live announcements', () => {
     const log = (id: string, message: string) => ({ id, agent_run_id: 'r', timestamp: '2026-01-01T10:00:00Z', phase: 'p', log_type: 'thought' as const, message });
     const { rerender } = render(<ActivityTab logs={[log('1', 'first')]} isLive />);
     const region = screen.getByRole('log', { name: 'Agent activity' });
-    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveAttribute('aria-live', 'off');
     rerender(<ActivityTab logs={[log('1', 'first'), log('2', '<b>second</b>')]} isLive />);
     expect(screen.getByText('<b>second</b>')).toBeInTheDocument();
     expect(region.querySelector('b')).toBeNull();
@@ -208,7 +215,7 @@ describe('live card', () => {
     const onStop = vi.fn();
     const log = { id: 'l1', agent_run_id: 'r', timestamp: '2026-01-01T10:00:00Z', phase: 'p', log_type: 'observation' as const, message: 'HTTP 401 <b>x</b>' };
     render(<LiveRunCard run={makeRun()} host="api.example.com" latestLog={log} now={NOW} onStop={onStop} />);
-    expect(screen.getByRole('status', { name: 'Latest agent activity' })).toHaveTextContent('HTTP 401 <b>x</b>');
+    expect(screen.getByRole('group', { name: 'Latest agent activity' })).toHaveTextContent('HTTP 401 <b>x</b>');
     await userEvent.setup().click(screen.getByRole('button', { name: /stop/i }));
     expect(onStop).toHaveBeenCalled();
   });

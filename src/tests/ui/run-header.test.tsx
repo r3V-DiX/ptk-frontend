@@ -10,8 +10,7 @@ import { RunHeader } from '@/features/ai-pentest/components/run/RunHeader';
 import { OverviewTab } from '@/features/ai-pentest/components/run/OverviewTab';
 import { RunPageState } from '@/features/ai-pentest/components/RunPageState';
 
-const NOW = Date.parse('2026-01-01T12:00:00Z');
-const handlers = { onStop: vi.fn(), onRunAgain: vi.fn(), onExport: vi.fn(), onDelete: vi.fn(), onSteer: vi.fn(), onAsk: vi.fn() };
+const handlers = { stopping: false, onStop: vi.fn(), onRunAgain: vi.fn(), onExport: vi.fn(), onDelete: vi.fn(), onSteer: vi.fn(), onAsk: vi.fn() };
 const done = makeRun({ status: 'COMPLETED', progress_percent: 100, started_at: '2026-01-01T10:00:00', completed_at: '2026-01-01T10:12:40Z' });
 
 beforeEach(() => {
@@ -20,29 +19,23 @@ beforeEach(() => {
 });
 
 describe('run page header', () => {
-  it('shows back link, host with status badge and the finished actions, without id or "Read-only"', () => {
-    const { container } = render(<RunHeader run={done} host="api.example.com" now={NOW} {...handlers} />);
-    expect(screen.getByRole('link', { name: /AI Pentest/ })).toHaveAttribute('href', '/dashboard/ai-pentest');
+  it('shows the back arrow, host with status badge, the short run id and the finished actions', () => {
+    render(<RunHeader run={done} host="api.example.com" {...handlers} />);
+    expect(screen.getByRole('link', { name: 'Back to AI Pentest' })).toHaveAttribute('href', '/dashboard/ai-pentest');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('api.example.com');
     expect(screen.getByText('Completed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Copy run ID arun_92f3b1c07d4e5a68/ })).toHaveTextContent('#92f3b1c0');
     for (const name of ['Ask agent', 'Run again', 'Export']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Steer' })).not.toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/#92f3b1c0|arun_|Read-only|Mode/);
   });
 
-  it('shows the true duration from UTC timestamps, not the time-zone offset', () => {
-    render(<RunHeader run={done} host="api.example.com" now={NOW} {...handlers} />);
-    expect(screen.getByText(/Duration/)).toHaveTextContent('Duration 12m 40s');
+  it('does not repeat Started or the duration: those live in the KPI strip', () => {
+    const { container } = render(<RunHeader run={done} host="api.example.com" {...handlers} />);
+    expect(container.textContent).not.toMatch(/Started|Duration|Elapsed/);
   });
 
-  it('omits the duration of a finished run without a finish time', () => {
-    render(<RunHeader run={makeRun({ status: 'FAILED', completed_at: null })} host="api.example.com" now={NOW} {...handlers} />);
-    expect(screen.queryByText(/Duration/)).not.toBeInTheDocument();
-  });
-
-  it('an active run offers Ask agent, Steer and Stop, and shows elapsed time', async () => {
-    render(<RunHeader run={makeRun({ started_at: '2026-01-01T11:50:00' })} host="api.example.com" now={NOW} {...handlers} />);
-    expect(screen.getByText(/Elapsed/)).toHaveTextContent('Elapsed 10:00');
+  it('an active run offers Ask agent, Steer and Stop', async () => {
+    render(<RunHeader run={makeRun({ started_at: '2026-01-01T11:50:00' })} host="api.example.com" {...handlers} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Steer' }));
     await user.click(screen.getByRole('button', { name: 'Stop' }));
@@ -53,22 +46,33 @@ describe('run page header', () => {
     expect(screen.queryByRole('button', { name: 'Run again' })).not.toBeInTheDocument();
   });
 
+  it('after Stop is confirmed it reads "Stopping…", is disabled and shows a Stopping badge until the run ends', () => {
+    const { rerender } = render(<RunHeader run={makeRun()} host="h" {...handlers} stopping />);
+    const stop = screen.getByRole('button', { name: 'Stopping…' });
+    expect(stop).toBeDisabled();
+    expect(stop).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText('Stopping')).toBeInTheDocument();
+    rerender(<RunHeader run={makeRun({ status: 'CANCELLED' })} host="h" {...handlers} stopping={false} />);
+    expect(screen.queryByRole('button', { name: /Stopping/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run again' })).toBeInTheDocument();
+  });
+
   it('only mentions the mode when changes are allowed', () => {
-    const { rerender } = render(<RunHeader run={done} host="h" now={NOW} {...handlers} />);
+    const { rerender } = render(<RunHeader run={done} host="h" {...handlers} />);
     expect(screen.queryByText('Changes allowed')).not.toBeInTheDocument();
-    rerender(<RunHeader run={{ ...done, options: { mode: 'allow_state_changes' } }} host="h" now={NOW} {...handlers} />);
+    rerender(<RunHeader run={{ ...done, options: { mode: 'allow_state_changes' } }} host="h" {...handlers} />);
     expect(screen.getByText('Changes allowed')).toBeInTheDocument();
   });
 
   it('Run again calls back', async () => {
-    render(<RunHeader run={done} host="api.example.com" now={NOW} {...handlers} />);
+    render(<RunHeader run={done} host="api.example.com" {...handlers} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Run again' }));
     expect(handlers.onRunAgain).toHaveBeenCalled();
   });
 });
 
 describe('run id label', () => {
-  const tabProps = { host: 'api.example.com', findings: [], grade: null, onOpenFinding: vi.fn(), onShowAll: vi.fn(), onExport: vi.fn() };
+  const tabProps = { host: 'api.example.com', findings: [], logs: [], coverage: null, grade: null, onOpenFinding: vi.fn(), onShowAll: vi.fn(), onShowActivity: vi.fn(), onExport: vi.fn() };
 
   it('shows the full id in a copyable label in the Overview tab and copies it', async () => {
     const user = userEvent.setup();
