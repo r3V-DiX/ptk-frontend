@@ -20,6 +20,7 @@ import {
   validateRoleName,
   type PrivilegeLevel,
 } from '../lib/role-privilege';
+import { otpError, sanitizeOtp, OTP_MAX_LENGTH } from '../lib/static-otp';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -116,6 +117,7 @@ const GUIDES: Record<AuthType, GuideContent> = {
     steps: [
       'Enter the username and password for this role.',
       'They are sent as a Base64 Authorization header on every request.',
+      'If the site asks for a one-time code at login, add the fixed test OTP. It is stored encrypted and never shown again.',
     ],
     flow: [{ label: 'Username', icon: G.User }, { label: 'Encoded', icon: G.Lock }],
     tip: 'Use a dedicated test account, not a real user’s login. For form-based logins, use Cookie or Bearer instead.',
@@ -202,6 +204,11 @@ export function AddCredentialModal({
   const [basicUser, setBasicUser] = useState('');
   const [basicPass, setBasicPass] = useState('');
   const [maskBasicPass, setMaskBasicPass] = useState(true);
+  const [basicOtp, setBasicOtp] = useState('');
+  const [maskBasicOtp, setMaskBasicOtp] = useState(true);
+  const basicOtpError = otpError(basicOtp);
+  // Exactly {username, password}; `otp` is added only when filled.
+  const basicPayload = { username: basicUser.trim(), password: basicPass, ...(basicOtp ? { otp: basicOtp } : {}) };
 
   // Guide accordion
   const [guideOpen, setGuideOpen] = useState(false);
@@ -350,10 +357,10 @@ export function AddCredentialModal({
       return headers.some((h) => h.key.trim().length > 0 && h.value.trim().length > 0);
     }
     if (authType === 'basic') {
-      return basicUser.trim().length > 0 && basicPass.length > 0;
+      return basicUser.trim().length > 0 && basicPass.length > 0 && basicOtpError === null;
     }
     return false;
-  }, [effectiveRoleName, isDuplicateRole, isCustomRole, customRoleError, customLevel, authType, cleanedBearer, jwtStatus, cookieJar, headers, basicUser, basicPass]);
+  }, [effectiveRoleName, isDuplicateRole, isCustomRole, customRoleError, customLevel, authType, cleanedBearer, jwtStatus, cookieJar, headers, basicUser, basicPass, basicOtpError]);
 
   // Close helper
   const handleClose = useCallback(() => {
@@ -518,7 +525,7 @@ export function AddCredentialModal({
       );
       payload = { headers: activeHeaders };
     } else if (authType === 'basic' && basicUser.trim()) {
-      payload = { username: basicUser.trim(), password: basicPass };
+      payload = basicPayload;
     }
 
     const startTs = Date.now();
@@ -601,10 +608,7 @@ export function AddCredentialModal({
         headers: Object.fromEntries(validHeaders.map((h) => [h.key.trim(), h.value.trim()])),
       };
     } else if (authType === 'basic') {
-      payload = {
-        username: basicUser.trim(),
-        password: basicPass,
-      };
+      payload = basicPayload;
     }
 
     setSaving(true);
@@ -955,16 +959,21 @@ export function AddCredentialModal({
                   <span>Credentials</span>
                 </div>
                 <div className="arc-two">
-                  <input
-                    className="arc-field"
-                    type="text"
-                    placeholder="Username"
-                    value={basicUser}
-                    onChange={(e) => setBasicUser(e.target.value)}
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                  <div className="arc-wrap">
+                  <div>
+                    <div className="arc-lbl"><span>Login ID</span></div>
+                    <input
+                      className="arc-field"
+                      type="text"
+                      placeholder="Username"
+                      value={basicUser}
+                      onChange={(e) => setBasicUser(e.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div>
+                    <div className="arc-lbl"><span>Password</span></div>
+                    <div className="arc-wrap">
                     <input
                       className="arc-field"
                       type={maskBasicPass ? 'password' : 'text'}
@@ -983,8 +992,45 @@ export function AddCredentialModal({
                     >
                       {maskBasicPass ? <Eye size={17} /> : <EyeOff size={17} />}
                     </button>
+                    </div>
                   </div>
                 </div>
+                <div className="arc-lbl arc-otp-lbl">
+                  <span>Static OTP</span>
+                  <small>Optional</small>
+                </div>
+                <div className="arc-wrap">
+                  <input
+                    className="arc-field"
+                    type={maskBasicOtp ? 'password' : 'text'}
+                    inputMode="numeric"
+                    placeholder="123456"
+                    value={basicOtp}
+                    onChange={(e) => setBasicOtp(sanitizeOtp(e.target.value))}
+                    maxLength={OTP_MAX_LENGTH}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="Static OTP"
+                    aria-invalid={basicOtpError !== null}
+                    aria-describedby="arc-otp-help"
+                    style={{ paddingRight: 40 }}
+                  />
+                  <button
+                    className="arc-eye"
+                    type="button"
+                    onClick={() => setMaskBasicOtp((m) => !m)}
+                    aria-label={maskBasicOtp ? 'Show OTP' : 'Hide OTP'}
+                    title={maskBasicOtp ? 'Show OTP' : 'Hide OTP'}
+                  >
+                    {maskBasicOtp ? <Eye size={17} /> : <EyeOff size={17} />}
+                  </button>
+                </div>
+                {basicOtpError ? (
+                  <small role="alert" className="arc-priv-err">{basicOtpError}</small>
+                ) : null}
+                <small id="arc-otp-help" className="arc-otp-help">
+                  Optional. A fixed OTP the site accepts for testing. Leave empty if the site has no OTP.
+                </small>
               </div>
 
               {/* Collapsible "Where do I find this?" Guide */}

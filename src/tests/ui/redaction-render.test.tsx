@@ -82,6 +82,15 @@ describe('secrets are hidden in rendered evidence', () => {
     expect(page()).toContain('"status": 200');
   });
 
+  it('activity: one-time codes in the message and details are hidden (what PDF print renders)', async () => {
+    const log = { id: 'l3', agent_run_id: 'r', timestamp: '2026-01-01T00:00:00', phase: 'EXECUTING', log_type: 'action', message: 'posted {"otp":"SECRETOTP1","user":"alice"} to /login', payload: { credentials: { otp: 'SECRETOTP2', username: 'alice' }, totp: 'SECRETOTP3', has_otp: true } };
+    render(<ActivityEntry log={log as never} fresh={false} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: /details/i }));
+    for (const s of ['SECRETOTP1', 'SECRETOTP2', 'SECRETOTP3']) expect(page(), `${s} leaked`).not.toContain(s);
+    expect(page()).toContain('to /login');
+    expect(page()).toContain('"has_otp": true');
+  });
+
   it('overview live row', () => {
     const log = { id: 'l2', agent_run_id: 'r', timestamp: '2026-01-01T00:00:00', phase: 'X', log_type: 'observation', message: 'GET /api/orders?access_token=SECRETQUERY returned 200' };
     render(<LiveActivityRow log={log as never} fresh={false} />);

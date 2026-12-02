@@ -64,6 +64,13 @@ describe('run page header', () => {
     expect(screen.getByText('Changes allowed')).toBeInTheDocument();
   });
 
+  it('links to a new assessment for the same target', () => {
+    render(<RunHeader run={done} host="api.example.com" {...handlers} />);
+    const link = screen.getByRole('link', { name: 'New assessment' });
+    expect(link.getAttribute('href')).toContain('/dashboard/ai-pentest/new?');
+    expect(link.getAttribute('href')).toContain(`target=${done.target_id}`);
+  });
+
   it('Run again calls back', async () => {
     render(<RunHeader run={done} host="api.example.com" {...handlers} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Run again' }));

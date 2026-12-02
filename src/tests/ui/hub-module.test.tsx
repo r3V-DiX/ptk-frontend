@@ -117,7 +117,7 @@ describe('AI Pentest hub page', () => {
   it('clicking a status in the overview filters the list below', async () => {
     renderModule();
     await userEvent.setup().click(screen.getByRole('button', { name: /^Failed/ }));
-    expect(screen.getByText(/Showing/).textContent).toBe('Showing 1 of 2 assessments');
+    expect(screen.getByText(/Showing/).textContent).toBe('Showing 0 of 1 domain'); // the domain's latest run is Completed
     expect(screen.getByRole('combobox', { name: 'Filter by status' })).toHaveValue('failed');
   });
 

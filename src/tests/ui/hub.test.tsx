@@ -11,9 +11,10 @@ const service = vi.hoisted(() => ({ getFindings: vi.fn() }));
 vi.mock('@/features/ai-pentest/services/ai-pentest.service', () => ({ aiPentestService: service }));
 
 import { RunStatusBadge } from '@/features/ai-pentest/components/ui/RunStatusBadge';
-import { RunCards, RunRows } from '@/features/ai-pentest/components/RunList';
+import { RunRows } from '@/features/ai-pentest/components/RunList';
 import { AssessmentOverview } from '@/features/ai-pentest/components/AssessmentOverview';
 import { QuickStartBar } from '@/features/ai-pentest/components/QuickStartBar';
+import { DomainCards } from '@/features/ai-pentest/components/DomainCards';
 import { AssessmentInventory } from '@/features/ai-pentest/components/AssessmentInventory';
 import { NewAssessmentButton } from '@/features/ai-pentest/components/NewAssessmentButton';
 import { EmptyFirstRun } from '@/features/ai-pentest/components/EmptyFirstRun';
@@ -34,20 +35,6 @@ const CANCELLED = makeRun({ id: 'arun_dddddddddddddddd', status: 'CANCELLED', pr
 const RUNNING = makeRun({ id: 'arun_eeeeeeeeeeeeeeee', status: 'ATTACK_PLANNING', progress_percent: 54, current_phase: 'Executing Mutations', findings_count: 0, started_at: '2026-01-01T11:50:00', completed_at: null });
 const ALL = [COMPLETED, CLEAN, FAILED, CANCELLED, RUNNING];
 
-// This test environment has no usable localStorage, so each test installs an in-memory one.
-function installStorage(overrides: Partial<Storage> = {}) {
-  const data = new Map<string, string>();
-  const storage = {
-    getItem: (k: string) => data.get(k) ?? null,
-    setItem: (k: string, v: string) => void data.set(k, v),
-    removeItem: (k: string) => void data.delete(k),
-    clear: () => data.clear(),
-    ...overrides,
-  };
-  Object.defineProperty(window, 'localStorage', { value: storage, configurable: true });
-  return storage;
-}
-
 function renderWithQuery(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
@@ -55,7 +42,6 @@ function renderWithQuery(ui: ReactElement) {
 
 beforeEach(() => {
   setReducedMotion(true);
-  installStorage();
   vi.clearAllMocks();
   service.getFindings.mockImplementation(async (id: string) =>
     id === COMPLETED.id ? [{ severity: 'high' }, { severity: 'high' }, { severity: 'low' }] : [{ severity: 'critical' }, { severity: 'medium' }]);
@@ -161,26 +147,23 @@ describe('run rows', () => {
   });
 });
 
-describe('run cards', () => {
-  it('mirror a Targets card: host, badge, started, findings and an Open button, as one link', () => {
-    renderWithQuery(<RunCards runs={[COMPLETED]} targets={TARGETS} now={NOW} stagger={false} />);
-    const card = screen.getByRole('link', { name: 'Open assessment on api.example.com, Completed' });
-    expect(within(card).getByText('api.example.com')).toHaveClass('font-mono');
-    expect(within(card).getByText('Completed')).toBeInTheDocument();
-    expect(within(card).getByText('5d ago')).toBeInTheDocument();
-    expect(within(card).getByText('3 findings')).toBeInTheDocument();
-    expect(within(card).getByText('Open')).toBeInTheDocument();
+describe('domain cards', () => {
+  it('is one link per domain to its latest run, with host, status and run facts', () => {
+    const { container } = renderWithQuery(<DomainCards runs={[CLEAN, COMPLETED]} targets={TARGETS} stagger={false} />);
+    const card = screen.getByRole('link', { name: 'Open latest assessment on shop.example.com, Completed' });
+    expect(card).toHaveAttribute('href', '/dashboard/ai-pentest/arun_bbbbbbbbbbbbbbbb');
+    expect(within(card).getByText('shop.example.com')).toHaveClass('font-mono');
+    expect(within(card).getByText('Endpoints')).toBeInTheDocument();
+    expect(within(card).getByText('Open latest')).toBeInTheDocument();
+    expect(container.querySelectorAll('a')).toHaveLength(2);
   });
 
-  it('staggers at most ten items by 35ms and none after the first interaction', () => {
-    const many = Array.from({ length: 14 }, (_, i) => makeRun({ id: `arun_${String(i).padStart(16, '0')}`, status: 'COMPLETED', findings_count: 0, completed_at: '2026-01-01T10:05:00Z' }));
-    const { rerender, container } = renderWithQuery(<RunCards runs={many} targets={TARGETS} now={NOW} stagger />);
+  it('staggers at most ten cards by 35ms and none after the first interaction', () => {
+    const many = Array.from({ length: 14 }, (_, i) => makeRun({ id: `arun_${String(i).padStart(16, '0')}`, status: 'COMPLETED', application_domain: `h${i}.example.com`, target_id: `x${i}` }));
+    const { rerender, container } = renderWithQuery(<DomainCards runs={many} targets={[]} stagger />);
     const delays = [...container.querySelectorAll('a')].map((a) => (a as HTMLElement).style.getPropertyValue('--ptk-delay'));
-    expect(delays[0]).toBe('0ms');
-    expect(delays[1]).toBe('35ms');
-    expect(delays[10]).toBe('350ms');
-    expect(delays[13]).toBe('350ms');
-    rerender(<QueryClientProvider client={new QueryClient()}><RunCards runs={many} targets={TARGETS} now={NOW} stagger={false} /></QueryClientProvider>);
+    expect([delays[0], delays[1], delays[10], delays[13]]).toEqual(['0ms', '35ms', '350ms', '350ms']);
+    rerender(<QueryClientProvider client={new QueryClient()}><DomainCards runs={many} targets={[]} stagger={false} /></QueryClientProvider>);
     expect([...container.querySelectorAll('a')].some((a) => a.classList.contains('ptk-rise'))).toBe(false);
   });
 });
@@ -285,35 +268,45 @@ describe('quick start', () => {
 describe('all assessments card', () => {
   function Harness({ runs = ALL, onStart = vi.fn() }: { runs?: typeof ALL; onStart?: (id: string) => void }) {
     const [filters, setFilters] = useState<RunFilters>(NO_RUN_FILTERS);
-    return <AssessmentInventory runs={runs} targets={TARGETS} now={NOW} filters={filters} onFiltersChange={setFilters} refreshing={false} onRefresh={vi.fn()} onStart={onStart} />;
+    return <AssessmentInventory runs={runs} targets={TARGETS} filters={filters} onFiltersChange={setFilters} refreshing={false} onRefresh={vi.fn()} onStart={onStart} />;
   }
   const setup = (props: Parameters<typeof Harness>[0] = {}) => renderWithQuery(<Harness {...props} />);
 
-  it('shows the title, count badge and "Showing X of Y assessments"', () => {
+  it('shows one card per domain, each linking to its latest run, and the domain count', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'All assessments' })).toBeInTheDocument();
-    expect(screen.getByText(/Showing/).textContent).toBe('Showing 5 of 5 assessments');
+    expect(screen.getByText(/Showing/).textContent).toBe('Showing 2 of 2 domains');
+    const links = screen.getAllByRole('link', { name: /^Open latest assessment/ }).map((l) => l.getAttribute('href'));
+    expect(links).toEqual(['/dashboard/ai-pentest/arun_eeeeeeeeeeeeeeee', '/dashboard/ai-pentest/arun_bbbbbbbbbbbbbbbb']);
+  });
+
+  it('shows the latest run facts on each card, but no run history', () => {
+    setup();
+    const cards = screen.getAllByRole('link', { name: /^Open latest assessment/ });
+    const text = cards.map((l) => l.textContent).join(' ');
+    expect(text).toMatch(/Findings?/);
+    expect(text).not.toMatch(/\bago\b/);
   });
 
   it('searches by host only', async () => {
     const user = userEvent.setup();
     setup();
     await user.type(screen.getByRole('textbox', { name: 'Search assessments by host' }), 'shop');
-    expect(screen.getByText(/Showing/).textContent).toBe('Showing 2 of 5 assessments');
+    expect(screen.getByText(/Showing/).textContent).toBe('Showing 1 of 2 domains');
     await user.clear(screen.getByRole('textbox', { name: 'Search assessments by host' }));
     await user.type(screen.getByRole('textbox', { name: 'Search assessments by host' }), 'failed');
-    expect(screen.getByText('No assessments match your filters')).toBeInTheDocument();
+    expect(screen.getByText('No domains match your filters')).toBeInTheDocument();
   });
 
-  it('filters by status and by target, and clears everything from the empty state', async () => {
+  it('filters a domain by the status of its latest run, and by target, and clears everything', async () => {
     const user = userEvent.setup();
     setup();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'failed');
-    expect(screen.getByText(/Showing/).textContent).toBe('Showing 1 of 5 assessments');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by target' }), 't1');
-    expect(screen.getByText('No assessments match your filters')).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'running');
+    expect(screen.getByText(/Showing/).textContent).toBe('Showing 1 of 2 domains');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by target' }), 't2');
+    expect(screen.getByText('No domains match your filters')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear all filters' }));
-    expect(screen.getByText(/Showing/).textContent).toBe('Showing 5 of 5 assessments');
+    expect(screen.getByText(/Showing/).textContent).toBe('Showing 2 of 2 domains');
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
 
@@ -321,28 +314,6 @@ describe('all assessments card', () => {
     setup();
     const options = within(screen.getByRole('combobox', { name: 'Filter by target' })).getAllByRole('option').map((o) => o.textContent);
     expect(options).toEqual(['All targets', 'api.example.com', 'shop.example.com']);
-  });
-
-  it('switches between list and cards, remembers the choice, and restores it on the next visit', async () => {
-    const user = userEvent.setup();
-    const { unmount } = setup();
-    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Status', { selector: 'span' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Card view' }));
-    expect(screen.queryByText('Status', { selector: 'span' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
-    expect(window.localStorage.getItem('ptk:ai-pentest:view')).toBe('grid');
-    unmount();
-    setup();
-    expect(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('survives unavailable storage', async () => {
-    const blocked = () => { throw new Error('blocked'); };
-    installStorage({ getItem: blocked, setItem: blocked });
-    setup();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Card view' }));
-    expect(screen.getByRole('button', { name: 'Card view' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('Start opens the dialog flow with the picked target', async () => {

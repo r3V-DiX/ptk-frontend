@@ -37,6 +37,14 @@ describe('API time: naive timestamps are UTC', () => {
     expect(parseApiTime(null)).toBeNull();
   });
 
+  it('reads Postgres-style short offsets ("+00", "+05:30") as the same instant, not as invalid or local time', () => {
+    const utc = Date.parse('2026-01-01T09:48:00Z');
+    expect(parseApiTime('2026-01-01 09:48:00+00')).toBe(utc);
+    expect(parseApiTime('2026-01-01T15:18:00+05:30')).toBe(utc);
+    expect(parseApiTime('2026-01-01T04:48:00-05')).toBe(utc);
+    expect(formatClockTime('2026-01-01 09:48:00+00')).toBe(formatClockTime('2026-01-01T09:48:00Z'));
+  });
+
   it('elapsed and duration agree whether a timestamp carries a zone or not (no 5h30m skew)', () => {
     const run = { started_at: '2026-01-01T09:48:00', completed_at: '2026-01-01T09:58:30Z' };
     expect(runDurationSeconds(run)).toBe(630);

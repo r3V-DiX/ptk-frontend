@@ -209,6 +209,77 @@ describe('AddCredentialModal UI & Interactions', () => {
     });
   });
 
+  describe('Basic static OTP', () => {
+    const fillBasic = () => {
+      fireEvent.click(screen.getByRole('tab', { name: /Basic/i }));
+      fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'admin_user' } });
+      fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'SecretPassword!1' } });
+    };
+    const otpInput = () => screen.getByLabelText('Static OTP') as HTMLInputElement;
+    const saveBtn = () => screen.getByRole('button', { name: /Save Credential/i });
+
+    it('shows the optional OTP field with its helper text', () => {
+      render(<AddCredentialModal {...defaultProps} existingRoles={[]} />);
+      fillBasic();
+      expect(otpInput().type).toBe('password');
+      expect(otpInput().getAttribute('inputmode')).toBe('numeric');
+      expect(otpInput().getAttribute('autocomplete')).toBe('off');
+      expect(screen.getByText(/A fixed OTP the site accepts for testing/i)).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: 'Show OTP' }));
+      expect(otpInput().type).toBe('text');
+    });
+
+    it('keeps the payload exactly {username, password} when OTP is empty', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(<AddCredentialModal {...defaultProps} onSave={onSave} existingRoles={[]} />);
+      fillBasic();
+      fireEvent.click(saveBtn());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave.mock.calls[0][0].payload).toStrictEqual({ username: 'admin_user', password: 'SecretPassword!1' });
+    });
+
+    it('adds otp to the payload only when filled', async () => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(<AddCredentialModal {...defaultProps} onSave={onSave} existingRoles={[]} />);
+      fillBasic();
+      fireEvent.change(otpInput(), { target: { value: '123456' } });
+      fireEvent.click(saveBtn());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave.mock.calls[0][0].payload).toStrictEqual({ username: 'admin_user', password: 'SecretPassword!1', otp: '123456' });
+    });
+
+    it('accepts digits only and at most 10 characters', () => {
+      render(<AddCredentialModal {...defaultProps} existingRoles={[]} />);
+      fillBasic();
+      fireEvent.change(otpInput(), { target: { value: '12ab34-56 78 90 11' } });
+      expect(otpInput().value).toBe('1234567890');
+    });
+
+    it.each(['1', '123'])('shows an error and disables Save for a %s-digit OTP', (value) => {
+      render(<AddCredentialModal {...defaultProps} existingRoles={[]} />);
+      fillBasic();
+      expect(saveBtn()).toHaveProperty('disabled', false);
+      fireEvent.change(otpInput(), { target: { value } });
+      expect(screen.getByRole('alert').textContent).toMatch(/4 to 10 digits/);
+      expect(saveBtn()).toHaveProperty('disabled', true);
+      fireEvent.change(otpInput(), { target: { value: '1234' } });
+      expect(saveBtn()).toHaveProperty('disabled', false);
+    });
+
+    it('sends otp to probe-discover only when filled', async () => {
+      vi.mocked(ptkClient.post).mockResolvedValue({ data: { data: { discovered_path: '/api/me' } } });
+      render(<AddCredentialModal {...defaultProps} existingRoles={[]} />);
+      fillBasic();
+      fireEvent.click(screen.getByRole('button', { name: /Auto-discover/i }));
+      await waitFor(() => expect(ptkClient.post).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(ptkClient.post).mock.calls[0][1]).toStrictEqual({ auth_type: 'basic', payload: { username: 'admin_user', password: 'SecretPassword!1' } });
+      fireEvent.change(otpInput(), { target: { value: '654321' } });
+      fireEvent.click(screen.getByRole('button', { name: /Auto-discover/i }));
+      await waitFor(() => expect(ptkClient.post).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(ptkClient.post).mock.calls[1][1]).toStrictEqual({ auth_type: 'basic', payload: { username: 'admin_user', password: 'SecretPassword!1', otp: '654321' } });
+    });
+  });
+
   it('toggles extraction guide open and closed', () => {
     render(<AddCredentialModal {...defaultProps} />);
 

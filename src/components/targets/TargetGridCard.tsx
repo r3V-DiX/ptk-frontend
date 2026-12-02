@@ -1,7 +1,8 @@
 'use client';
 
 import type { CSSProperties, KeyboardEvent } from 'react';
-import { Clock, SealCheck, ShieldWarning } from '@phosphor-icons/react';
+import Link from 'next/link';
+import { ArrowRight, Clock, SealCheck, ShieldWarning } from '@phosphor-icons/react';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import { timeAgo } from '@/app/dashboard/targets/shared';
 import TypeBadge from '@/components/targets/TypeBadge';
@@ -74,13 +75,32 @@ export default function TargetGridCard({
                             Verified
                         </span>
                     ) : (
-                        <span
-                            title="Ownership not verified"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-default)]"
+                        <Link
+                            href={`/dashboard/targets/${target.id}?tab=access&view=ownership`}
+                            aria-label={`Verify ownership of ${target.host}`}
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="group/verify relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-default)] no-underline transition-colors duration-150 hover:border-[var(--accent-primary)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
                         >
                             <ShieldWarning size={12} weight="bold" />
                             Not verified
-                        </span>
+                            <span
+                                role="tooltip"
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-56 translate-y-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 text-left normal-case tracking-normal opacity-0 shadow-lg transition-[opacity,transform] duration-150 ease-out group-hover/verify:translate-y-0 group-hover/verify:opacity-100 group-focus-visible/verify:translate-y-0 group-focus-visible/verify:opacity-100"
+                            >
+                                <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                                    <ShieldWarning size={14} weight="fill" className="text-[var(--accent-primary)]" />
+                                    Verify this target
+                                </span>
+                                <span className="block text-[11px] font-normal leading-snug text-[var(--text-secondary)]">
+                                    Confirm you own {target.host} to mark it as verified.
+                                </span>
+                                <span className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-primary)]">
+                                    Click to start verification <ArrowRight size={11} weight="bold" />
+                                </span>
+                            </span>
+                        </Link>
                     )}
                 </span>
                 <span className="inline-flex items-center gap-1.5">

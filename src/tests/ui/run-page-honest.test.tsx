@@ -19,6 +19,7 @@ vi.mock('@/features/ai-pentest/services/ai-pentest.service', () => ({ aiPentestS
 vi.mock('@/features/ai-pentest/utils/report-exporter', () => exporters);
 vi.mock('@/features/ai-pentest/hooks/use-assessment-workspace', () => ({
   useAssessmentWorkspace: () => ({
+    recentRuns: [], isRunsLoading: false, loadError: null,
     activeRun: state.run, targets: [{ id: 't1', host: 'api.example.com' }], now: Date.parse('2026-01-01T12:00:00Z'),
     dbFindings: [], logs: [], latestLog: undefined, isFindingsLoading: false, findingsError: null, pollingError: null,
     lastRefreshedAt: Date.parse('2026-01-01T12:00:00Z'), runError: null, reload: vi.fn(),
