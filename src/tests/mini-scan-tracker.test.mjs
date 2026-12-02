@@ -428,7 +428,7 @@ test('Assessments are merged into items and runningCount, and scan polling still
   const hook = trackerFile('use-mini-scan-tracker.ts');
   assert.ok(hook.includes('useAgentRunTracker'), 'Hook must include the assessment tracker');
   assert.ok(hook.includes('const runningCount = scanRunningCount + agentRunningCount'), 'runningCount must include assessments');
-  assert.ok(hook.includes('[...scans, ...bulks, ...agentRuns]'), 'items must include assessments');
+  assert.ok(hook.includes('...bulks, ...agentRuns]'), 'items must include assessments');
   assert.ok(hook.includes('scanRunningCount > 0 ? 3000 : 15000'), 'Scan polling cadence must stay scan-only');
   assert.ok(hook.includes('enabled: isAuthenticated && !isScansPage'), 'Assessments are not polled on the scans pages');
 });

@@ -3,6 +3,8 @@
 // the stale cap and de-duplication. No React, no path aliases (tests import this file directly).
 import type { AgentRun } from '../../../features/ai-pentest/types';
 import { AI_PENTEST_HREF, runHref } from '../../../features/ai-pentest/utils/run-navigation';
+import { getScanRunProgress } from '../../../features/ai-pentest/utils/run-progress-store';
+import { runProgressPercent } from '../../../features/ai-pentest/utils/run-progress';
 import { getRunStatus, type RunTone } from '../../../features/ai-pentest/utils/run-status';
 import { parseApiTime } from '../../../features/ai-pentest/utils/time';
 import { cleanHost, compareByCreatedDesc, formatDuration, type MiniTrackerAgentRun } from './tracker-helpers';
@@ -47,14 +49,13 @@ export function transformAgentRun(run: AgentRunSource, now: number = Date.now())
   const state = STATE_OF_TONE[getRunStatus(run.status).tone];
   const startedMs = parseApiTime(run.started_at);
   const elapsed = elapsedSince(run.started_at, state === 'running' ? now : (parseApiTime(run.completed_at) ?? now));
-  const percent = Number.isFinite(run.progress_percent) ? run.progress_percent : 0;
   return {
     kind: 'agent-run',
     id: run.id,
     host: cleanHost(run.application_domain ?? ''),
     state,
     rawStatus: run.status,
-    pct: state === 'done' ? 100 : Math.min(100, Math.max(0, Math.round(percent))),
+    pct: runProgressPercent(run),
     activity: describe(state, run, elapsed),
     elapsed,
     startedAt: run.started_at,
@@ -108,6 +109,15 @@ export function addLaunchedRun(previous: readonly MiniTrackerAgentRun[], run: Ag
   const item = transformAgentRun(run, now);
   if (item.state !== 'running') return [...previous];
   return [item, ...previous.filter((p) => p.id !== item.id)].sort(compareByCreatedDesc);
+}
+
+/**
+ * An assessment also opens a plain scan row whose own progress the backend never updates (it stays at 0%).
+ * While that scan runs it shows the assessment's canonical progress, the value the run page ring shows.
+ */
+export function withAssessmentProgress<T extends { id: string; state: string; pct: number }>(scan: T): T {
+  const linked = scan.state === 'running' ? getScanRunProgress(scan.id) : undefined;
+  return linked && linked.percent !== scan.pct ? { ...scan, pct: linked.percent } : scan;
 }
 
 export function pollIntervalMs(hasActive: boolean): number {

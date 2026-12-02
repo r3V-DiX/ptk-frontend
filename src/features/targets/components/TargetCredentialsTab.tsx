@@ -24,7 +24,7 @@ import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
 import { AddCredentialModal, type AddCredentialPayload } from './AddCredentialModal';
-import { privilegeBadgeText, isPrivilegeLevel, type PrivilegeLevel, type PrivilegeSource } from '../lib/role-privilege';
+import { privilegeBadgeText, isPrivilegeLevel, PRIVILEGE_LEVEL_OPTIONS, type PrivilegeLevel, type PrivilegeSource } from '../lib/role-privilege';
 import { EditCredentialModal } from './EditCredentialModal';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
@@ -77,8 +77,32 @@ function statusMeta(status: TargetCredential['validation_status']): { label: str
 function formatWhen(iso: string | null): string | null {
     if (!iso) return null;
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? null : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(d.getTime())
+        ? null
+        : d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Level pill: tone + tooltip. Text must stay equal to privilegeBadgeText(). */
+function levelMeta(c: Pick<TargetCredential, 'privilege_level' | 'privilege_source'>): { tone: 'elevated' | 'low' | 'read_only' | 'unset'; hint: string } {
+    if (c.privilege_source === 'legacy' || !isPrivilegeLevel(c.privilege_level)) {
+        return { tone: 'unset', hint: 'Level not set. Scans still infer privilege from the role name until you set one.' };
+    }
+    const desc = PRIVILEGE_LEVEL_OPTIONS.find(o => o.id === c.privilege_level)?.description ?? '';
+    const origin = c.privilege_source === 'builtin' ? 'Built-in role' : 'Declared by you';
+    return { tone: c.privilege_level === 'elevated' ? 'elevated' : c.privilege_level === 'read_only' ? 'read_only' : 'low', hint: `${desc} (${origin})` };
+}
+
+/** probe_path is endpoint config, not a secret; show it in its own column. */
+function splitCredentialEntries(creds: Record<string, unknown> | null | undefined): { secrets: [string, unknown][]; probePath: string | null } {
+    const all = Object.entries(creds ?? {});
+    const probe = all.find(([k]) => k === 'probe_path');
+    return {
+        secrets: all.filter(([k]) => k !== 'probe_path'),
+        probePath: probe && typeof probe[1] === 'string' && probe[1] ? probe[1] : null,
+    };
+}
+
+const COLUMNS = ['Role', 'Access level', 'Auth type', 'Credentials (masked)', 'Probe path', 'Health status', 'Last checked', 'Actions'] as const;
 
 export interface TargetCredentialsTabProps {
     targetId: string;
@@ -306,46 +330,57 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                         )}
                     </div>
 
-                    <div className="cv-list" role="list">
+                    <div className="cv-list" role="table" aria-label="Target role credentials">
+                        <div className="cv-head" role="row">
+                            {COLUMNS.map(name => (
+                                <div key={name} role="columnheader" className={name === 'Actions' ? 'cv-h-actions' : undefined}>{name}</div>
+                            ))}
+                        </div>
+                        <div role="rowgroup" className="cv-body">
                         {credentials.map((c, i) => {
                             const isTesting = testingId === c.id;
                             const result = testResults[c.id];
                             const elevated = isElevatedCredential(c);
                             const st = statusMeta(c.validation_status);
-                            const entries = Object.entries(c.credentials ?? {});
+                            const { secrets, probePath } = splitCredentialEntries(c.credentials);
                             const json = JSON.stringify(c.credentials);
                             const when = formatWhen(c.last_validated_at);
+                            const level = levelMeta(c);
+                            const detail = c.validation_status === 'valid' ? null : (c.validation_error || st.hint || null);
 
                             return (
                                 <div
                                     key={c.id}
-                                    role="listitem"
+                                    role="row"
                                     className="cv-row"
                                     data-tone={st.tone}
                                     style={{ ['--i' as string]: i, ['--cv-av' as string]: elevated ? 'var(--status-error, #ef4444)' : 'var(--accent-primary)' }}
                                 >
                                     {/* Role */}
-                                    <div className="cv-c-role" style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                                    <div role="cell" className="cv-c-role">
                                         <div className="cv-avatar">
                                             {elevated ? <Lock style={{ width: 17, height: 17 }} /> : <User style={{ width: 17, height: 17 }} />}
                                         </div>
                                         <div style={{ minWidth: 0 }}>
-                                            <div className="cv-name">{c.role_name}</div>
-                                            <span data-testid="credential-privilege" className="cv-sub" style={{ display: 'block' }}>
-                                                {privilegeBadgeText(c.privilege_level, c.privilege_source)}
-                                            </span>
+                                            <div className="cv-name" title={c.role_name}>{c.role_name}</div>
                                             {(c.has_otp || c.is_baseline_role) && (
                                                 <div className="cv-tags">
-                                                    {c.has_otp && <span data-testid="credential-otp-badge" className="cv-tag">OTP</span>}
-                                                    {c.is_baseline_role && <span className="cv-tag cv-tag-accent">Reference Role</span>}
+                                                    {c.has_otp && <span data-testid="credential-otp-badge" className="cv-tag" title="A static one-time password is stored for this role">OTP</span>}
+                                                    {c.is_baseline_role && <span className="cv-tag cv-tag-accent" title="Baseline role other roles are compared against for access-control checks">Reference Role</span>}
                                                 </div>
                                             )}
                                         </div>
                                     </div>
 
+                                    {/* Access level */}
+                                    <div role="cell" className="cv-c-level" data-label="Access level">
+                                        <span data-testid="credential-privilege" className="cv-level" data-level={level.tone} title={level.hint}>
+                                            {privilegeBadgeText(c.privilege_level, c.privilege_source)}
+                                        </span>
+                                    </div>
+
                                     {/* Auth type */}
-                                    <div className="cv-c-auth">
-                                        <div className="cv-label">Auth type</div>
+                                    <div role="cell" className="cv-c-auth" data-label="Auth type">
                                         <span className="cv-auth">
                                             <Layers style={{ width: 12, height: 12 }} />
                                             {c.auth_type}
@@ -353,19 +388,21 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                     </div>
 
                                     {/* Masked secrets */}
-                                    <div className="cv-c-secret" style={{ minWidth: 0 }}>
-                                        <div className="cv-label">Masked secrets</div>
-                                        <div className="cv-secret" title={json}>
+                                    <div role="cell" className="cv-c-secret" data-label="Credentials (masked)">
+                                        <div className="cv-secret">
                                             <Key style={{ width: 13, height: 13, color: 'var(--text-faint)', flexShrink: 0 }} />
                                             <div className="cv-secret-chips">
-                                                {entries.length === 0 ? (
-                                                    <span className="cv-kv"><span>No stored values</span></span>
-                                                ) : entries.map(([k, v]) => (
-                                                    <span key={k} className="cv-kv">
-                                                        <b>{k}</b>
-                                                        <span>{typeof v === 'string' ? v : JSON.stringify(v)}</span>
-                                                    </span>
-                                                ))}
+                                                {secrets.length === 0 ? (
+                                                    <span className="cv-kv cv-kv-empty"><span>No stored values</span></span>
+                                                ) : secrets.map(([k, v]) => {
+                                                    const val = typeof v === 'string' ? v : JSON.stringify(v);
+                                                    return (
+                                                        <span key={k} className="cv-kv" title={`${k}: ${val}`}>
+                                                            <b>{k}</b>
+                                                            <span>{val}</span>
+                                                        </span>
+                                                    );
+                                                })}
                                             </div>
                                             <button
                                                 type="button"
@@ -379,14 +416,20 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                         </div>
                                     </div>
 
+                                    {/* Probe path */}
+                                    <div role="cell" className="cv-c-probe" data-label="Probe path">
+                                        {probePath
+                                            ? <code className="cv-path" title={`${targetHost}${probePath}`}>{probePath}</code>
+                                            : <span className="cv-none" title="No probe path stored">—</span>}
+                                    </div>
+
                                     {/* Health status */}
-                                    <div className="cv-c-status">
-                                        <div className="cv-label">Health status</div>
-                                        <span className="cv-status" title={st.hint}>
+                                    <div role="cell" className="cv-c-status" data-label="Health status">
+                                        <span className="cv-status">
                                             <span className="cv-dot" />
                                             {st.label}
                                         </span>
-                                        {when && <div className="cv-when">Checked {when}</div>}
+                                        {detail && <div className="cv-hint">{detail}</div>}
                                         {result && (
                                             <div
                                                 className="cv-status-note"
@@ -397,8 +440,15 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                         )}
                                     </div>
 
+                                    {/* Last checked */}
+                                    <div role="cell" className="cv-c-when" data-label="Last checked">
+                                        {when
+                                            ? <time className="cv-when" dateTime={c.last_validated_at ?? undefined}>{when}</time>
+                                            : <span className="cv-none">Never tested</span>}
+                                    </div>
+
                                     {/* Actions */}
-                                    <div className="cv-c-actions cv-actions">
+                                    <div role="cell" className="cv-c-actions cv-actions">
                                         <button
                                             type="button"
                                             className="cv-btn"
@@ -419,6 +469,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                                 </div>
                             );
                         })}
+                        </div>
                     </div>
                 </>
             )}

@@ -12,6 +12,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { logger } from '@/lib/utils/logger';
 
 import { useAgentRunTracker } from './use-agent-run-tracker';
+import { useRunProgressVersion } from '@/features/ai-pentest/hooks/use-run-progress';
+import { withAssessmentProgress } from './agent-run-helpers';
 import {
   type MiniTrackerScan,
   type MiniTrackerBulk,
@@ -152,10 +154,13 @@ export function useMiniScanTracker({ panelOpen, expandedBulkIds }: DetailScope) 
 
   const runningCount = scanRunningCount + agentRunningCount;
 
-  const items = useMemo<MiniTrackerItem[]>(
-    () => [...scans, ...bulks, ...agentRuns].sort(compareByCreatedDesc),
-    [scans, bulks, agentRuns]
-  );
+  // An AI Pentest assessment also opens a plain scan row whose own progress is never updated (it stays at 0%).
+  // That row shows the assessment's canonical progress, the same value the run page ring shows.
+  const progressVersion = useRunProgressVersion();
+  const items = useMemo<MiniTrackerItem[]>(() => {
+    return [...scans.map(withAssessmentProgress), ...bulks, ...agentRuns].sort(compareByCreatedDesc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- progressVersion is the store's change signal
+  }, [scans, bulks, agentRuns, progressVersion]);
 
   // Fetch the live target list (and current targets) for bulk scans that are running or expanded
   const loadBulkTargets = useCallback(async (list: MiniTrackerBulk[]) => {

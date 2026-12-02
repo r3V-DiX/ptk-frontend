@@ -6,6 +6,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLivePoll } from '@/features/ai-pentest/hooks/use-live-poll';
+import { useRunProgressVersion } from '@/features/ai-pentest/hooks/use-run-progress';
+import { getRunProgress, publishRunProgress } from '@/features/ai-pentest/utils/run-progress-store';
 import { aiPentestService } from '@/features/ai-pentest/services/ai-pentest.service';
 import { AGENT_RUN_STARTED_EVENT, runFromStartedEvent } from '@/features/ai-pentest/utils/run-started-event';
 import { logger } from '@/lib/utils/logger';
@@ -66,7 +68,9 @@ export function useAgentRunTracker({ pathname, enabled, workspaceKey }: Options)
     requestRef.current = request;
     try {
       const { items } = await aiPentestService.listRuns(undefined, undefined, request.signal);
-      if (!request.signal.aborted) commit(selectTrackedRuns(items, trackedRef.current, Date.now()));
+      if (request.signal.aborted) return;
+      items.forEach(publishRunProgress);
+      commit(selectTrackedRuns(items, trackedRef.current, Date.now()));
     } catch (err) {
       if (!request.signal.aborted) logger.warn('[MiniScanTracker] Failed to refresh AI Pentest runs', { err });
     }
@@ -88,6 +92,7 @@ export function useAgentRunTracker({ pathname, enabled, workspaceKey }: Options)
     const onStarted = (event: Event) => {
       const run = runFromStartedEvent(event);
       if (!run) return;
+      publishRunProgress(run);
       commit(addLaunchedRun(trackedRef.current, run, Date.now()));
       void refresh();
     };
@@ -99,7 +104,20 @@ export function useAgentRunTracker({ pathname, enabled, workspaceKey }: Options)
     };
   }, [enabled, refresh, commit]);
 
-  const items = useMemo(() => tracked.filter((item) => !isHiddenOnPath(item.id, pathname)), [tracked, pathname]);
+  // The percent shown is the canonical one the run page also shows (run-progress-store), so a socket update reaches
+  // this list at once instead of at the next poll, and an older poll result can never lower it.
+  const progressVersion = useRunProgressVersion();
+  const items = useMemo(
+    () =>
+      tracked
+        .filter((item) => !isHiddenOnPath(item.id, pathname))
+        .map((item) => {
+          const pct = getRunProgress(item.id)?.percent;
+          return pct === undefined || pct === item.pct ? item : { ...item, pct };
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- progressVersion is the store's change signal
+    [tracked, pathname, progressVersion],
+  );
   const runningCount = useMemo(() => items.filter((item) => item.state === 'running').length, [items]);
 
   // Elapsed time ticks once a second, only while an assessment is on screen.
