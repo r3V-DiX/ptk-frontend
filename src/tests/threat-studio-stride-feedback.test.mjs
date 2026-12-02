@@ -69,7 +69,7 @@ describe('Threat Studio: STRIDE Rule Engine & Assumptions Feedback Loop', () => 
   it('provides Mitigated filter pill and horizontal scroll padding in RightPanel', () => {
     assert.match(rightPanelSource, /mitigatedThreats = threats\.filter/);
     assert.match(rightPanelSource, /Mitigated \(\$\{mitigatedThreats\.length\}\)/);
-    assert.match(rightPanelSource, /overflow-x-auto pb-1 px-0\.5/);
+    assert.match(rightPanelSource, /flex-wrap gap-1 pb-0\.5 px-0\.5/);
   });
 
   it('excludes mitigated threats from the Not Tested tab in RightPanel', () => {

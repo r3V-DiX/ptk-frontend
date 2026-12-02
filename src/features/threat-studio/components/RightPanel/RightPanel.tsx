@@ -319,8 +319,8 @@ export function RightPanel({
 
           {/* Quick filter pills & Custom Threat trigger */}
           {activeTab !== 'attack_paths' && (
-            <div className="flex items-center justify-between gap-1 pt-0.5">
-              <div className="flex gap-1 overflow-x-auto pb-1 px-0.5 flex-1">
+            <div className="flex items-start justify-between gap-1.5 pt-0.5">
+              <div className="flex flex-wrap gap-1 pb-0.5 px-0.5 flex-1">
                 {categories.map((cat) => (
                   <button
                     key={cat}

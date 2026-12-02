@@ -29,7 +29,6 @@ import { syncThreatStudioEdges, syncThreatStudioNodes } from '../utils/canvasHel
 import { layoutThreatStudioGraph } from '../utils/layoutHelpers';
 import { ComponentPalette, type ComponentType } from './ComponentPalette';
 import { CanvasContextMenu } from './CanvasContextMenu';
-import { CanvasPalette } from './CanvasPalette';
 
 const nodeTypes = {
   process: ProcessNode,
@@ -131,6 +130,7 @@ interface ThreatCanvasProps {
   selectedAttackPath?: any | null;
   onClearAttackPath?: () => void;
   selectedComponentId?: string | null;
+  selectedFlowId?: string | null;
   onSelectComponent?: (component: CanvasComponent | null) => void;
   onSavePositions: (nodes: { id: string; position: { x: number; y: number } }[]) => void;
   onConnectFlow?: (connection: { source: string; target: string }) => void;
@@ -159,6 +159,7 @@ function ThreatCanvasInner({
   selectedAttackPath,
   onClearAttackPath,
   selectedComponentId,
+  selectedFlowId,
   onSelectComponent,
   onSavePositions,
   onConnectFlow,
@@ -180,6 +181,7 @@ function ThreatCanvasInner({
     y: number;
     component: CanvasComponent;
   } | null>(null);
+  const [showLegend, setShowLegend] = React.useState(false);
 
   // Automatically dismiss context menu if the targeted component was deleted or removed
   React.useEffect(() => {
@@ -290,7 +292,19 @@ function ThreatCanvasInner({
     return dataFlows.map((f) => {
       const isEncrypted = f.is_encrypted;
       const isPathEdge = activeHopEdges.has(`${f.source_component_id}->${f.target_component_id}`);
-      const isDimmed = Boolean(selectedAttackPath && !isPathEdge);
+      const isCompConnected = Boolean(
+        selectedComponentId &&
+          (f.source_component_id === selectedComponentId ||
+            f.target_component_id === selectedComponentId)
+      );
+      const isFlowSelected = Boolean(selectedFlowId && f.id === selectedFlowId);
+      const isDimmed = selectedAttackPath
+        ? !isPathEdge
+        : selectedComponentId
+          ? !isCompConnected
+          : selectedFlowId
+            ? !isFlowSelected
+            : false;
 
       let strokeColor = isEncrypted ? 'var(--accent-primary)' : 'var(--sev-high)';
       let strokeWidth = 2;
@@ -310,7 +324,7 @@ function ThreatCanvasInner({
         id: f.id,
         source: f.source_component_id,
         target: f.target_component_id,
-        type: 'smoothstep',
+        type: 'default',
         label: f.label ? `${f.label} (${f.protocol || 'HTTP'})` : f.protocol || '',
         animated: isAnimated,
         markerEnd: {
@@ -342,7 +356,7 @@ function ThreatCanvasInner({
         labelBgBorderRadius: 6,
       };
     });
-  }, [dataFlows, selectedAttackPath]);
+  }, [dataFlows, selectedAttackPath, selectedComponentId, selectedFlowId]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -518,28 +532,43 @@ function ThreatCanvasInner({
         </div>
       )}
 
-      {/* Canvas legend */}
-      <div className="absolute left-3 bottom-3 z-10 flex items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 px-3 py-1.5 backdrop-blur-xs text-[11px] text-[var(--text-muted)] pointer-events-none">
-        <div className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-[var(--accent-primary)]" />
-          <span>Encrypted Flow</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-[var(--sev-high)]" />
-          <span>Plaintext Flow</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Layers className="size-3 text-[var(--text-muted)]" />
-          <span>Trust Boundary</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Gem className="size-3 text-[var(--sev-critical)]" />
-          <span>Crown Jewel</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Crosshair className="size-3 text-[var(--sev-high)]" />
-          <span>Choke Point</span>
-        </div>
+      {/* Collapsible Canvas Legend */}
+      <div className="absolute left-3 bottom-3 z-10 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShowLegend((prev) => !prev)}
+          aria-expanded={showLegend}
+          title={showLegend ? 'Hide canvas legend' : 'Show canvas legend'}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 px-2.5 py-1 backdrop-blur-xs text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer transition-colors"
+        >
+          <Layers className="size-3 text-[var(--accent-primary-text)]" />
+          <span>{showLegend ? 'Hide Legend' : 'Legend'}</span>
+        </button>
+
+        {showLegend && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)]/95 px-3 py-1.5 backdrop-blur-xs text-[11px] text-[var(--text-muted)] shadow-sm">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-[var(--accent-primary)]" />
+              <span>Encrypted Flow</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-[var(--sev-high)]" />
+              <span>Plaintext Flow</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Layers className="size-3 text-[var(--text-muted)]" />
+              <span>Trust Boundary</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Gem className="size-3 text-[var(--sev-critical)]" />
+              <span>Crown Jewel</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Crosshair className="size-3 text-[var(--sev-high)]" />
+              <span>Choke Point</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {onCreateComponent && (
@@ -547,6 +576,7 @@ function ThreatCanvasInner({
           <ComponentPalette
             isAdding={isCreatingComponent}
             isDraft={isDraft}
+            onAddBoundary={onAddBoundary}
             onAddComponent={({ name, component_type }) =>
               onCreateComponent({ name, component_type, position: { x: 240, y: 180 } })
             }
@@ -558,7 +588,7 @@ function ThreatCanvasInner({
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
-        defaultEdgeOptions={{ type: 'smoothstep' }}
+        defaultEdgeOptions={{ type: 'default' }}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodesDelete={handleNodesDelete}
@@ -662,19 +692,6 @@ function ThreatCanvasInner({
           }}
         />
       </ReactFlow>
-
-      {/* Floating DFD Element Palette */}
-      <CanvasPalette
-        isDraft={isDraft}
-        onAddComponent={(type) =>
-          onCreateComponent?.({
-            name: `New ${type.replace('_', ' ')}`,
-            component_type: type,
-            position: { x: 220, y: 180 },
-          })
-        }
-        onAddBoundary={onAddBoundary}
-      />
 
       {/* Floating Canvas Quick-Action Context Menu */}
       {contextMenu && (

@@ -110,6 +110,18 @@ export const ProcessNode = memo(function ProcessNode({
         position={Position.Left}
         className="!size-2.5 !border-2 !border-[var(--bg-card)] !bg-[var(--accent-primary)]"
       />
+      <Handle
+        type="target"
+        position={Position.Top}
+        id="top"
+        className="!size-2 !bg-[var(--accent-primary)] !border-[var(--bg-card)] !border-2 opacity-60 hover:opacity-100 transition-opacity"
+      />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        id="bottom"
+        className="!size-2 !bg-[var(--accent-primary)] !border-[var(--bg-card)] !border-2 opacity-60 hover:opacity-100 transition-opacity"
+      />
 
       <div className="flex items-center justify-between gap-1.5 mb-1.5">
         <div className="flex items-center gap-2 min-w-0">

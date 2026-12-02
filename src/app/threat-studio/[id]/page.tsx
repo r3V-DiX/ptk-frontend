@@ -1,6 +1,7 @@
 'use client';
 
 import React, { use, useState, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   useThreatModel,
   useCreateComponent,
@@ -27,14 +28,38 @@ import { StudioHeader } from '@/features/threat-studio/components/StudioHeader';
 import { LeftPanel } from '@/features/threat-studio/components/LeftPanel';
 import { RightPanel } from '@/features/threat-studio/components/RightPanel';
 import { countOpenAssumptions } from '@/features/threat-studio/utils/roleHelpers';
-import { SafeConsentModal } from '@/features/threat-studio/components/SafeConsentModal';
-import { ExportModal } from '@/features/threat-studio/components/ExportModal';
-import { ModelQualityModal } from '@/features/threat-studio/components/ModelQualityModal';
-import { CreateFlowModal } from '@/features/threat-studio/components/CreateFlowModal';
-import { EditFlowModal } from '@/features/threat-studio/components/EditFlowModal';
-import { CreateBoundaryModal } from '@/features/threat-studio/components/CreateBoundaryModal';
-import { CreateCustomThreatModal } from '@/features/threat-studio/components/CreateCustomThreatModal';
-import { EditComponentModal } from '@/features/threat-studio/components/EditComponentModal';
+const SafeConsentModal = dynamic(
+  () => import('@/features/threat-studio/components/SafeConsentModal').then((m) => m.SafeConsentModal),
+  { ssr: false }
+);
+const ExportModal = dynamic(
+  () => import('@/features/threat-studio/components/ExportModal').then((m) => m.ExportModal),
+  { ssr: false }
+);
+const ModelQualityModal = dynamic(
+  () => import('@/features/threat-studio/components/ModelQualityModal').then((m) => m.ModelQualityModal),
+  { ssr: false }
+);
+const CreateFlowModal = dynamic(
+  () => import('@/features/threat-studio/components/CreateFlowModal').then((m) => m.CreateFlowModal),
+  { ssr: false }
+);
+const EditFlowModal = dynamic(
+  () => import('@/features/threat-studio/components/EditFlowModal').then((m) => m.EditFlowModal),
+  { ssr: false }
+);
+const CreateBoundaryModal = dynamic(
+  () => import('@/features/threat-studio/components/CreateBoundaryModal').then((m) => m.CreateBoundaryModal),
+  { ssr: false }
+);
+const CreateCustomThreatModal = dynamic(
+  () => import('@/features/threat-studio/components/CreateCustomThreatModal').then((m) => m.CreateCustomThreatModal),
+  { ssr: false }
+);
+const EditComponentModal = dynamic(
+  () => import('@/features/threat-studio/components/EditComponentModal').then((m) => m.EditComponentModal),
+  { ssr: false }
+);
 import { TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
 import { Loader2, HelpCircle, ArrowRight, X } from 'lucide-react';
 
@@ -337,6 +362,7 @@ export default function ThreatStudioDetailPage({
             selectedAttackPath={selectedAttackPath}
             onClearAttackPath={() => setSelectedAttackPath(null)}
             selectedComponentId={selectedComponent?.id}
+            selectedFlowId={selectedFlow?.id}
             onSelectComponent={handleSelectComponent}
             onSavePositions={handleSavePositions}
             onCreateComponent={(payload) => createComponentMut.mutate(payload)}

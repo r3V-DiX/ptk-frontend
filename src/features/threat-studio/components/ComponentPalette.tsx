@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Cpu, Database, Globe, Plus, Shield, X } from 'lucide-react';
+import { Cpu, Database, Globe, Plus, Shield, X, LayoutGrid, Layers } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { canCreate } from '../utils/roleHelpers';
 import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '../constants/theme';
+import { COMPONENT_PRESETS } from '../constants/componentPresets';
 
 export type ComponentType = 'process' | 'datastore' | 'gateway' | 'external_entity';
 
@@ -21,16 +22,18 @@ export const PALETTE_ITEMS: {
 
 interface ComponentPaletteProps {
   onAddComponent: (payload: { name: string; component_type: ComponentType }) => void;
+  onAddBoundary?: () => void;
   isAdding?: boolean;
   isDraft?: boolean;
 }
 
-export function ComponentPalette({ onAddComponent, isAdding, isDraft = true }: ComponentPaletteProps) {
+export function ComponentPalette({ onAddComponent, onAddBoundary, isAdding, isDraft = true }: ComponentPaletteProps) {
   const { orgRole, isPlatformAdmin } = useAuth();
   const allowed = canCreate(orgRole, isPlatformAdmin) && isDraft;
   const disabledReason = !isDraft ? 'Published versions are read-only' : 'Viewers cannot add components';
 
   const [open, setOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState<ComponentType>('process');
 
@@ -43,7 +46,7 @@ export function ComponentPalette({ onAddComponent, isAdding, isDraft = true }: C
   };
 
   return (
-    <>
+    <div className="relative">
       <div
         role="toolbar"
         aria-label="Component palette"
@@ -74,6 +77,20 @@ export function ComponentPalette({ onAddComponent, isAdding, isDraft = true }: C
 
         <button
           type="button"
+          onClick={() => setCatalogOpen((prev) => !prev)}
+          disabled={!allowed}
+          title={allowed ? 'Browse architectural component presets (IdP, Queue, Cache, Vault, etc.)' : disabledReason}
+          aria-expanded={catalogOpen}
+          className={`${TS_BUTTONS.secondary} py-1 px-2.5 text-xs ${
+            !allowed ? 'opacity-50 cursor-not-allowed' : ''
+          }`}
+        >
+          <LayoutGrid className="size-3.5 text-[var(--accent-primary-text)]" />
+          <span>Catalog</span>
+        </button>
+
+        <button
+          type="button"
           disabled={!allowed || isAdding}
           onClick={() => allowed && setOpen(true)}
           title={allowed ? 'Add Component' : disabledReason}
@@ -84,7 +101,64 @@ export function ComponentPalette({ onAddComponent, isAdding, isDraft = true }: C
           <Plus className="size-3.5" />
           Add Component
         </button>
+
+        {onAddBoundary && (
+          <button
+            type="button"
+            disabled={!allowed}
+            onClick={() => allowed && onAddBoundary()}
+            title={allowed ? 'Add Trust Boundary' : disabledReason}
+            className={`${TS_BUTTONS.secondary} py-1 px-2.5 text-xs ${
+              !allowed ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+          >
+            <Layers className="size-3.5 text-[var(--accent-primary-text)]" />
+            <span>Boundary</span>
+          </button>
+        )}
       </div>
+
+      {catalogOpen && allowed && (
+        <div
+          role="dialog"
+          aria-label="Architectural component catalog"
+          className={`${TS_SURFACES.card} absolute right-0 top-full z-50 mt-2 w-[340px] max-h-[340px] overflow-y-auto p-3 shadow-xl space-y-2`}
+        >
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+            <span className={TS_TYPOGRAPHY.eyebrow}>Architecture Presets</span>
+            <button
+              type="button"
+              onClick={() => setCatalogOpen(false)}
+              className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              aria-label="Close catalog"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-1.5">
+            {COMPONENT_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={isAdding}
+                onClick={() => {
+                  onAddComponent({ name: preset.label, component_type: preset.component_type });
+                  setCatalogOpen(false);
+                }}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-left hover:border-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]/25 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">{preset.label}</div>
+                  <div className="text-[10.5px] text-[var(--text-muted)] leading-snug">{preset.description}</div>
+                </div>
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-mono uppercase bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  {preset.component_type.replace('_', ' ')}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {open && (
         <div
@@ -164,6 +238,6 @@ export function ComponentPalette({ onAddComponent, isAdding, isDraft = true }: C
           </form>
         </div>
       )}
-    </>
+    </div>
   );
 }

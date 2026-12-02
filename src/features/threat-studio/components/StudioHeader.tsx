@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   ArrowLeft,
   Lock,
@@ -23,9 +24,18 @@ import { useLinkTarget } from '../api/useThreatModels';
 import { parseApiError } from '../api/parseApiError';
 import { canLinkTarget, canPublish } from '../utils/roleHelpers';
 import type { FreshnessSummary, ThreatModelQualitySummary } from '../types/threatStudio';
-import { PublishVersionModal } from './PublishVersionModal';
-import { TargetLinkModal } from './TargetLinkModal';
-import { VersionDiffDrawer } from './VersionDiffDrawer';
+const PublishVersionModal = dynamic(
+  () => import('./PublishVersionModal').then((m) => m.PublishVersionModal),
+  { ssr: false }
+);
+const TargetLinkModal = dynamic(
+  () => import('./TargetLinkModal').then((m) => m.TargetLinkModal),
+  { ssr: false }
+);
+const VersionDiffDrawer = dynamic(
+  () => import('./VersionDiffDrawer').then((m) => m.VersionDiffDrawer),
+  { ssr: false }
+);
 
 interface StudioHeaderProps {
   model: {
