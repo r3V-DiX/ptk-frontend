@@ -5,8 +5,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { ptkClient } from '@/lib/api/client';
-import { Loader2 } from 'lucide-react';
 import { API } from '@/config/api.config';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { ProfileHeader } from './profile-header';
 import { ProfileEditForm } from './profile-edit-form';
 import { ProfileAuthMethods } from './profile-auth-methods';
@@ -55,12 +55,30 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="flex flex-col items-center justify-center p-32 gap-3 text-center">
-        <Loader2 size={32} className="animate-spin text-indigo-500" />
-        <span className="text-xs sm:text-sm text-[var(--text-muted)] font-medium">
-          Loading user profile…
-        </span>
-      </div>
+      <SkeletonContainer label="Loading user profile" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-24">
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 flex items-center gap-4">
+          <Skeleton width={56} height={56} radius={999} />
+          <div className="space-y-2">
+            <Skeleton width={180} height={20} />
+            <Skeleton width={220} height={12} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[0, 1].map((col) => (
+            <div key={col} className="space-y-6">
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-4">
+                <Skeleton width={150} height={16} />
+                <Skeleton width="100%" height={40} radius={8} />
+                <Skeleton width="100%" height={40} radius={8} />
+              </div>
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+                <Skeleton width={170} height={16} />
+                <Skeleton width="100%" height={64} radius={8} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </SkeletonContainer>
     );
   }
 

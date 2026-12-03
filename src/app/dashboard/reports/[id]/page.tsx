@@ -4,7 +4,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
@@ -93,12 +94,41 @@ export default function ReportDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-32 gap-3 text-center">
-        <Loader2 size={32} className="animate-spin text-indigo-500" />
-        <span className="text-xs sm:text-sm text-[var(--text-muted)] font-medium">
-          Loading comprehensive assessment…
-        </span>
-      </div>
+      <SkeletonContainer
+        label="Loading report"
+        className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-24"
+      >
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-2">
+              <Skeleton width={220} height={22} />
+              <Skeleton width={160} height={12} />
+            </div>
+            <div className="flex gap-2">
+              <Skeleton width={92} height={34} radius={8} />
+              <Skeleton width={92} height={34} radius={8} />
+            </div>
+          </div>
+          <div className="flex gap-2 pt-2">
+            {[110, 140, 120, 110].map((w, i) => (
+              <Skeleton key={i} width={w} height={32} radius={8} />
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+              <Skeleton width={90} height={11} />
+              <Skeleton width={56} height={28} />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} width="100%" height={42} radius={8} />
+          ))}
+        </div>
+      </SkeletonContainer>
     );
   }
 

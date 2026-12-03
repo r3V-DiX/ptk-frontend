@@ -13,5 +13,5 @@ export { Button } from './Button';
 export type { ButtonVariant, ButtonSize } from './Button';
 export { Card, CardHeader } from './Card';
 export { EmptyState } from './EmptyState';
-export { Skeleton, SkeletonText, SkeletonCard } from './Skeleton';
+export { Skeleton, SkeletonText, SkeletonCard, SkeletonContainer } from './Skeleton';
 export { Spinner } from './Spinner';

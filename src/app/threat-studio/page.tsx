@@ -21,6 +21,7 @@ import { ThreatModelTable } from '@/features/threat-studio/components/ThreatMode
 import { DeleteThreatModelModal } from '@/features/threat-studio/components/DeleteThreatModelModal';
 import { canCreate, canDeleteModel } from '@/features/threat-studio/utils/roleHelpers';
 import { TS_BUTTONS, TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import type { ThreatModelListItem } from '@/features/threat-studio/types/threatStudio';
 
 const VIEW_MODE_STORAGE_KEY = 'ptk_threat_studio_view_mode';
@@ -237,21 +238,37 @@ export default function ThreatStudioHubPage() {
         {/* Level 3: Content Workspace */}
         {isLoading ? (
           /* Loading Skeletons */
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <SkeletonContainer label="Loading threat models" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className={`${TS_SURFACES.card} h-52 animate-pulse p-5`}
+                className={`${TS_SURFACES.card} flex flex-col justify-between p-5 gap-4`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="size-8 rounded-lg bg-[var(--bg-elevated)]" />
-                  <div className="h-4 w-32 rounded bg-[var(--bg-elevated)]" />
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton width={32} height={32} radius={8} />
+                      <Skeleton width={96} height={12} />
+                    </div>
+                    <div className="flex gap-1.5">
+                      <Skeleton width={48} height={20} radius={6} />
+                      <Skeleton width={44} height={20} radius={6} />
+                    </div>
+                  </div>
+                  <Skeleton width="72%" height={18} />
+                  <Skeleton width="90%" height={12} />
+                  <div className="flex gap-1.5 pt-1">
+                    <Skeleton width={60} height={22} radius={999} />
+                    <Skeleton width={60} height={22} radius={999} />
+                  </div>
                 </div>
-                <div className="mt-4 h-5 w-48 rounded bg-[var(--bg-elevated)]" />
-                <div className="mt-6 h-12 w-full rounded-xl bg-[var(--bg-elevated)]" />
+                <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+                  <Skeleton width={88} height={12} />
+                  <Skeleton width={96} height={30} radius={8} />
+                </div>
               </div>
             ))}
-          </div>
+          </SkeletonContainer>
         ) : models.length === 0 ? (
           /* Zero-State: No Models Yet */
           <div className={`${TS_SURFACES.card} py-16 text-center`}>

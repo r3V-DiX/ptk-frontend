@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import { useRouter } from 'next/navigation';
 import {
   FirmwareHeader,
@@ -131,7 +132,16 @@ export default function FirmwareDashboardPage() {
       )}
 
       {/* ── 3b. Fleet Grade Distribution Strip ─────────────────────────── */}
-      {stats && (
+      {statsLoading && !stats ? (
+        <div aria-hidden="true" className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Skeleton width={240} height={16} />
+          <div className="flex flex-wrap items-center gap-2">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} width={54} height={28} radius={8} />
+            ))}
+          </div>
+        </div>
+      ) : stats && (
         <div className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
             <ShieldCheck size={16} className="text-emerald-400 shrink-0" />

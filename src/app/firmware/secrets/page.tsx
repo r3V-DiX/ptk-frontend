@@ -18,13 +18,14 @@ export default function FirmwareSecretsPage() {
   const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [findings, setFindings] = useState<FirmwareFinding[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [auditsLoading, setAuditsLoading] = useState(true);
+  const [findingsLoading, setFindingsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [findingsError, setFindingsError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
-    setLoading(true);
+    setAuditsLoading(true);
     setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
@@ -34,6 +35,7 @@ export default function FirmwareSecretsPage() {
         setAudits(auditsRes);
         setAssets(assetsRes);
         if (auditsRes.length > 0) {
+          setFindingsLoading(true);
           setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
         } else {
           setSelectedAuditId('');
@@ -46,7 +48,7 @@ export default function FirmwareSecretsPage() {
         setLoadError(extractApiError(err, 'Failed to load firmware audits. Please try again.'));
       })
       .finally(() => {
-        setLoading(false);
+        setAuditsLoading(false);
       });
   }, []);
 
@@ -57,9 +59,10 @@ export default function FirmwareSecretsPage() {
   const loadFindings = useCallback(() => {
     if (!selectedAuditId) {
       setFindings([]);
+      setFindingsLoading(false);
       return;
     }
-    setLoading(true);
+    setFindingsLoading(true);
     setFindingsError(null);
     firmwareService
       .getFindings(selectedAuditId)
@@ -79,7 +82,7 @@ export default function FirmwareSecretsPage() {
         setFindingsError(extractApiError(err, 'Failed to load secret findings for this audit. Please try again.'));
       })
       .finally(() => {
-        setLoading(false);
+        setFindingsLoading(false);
       });
   }, [selectedAuditId]);
 
@@ -143,11 +146,9 @@ export default function FirmwareSecretsPage() {
           retryLabel="Retry Loading Findings"
         />
       ) : selectedAuditId ? (
-        <FirmwareFindingsList findings={findings} loading={loading} />
-      ) : loading ? (
-        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
-          <span>Loading secret findings...</span>
-        </div>
+        <FirmwareFindingsList findings={findings} loading={auditsLoading || findingsLoading} />
+      ) : auditsLoading ? (
+        <FirmwareFindingsList findings={[]} loading={true} />
       ) : (
         <FirmwareEmptyState
           icon={Key}

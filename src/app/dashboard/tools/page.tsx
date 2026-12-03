@@ -20,6 +20,7 @@ import { ToolsFilterBar, type FilterState } from './tools-filter-bar';
 import { ToolsCategorySection } from './tools-category-section';
 
 import { useAuth } from '@/contexts/auth-context';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 interface GroupedToolsData {
   categories: Record<string, ToolEntry[]>;
@@ -282,15 +283,46 @@ export default function ToolsPage() {
 
       {/* Loading Skeletons */}
       {loading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-          {[...Array(6)].map((_, i) => (
-            <div
-              key={i}
-              className="h-44 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] animate-pulse"
-              style={{ opacity: 1 - i * 0.15 }}
-            />
-          ))}
-        </div>
+        <SkeletonContainer label="Loading security tools" className="space-y-6">
+          <div className="flex items-center gap-3">
+            <Skeleton width={160} height={18} />
+            <Skeleton width={48} height={20} radius={999} />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-4.5 shadow-2xs flex flex-col justify-between gap-3.5"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <Skeleton width={32} height={32} radius={8} />
+                      <div className="space-y-1.5">
+                        <Skeleton width={110} height={14} />
+                        <Skeleton width={76} height={10} />
+                      </div>
+                    </div>
+                    <Skeleton width={64} height={22} radius={999} />
+                  </div>
+                  <div className="space-y-1.5 mb-3">
+                    <Skeleton width="95%" height={11} />
+                    <Skeleton width="72%" height={11} />
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {[68, 84, 72].map((w, j) => (
+                      <Skeleton key={j} width={w} height={20} radius={6} />
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
+                  <Skeleton width={74} height={14} />
+                  <Skeleton width={88} height={32} radius={8} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </SkeletonContainer>
       )}
 
       {/* Empty State */}

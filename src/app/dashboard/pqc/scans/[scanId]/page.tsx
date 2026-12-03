@@ -3,6 +3,7 @@
 // PQC Scan Detail: Cryptographic Inventory, Findings & AI Code-Fix suggestions, and Exports.
 
 import React, { useState } from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Sparkles, ShieldAlert, Cpu, FileDown, Eye, X } from 'lucide-react';
@@ -147,7 +148,16 @@ function PqcScanDetailContent() {
         )}
 
         {scanLoading ? (
-          <div className="text-xs text-[var(--text-muted)]">Loading scan details...</div>
+          <SkeletonContainer label="Loading scan details" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Skeleton width={36} height={36} radius={8} />
+              <div className="space-y-2">
+                <Skeleton width={200} height={18} />
+                <Skeleton width={240} height={12} />
+              </div>
+            </div>
+            <Skeleton width={96} height={28} radius={999} />
+          </SkeletonContainer>
         ) : scanError ? (
           <div className="text-xs text-rose-400">{extractApiError(scanError, 'Failed to load scan.')}</div>
         ) : scan ? (
@@ -259,7 +269,23 @@ function PqcScanDetailContent() {
 
           <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden">
             {findingsLoading ? (
-              <div className="p-6 text-xs text-[var(--text-muted)]">Loading findings...</div>
+              <SkeletonContainer label="Loading findings" className="divide-y divide-[var(--border-subtle)]">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Skeleton width={64} height={20} radius={999} />
+                        <Skeleton width={220} height={14} />
+                      </div>
+                      <Skeleton width="70%" height={11} />
+                    </div>
+                    <div className="flex gap-2">
+                      <Skeleton width={96} height={30} radius={8} />
+                      <Skeleton width={80} height={30} radius={8} />
+                    </div>
+                  </div>
+                ))}
+              </SkeletonContainer>
             ) : findings.length === 0 ? (
               <div className="p-8 text-center text-xs text-[var(--text-muted)]">
                 No findings matched for this scan.
@@ -338,7 +364,17 @@ function PqcScanDetailContent() {
               Scan Occurrences ({occurrences.length})
             </div>
             {occLoading ? (
-              <div className="p-6 text-xs text-[var(--text-muted)]">Loading occurrences...</div>
+              <SkeletonContainer label="Loading occurrences" className="divide-y divide-[var(--border-subtle)]">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Skeleton width={68} height={18} radius={4} />
+                      <Skeleton width={120} height={11} />
+                    </div>
+                    <Skeleton width="90%" height={28} radius={6} />
+                  </div>
+                ))}
+              </SkeletonContainer>
             ) : occurrences.length === 0 ? (
               <div className="p-6 text-xs text-[var(--text-muted)]">No occurrences recorded for this scan.</div>
             ) : (
@@ -369,7 +405,17 @@ function PqcScanDetailContent() {
               Project Crypto Assets ({assets.length})
             </div>
             {assetsLoading ? (
-              <div className="p-6 text-xs text-[var(--text-muted)]">Loading crypto assets...</div>
+              <SkeletonContainer label="Loading crypto assets" className="divide-y divide-[var(--border-subtle)]">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Skeleton width={110} height={14} />
+                      <Skeleton width={64} height={18} radius={4} />
+                    </div>
+                    <Skeleton width="65%" height={11} />
+                  </div>
+                ))}
+              </SkeletonContainer>
             ) : assets.length === 0 ? (
               <div className="p-6 text-xs text-[var(--text-muted)]">No crypto assets discovered yet.</div>
             ) : (

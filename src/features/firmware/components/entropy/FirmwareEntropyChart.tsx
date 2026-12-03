@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import {
   Activity,
   ZoomIn,
@@ -30,10 +31,19 @@ export function FirmwareEntropyChart({ entropyData, loading }: FirmwareEntropyCh
 
   if (loading) {
     return (
-      <div className="p-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col items-center justify-center gap-3">
-        <div className="size-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-        <span className="text-xs font-mono text-[var(--text-muted)]">Calculating Shannon block entropy curve and scanning partition table...</span>
-      </div>
+      <SkeletonContainer label="Loading block entropy curve" className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <Skeleton width={180} height={16} />
+            <Skeleton width={240} height={11} />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton width={32} height={32} radius={8} />
+            <Skeleton width={32} height={32} radius={8} />
+          </div>
+        </div>
+        <Skeleton width="100%" height={220} radius={12} />
+      </SkeletonContainer>
     );
   }
 

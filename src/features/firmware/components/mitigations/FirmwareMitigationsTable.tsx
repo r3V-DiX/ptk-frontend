@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { ShieldCheck, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import type { FirmwareBinaryMitigation } from '../../types';
 import { computeMitigationStats } from './mitigationUtils';
 import { MitigationsKpiStats } from './MitigationsKpiStats';
@@ -147,11 +148,15 @@ export function FirmwareMitigationsTable({ mitigations, loading }: FirmwareMitig
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
             {loading ? (
-              <tr>
-                <td colSpan={5} className="py-12 text-center text-[var(--text-muted)] font-mono">
-                  Auditing compiled ELF binaries and decompiling call sites...
-                </td>
-              </tr>
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i} aria-hidden="true">
+                  <td className="py-3.5 px-5"><Skeleton width={160} height={14} /></td>
+                  <td className="py-3.5 px-5"><Skeleton width={64} height={20} radius={6} /></td>
+                  <td className="py-3.5 px-5"><div className="flex gap-1.5"><Skeleton width={48} height={20} radius={6} /><Skeleton width={48} height={20} radius={6} /><Skeleton width={48} height={20} radius={6} /></div></td>
+                  <td className="py-3.5 px-5"><Skeleton width={56} height={14} /></td>
+                  <td className="py-3.5 px-5"><div className="flex justify-end"><Skeleton width={68} height={22} radius={999} /></div></td>
+                </tr>
+              ))
             ) : paginated.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-12 text-center text-[var(--text-muted)] font-mono">

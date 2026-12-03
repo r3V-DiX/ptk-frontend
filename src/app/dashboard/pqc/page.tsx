@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Plus, RefreshCw, ArrowRight, Clock, Globe } from 'lucide-react';
 import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
@@ -92,9 +93,18 @@ function PqcProjectsContent() {
 
       {/* Projects Grid */}
       {isLoading ? (
-        <div className="p-12 flex items-center justify-center">
-          <div className="size-7 rounded-full border-2 border-indigo-500/20 border-t-indigo-500 animate-spin" />
-        </div>
+        <SkeletonContainer label="Loading PQC projects" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <Skeleton width={140} height={18} />
+                <Skeleton width={64} height={22} radius={999} />
+              </div>
+              <Skeleton width="80%" height={12} />
+              <Skeleton width="100%" height={34} radius={8} />
+            </div>
+          ))}
+        </SkeletonContainer>
       ) : projects.length === 0 ? (
         <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-10 text-center flex flex-col items-center gap-3">
           <div className="size-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center">

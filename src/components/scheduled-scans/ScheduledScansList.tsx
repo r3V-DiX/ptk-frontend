@@ -22,6 +22,7 @@ import {
   type FreqFilter,
 } from './scheduled-scans-filter-bar';
 import { ScheduledScansEmptyState } from './scheduled-scans-empty-state';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 function getFrequency(scan: ScheduledScan): FreqFilter {
   if (scan.preset_key) {
@@ -278,15 +279,38 @@ function ScheduledScansListContent({ target }: { target?: ScheduledScansTargetSc
 
       {/* Loading Skeletons */}
       {loading && (
-        <div className="flex flex-col gap-3">
-          {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className="h-16 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] animate-pulse"
-              style={{ opacity: 1 - i * 0.2 }}
-            />
-          ))}
-        </div>
+        <SkeletonContainer label="Loading scheduled scans" className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap">STATUS</th>
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap">TARGET SCOPE</th>
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap">CADENCE / CRON</th>
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap">ACTIVE ENGINES</th>
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap">NEXT RUN</th>
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap hidden lg:table-cell">RUN HISTORY</th>
+                  <th className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap hidden md:table-cell">ALERTS</th>
+                  <th className="px-6 py-3.5 text-right text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {[0, 1, 2, 3].map((i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td className="px-6 py-4"><Skeleton width={68} height={22} radius={999} /></td>
+                    <td className="px-6 py-4"><div className="space-y-1.5"><Skeleton width={150} height={14} /><Skeleton width={90} height={10} /></div></td>
+                    <td className="px-6 py-4"><Skeleton width={104} height={14} /></td>
+                    <td className="px-6 py-4"><div className="flex gap-1"><Skeleton width={52} height={20} radius={6} /><Skeleton width={52} height={20} radius={6} /></div></td>
+                    <td className="px-6 py-4"><Skeleton width={88} height={14} /></td>
+                    <td className="px-6 py-4 hidden lg:table-cell"><Skeleton width={64} height={14} /></td>
+                    <td className="px-6 py-4 hidden md:table-cell"><Skeleton width={48} height={20} radius={999} /></td>
+                    <td className="px-6 py-4"><div className="flex justify-end gap-1.5"><Skeleton width={28} height={28} radius={8} /><Skeleton width={28} height={28} radius={8} /></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SkeletonContainer>
       )}
 
       {/* 4. Empty State (Zero schedules or zero filter matches) */}

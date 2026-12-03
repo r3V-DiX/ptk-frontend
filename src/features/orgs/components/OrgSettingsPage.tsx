@@ -15,7 +15,7 @@ import {
   Code,
   X,
 } from '@phosphor-icons/react';
-import { Spinner } from '@/components/ui/design-system';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { orgService, type Org, type OrgStats } from '../services/org.service';
 import { orgStore } from '@/lib/store/orgStore';
@@ -213,9 +213,37 @@ export function OrgSettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-3 h-80 text-xs text-[var(--text-muted)]">
-        <Spinner size={20} /> Loading organization workspace…
-      </div>
+      <SkeletonContainer label="Loading organization workspace" className="org-sett-root space-y-5">
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <Skeleton width={44} height={44} radius={10} />
+            <div className="space-y-2">
+              <Skeleton width={190} height={18} />
+              <Skeleton width={140} height={12} />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Skeleton width={110} height={34} radius={8} />
+            <Skeleton width={96} height={34} radius={8} />
+          </div>
+        </div>
+        <div className="org-sett-grid">
+          <div className="org-sett-nav p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-2">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} width="100%" height={36} radius={8} />
+            ))}
+          </div>
+          <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 space-y-4">
+            <Skeleton width={180} height={18} />
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-2">
+                <Skeleton width={110} height={12} />
+                <Skeleton width="100%" height={40} radius={8} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </SkeletonContainer>
     );
   }
 

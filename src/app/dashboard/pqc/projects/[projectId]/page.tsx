@@ -3,6 +3,7 @@
 // PQC Project Detail: Targets (URL/TLS, repo, ZIP, cert), Scan trigger & live status, Diffs & Exports.
 
 import React, { useState } from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -104,7 +105,16 @@ function PqcProjectDetailContent() {
         </Link>
 
         {projectLoading ? (
-          <div className="text-xs text-[var(--text-muted)]">Loading project...</div>
+          <SkeletonContainer label="Loading project" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Skeleton width={36} height={36} radius={8} />
+              <div className="space-y-2">
+                <Skeleton width={180} height={18} />
+                <Skeleton width={260} height={12} />
+              </div>
+            </div>
+            <Skeleton width={116} height={32} radius={8} />
+          </SkeletonContainer>
         ) : projectError ? (
           <div className="text-xs text-rose-400">{extractApiError(projectError, 'Failed to load project.')}</div>
         ) : project ? (
@@ -180,7 +190,23 @@ function PqcProjectDetailContent() {
             </div>
 
             {targetsLoading ? (
-              <div className="p-6 text-xs text-[var(--text-muted)]">Loading targets...</div>
+              <SkeletonContainer label="Loading targets" className="divide-y divide-[var(--border-subtle)]">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Skeleton width={56} height={18} radius={4} />
+                        <Skeleton width={150} height={14} />
+                      </div>
+                      <Skeleton width={220} height={11} />
+                    </div>
+                    <div className="flex gap-2">
+                      <Skeleton width={88} height={32} radius={8} />
+                      <Skeleton width={32} height={32} radius={8} />
+                    </div>
+                  </div>
+                ))}
+              </SkeletonContainer>
             ) : targets.length === 0 ? (
               <div className="p-8 text-center text-xs text-[var(--text-muted)]">
                 No targets configured yet. Add an endpoint, Git repository, or ZIP archive above.
@@ -241,7 +267,20 @@ function PqcProjectDetailContent() {
           </div>
 
           {scansLoading ? (
-            <div className="p-6 text-xs text-[var(--text-muted)]">Loading scans...</div>
+            <SkeletonContainer label="Loading scans" className="divide-y divide-[var(--border-subtle)]">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex items-center gap-2">
+                      <Skeleton width={76} height={20} radius={999} />
+                      <Skeleton width={140} height={14} />
+                    </div>
+                    <Skeleton width={180} height={11} />
+                  </div>
+                  <Skeleton width={96} height={30} radius={8} />
+                </div>
+              ))}
+            </SkeletonContainer>
           ) : scans.length === 0 ? (
             <div className="p-8 text-center text-xs text-[var(--text-muted)]">
               No scans run yet. Trigger a scan from the Targets tab or upload a certificate.

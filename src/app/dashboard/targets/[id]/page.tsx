@@ -12,6 +12,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { ArrowLeft } from 'lucide-react';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import EditTargetModal from '@/components/targets/EditTargetModal';
@@ -178,9 +179,82 @@ function TargetDetailPageContent() {
     };
 
     if (loading) return (
-        <div style={{ padding: '24px' }}>
-            <div className="ptk-skeleton" style={{ height: 120, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }} />
-        </div>
+        <SkeletonContainer label="Loading target details" className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4">
+            {/* TargetHeader card shell */}
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-2">
+                        <Skeleton width={96} height={12} />
+                        <div className="flex items-center gap-2.5">
+                            <Skeleton width={220} height={22} />
+                            <Skeleton width={68} height={22} radius={999} />
+                            <Skeleton width={76} height={22} radius={999} />
+                        </div>
+                    </div>
+                    <div className="flex gap-2">
+                        <Skeleton width={110} height={36} radius={8} />
+                        <Skeleton width={96} height={36} radius={8} />
+                        <Skeleton width={36} height={36} radius={8} />
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                    {[84, 96, 72, 92, 82, 110, 92].map((w, i) => (
+                        <Skeleton key={i} width={w} height={32} radius={8} />
+                    ))}
+                </div>
+            </div>
+
+            {/* OverviewTab Row 1: 3-column bento strip */}
+            <div className="grid min-w-0 grid-cols-1 gap-px overflow-hidden rounded-[20px] border border-[var(--border-default)] bg-[var(--border-default)] shadow-xs md:grid-cols-2 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.35fr)_minmax(0,1fr)]">
+                <div className="bg-[var(--bg-card)] p-6 flex items-center gap-5 md:col-span-2 xl:col-span-1">
+                    <Skeleton width={108} height={108} radius={999} className="shrink-0" />
+                    <div className="space-y-2 flex-1">
+                        <Skeleton width={100} height={12} />
+                        <Skeleton width={72} height={26} />
+                        <Skeleton width={120} height={11} />
+                    </div>
+                </div>
+                <div className="bg-[var(--bg-card)] p-6 flex items-center gap-5">
+                    <Skeleton width={104} height={104} radius={999} className="shrink-0" />
+                    <div className="space-y-2 flex-1">
+                        {[0, 1, 2, 3].map(i => <Skeleton key={i} width="85%" height={12} />)}
+                    </div>
+                </div>
+                <div className="bg-[var(--bg-card)] p-6 grid grid-cols-2 gap-4">
+                    {[0, 1, 2, 3].map(i => (
+                        <div key={i} className="space-y-1.5">
+                            <Skeleton width={72} height={10} />
+                            <Skeleton width={48} height={22} />
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* OverviewTab Row 2: Chart + AI Summary */}
+            <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4">
+                    <Skeleton width={170} height={16} />
+                    <Skeleton width="100%" height={220} radius={10} />
+                </div>
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+                    <Skeleton width={140} height={16} />
+                    <Skeleton width="100%" height={12} />
+                    <Skeleton width="88%" height={12} />
+                    <Skeleton width="72%" height={12} />
+                    <Skeleton width="100%" height={96} radius={10} />
+                </div>
+            </div>
+
+            {/* OverviewTab Row 3: 2-column cards */}
+            <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+                {[0, 1].map(i => (
+                    <div key={i} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+                        <Skeleton width={150} height={16} />
+                        <Skeleton width="100%" height={160} radius={10} />
+                    </div>
+                ))}
+            </div>
+        </SkeletonContainer>
     );
 
     if (error || !target) return (
@@ -356,7 +430,20 @@ function TargetDetailPageContent() {
 
 export default function TargetDetailPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm text-[var(--text-muted)]">Loading target details…</div>}>
+        <Suspense
+            fallback={
+                <SkeletonContainer label="Loading target details" className="w-full px-4 sm:px-6 lg:px-8 py-5 pb-16 flex flex-col gap-4">
+                    <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4">
+                        <Skeleton width={220} height={22} />
+                        <Skeleton width="60%" height={14} />
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <Skeleton width="100%" height={200} radius={16} />
+                        <Skeleton width="100%" height={200} radius={16} />
+                    </div>
+                </SkeletonContainer>
+            }
+        >
             <TargetDetailPageContent />
         </Suspense>
     );

@@ -21,12 +21,12 @@ import { ptkClient } from '@/lib/api/client';
 import { API } from '@/config/api.config';
 import { useToast } from '@/contexts/toast-context';
 import { cn } from '@/lib/cn';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import {
   type NotificationPrefs,
   type PrefsResponse,
   SEVERITY_OPTIONS,
   Toggle,
-  Skel,
 } from './SettingsUiPrimitives';
 
 interface Props {
@@ -142,26 +142,26 @@ export function NotificationPreferencesPanel({
 
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse">
+      <SkeletonContainer label="Loading notification preferences" className="space-y-6">
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
             className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-4"
           >
             <div className="flex items-center gap-3">
-              <Skel w="36px" h="36px" />
+              <Skeleton width={36} height={36} radius={8} />
               <div className="space-y-1.5 flex-1">
-                <Skel w="200px" h="16px" />
-                <Skel w="340px" h="12px" />
+                <Skeleton width={200} height={16} />
+                <Skeleton width={280} height={12} />
               </div>
             </div>
             <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
-              <Skel w="100%" h="48px" />
-              <Skel w="100%" h="48px" />
+              <Skeleton width="100%" height={48} radius={10} />
+              <Skeleton width="100%" height={48} radius={10} />
             </div>
           </div>
         ))}
-      </div>
+      </SkeletonContainer>
     );
   }
 

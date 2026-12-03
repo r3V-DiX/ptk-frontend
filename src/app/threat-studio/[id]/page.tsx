@@ -61,6 +61,7 @@ const EditComponentModal = dynamic(
   { ssr: false }
 );
 import { TS_SURFACES, TS_TYPOGRAPHY } from '@/features/threat-studio/constants/theme';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { Loader2, HelpCircle, ArrowRight, X } from 'lucide-react';
 
 interface ThreatItem {
@@ -211,12 +212,38 @@ export default function ThreatStudioDetailPage({
 
   if (isLoading) {
     return (
-      <div className={`${TS_SURFACES.pageBg} flex h-screen items-center justify-center p-6`}>
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="size-8 animate-spin text-[var(--accent-primary)]" />
-          <p className={TS_TYPOGRAPHY.body}>Loading Threat Model Architecture...</p>
+      <SkeletonContainer label="Loading Threat Model Architecture" className="flex h-screen flex-col bg-[var(--bg-primary)] p-3 gap-3 overflow-hidden">
+        <div className={`${TS_SURFACES.card} px-4 py-3 flex items-center justify-between gap-4 shrink-0`}>
+          <div className="flex items-center gap-3">
+            <Skeleton width={32} height={32} radius={8} />
+            <div className="space-y-1.5">
+              <Skeleton width={190} height={16} />
+              <Skeleton width={130} height={11} />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {[88, 96, 84].map((w, i) => <Skeleton key={i} width={w} height={32} radius={8} />)}
+          </div>
         </div>
-      </div>
+        <div className="flex flex-1 min-h-0 gap-3">
+          <div className={`${TS_SURFACES.card} w-[300px] shrink-0 h-full hidden md:flex flex-col p-3 gap-3`}>
+            <div className="flex gap-2">
+              <Skeleton width="50%" height={28} radius={6} />
+              <Skeleton width="50%" height={28} radius={6} />
+            </div>
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} width="100%" height={40} radius={8} />)}
+          </div>
+          <div className={`${TS_SURFACES.card} flex-1 min-w-0 h-full p-6 flex items-center justify-center`}>
+            <div className="grid grid-cols-2 gap-6 w-full max-w-md">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={76} radius={12} />)}
+            </div>
+          </div>
+          <div className={`${TS_SURFACES.card} w-[320px] shrink-0 h-full hidden lg:flex flex-col p-4 gap-3`}>
+            <Skeleton width={140} height={16} />
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={64} radius={10} />)}
+          </div>
+        </div>
+      </SkeletonContainer>
     );
   }
 

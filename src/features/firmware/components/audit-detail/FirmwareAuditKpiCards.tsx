@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import {
   Activity,
   Key,
@@ -103,24 +104,26 @@ export function FirmwareAuditKpiCards({
   // ── Loading Skeleton State ──
   if (!audit) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <SkeletonContainer label="Loading audit metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         {[1, 2, 3, 4].map((idx) => (
           <div
             key={idx}
-            className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs animate-pulse space-y-4"
+            className="p-5 sm:p-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-4"
           >
             <div className="flex items-center justify-between">
-              <div className="size-10 rounded-xl bg-[var(--bg-elevated)]" />
-              <div className="h-6 w-16 rounded-full bg-[var(--bg-elevated)]" />
+              <Skeleton width={40} height={40} radius={12} />
+              <Skeleton width={64} height={24} radius={999} />
             </div>
             <div className="space-y-2">
-              <div className="h-8 w-24 rounded-lg bg-[var(--bg-elevated)]" />
-              <div className="h-3 w-36 rounded-md bg-[var(--bg-elevated)]" />
+              <Skeleton width={96} height={32} radius={8} />
+              <Skeleton width={144} height={12} />
             </div>
-            <div className="pt-3 border-t border-[var(--border-subtle)] h-4 w-28 rounded bg-[var(--bg-elevated)]" />
+            <div className="pt-3 border-t border-[var(--border-subtle)]">
+              <Skeleton width={112} height={14} />
+            </div>
           </div>
         ))}
-      </div>
+      </SkeletonContainer>
     );
   }
 

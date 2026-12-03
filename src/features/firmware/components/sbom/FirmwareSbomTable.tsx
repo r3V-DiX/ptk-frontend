@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import {
   Package,
   Download,
@@ -345,14 +346,15 @@ export function FirmwareSbomTable({ auditId, packages, loading }: FirmwareSbomTa
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
               {loading ? (
-                <tr>
-                  <td colSpan={5} className="py-14 text-center text-[var(--text-muted)] font-mono">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="size-6 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-                      <span>Loading SBOM component catalog...</span>
-                    </div>
-                  </td>
-                </tr>
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    <td className="py-3.5 px-5"><Skeleton width={150} height={14} /></td>
+                    <td className="py-3.5 px-5"><Skeleton width={64} height={14} /></td>
+                    <td className="py-3.5 px-5"><Skeleton width={72} height={20} radius={999} /></td>
+                    <td className="py-3.5 px-5"><Skeleton width={84} height={14} /></td>
+                    <td className="py-3.5 px-5"><div className="flex justify-end"><Skeleton width={88} height={20} radius={999} /></div></td>
+                  </tr>
+                ))
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-14 text-center text-[var(--text-muted)] font-mono">

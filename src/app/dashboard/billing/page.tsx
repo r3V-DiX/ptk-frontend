@@ -23,9 +23,9 @@ import { extractApiError } from '@/lib/utils/api-error';
 export default function PlansAndBillingPage() {
   const { isPlatformAdmin } = useAuth();
   const { currency } = useCurrency();
-  const { data: policy, refetch: refetchPolicy } = useOrganizationPolicy();
+  const { data: policy, isLoading: policyLoading, refetch: refetchPolicy } = useOrganizationPolicy();
   const { success: toastSuccess, error: toastError } = useToast();
-  const { individualPlans, businessPlans, refetch: refetchPlans } = useBillingPlans();
+  const { individualPlans, businessPlans, isLoading: plansLoading, refetch: refetchPlans } = useBillingPlans();
 
   const isOrgWorkspace =
     policy?.scope === 'organization' ||
@@ -156,6 +156,7 @@ export default function PlansAndBillingPage() {
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-24 animate-fadeUp">
       {/* 1. Header with Currency & Annual Toggles */}
       <BillingHeader
+        loading={policyLoading}
         isOrgWorkspace={isOrgWorkspace}
         planName={planName}
         planTier={planTier}
@@ -166,6 +167,7 @@ export default function PlansAndBillingPage() {
 
       {/* 2. Current Plan & Consumption Gauges */}
       <BillingCurrentPlan
+        loading={policyLoading}
         planName={planName}
         planTier={planTier}
         isPlatformAdmin={Boolean(isPlatformAdmin)}
@@ -183,6 +185,7 @@ export default function PlansAndBillingPage() {
       {/* 3. Pricing Plan Cards (Live dynamic admin-configured plans) */}
       {!isPlatformAdmin && (
         <BillingPricingCards
+          loading={plansLoading || policyLoading}
           plans={availablePlans}
           currentTier={policy?.plan?.tier}
           annualBilling={annualBilling}

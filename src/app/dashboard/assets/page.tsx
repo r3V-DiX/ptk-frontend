@@ -19,6 +19,7 @@ import { PageHeader } from '@/features/assets/components/PageHeader';
 import { SummaryCards } from '@/features/assets/components/SummaryCards';
 import { PortfolioGradeCard } from '@/features/assets/components/PortfolioGradeCard';
 import { AssetsToolbar } from '@/features/assets/components/AssetsToolbar';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import type { Asset } from '@/features/assets/types';
 import { scoreToGrade } from '@/features/assets/shared/utils';
 
@@ -116,23 +117,44 @@ export default function AssetsPage() {
         totalAssets={totalAssets}
       />
 
-      {/* Summary Cards */}
-      <SummaryCards
-        totalAssets={totalAssets}
-        criticalAssets={criticalAssets}
-        highAssets={highAssets}
-        averageRiskScore={averageRiskScore}
-        lastScanTime={lastScanTime}
-      />
+      {/* Summary Cards & Portfolio Grade */}
+      {isLoading && assets.length === 0 ? (
+        <SkeletonContainer label="Loading asset summary" className="px-6 py-4 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 space-y-2.5">
+                <Skeleton width={96} height={11} />
+                <Skeleton width={56} height={28} />
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 flex items-center justify-between gap-4">
+            <div className="space-y-2">
+              <Skeleton width={130} height={14} />
+              <Skeleton width={200} height={11} />
+            </div>
+            <Skeleton width={56} height={56} radius={999} />
+          </div>
+        </SkeletonContainer>
+      ) : (
+        <>
+          <SummaryCards
+            totalAssets={totalAssets}
+            criticalAssets={criticalAssets}
+            highAssets={highAssets}
+            averageRiskScore={averageRiskScore}
+            lastScanTime={lastScanTime}
+          />
 
-      {/* Portfolio Grade Card */}
-      <PortfolioGradeCard
-        grade={gradeResult.grade}
-        score={Math.round(averageRiskScore)}
-        totalAssets={totalAssets}
-        atRiskAssets={criticalAssets + highAssets}
-        trend="stable"
-      />
+          <PortfolioGradeCard
+            grade={gradeResult.grade}
+            score={Math.round(averageRiskScore)}
+            totalAssets={totalAssets}
+            atRiskAssets={criticalAssets + highAssets}
+            trend="stable"
+          />
+        </>
+      )}
 
       {/* Toolbar */}
       <AssetsToolbar

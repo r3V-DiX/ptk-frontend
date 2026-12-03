@@ -136,13 +136,17 @@ export function BulkProgressBar({ completed, total, status }: { completed: numbe
 
 export function SkeletonRow() {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: TABLE_COLS, gap: 16, padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', alignItems: 'center' }}>
+        <div
+            aria-hidden="true"
+            className="grid grid-cols-[1fr_auto] md:grid-cols-[minmax(0,2.2fr)_90px_110px_minmax(0,1.6fr)_100px_110px_44px] items-center gap-4 px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)]"
+        >
             <div>
                 <div className="skeleton rounded-md" style={{ height: 14, width: '65%', marginBottom: 6 }} />
                 <div className="skeleton rounded" style={{ height: 11, width: '35%' }} />
             </div>
+            <div className="skeleton rounded-md md:hidden" style={{ height: 22, width: 72 }} />
             {[70, 95, 140, 90, 80, 32].map((w, i) => (
-                <div key={i} className="skeleton rounded-md" style={{ height: 22, width: w }} />
+                <div key={i} className="skeleton rounded-md hidden md:block" style={{ height: 22, width: w }} />
             ))}
         </div>
     );

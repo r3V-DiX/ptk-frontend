@@ -10,6 +10,7 @@ import ScheduledScanForm from '@/components/scheduled-scans/ScheduledScanForm';
 import { FeatureGate } from '@/features/entitlements/components/FeatureGate';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { extractApiError } from '@/lib/utils/api-error';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 export default function EditScheduledScanPage() {
   const { id } = useParams<{ id: string }>();
@@ -48,17 +49,18 @@ function EditScheduledScanContent({ id }: { id: string | undefined }) {
   }, [id]);
 
   if (loading) return (
-    <div className="flex items-center justify-center h-full gap-2"
-      style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-      <span className="w-3 h-3 rounded-full animate-spin" style={{
-        borderWidth: 1.5, borderStyle: 'solid',
-        borderTopColor: 'transparent',
-        borderRightColor:'var(--accent-primary)',
-        borderBottomColor:'var(--accent-primary)',
-        borderLeftColor:'var(--accent-primary)',
-      }} />
-      <span className="text-xs">Loading...</span>
-    </div>
+    <SkeletonContainer label="Loading scheduled scan editor" className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+      <Skeleton width={220} height={24} />
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-5">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="space-y-2">
+            <Skeleton width={110} height={12} />
+            <Skeleton width="100%" height={42} radius={8} />
+          </div>
+        ))}
+        <Skeleton width={160} height={40} radius={8} />
+      </div>
+    </SkeletonContainer>
   );
 
   if (error || !data) return (
