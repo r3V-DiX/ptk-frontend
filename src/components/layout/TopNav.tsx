@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { List as Menu } from '@phosphor-icons/react';
 import { useBreadcrumb } from '@/contexts/breadcrumb-context';
 import { TopNavActions } from './TopNavActions';
+import TargetSwitcher from './TargetSwitcher';
+import { loadAiPentestSwitcherOptions } from '@/features/ai-pentest/utils/switch-target';
 
 interface TopNavProps {
   onMenuClick: () => void;
@@ -93,14 +95,18 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
   };
 
   // An explicit trail (set by a page) wins; otherwise derive crumbs from the URL path.
-  const crumbs: { key: string; label: string; href?: string; isId?: boolean }[] = trail
-    ? trail.map(c => ({ key: c.label, label: c.label, href: c.href }))
+  const crumbs: { key: string; label: string; href?: string; isId?: boolean; targetId?: string }[] = trail
+    ? trail.map(c => ({ key: c.label, label: c.label, href: c.href, targetId: c.targetId }))
     : displaySegments.map((seg, i) => ({
         key:   seg,
         label: resolveLabel(seg, i, displaySegments),
         href:  i === displaySegments.length - 1 ? undefined : rootPrefix + '/' + displaySegments.slice(0, i + 1).join('/'),
         isId:  isIdSegment(seg),
       }));
+
+  // On /dashboard/targets/<id> the last crumb becomes a target switcher.
+  const targetDetailId = !trail && allSegments.length === 3 && allSegments[0] === 'dashboard' && allSegments[1] === 'targets'
+    ? allSegments[2] : null;
 
   return (
     <header role="banner" className="sh-topnav" data-scrolled={scrolled || undefined}>
@@ -123,7 +129,11 @@ export default function TopNav({ onMenuClick }: TopNavProps) {
           {crumbs.map((c, i) => (
             <span key={`${c.key}-${i}`} className="flex items-center gap-1.5 flex-shrink min-w-0">
               {i > 0 && <span aria-hidden="true" className="sh-breadcrumb__sep flex-shrink-0">·</span>}
-              {c.href === undefined ? (
+              {c.targetId ? (
+                <TargetSwitcher currentId={c.targetId} label={c.label} resolved loadOptions={loadAiPentestSwitcherOptions} />
+              ) : c.href === undefined && targetDetailId && i === crumbs.length - 1 ? (
+                <TargetSwitcher currentId={targetDetailId} label={c.label} resolved={Boolean(overrides[targetDetailId])} />
+              ) : c.href === undefined ? (
                 <span
                   aria-current="page"
                   className={`sh-breadcrumb__current truncate max-w-[110px] lg:max-w-[160px] xl:max-w-none${c.isId ? ' sh-breadcrumb__current--mono' : ''}`}
