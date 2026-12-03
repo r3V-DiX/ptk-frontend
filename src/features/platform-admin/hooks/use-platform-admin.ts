@@ -72,6 +72,12 @@ export const platformAdminKeys = {
   firmwareFindings: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'findings', params] as const,
   firmwareSBOM: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'sbom', params] as const,
   firmwareSystem: () => [...platformAdminKeys.all, 'firmware', 'system'] as const,
+  llmSummary: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'summary', params] as const,
+  llmTimeseries: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'timeseries', params] as const,
+  llmByModel: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'by-model', params] as const,
+  llmByFeature: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'by-feature', params] as const,
+  llmSpans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'spans', params] as const,
+  llmTrace: (traceId: string) => [...platformAdminKeys.all, 'llm-observability', 'trace', traceId] as const,
 };
 
 // ─── Query & Mutation Hooks ──────────────────────────────────────────────────

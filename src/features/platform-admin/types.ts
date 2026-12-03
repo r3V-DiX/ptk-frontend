@@ -1343,3 +1343,133 @@ export interface PlatformFirmwareJanitorResult {
 
 
 
+// ─── LLM Observability ───────────────────────────────────────────────────────
+
+export type LlmBucket = 'hour' | 'day';
+export type LlmSpanStatus = 'ok' | 'error';
+export type LlmCostStatus = 'priced' | 'unpriced';
+export type LlmSpanSortBy =
+  | 'started_at'
+  | 'feature'
+  | 'operation_type'
+  | 'model'
+  | 'provider'
+  | 'total_tokens'
+  | 'estimated_cost_usd'
+  | 'latency_ms'
+  | 'status';
+export type LlmSortDir = 'asc' | 'desc';
+
+export interface LlmObservabilityParams {
+  from?: string;
+  to?: string;
+  bucket?: LlmBucket;
+  model?: string;
+  provider?: string;
+  feature?: string;
+  status?: LlmSpanStatus;
+  operation_type?: string;
+  cost_status?: LlmCostStatus;
+  min_cost?: number;
+  max_cost?: number;
+  min_total_tokens?: number;
+  max_total_tokens?: number;
+  min_input_tokens?: number;
+  max_input_tokens?: number;
+  min_output_tokens?: number;
+  max_output_tokens?: number;
+  min_latency_ms?: number;
+  max_latency_ms?: number;
+  search?: string;
+  sort_by?: LlmSpanSortBy;
+  sort_dir?: LlmSortDir;
+  limit?: number;
+  offset?: number;
+}
+
+export interface LlmSummary {
+  total_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  /** Sum over priced calls only; null when every call in the range is unpriced. */
+  estimated_cost_usd: number | null;
+  unpriced_calls: number;
+  error_calls: number;
+  /** Ratio 0–1. */
+  error_rate: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+  active_models: number;
+}
+
+export interface LlmTimeseriesBucket {
+  bucket_start: string;
+  calls: number;
+  errors: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null;
+  unpriced_calls?: number;
+}
+
+export interface LlmTimeseries {
+  buckets: LlmTimeseriesBucket[];
+}
+
+export interface LlmModelUsage {
+  model: string;
+  provider: string;
+  calls: number;
+  cost_usd: number | null;
+  unpriced_calls?: number;
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface LlmFeatureUsage {
+  feature: string;
+  calls: number;
+  cost_usd: number | null;
+  unpriced_calls?: number;
+}
+
+export interface LlmSpan {
+  id: string;
+  trace_id: string;
+  span_id: string;
+  parent_span_id: string | null;
+  started_at: string;
+  ended_at: string;
+  feature: string;
+  operation_type: string;
+  provider: string;
+  model: string;
+  status: LlmSpanStatus;
+  error_type: string | null;
+  error_message: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  tokens_estimated: boolean;
+  /** null when the call is unpriced. */
+  estimated_cost_usd: number | null;
+  cost_status: LlmCostStatus;
+  latency_ms: number;
+  attempt: number;
+  /** Not in the base contract; rendered by the trace drawer only when present. */
+  org_id?: string | null;
+  scan_id?: string | null;
+}
+
+export interface LlmSpansPage {
+  items: LlmSpan[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface LlmTrace {
+  trace_id: string;
+  spans: LlmSpan[];
+}

@@ -53,6 +53,7 @@ export const ADMIN_NAV_WORKSPACES: NavWorkspace[] = [
       { href: '/admin/system-logs',   label: 'System Logs',          icon: <Terminal      size={17} strokeWidth={2.2} /> },
       { href: '/admin/privacy',       label: 'DPDP & Privacy',       icon: <ShieldAlert   size={17} strokeWidth={2.2} /> },
       { href: '/admin/health',        label: 'System Health',        icon: <HeartPulse    size={17} strokeWidth={2.2} /> },
+      { href: '/admin/llm-observability', label: 'LLM Observability', icon: <Activity     size={17} strokeWidth={2.2} /> },
     ],
   },
 ];

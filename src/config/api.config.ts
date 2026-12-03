@@ -124,6 +124,14 @@ export const API_ENDPOINTS = {
             DELETE: (ruleId: string) => `/api/v2/admin/severity-rules/${encodeURIComponent(ruleId)}`,
             APPLY: (scanId: string) => `/api/v2/admin/severity-rules/apply/${encodeURIComponent(scanId)}`,
         },
+        LLM_OBSERVABILITY: {
+            SUMMARY: '/api/v2/admin/llm-observability/summary',
+            TIMESERIES: '/api/v2/admin/llm-observability/timeseries',
+            BY_MODEL: '/api/v2/admin/llm-observability/by-model',
+            BY_FEATURE: '/api/v2/admin/llm-observability/by-feature',
+            SPANS: '/api/v2/admin/llm-observability/spans',
+            TRACE: (traceId: string) => `/api/v2/admin/llm-observability/traces/${encodeURIComponent(traceId)}`,
+        },
         PRIVACY: {
             LIST: '/api/v2/admin/privacy/requests',
             GET: (id: string) => `/api/v2/admin/privacy/requests/${encodeURIComponent(id)}`,
