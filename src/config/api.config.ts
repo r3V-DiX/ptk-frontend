@@ -131,6 +131,8 @@ export const API_ENDPOINTS = {
             BY_FEATURE: '/api/v2/admin/llm-observability/by-feature',
             SPANS: '/api/v2/admin/llm-observability/spans',
             TRACE: (traceId: string) => `/api/v2/admin/llm-observability/traces/${encodeURIComponent(traceId)}`,
+            REVEAL_PAYLOAD: (traceId: string, spanId: string) =>
+                `/api/v2/admin/llm-observability/traces/${encodeURIComponent(traceId)}/spans/${encodeURIComponent(spanId)}/payload/reveal`,
         },
         PRIVACY: {
             LIST: '/api/v2/admin/privacy/requests',

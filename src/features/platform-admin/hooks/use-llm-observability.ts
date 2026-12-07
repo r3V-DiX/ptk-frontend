@@ -4,7 +4,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { extractApiErrorDetails } from '@/lib/utils/api-error';
 import { platformAdminAPI } from '../services/platform-admin.service';
 import { platformAdminKeys } from './use-platform-admin';
@@ -24,6 +24,13 @@ export const TRACE_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export function isValidTraceId(value: unknown): value is string {
   return typeof value === 'string' && TRACE_ID_PATTERN.test(value);
+}
+
+/** A span id is exactly 16 lowercase hex characters; anything else never reaches the API. */
+export const SPAN_ID_PATTERN = /^[0-9a-f]{16}$/;
+
+export function isValidSpanId(value: unknown): value is string {
+  return typeof value === 'string' && SPAN_ID_PATTERN.test(value);
 }
 
 /** Trailing-edge debounce: the returned value follows `value` after `ms` of quiet. */
@@ -164,5 +171,20 @@ export function useLlmTrace(traceId: string | null) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
+  });
+}
+
+/**
+ * Reveals the stored prompt/response of one span. A mutation on purpose: nothing is cached or shared, so the
+ * text lives only in the component that asked and disappears when it unmounts (drawer closed) or is reset.
+ */
+export function useRevealLlmPayload(traceId: string, spanId: string) {
+  return useMutation({
+    mutationFn: () => {
+      if (!isValidTraceId(traceId) || !isValidSpanId(spanId)) throw new Error('Invalid id');
+      return platformAdminAPI.llmObservability.revealPayload(traceId, spanId);
+    },
+    retry: false,
+    gcTime: 0,
   });
 }

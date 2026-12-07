@@ -1469,7 +1469,43 @@ export interface LlmSpansPage {
   offset: number;
 }
 
+/** That a span has a stored prompt/response, and until when. Never any content. */
+export interface LlmPayloadMeta {
+  span_id: string;
+  expires_at: string;
+}
+
 export interface LlmTrace {
   trace_id: string;
   spans: LlmSpan[];
+  /** Prompt/response capture is switched on (for any feature). Absent on older servers = off. */
+  payload_capture_enabled?: boolean;
+  payloads?: LlmPayloadMeta[];
+}
+
+export type LlmPayloadRole = 'system' | 'user' | 'assistant' | 'tool' | 'other';
+
+export interface LlmPayloadMessage {
+  role: LlmPayloadRole;
+  content: string;
+}
+
+/** Stored prompt and response of one span. Secret values are already [REDACTED] by the server. */
+export interface LlmPayloadReveal {
+  trace_id: string;
+  span_id: string;
+  feature: string;
+  messages: LlmPayloadMessage[];
+  prompt_chars: number | null;
+  prompt_truncated: boolean;
+  prompt_omitted_messages: number;
+  response: string | null;
+  response_chars: number | null;
+  response_truncated: boolean;
+  /** Host only. */
+  target: string | null;
+  /** Host + path only. */
+  url: string | null;
+  created_at: string;
+  expires_at: string;
 }

@@ -94,7 +94,7 @@ function parseRetryAfter(value: unknown): number | undefined {
  * ptkClient's error normaliser drops response headers, so a 429's Retry-After is captured by a thin
  * adapter wrapper and re-attached to the rejected error as `retryAfter` (seconds).
  */
-async function llmGet(url: string, params?: object) {
+async function llmRequest<T>(run: (adapter: AxiosRequestConfig['adapter']) => Promise<T>): Promise<T> {
   let retryAfter: number | undefined;
   const send = getAdapter(ptkClient.defaults.adapter);
   const adapter: AxiosRequestConfig['adapter'] = async config => {
@@ -106,11 +106,20 @@ async function llmGet(url: string, params?: object) {
     }
   };
   try {
-    return await ptkClient.get(url, { params, adapter });
+    return await run(adapter);
   } catch (err) {
     if (retryAfter !== undefined && err && typeof err === 'object') (err as { retryAfter?: number }).retryAfter = retryAfter;
     throw err;
   }
+}
+
+async function llmGet(url: string, params?: object) {
+  return llmRequest(adapter => ptkClient.get(url, { params, adapter }));
+}
+
+/** POST with no body (the reveal call); keeps the same Retry-After handling as llmGet. */
+async function llmPost(url: string) {
+  return llmRequest(adapter => ptkClient.post(url, undefined, { adapter }));
 }
 
 export const platformAdminAPI = {
@@ -1147,6 +1156,16 @@ export const platformAdminAPI = {
     async getTrace(traceId: string): Promise<import('../types').LlmTrace> {
       const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.TRACE(traceId));
       return normalizeSingle<import('../types').LlmTrace>(res.data);
+    },
+
+    /**
+     * Stored (redacted, size-capped) prompt and response of one span. Admin-only; every call is audited
+     * server-side and the server refuses to answer if it cannot write that audit row.
+     * POST /api/v2/admin/llm-observability/traces/{trace_id}/spans/{span_id}/payload/reveal
+     */
+    async revealPayload(traceId: string, spanId: string): Promise<import('../types').LlmPayloadReveal> {
+      const res = await llmPost(API.ADMIN_V2.LLM_OBSERVABILITY.REVEAL_PAYLOAD(traceId, spanId));
+      return normalizeSingle<import('../types').LlmPayloadReveal>(res.data);
     },
   },
 };
