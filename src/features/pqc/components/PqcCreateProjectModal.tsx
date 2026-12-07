@@ -3,27 +3,67 @@
 
 import React, { useState } from 'react';
 import { X, ShieldCheck } from 'lucide-react';
-import { useCreatePqcProject } from '../hooks';
-import type { DataSensitivity, ExposureLevel, PolicyPackId } from '../types';
+import { useCreatePqcProject, useUpdatePqcProject } from '../hooks';
+import type { DataSensitivity, ExposureLevel, PolicyPackId, PqcProject } from '../types';
 import { extractApiError } from '@/lib/utils/api-error';
 
 interface PqcCreateProjectModalProps {
   open: boolean;
   onClose: () => void;
   onCreated?: (projectId: string) => void;
+  project?: PqcProject | null;
+  onUpdated?: (project: PqcProject) => void;
 }
 
-export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreateProjectModalProps) {
+export function PqcCreateProjectModal({
+  open,
+  onClose,
+  onCreated,
+  project,
+  onUpdated,
+}: PqcCreateProjectModalProps) {
+  if (!open) return null;
+
+  return (
+    <PqcProjectModalInner
+      key={project?.id ?? 'new'}
+      onClose={onClose}
+      onCreated={onCreated}
+      project={project}
+      onUpdated={onUpdated}
+    />
+  );
+}
+
+function PqcProjectModalInner({
+  onClose,
+  onCreated,
+  project,
+  onUpdated,
+}: Omit<PqcCreateProjectModalProps, 'open'>) {
   const createMutation = useCreatePqcProject();
-  const [name, setName] = useState('');
-  const [policyPackId, setPolicyPackId] = useState<PolicyPackId>('nist_ir_8547');
-  const [dataSensitivity, setDataSensitivity] = useState<DataSensitivity>('confidential');
-  const [exposureLevel, setExposureLevel] = useState<ExposureLevel>('internet_facing');
-  const [secrecyLifetimeYears, setSecrecyLifetimeYears] = useState(10);
-  const [migrationTimeYears, setMigrationTimeYears] = useState(3);
+  const updateMutation = useUpdatePqcProject(project?.id ?? '');
+  const isEdit = Boolean(project);
+
+  const [name, setName] = useState(project?.name ?? '');
+  const [policyPackId, setPolicyPackId] = useState<PolicyPackId>(
+    (project?.policy_pack_id as PolicyPackId) || 'nist_ir_8547',
+  );
+  const [dataSensitivity, setDataSensitivity] = useState<DataSensitivity>(
+    (project?.data_sensitivity as DataSensitivity) || 'confidential',
+  );
+  const [exposureLevel, setExposureLevel] = useState<ExposureLevel>(
+    (project?.exposure_level as ExposureLevel) || 'internet_facing',
+  );
+  const [secrecyLifetimeYears, setSecrecyLifetimeYears] = useState(
+    project?.secrecy_lifetime_years ?? 10,
+  );
+  const [migrationTimeYears, setMigrationTimeYears] = useState(
+    project?.migration_time_years ?? 3,
+  );
   const [error, setError] = useState('');
 
-  if (!open) return null;
+  const isPending = createMutation.isPending || updateMutation.isPending;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,20 +72,32 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
       setError('Project name is required.');
       return;
     }
+    const payload = {
+      name: name.trim(),
+      policy_pack_id: policyPackId,
+      data_sensitivity: dataSensitivity,
+      exposure_level: exposureLevel,
+      secrecy_lifetime_years: secrecyLifetimeYears,
+      migration_time_years: migrationTimeYears,
+    };
     try {
-      const created = await createMutation.mutateAsync({
-        name: name.trim(),
-        policy_pack_id: policyPackId,
-        data_sensitivity: dataSensitivity,
-        exposure_level: exposureLevel,
-        secrecy_lifetime_years: secrecyLifetimeYears,
-        migration_time_years: migrationTimeYears,
-      });
-      setName('');
-      onClose();
-      onCreated?.(created.id);
+      if (project) {
+        const updated = await updateMutation.mutateAsync(payload);
+        onClose();
+        onUpdated?.(updated);
+      } else {
+        const created = await createMutation.mutateAsync(payload);
+        setName('');
+        onClose();
+        onCreated?.(created.id);
+      }
     } catch (err) {
-      setError(extractApiError(err, 'Failed to create PQC project.'));
+      setError(
+        extractApiError(
+          err,
+          project ? 'Failed to update PQC project.' : 'Failed to create PQC project.',
+        ),
+      );
     }
   };
 
@@ -54,10 +106,12 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
       <div className="w-full max-w-lg rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center">
+            <div className="size-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center">
               <ShieldCheck size={16} />
             </div>
-            <h2 className="text-sm font-bold text-[var(--text-primary)] m-0">New PQC Readiness Project</h2>
+            <h2 className="text-sm font-bold text-[var(--text-primary)] m-0">
+              {isEdit ? 'Edit PQC Project Settings' : 'New PQC Readiness Project'}
+            </h2>
           </div>
           <button
             type="button"
@@ -70,7 +124,7 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
 
         <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
           {error && (
-            <div className="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400">
+            <div className="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-400">
               {error}
             </div>
           )}
@@ -103,6 +157,9 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
                 <option value="cnsa_2_0">NSA CNSA 2.0</option>
                 <option value="india_dst_2026">India DST 2026</option>
               </select>
+              <p className="text-[11px] text-[var(--text-muted)] mt-1 mb-0 leading-tight">
+                Sets regulatory deprecation deadlines for vulnerable algorithms.
+              </p>
             </div>
 
             <div>
@@ -148,6 +205,9 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
                   onChange={(e) => setSecrecyLifetimeYears(Number(e.target.value) || 1)}
                   className="w-full h-9 px-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
                 />
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 mb-0 leading-tight">
+                  How long your data must stay confidential
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
@@ -161,6 +221,9 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
                   onChange={(e) => setMigrationTimeYears(Number(e.target.value) || 1)}
                   className="w-full h-9 px-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
                 />
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 mb-0 leading-tight">
+                  Estimated years to upgrade your systems
+                </p>
               </div>
             </div>
           </div>
@@ -175,10 +238,16 @@ export function PqcCreateProjectModal({ open, onClose, onCreated }: PqcCreatePro
             </button>
             <button
               type="submit"
-              disabled={createMutation.isPending}
+              disabled={isPending}
               className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
             >
-              {createMutation.isPending ? 'Creating...' : 'Create Project'}
+              {isPending
+                ? isEdit
+                  ? 'Saving...'
+                  : 'Creating...'
+                : isEdit
+                  ? 'Save Changes'
+                  : 'Create Project'}
             </button>
           </div>
         </form>

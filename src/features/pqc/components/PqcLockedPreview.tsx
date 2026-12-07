@@ -11,7 +11,7 @@ export function PqcLockedPreview() {
       <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 shadow-2xs">
+            <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-400 shadow-2xs">
               <ShieldCheck size={24} strokeWidth={2.2} />
             </div>
             <div>
@@ -50,7 +50,7 @@ export function PqcLockedPreview() {
             const Icon = m.icon;
             return (
               <div key={i} className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] shadow-2xs">
-                <div className="flex items-center gap-2 text-indigo-400 mb-1.5">
+                <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 mb-1.5">
                   <Icon size={16} />
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">{m.label}</span>
                 </div>
@@ -63,7 +63,7 @@ export function PqcLockedPreview() {
       </div>
 
       <div className="w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-8 sm:p-10 shadow-sm text-center flex flex-col items-center gap-3">
-        <div className="size-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+        <div className="size-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center">
           <Lock size={22} />
         </div>
         <h2 className="text-base font-bold text-[var(--text-primary)] m-0">

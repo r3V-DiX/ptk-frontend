@@ -103,6 +103,10 @@ export const pqcApi = {
     return res.data;
   },
 
+  async deleteProject(projectId: string): Promise<void> {
+    await ptkClient.delete(`${PQC_BASE}/projects/${encodeURIComponent(projectId)}`);
+  },
+
   // ── Targets ─────────────────────────────────────────────────────────────────
   async listTargets(projectId: string, limit = 50, offset = 0): Promise<PqcTargetPage> {
     const res = await ptkClient.get<PqcTargetPage>(

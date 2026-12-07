@@ -3,11 +3,12 @@
 // Tabbed target creation & cert/ZIP upload forms for a PQC project.
 
 import React, { useState } from 'react';
-import { Globe, GitBranch, FileArchive, KeyRound, CheckCircle2, Upload } from 'lucide-react';
+import { Globe, GitBranch, FileArchive, KeyRound, CheckCircle2, Upload, Play } from 'lucide-react';
 import {
   useCreateEndpointTarget,
   useCreateGitTarget,
   useSubmitCertificateScan,
+  useTriggerPqcScan,
   useUploadZipTarget,
   useValidateGitRepo,
 } from '../hooks';
@@ -47,22 +48,68 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
   const validateGit = useValidateGitRepo();
   const uploadZip = useUploadZipTarget(projectId);
   const submitCert = useSubmitCertificateScan(projectId);
+  const triggerScan = useTriggerPqcScan(projectId);
 
-  const handleEndpointSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const isTargetBusy =
+    createEndpoint.isPending || createGit.isPending || uploadZip.isPending || triggerScan.isPending;
+
+  const submitTarget = async (
+    createFn: () => Promise<{ id: string; label: string }>,
+    resetFn: () => void,
+    fallbackErr: string,
+    savedLabel: string,
+    runScan: boolean,
+  ) => {
     setFeedback(null);
+    let target: { id: string; label: string };
     try {
-      const target = await createEndpoint.mutateAsync({
-        label: epLabel.trim() || epHost.trim(),
-        endpoint: epHost.trim(),
-        port: epPort,
-      });
-      setEpLabel('');
-      setEpHost('');
-      setFeedback({ kind: 'success', text: `Endpoint target "${target.label}" added.` });
+      target = await createFn();
+      resetFn();
     } catch (err) {
-      setFeedback({ kind: 'error', text: extractApiError(err, 'Failed to add endpoint target.') });
+      setFeedback({ kind: 'error', text: extractApiError(err, fallbackErr) });
+      return;
     }
+
+    if (!runScan) {
+      setFeedback({ kind: 'success', text: `${savedLabel} "${target.label}" added.` });
+      return;
+    }
+
+    try {
+      const scan = await triggerScan.mutateAsync(target.id);
+      setFeedback({
+        kind: 'success',
+        text: `${savedLabel} "${target.label}" added and scan queued (${scan.id.slice(0, 8)}).`,
+      });
+      onScanStarted?.(scan.id);
+    } catch (err) {
+      setFeedback({
+        kind: 'error',
+        text: `${savedLabel} "${target.label}" saved, but scan failed to start: ${extractApiError(err, 'Unable to trigger scan.')}`,
+      });
+    }
+  };
+
+  const handleEndpointAction = async (runScan: boolean) => {
+    if (!epHost.trim()) {
+      setFeedback({ kind: 'error', text: 'Hostname or URL is required.' });
+      return;
+    }
+    await submitTarget(
+      () =>
+        createEndpoint.mutateAsync({
+          label: epLabel.trim() || epHost.trim(),
+          endpoint: epHost.trim(),
+          port: epPort,
+        }),
+      () => {
+        setEpLabel('');
+        setEpHost('');
+      },
+      'Failed to add endpoint target.',
+      'Endpoint target',
+      runScan,
+    );
   };
 
   const handleValidateGit = async () => {
@@ -85,38 +132,44 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
     }
   };
 
-  const handleGitSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    try {
-      const target = await createGit.mutateAsync({
-        label: gitLabel.trim() || gitUrl.trim().split('/').pop() || 'Repository',
-        repo_url: gitUrl.trim(),
-        branch: gitBranch.trim() || 'main',
-        provider: gitProvider,
-        token: gitToken || undefined,
-      });
-      setGitLabel('');
-      setGitUrl('');
-      setGitToken('');
-      setBranches([]);
-      setFeedback({ kind: 'success', text: `Repository target "${target.label}" added.` });
-    } catch (err) {
-      setFeedback({ kind: 'error', text: extractApiError(err, 'Failed to add Git target.') });
+  const handleGitAction = async (runScan: boolean) => {
+    if (!gitUrl.trim()) {
+      setFeedback({ kind: 'error', text: 'Repository URL is required.' });
+      return;
     }
+    await submitTarget(
+      () =>
+        createGit.mutateAsync({
+          label: gitLabel.trim() || gitUrl.trim().split('/').pop() || 'Repository',
+          repo_url: gitUrl.trim(),
+          branch: gitBranch.trim() || 'main',
+          provider: gitProvider,
+          token: gitToken || undefined,
+        }),
+      () => {
+        setGitLabel('');
+        setGitUrl('');
+        setGitToken('');
+        setBranches([]);
+      },
+      'Failed to add Git target.',
+      'Repository target',
+      runScan,
+    );
   };
 
-  const handleZipSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!zipFile) return;
-    setFeedback(null);
-    try {
-      const target = await uploadZip.mutateAsync(zipFile);
-      setZipFile(null);
-      setFeedback({ kind: 'success', text: `ZIP archive "${target.label}" uploaded as target.` });
-    } catch (err) {
-      setFeedback({ kind: 'error', text: extractApiError(err, 'Failed to upload ZIP archive.') });
+  const handleZipAction = async (runScan: boolean) => {
+    if (!zipFile) {
+      setFeedback({ kind: 'error', text: 'Please select a ZIP archive first.' });
+      return;
     }
+    await submitTarget(
+      () => uploadZip.mutateAsync(zipFile),
+      () => setZipFile(null),
+      'Failed to upload ZIP archive.',
+      'ZIP archive',
+      runScan,
+    );
   };
 
   const handleCertSubmit = async (e: React.FormEvent) => {
@@ -137,16 +190,37 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
     }
   };
 
-  const tabs: { key: TabKey; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
-    { key: 'endpoint', label: 'URL / TLS Endpoint', icon: Globe },
-    { key: 'git', label: 'Git Repository', icon: GitBranch },
-    { key: 'zip', label: 'ZIP Archive', icon: FileArchive },
-    { key: 'cert', label: 'Cert / Keystore Scan', icon: KeyRound },
+  const tabs: { key: TabKey; label: string; description: string; icon: React.ComponentType<{ size?: number }> }[] = [
+    {
+      key: 'endpoint',
+      label: 'Website / Server (TLS)',
+      description: "Checks your live website or API's HTTPS encryption for quantum-vulnerable algorithms.",
+      icon: Globe,
+    },
+    {
+      key: 'git',
+      label: 'Code Repository (Git)',
+      description: 'Scans source code and dependencies in a GitHub or GitLab repository for weak cryptography.',
+      icon: GitBranch,
+    },
+    {
+      key: 'zip',
+      label: 'Code Archive (ZIP)',
+      description: 'Scans an uploaded source code or build archive (.zip) for vulnerable cryptographic usage.',
+      icon: FileArchive,
+    },
+    {
+      key: 'cert',
+      label: 'Certificate File',
+      description: 'Inspects an X.509 certificate or keystore file (.pem, .crt, .p12, .jks) for quantum-safe keys.',
+      icon: KeyRound,
+    },
   ];
+  const activeTabInfo = tabs.find((t) => t.key === tab);
 
   return (
     <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 shadow-2xs">
-      <div className="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-[var(--border-subtle)]">
+      <div className="flex flex-wrap items-center gap-2 pb-4 mb-3 border-b border-[var(--border-subtle)]">
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -167,12 +241,16 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
         ))}
       </div>
 
+      {activeTabInfo && (
+        <p className="text-xs text-[var(--text-muted)] mb-4 mt-0">{activeTabInfo.description}</p>
+      )}
+
       {feedback && (
         <div
           className={`mb-4 px-3 py-2 rounded-lg border text-xs flex items-center gap-2 ${
             feedback.kind === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400'
           }`}
         >
           {feedback.kind === 'success' && <CheckCircle2 size={14} />}
@@ -181,51 +259,74 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
       )}
 
       {tab === 'endpoint' && (
-        <form onSubmit={handleEndpointSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div className="sm:col-span-4">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Label</label>
-            <input
-              type="text"
-              value={epLabel}
-              onChange={(e) => setEpLabel(e.target.value)}
-              placeholder="Production API Gateway"
-              className="w-full h-9 px-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
-            />
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleEndpointAction(true);
+          }}
+          className="flex flex-col gap-3"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-4">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Label</label>
+              <input
+                type="text"
+                value={epLabel}
+                onChange={(e) => setEpLabel(e.target.value)}
+                placeholder="Production API Gateway"
+                className="w-full h-9 px-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
+              />
+            </div>
+            <div className="sm:col-span-6">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Hostname or URL</label>
+              <input
+                type="text"
+                value={epHost}
+                onChange={(e) => setEpHost(e.target.value)}
+                placeholder="api.example.com"
+                className="w-full h-9 px-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
+                required
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Port</label>
+              <input
+                type="number"
+                value={epPort}
+                onChange={(e) => setEpPort(Number(e.target.value) || 443)}
+                className="w-full h-9 px-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
+              />
+            </div>
           </div>
-          <div className="sm:col-span-5">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Hostname or URL</label>
-            <input
-              type="text"
-              value={epHost}
-              onChange={(e) => setEpHost(e.target.value)}
-              placeholder="api.example.com"
-              className="w-full h-9 px-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
-              required
-            />
-          </div>
-          <div className="sm:col-span-1">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Port</label>
-            <input
-              type="number"
-              value={epPort}
-              onChange={(e) => setEpPort(Number(e.target.value) || 443)}
-              className="w-full h-9 px-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
-            />
-          </div>
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={isTargetBusy}
+              onClick={() => void handleEndpointAction(false)}
+              className="h-9 px-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+            >
+              {createEndpoint.isPending ? 'Saving...' : 'Save Target Only'}
+            </button>
             <button
               type="submit"
-              disabled={createEndpoint.isPending}
-              className="w-full h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+              disabled={isTargetBusy}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
             >
-              {createEndpoint.isPending ? 'Adding...' : 'Add Endpoint'}
+              <Play size={12} className="fill-current" />
+              <span>{isTargetBusy ? 'Starting Scan...' : 'Add & Run Scan'}</span>
             </button>
           </div>
         </form>
       )}
 
       {tab === 'git' && (
-        <form onSubmit={handleGitSubmit} className="flex flex-col gap-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleGitAction(true);
+          }}
+          className="flex flex-col gap-3"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Provider</label>
@@ -284,7 +385,7 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-5">
+            <div className="sm:col-span-6">
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Label (optional)</label>
               <input
                 type="text"
@@ -294,7 +395,7 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
                 className="w-full h-9 px-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
               />
             </div>
-            <div className="sm:col-span-5">
+            <div className="sm:col-span-6">
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Access Token (optional for private repos)</label>
               <input
                 type="password"
@@ -304,22 +405,37 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
                 className="w-full h-9 px-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)] text-xs text-[var(--text-primary)]"
               />
             </div>
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                disabled={createGit.isPending}
-                className="w-full h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
-              >
-                {createGit.isPending ? 'Adding...' : 'Add Repo'}
-              </button>
-            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={isTargetBusy}
+              onClick={() => void handleGitAction(false)}
+              className="h-9 px-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+            >
+              {createGit.isPending ? 'Saving...' : 'Save Target Only'}
+            </button>
+            <button
+              type="submit"
+              disabled={isTargetBusy}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            >
+              <Play size={12} className="fill-current" />
+              <span>{isTargetBusy ? 'Starting Scan...' : 'Add & Run Scan'}</span>
+            </button>
           </div>
         </form>
       )}
 
       {tab === 'zip' && (
-        <form onSubmit={handleZipSubmit} className="flex flex-col sm:flex-row items-start sm:items-end gap-3">
-          <div className="flex-1 w-full">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleZipAction(true);
+          }}
+          className="flex flex-col gap-3"
+        >
+          <div className="w-full">
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               Source Code / Artifact ZIP Archive
             </label>
@@ -331,14 +447,25 @@ export function PqcTargetForms({ projectId, onScanStarted }: PqcTargetFormsProps
               required
             />
           </div>
-          <button
-            type="submit"
-            disabled={!zipFile || uploadZip.isPending}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
-          >
-            <Upload size={13} />
-            <span>{uploadZip.isPending ? 'Uploading...' : 'Upload ZIP Target'}</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={!zipFile || isTargetBusy}
+              onClick={() => void handleZipAction(false)}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+            >
+              <Upload size={13} />
+              <span>{uploadZip.isPending ? 'Uploading...' : 'Save Target Only'}</span>
+            </button>
+            <button
+              type="submit"
+              disabled={!zipFile || isTargetBusy}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            >
+              <Play size={12} className="fill-current" />
+              <span>{isTargetBusy ? 'Starting Scan...' : 'Add & Run Scan'}</span>
+            </button>
+          </div>
         </form>
       )}
 

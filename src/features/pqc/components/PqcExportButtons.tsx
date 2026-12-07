@@ -15,12 +15,12 @@ interface PqcExportButtonsProps {
 }
 
 const EXPORT_FORMATS: { format: PqcExportFormat; label: string }[] = [
-  { format: 'cbom', label: 'CBOM (CycloneDX 1.6)' },
-  { format: 'sarif', label: 'SARIF' },
-  { format: 'docx', label: 'DOCX Report' },
-  { format: 'pdf', label: 'PDF Report' },
+  { format: 'pdf', label: 'Executive PDF' },
+  { format: 'docx', label: 'Word Report' },
+  { format: 'xlsx', label: 'Spreadsheet (XLSX)' },
   { format: 'csv', label: 'CSV Register' },
-  { format: 'xlsx', label: 'XLSX Register' },
+  { format: 'cbom', label: 'CBOM (CycloneDX)' },
+  { format: 'sarif', label: 'SARIF' },
 ];
 
 export function PqcExportButtons({ projectId, scanId, compact = false, onError }: PqcExportButtonsProps) {
@@ -50,7 +50,7 @@ export function PqcExportButtons({ projectId, scanId, compact = false, onError }
             compact ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3 text-xs'
           }`}
         >
-          <Download size={compact ? 11 : 13} className={downloading === format ? 'animate-bounce text-indigo-400' : 'text-[var(--text-muted)]'} />
+          <Download size={compact ? 11 : 13} className={downloading === format ? 'animate-bounce text-indigo-700 dark:text-indigo-400' : 'text-[var(--text-muted)]'} />
           <span>{downloading === format ? 'Exporting...' : compact ? format.toUpperCase() : label}</span>
         </button>
       ))}
