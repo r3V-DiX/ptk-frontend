@@ -6,6 +6,7 @@ import { pqcApi } from './api';
 import type {
   GitValidationRequest,
   PqcCodeFixRequest,
+  PqcFinding,
   PqcFindingTriageRequest,
   PqcProjectCreate,
   PqcProjectUpdate,
@@ -26,7 +27,28 @@ export const PQC_QUERY_KEYS = {
   findings: (projectId: string, scanId?: string, severity?: string, status?: string) =>
     ['pqc', 'findings', projectId, scanId ?? 'all', severity ?? 'all', status ?? 'all'] as const,
   finding: (findingId: string) => ['pqc', 'finding', findingId] as const,
+  codeFix: (projectId: string, findingId: string, targetPqc: string) =>
+    ['pqc', 'code-fix', projectId, findingId, targetPqc] as const,
 };
+
+export const pqcKeys = PQC_QUERY_KEYS;
+
+/**
+ * Picks a sensible default PQC target algorithm for a finding:
+ * 'ML-DSA-65' for signature algorithms (ECDSA, RSA, DSA, Ed25519),
+ * otherwise 'ML-KEM-768' for key exchange / encryption.
+ */
+export function getDefaultTargetPqc(
+  finding?: Pick<PqcFinding, 'rule_id' | 'details'> | null,
+): string {
+  if (!finding) return 'ML-KEM-768';
+  const alg = typeof finding.details?.algorithm === 'string' ? finding.details.algorithm : '';
+  const haystack = `${finding.rule_id ?? ''} ${alg}`.toLowerCase();
+  if (/(ecdsa|ed25519|rsa|dsa)/i.test(haystack)) {
+    return 'ML-DSA-65';
+  }
+  return 'ML-KEM-768';
+}
 
 export function usePqcProjects(enabled = true) {
   return useQuery({
@@ -54,12 +76,33 @@ export function useCreatePqcProject() {
   });
 }
 
+export function useUpdatePqcProject(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: PqcProjectUpdate) => pqcApi.updateProject(projectId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: PQC_QUERY_KEYS.project(projectId) });
+      qc.invalidateQueries({ queryKey: PQC_QUERY_KEYS.projects() });
+    },
+  });
+}
+
 export function useUpdatePqcRiskContext(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: PqcProjectUpdate) => pqcApi.updateRiskContext(projectId, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: PQC_QUERY_KEYS.project(projectId) });
+      qc.invalidateQueries({ queryKey: PQC_QUERY_KEYS.projects() });
+    },
+  });
+}
+
+export function useDeletePqcProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) => pqcApi.deleteProject(projectId),
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: PQC_QUERY_KEYS.projects() });
     },
   });
@@ -243,8 +286,13 @@ export function useTriagePqcFinding(projectId: string) {
 }
 
 export function useGeneratePqcCodeFix(projectId: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (vars: { findingId: string; payload?: PqcCodeFixRequest }) =>
       pqcApi.generateCodeFix(projectId, vars.findingId, vars.payload),
+    onSuccess: (data, vars) => {
+      const targetPqc = vars.payload?.target_pqc ?? 'ML-KEM-768';
+      qc.setQueryData(pqcKeys.codeFix(projectId, vars.findingId, targetPqc), data);
+    },
   });
 }

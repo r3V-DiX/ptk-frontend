@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Play,
@@ -14,10 +14,12 @@ import {
   Square,
   ExternalLink,
   ShieldCheck,
+  Settings,
 } from 'lucide-react';
 import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
 import {
   useCancelPqcScan,
+  useDeletePqcProject,
   useDeletePqcTarget,
   usePqcProject,
   usePqcScans,
@@ -25,6 +27,7 @@ import {
   useTriggerPqcScan,
 } from '@/features/pqc/hooks';
 import {
+  PqcCreateProjectModal,
   PqcDiffPanel,
   PqcExportButtons,
   PqcLockedPreview,
@@ -32,6 +35,43 @@ import {
 } from '@/features/pqc/components';
 import { extractApiError } from '@/lib/utils/api-error';
 import { StatusBadge } from '@/components/ui/status/StatusBadge';
+
+const POLICY_PACK_LABELS: Record<string, string> = {
+  nist_ir_8547: 'NIST IR 8547',
+  cnsa_2_0: 'NSA CNSA 2.0',
+  india_dst_2026: 'India DST 2026',
+};
+
+const DATA_SENSITIVITY_LABELS: Record<string, string> = {
+  confidential: 'Confidential',
+  restricted: 'Restricted',
+  internal: 'Internal',
+};
+
+const EXPOSURE_LEVEL_LABELS: Record<string, string> = {
+  internet_facing: 'Internet Facing',
+  device: 'Device / Embedded',
+  internal: 'Internal Network',
+};
+
+const STAGE_LABELS: Record<string, string> = {
+  queued: 'Queued',
+  discovering: 'Discovering Assets',
+  scanning: 'Scanning',
+  analyzing: 'Analyzing Results',
+  completed: 'Completed',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
+
+function formatMetaLabel(value: string, map: Record<string, string>): string {
+  return (
+    map[value] ??
+    value
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase())
+  );
+}
 
 export default function PqcProjectDetailPage() {
   const { isEntitled, isLoading } = useEntitlement('pqc');
@@ -48,10 +88,13 @@ export default function PqcProjectDetailPage() {
 
 function PqcProjectDetailContent() {
   const params = useParams<{ projectId: string }>();
+  const router = useRouter();
   const projectId = params?.projectId ?? '';
 
   const [activeTab, setActiveTab] = useState<'targets' | 'scans' | 'diffs'>('targets');
   const [actionError, setActionError] = useState('');
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const { data: project, isLoading: projectLoading, error: projectError } = usePqcProject(projectId);
   const { data: targetsData, isLoading: targetsLoading } = usePqcTargets(projectId);
@@ -60,6 +103,7 @@ function PqcProjectDetailContent() {
   const triggerScan = useTriggerPqcScan(projectId);
   const deleteTarget = useDeletePqcTarget(projectId);
   const cancelScan = useCancelPqcScan(projectId);
+  const deleteProject = useDeletePqcProject();
 
   const targets = targetsData?.items ?? [];
   const scans = scansData?.items ?? [];
@@ -92,6 +136,18 @@ function PqcProjectDetailContent() {
     }
   };
 
+  const handleDeleteProject = async () => {
+    setActionError('');
+    try {
+      await deleteProject.mutateAsync(projectId);
+      setDeleteModalOpen(false);
+      router.push('/dashboard/pqc');
+    } catch (err) {
+      setDeleteModalOpen(false);
+      setActionError(extractApiError(err, 'Failed to delete project.'));
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 pb-20">
       {/* Breadcrumb & Header */}
@@ -116,43 +172,66 @@ function PqcProjectDetailContent() {
             <Skeleton width={116} height={32} radius={8} />
           </SkeletonContainer>
         ) : projectError ? (
-          <div className="text-xs text-rose-400">{extractApiError(projectError, 'Failed to load project.')}</div>
+          <div className="text-xs text-rose-700 dark:text-rose-400">{extractApiError(projectError, 'Failed to load project.')}</div>
         ) : project ? (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+              <div className="size-9 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
                 <ShieldCheck size={18} />
               </div>
               <div>
                 <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">
                   {project.name}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-[var(--text-muted)] font-mono">
-                  <span>Policy: {project.policy_pack_id}</span>
-                  <span>•</span>
-                  <span>Sensitivity: {project.data_sensitivity}</span>
-                  <span>•</span>
-                  <span>Exposure: {project.exposure_level}</span>
-                  <span>•</span>
-                  <span>Secrecy: {project.secrecy_lifetime_years}y</span>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)]">
+                    Standard: {formatMetaLabel(project.policy_pack_id, POLICY_PACK_LABELS)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)]">
+                    {formatMetaLabel(project.data_sensitivity, DATA_SENSITIVITY_LABELS)} Data
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)]">
+                    {formatMetaLabel(project.exposure_level, EXPOSURE_LEVEL_LABELS)}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)]">
+                    {project.secrecy_lifetime_years}y Data Protection
+                  </span>
                 </div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => refetchScans()}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer self-start sm:self-auto"
-            >
-              <RefreshCw size={13} />
-              <span>Refresh Scans</span>
-            </button>
+            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(true)}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+              >
+                <Settings size={13} />
+                <span>Edit Settings</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(true)}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-700 dark:text-rose-400 cursor-pointer"
+              >
+                <Trash2 size={13} />
+                <span>Delete Project</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => refetchScans()}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+              >
+                <RefreshCw size={13} />
+                <span>Refresh Scans</span>
+              </button>
+            </div>
           </div>
         ) : null}
       </div>
 
       {actionError && (
-        <div className="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400">
+        <div className="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-400">
           {actionError}
         </div>
       )}
@@ -243,7 +322,7 @@ function PqcProjectDetailContent() {
                         type="button"
                         disabled={deleteTarget.isPending}
                         onClick={() => handleDeleteTarget(target.id)}
-                        className="inline-flex items-center justify-center size-8 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-rose-500/10 hover:text-rose-400 text-[var(--text-muted)] cursor-pointer"
+                        className="inline-flex items-center justify-center size-8 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-400 text-[var(--text-muted)] cursor-pointer"
                         title="Remove target"
                       >
                         <Trash2 size={13} />
@@ -296,12 +375,14 @@ function PqcProjectDetailContent() {
                         <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                           {scan.source}
                         </span>
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                          Stage: {scan.stage}
-                        </span>
+                        {scan.stage && (
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[11px] font-medium text-[var(--text-secondary)]">
+                            {formatMetaLabel(scan.stage, STAGE_LABELS)}
+                          </span>
+                        )}
                       </div>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                        ID: {scan.id} • {new Date(scan.created_at).toLocaleString()}
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        {new Date(scan.created_at).toLocaleString()}
                       </span>
                     </div>
 
@@ -310,7 +391,7 @@ function PqcProjectDetailContent() {
                         <button
                           type="button"
                           onClick={() => handleCancelScan(scan.id)}
-                          className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-semibold cursor-pointer"
                         >
                           <Square size={11} />
                           <span>Cancel</span>
@@ -320,7 +401,7 @@ function PqcProjectDetailContent() {
                         href={`/dashboard/pqc/scans/${scan.id}?projectId=${encodeURIComponent(projectId)}`}
                         className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white no-underline"
                       >
-                        <span>Inspect Findings</span>
+                        <span>View Results</span>
                         <ExternalLink size={12} />
                       </Link>
                     </div>
@@ -329,7 +410,7 @@ function PqcProjectDetailContent() {
                   {scan.status === 'completed' && (
                     <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between flex-wrap gap-2">
                       <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                        Exports:
+                        Download Reports:
                       </span>
                       <PqcExportButtons
                         projectId={projectId}
@@ -347,6 +428,43 @@ function PqcProjectDetailContent() {
       )}
 
       {activeTab === 'diffs' && <PqcDiffPanel projectId={projectId} scans={scans} />}
+
+      <PqcCreateProjectModal
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        project={project ?? null}
+      />
+
+      {deleteModalOpen && project && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xl overflow-hidden p-5 flex flex-col gap-4">
+            <div>
+              <h2 className="text-sm font-bold text-[var(--text-primary)] m-0">Delete PQC Project?</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-1.5 mb-0">
+                Are you sure you want to delete <span className="font-semibold text-[var(--text-primary)]">{project.name}</span>? All scans and findings in this project will be permanently removed.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              <button
+                type="button"
+                disabled={deleteProject.isPending}
+                onClick={() => setDeleteModalOpen(false)}
+                className="h-9 px-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteProject.isPending}
+                onClick={() => void handleDeleteProject()}
+                className="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+              >
+                {deleteProject.isPending ? 'Deleting...' : 'Delete Project'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
