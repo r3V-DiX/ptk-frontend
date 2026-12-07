@@ -2,7 +2,8 @@
 // Path: src/app/dashboard/pqc/scans/[scanId]/page.tsx
 // PQC Scan Detail: Cryptographic Inventory, Findings & AI Code-Fix suggestions, and Exports.
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -10,6 +11,8 @@ import { ArrowLeft, Sparkles, ShieldAlert, Cpu, FileDown, Eye, X } from 'lucide-
 import { useEntitlement } from '@/features/entitlements/hooks/use-organization-policy';
 import { pqcApi } from '@/features/pqc/api';
 import {
+  PQC_ACTIVE_SCAN_POLL_MS,
+  PQC_QUERY_KEYS,
   useGeneratePqcCodeFix,
   usePqcFindings,
   usePqcOccurrences,
@@ -85,6 +88,10 @@ function PqcScanDetailContent() {
     scanId,
     Boolean(projectId && scan?.status === 'completed'),
   );
+  // While the scan is queued/running, keep polling results so they appear once it finishes.
+  const scanActive = scan?.status === 'queued' || scan?.status === 'running';
+  const resultsPoll = scanActive ? PQC_ACTIVE_SCAN_POLL_MS : false;
+
   const { data: findingsData, isLoading: findingsLoading } = usePqcFindings(
     projectId,
     {
@@ -93,16 +100,51 @@ function PqcScanDetailContent() {
       ...(statusFilter ? { status: statusFilter } : {}),
     },
     Boolean(projectId),
+    resultsPoll,
   );
-  const { data: assetsData, isLoading: assetsLoading } = usePqcProjectAssets(projectId, Boolean(projectId));
-  const { data: occData, isLoading: occLoading } = usePqcOccurrences(projectId, scanId, Boolean(projectId));
+  const { data: assetsData, isLoading: assetsLoading } = usePqcProjectAssets(
+    projectId,
+    Boolean(projectId),
+    resultsPoll,
+  );
+  const { data: occData, isLoading: occLoading } = usePqcOccurrences(
+    projectId,
+    scanId,
+    Boolean(projectId),
+    resultsPoll,
+  );
+
+  // When the scan reaches a terminal state, refetch everything that was cached while it ran
+  // (the global 60s staleTime would otherwise keep the empty first response on screen).
+  const queryClient = useQueryClient();
+  const previousStatus = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const status = scan?.status;
+    const wasActive = previousStatus.current === 'queued' || previousStatus.current === 'running';
+    const isTerminal = status === 'completed' || status === 'failed';
+    if (projectId && isTerminal && (wasActive || previousStatus.current === undefined)) {
+      void queryClient.invalidateQueries({ queryKey: ['pqc', 'findings', projectId] });
+      void queryClient.invalidateQueries({ queryKey: ['pqc', 'occurrences', projectId] });
+      void queryClient.invalidateQueries({ queryKey: PQC_QUERY_KEYS.assets(projectId) });
+    }
+    previousStatus.current = status;
+  }, [scan?.status, projectId, queryClient]);
 
   const triageMutation = useTriagePqcFinding(projectId);
   const codeFixMutation = useGeneratePqcCodeFix(projectId);
 
   const findings = findingsData?.items ?? [];
-  const assets = assetsData?.items ?? [];
-  const occurrences = occData?.items ?? [];
+  const occurrences = useMemo(() => occData?.items ?? [], [occData]);
+  const findingsCount = findingsData?.total ?? findings.length;
+  const occurrencesCount = occData?.total ?? occurrences.length;
+
+  // Crypto assets are project-wide; scope them to this scan via its occurrences.
+  const scanAssetIds = useMemo(() => new Set(occurrences.map((o) => o.asset_id)), [occurrences]);
+  const assets = useMemo(
+    () => (assetsData?.items ?? []).filter((a) => scanAssetIds.has(a.id)),
+    [assetsData, scanAssetIds],
+  );
+  const assetsCount = scanAssetIds.size;
 
   const handleOpenCodeFix = async (finding: PqcFinding, targetPqc?: string) => {
     setSelectedFinding(finding);
@@ -209,7 +251,7 @@ function PqcScanDetailContent() {
           }`}
         >
           <ShieldAlert size={13} />
-          <span>Findings & AI Code-Fix ({findings.length})</span>
+          <span>Findings & AI Code-Fix ({findingsCount})</span>
         </button>
         <button
           type="button"
@@ -221,7 +263,7 @@ function PqcScanDetailContent() {
           }`}
         >
           <Cpu size={13} />
-          <span>Cryptographic Inventory ({occurrences.length} occurrences / {assets.length} assets)</span>
+          <span>Cryptographic Inventory ({occurrencesCount} occurrences / {assetsCount} assets)</span>
         </button>
         <button
           type="button"
@@ -361,7 +403,7 @@ function PqcScanDetailContent() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)]">
-              Scan Occurrences ({occurrences.length})
+              Scan Occurrences ({occurrencesCount})
             </div>
             {occLoading ? (
               <SkeletonContainer label="Loading occurrences" className="divide-y divide-[var(--border-subtle)]">
@@ -402,7 +444,7 @@ function PqcScanDetailContent() {
 
           <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)]">
-              Project Crypto Assets ({assets.length})
+              Scan Crypto Assets ({assetsCount})
             </div>
             {assetsLoading ? (
               <SkeletonContainer label="Loading crypto assets" className="divide-y divide-[var(--border-subtle)]">

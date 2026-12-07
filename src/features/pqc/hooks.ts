@@ -202,19 +202,29 @@ export function usePqcScanReadiness(projectId: string, scanId: string, enabled =
   });
 }
 
-export function usePqcProjectAssets(projectId: string, enabled = true) {
+/** Poll interval (ms) used while a scan is queued/running so results appear once it finishes. */
+export const PQC_ACTIVE_SCAN_POLL_MS = 3000;
+
+export function usePqcProjectAssets(projectId: string, enabled = true, refetchInterval: number | false = false) {
   return useQuery({
     queryKey: PQC_QUERY_KEYS.assets(projectId),
     queryFn: () => pqcApi.listProjectAssets(projectId, 100, 0),
     enabled: Boolean(projectId) && enabled,
+    refetchInterval,
   });
 }
 
-export function usePqcOccurrences(projectId: string, scanId?: string, enabled = true) {
+export function usePqcOccurrences(
+  projectId: string,
+  scanId?: string,
+  enabled = true,
+  refetchInterval: number | false = false,
+) {
   return useQuery({
     queryKey: PQC_QUERY_KEYS.occurrences(projectId, scanId),
     queryFn: () => pqcApi.listProjectOccurrences(projectId, scanId, 100, 0),
     enabled: Boolean(projectId) && enabled,
+    refetchInterval,
   });
 }
 
@@ -222,11 +232,13 @@ export function usePqcFindings(
   projectId: string,
   filters?: { scan_id?: string; severity?: string; status?: string },
   enabled = true,
+  refetchInterval: number | false = false,
 ) {
   return useQuery({
     queryKey: PQC_QUERY_KEYS.findings(projectId, filters?.scan_id, filters?.severity, filters?.status),
     queryFn: () => pqcApi.listFindings(projectId, { ...filters, limit: 100, offset: 0 }),
     enabled: Boolean(projectId) && enabled,
+    refetchInterval,
   });
 }
 
