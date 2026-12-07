@@ -6,8 +6,9 @@ import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { bannerError, isValidTraceId, useLlmTrace, useRateLimit } from '@/features/platform-admin/hooks/use-llm-observability';
-import type { LlmSpan } from '@/features/platform-admin/types';
+import type { LlmPayloadMeta, LlmSpan } from '@/features/platform-admin/types';
 import { CHART_COLORS, formatCompact, formatCount, formatLatency, formatUsd } from '../_lib/chart-utils';
+import { LlmPayloadPanel } from './LlmPayloadPanel';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -45,7 +46,17 @@ function IdField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TimelineItem({ span, index, bounds }: { span: LlmSpan; index: number; bounds: { start: number; duration: number } }) {
+interface TimelineItemProps {
+  span: LlmSpan;
+  index: number;
+  bounds: { start: number; duration: number };
+  traceId: string;
+  /** Present only when a stored prompt/response exists for this span. */
+  payload?: LlmPayloadMeta;
+  paused: boolean;
+}
+
+function TimelineItem({ span, index, bounds, traceId, payload, paused }: TimelineItemProps) {
   const offset = ((Date.parse(span.started_at) - bounds.start) / bounds.duration) * 100;
   const width = Math.max((span.latency_ms / bounds.duration) * 100, 1.5);
   const estimate = span.tokens_estimated ? '~' : '';
@@ -80,6 +91,7 @@ function TimelineItem({ span, index, bounds }: { span: LlmSpan; index: number; b
           {span.error_message && <p className="m-0" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{span.error_message}</p>}
         </div>
       )}
+      {payload && <LlmPayloadPanel traceId={traceId} spanId={span.span_id} meta={payload} paused={paused} />}
     </li>
   );
 }
@@ -138,6 +150,8 @@ function OpenDrawer({ traceId, trigger, onClose }: { traceId: string; trigger: H
   const bounds = spans.length > 0 ? traceWindow(spans) : null;
   const orgId = spans.find(s => s.org_id)?.org_id;
   const scanId = spans.find(s => s.scan_id)?.scan_id;
+  const payloads = new Map((query.data?.payloads ?? []).map(p => [p.span_id, p]));
+  const captureEnabled = query.data?.payload_capture_enabled === true;
 
   let body: React.ReactNode;
   if (query.isError) {
@@ -163,9 +177,17 @@ function OpenDrawer({ traceId, trigger, onClose }: { traceId: string; trigger: H
         {orgId && <IdField label="Organization ID" value={orgId} />}
         {scanId && <IdField label="Scan ID" value={scanId} />}
         <ol className="m-0 list-none p-6 pb-2">
-          {spans.map((span, i) => <TimelineItem key={span.id} span={span} index={i} bounds={bounds} />)}
+          {spans.map((span, i) => (
+            <TimelineItem key={span.id} span={span} index={i} bounds={bounds} traceId={traceId} payload={payloads.get(span.span_id)} paused={limit.active} />
+          ))}
         </ol>
-        <p className="m-0 px-6 pb-6 text-[11px] text-[var(--text-muted)]">No prompt, response, target or URL is stored.</p>
+        <p className="m-0 px-6 pb-6 text-[11px] text-[var(--text-muted)]">
+          {payloads.size > 0
+            ? 'Prompts and responses are stored redacted for a short time. Reveal one per call; each reveal is audited.'
+            : captureEnabled
+              ? 'No prompt or response is stored for this trace: its feature is not captured, or the stored copy has expired.'
+              : 'No prompt, response, target or URL is stored.'}
+        </p>
       </>
     );
   }

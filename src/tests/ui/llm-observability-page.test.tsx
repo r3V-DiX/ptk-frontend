@@ -32,6 +32,7 @@ vi.mock('@/features/platform-admin/services/platform-admin.service', () => ({
       getByFeature: vi.fn(),
       getSpans: vi.fn(),
       getTrace: vi.fn(),
+      revealPayload: vi.fn(),
     },
   },
 }));
@@ -517,13 +518,13 @@ describe('LLM observability page: range', () => {
     vi.spyOn(Date, 'now').mockImplementation(() => (now += 60_000));
     renderPage();
     await screen.findByText('1,234');
-    const before = Object.values(api).filter(fn => fn !== api.getTrace).map(fn => fn.mock.calls.length);
+    const before = Object.values(api).filter(fn => fn !== api.getTrace && fn !== api.revealPayload).map(fn => fn.mock.calls.length);
     const previousTo = callArgs(api.getSummary).to;
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled());
     await userEvent.setup().click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => {
-      const after = Object.values(api).filter(fn => fn !== api.getTrace).map(fn => fn.mock.calls.length);
+      const after = Object.values(api).filter(fn => fn !== api.getTrace && fn !== api.revealPayload).map(fn => fn.mock.calls.length);
       after.forEach((n, i) => expect(n).toBe(before[i] + 1));
     });
     expect(callArgs(api.getSummary).to).not.toBe(previousTo);
