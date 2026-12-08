@@ -34,7 +34,7 @@ interface BulkScanHeaderProps {
 }
 
 const ghostButton =
-  'inline-flex bs-pill h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
+  'inline-flex bs-pill h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 
 export function BulkScanHeader({
   bulkId,
@@ -193,7 +193,7 @@ export function BulkScanHeader({
             <button
               type="button"
               onClick={() => router.push(`/dashboard/scans/bulk/${bulkId}/report`)}
-              className="bs-shine inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
+              className="bs-shine inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
             >
               <FileText size={15} aria-hidden />
               <span className="max-sm:sr-only">View full report</span>
@@ -204,7 +204,7 @@ export function BulkScanHeader({
             <button
               type="button"
               onClick={onCancelClick}
-              className="inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
+              className="inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
             >
               <Ban size={15} aria-hidden />
               Cancel scan

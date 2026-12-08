@@ -281,7 +281,7 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
             href={href}
             title="Scan details"
             aria-label={`Scan details for ${scan.target}`}
-            className="bs-dt grid size-7 justify-self-end place-items-center rounded-lg text-[var(--text-muted)] no-underline transition-[background-color,color,transform] duration-300 hover:translate-x-0.5 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
+            className="bs-dt grid size-7 justify-self-end place-items-center rounded-lg text-[var(--text-muted)] no-underline transition-[background-color,color,transform] duration-300 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
           >
             <ChevronRight size={15} aria-hidden />
           </Link>

@@ -37,7 +37,7 @@ interface Props {
 }
 
 const SECONDARY_BUTTON =
-    'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-0 bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] no-underline shadow-[inset_0_0_0_1px_var(--border-subtle),var(--shadow-xs)] transition-[transform,box-shadow] duration-[250ms] [transition-timing-function:var(--sr-ease)] hover:-translate-y-px hover:shadow-[inset_0_0_0_1px_var(--border-default),var(--shadow-md)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-0 bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] no-underline shadow-[inset_0_0_0_1px_var(--border-subtle),var(--shadow-xs)] transition-[transform,box-shadow] duration-[250ms] [transition-timing-function:var(--sr-ease)] hover:shadow-[inset_0_0_0_1px_var(--border-default),var(--shadow-md)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
 const DANGER_BUTTON =
     'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-3 text-xs font-bold text-[var(--sev-critical-text)] shadow-2xs transition-all hover:bg-[var(--sev-critical)] hover:text-white disabled:opacity-50';
 

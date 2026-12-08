@@ -206,7 +206,7 @@
   isolation: isolate;
   transition: transform 0.35s var(--sr-spring), box-shadow 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s;
 }
-.sr-step:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.sr-step:hover { box-shadow: var(--shadow-md); }
 .sr-step[data-state="queued"],
 .sr-step[data-state="skipped"] { border-style: dashed; background: transparent; opacity: 0.8; }
 .sr-step[data-state="failed"],

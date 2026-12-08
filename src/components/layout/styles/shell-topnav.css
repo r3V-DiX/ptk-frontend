@@ -112,7 +112,6 @@ html[data-db-intro] .tn-in {
 
 .tn-chip:hover {
   box-shadow: var(--tn-ring-hover), 0 10px 20px -14px rgb(0 0 0 / 0.35);
-  transform: translate3d(0, -1px, 0);
 }
 
 .sh-topnav__brand {
@@ -284,7 +283,6 @@ html[data-db-intro] .tn-in {
 }
 
 .sh-copilot-pill:hover {
-  transform:  translate3d(0, -2px, 0);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-primary) 55%, var(--border-default)),
               0 14px 24px -14px var(--accent-primary);
 }
@@ -840,7 +838,6 @@ html[data-db-intro] .tn-in {
 
 .sh-org-trigger:hover {
   box-shadow: var(--tn-ring-hover), 0 10px 20px -14px rgb(0 0 0 / 0.35);
-  transform:  translate3d(0, -1px, 0);
 }
 
 .sh-org-trigger--open,
@@ -1303,7 +1300,7 @@ html[data-db-intro] .tn-in {
   border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary);
   transition: background var(--duration-100) var(--ease-standard), border-color var(--duration-100) var(--ease-standard), color var(--duration-100) var(--ease-standard), transform var(--duration-150) var(--ease-standard);
 }
-.sh-tswitch__item:hover, .sh-tswitch__item[data-kbd] { background: var(--bg-elevated); color: var(--text-primary); transform: translateX(2px); }
+.sh-tswitch__item:hover, .sh-tswitch__item[data-kbd] { background: var(--bg-elevated); color: var(--text-primary); }
 .sh-tswitch__item[data-current] { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--text-primary); transform: none; }
 .sh-tswitch__item:active { transform: scale(.99); }
 .sh-tswitch__item:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: -2px; }

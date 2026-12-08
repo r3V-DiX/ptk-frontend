@@ -292,7 +292,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => refetch()}
-                  className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-bold rounded-xl border border-[var(--border-default)] transition-all duration-150 cursor-pointer hover:-translate-y-px"
+                  className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-bold rounded-xl border border-[var(--border-default)] transition-all duration-150 cursor-pointer "
                 >
                   <RefreshCw size={12} />
                   <span>Retry</span>

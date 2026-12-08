@@ -58,7 +58,7 @@ export function BulkScanTargetsPanel({ targets, childScans, onSelect }: BulkScan
                     disabled={!child}
                     onClick={() => child && onSelect(child.id)}
                     title={`${target} · ${status}`}
-                    className="grid w-full cursor-pointer grid-cols-[3.25rem_minmax(0,1fr)_16px] items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-[background-color,transform] duration-300 hover:translate-x-0.5 hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)] disabled:cursor-default disabled:hover:translate-x-0 disabled:hover:bg-transparent"
+                    className="grid w-full cursor-pointer grid-cols-[3.25rem_minmax(0,1fr)_16px] items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-[background-color,transform] duration-300 hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)] disabled:cursor-default disabled:hover:bg-transparent"
                   >
                     <span className="text-[11px] text-[var(--text-muted)]">{KIND_LABEL[targetKind(target)]}</span>
                     <span className="min-w-0 truncate font-mono text-[11.5px] font-medium text-[var(--text-primary)]">{target}</span>

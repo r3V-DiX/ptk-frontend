@@ -124,7 +124,7 @@ const TAB_ICONS: Record<VisibleTab, React.ComponentType<{ size?: number; classNa
     reports:      FileText,
 };
 
-const ACTION_BTN = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';
+const ACTION_BTN = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-sm active:scale-95';
 
 export function TargetHeader({
     target,

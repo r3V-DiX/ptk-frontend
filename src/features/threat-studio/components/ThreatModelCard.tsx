@@ -44,7 +44,7 @@ export function ThreatModelCard({
 
   return (
     <div
-      className={`${TS_SURFACES.card} flex flex-col justify-between p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:shadow-md`}
+      className={`${TS_SURFACES.card} flex flex-col justify-between p-5 transition-all duration-200 hover:border-[var(--accent-border)] hover:shadow-md`}
     >
       <div>
         {/* Card Header */}
@@ -190,7 +190,7 @@ export function ThreatModelCard({
         </span>
         <Link
           href={`/threat-studio/${model.id}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary-text)] transition-transform hover:translate-x-0.5"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-primary-text)] transition-transform "
         >
           Open Studio
           <ArrowRight className="size-3.5" />

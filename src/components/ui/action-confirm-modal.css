@@ -99,7 +99,6 @@
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease;
 }
 .acm-btn-confirm:hover:not(:disabled) {
-  transform: translateY(-1.5px);
   filter: brightness(1.08);
 }
 .acm-btn-confirm:active:not(:disabled) {

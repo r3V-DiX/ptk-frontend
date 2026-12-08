@@ -60,7 +60,6 @@
 
 /* ── Finding card ─────────────────────────────────────────────────────────── */
 .sr-card { transition: transform 0.3s var(--sr-ease), box-shadow 0.35s var(--sr-ease), border-color 0.3s; }
-.sr-card:hover { transform: translateY(-1px); }
 .sr-card:has(.sr-main:active) { transform: scale(0.997); }
 .sr-tile { transition: transform 0.4s var(--sr-spring); }
 .sr-card:hover .sr-tile { animation: sr-wiggle 0.7s var(--sr-spring) forwards; }

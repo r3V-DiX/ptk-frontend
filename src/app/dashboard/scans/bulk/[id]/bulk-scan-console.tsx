@@ -297,7 +297,7 @@ export function BulkScanConsole({
                   aria-controls="bs-failed-tools"
                   onClick={() => setShowFailed((value) => !value)}
                   data-no-focus-outline
-                  className="bs-pill inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] pl-2.5 pr-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-[background-color,border-color,transform] duration-300 hover:-translate-y-px hover:border-[color-mix(in_srgb,var(--status-error)_45%,var(--border-default))] hover:bg-[var(--bg-elevated)] active:scale-[0.98]"
+                  className="bs-pill inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] pl-2.5 pr-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-[background-color,border-color,transform] duration-300 hover:border-[color-mix(in_srgb,var(--status-error)_45%,var(--border-default))] hover:bg-[var(--bg-elevated)] active:scale-[0.98]"
                 >
                   <TriangleAlert size={13} className="text-[var(--status-error)]" aria-hidden />
                   {pluralise(failedTools.length, 'tool')} failed

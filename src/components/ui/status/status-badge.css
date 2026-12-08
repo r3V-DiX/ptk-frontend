@@ -21,7 +21,7 @@
   opacity: .92;
   transition: transform 200ms var(--ptk-status-ease), opacity 200ms var(--ptk-status-ease);
 }
-.ptk-status:hover { transform: translateX(2px); opacity: 1; }
+.ptk-status:hover { opacity: 1; }
 .ptk-status-icon { flex: none; color: var(--ptk-status-cancelled); transition: opacity 200ms var(--ptk-status-ease); }
 .ptk-status-label { color: inherit; }
 

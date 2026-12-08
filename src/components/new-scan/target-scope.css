@@ -229,7 +229,6 @@ body.dark .ptk-target-scope,
 }
 
 .ptk-target-scope .stp.done:hover:not(:disabled) {
-  transform: translateY(-1px);
   border-color: var(--brand);
 }
 
@@ -455,7 +454,6 @@ body.dark .ptk-target-scope,
 .ptk-target-scope .btn:hover:not(:disabled) {
   border-color: var(--brand);
   color: var(--brand);
-  transform: translateY(-1px);
 }
 
 .ptk-target-scope .btn:active:not(:disabled) {
@@ -1649,7 +1647,6 @@ body.dark .ptk-target-scope,
   transform: translateX(-120%);
 }
 .ptk-target-scope-bar .go:hover:not(:disabled) {
-  transform: translateY(-1px);
   box-shadow: 0 12px 26px -8px var(--brand);
 }
 .ptk-target-scope-bar .go:hover:not(:disabled)::after {
@@ -2062,7 +2059,6 @@ body.dark .ptk-target-scope,
   border-color: var(--brand);
   color: var(--brand);
   background: color-mix(in srgb, var(--brand) 10%, var(--surface));
-  transform: translateY(-1px);
 }
 
 /* Collapsible Content Drawer */
@@ -3125,7 +3121,6 @@ body.dark .ptk-target-scope,
   opacity: 1;
 }
 .ptk-target-scope .mod:hover {
-  transform: translateY(-2px);
   border-color: var(--brand);
   background: var(--surface);
   box-shadow: 0 6px 16px -4px rgba(67, 56, 202, 0.15);
@@ -3278,7 +3273,6 @@ body.dark .ptk-target-scope,
   color: var(--text);
 }
 .ptk-target-scope .chip:hover {
-  transform: translateY(-2px);
   border-color: var(--brand);
   background: var(--soft);
 }
@@ -4788,9 +4782,6 @@ body.dark .ptk-target-scope,
     animation: ptk_tool_in .5s var(--ease) backwards;
     animation-delay: calc(var(--i, 0) * 16ms + 60ms);
     transition: border-color .2s ease, background .2s ease, box-shadow .25s ease, transform .25s var(--ease);
-  }
-  .ptk-target-scope .cprof-tool-card:hover {
-    transform: translateY(-1px);
   }
   .ptk-target-scope .cprof-tool-card:active {
     transform: scale(.985);

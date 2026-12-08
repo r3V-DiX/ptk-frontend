@@ -52,7 +52,7 @@ function SeverityPill({ sev, count, active, onClick }: {
     const className = `group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11.5px] font-medium select-none transition-all bg-[var(--bg-elevated)] border-transparent text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${
         count === 0 ? 'opacity-60 hover:opacity-100' : ''
     } ${
-        onClick ? 'cursor-pointer hover:-translate-y-px motion-reduce:hover:translate-y-0 hover:bg-[color-mix(in_srgb,var(--c)_12%,var(--bg-card))] hover:shadow-sm' : ''
+        onClick ? 'cursor-pointer hover:bg-[color-mix(in_srgb,var(--c)_12%,var(--bg-card))] hover:shadow-sm' : ''
     }`;
     const style = {
         '--c': sevColor(sev),
@@ -161,7 +161,7 @@ export function AssetRiskPanel({ risk, severityFilter, onSeverityFilter, onViewF
                     <h3 className={SECTION_TITLE}>Remediation</h3>
                     {onViewFindings && (
                         <button type="button" onClick={() => onViewFindings()}
-                            className="group inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer whitespace-nowrap transition-all bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white hover:-translate-y-px motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                            className="group inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer whitespace-nowrap transition-all bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
                             style={{ border: 'none', fontFamily: 'var(--font-sans)' }}>
                             View all findings
                             <ArrowRight size={11} aria-hidden="true" className="transition-transform group-hover:translate-x-[3px] motion-reduce:group-hover:translate-x-0" />
