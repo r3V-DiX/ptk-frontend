@@ -536,6 +536,14 @@
   padding-top: 18px;
   border-top: 1px solid var(--border-default);
 }
+.ovp-cta-row--top {
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-top: none;
+  border-bottom: 1px solid var(--border-default);
+}
 .ovp-last { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted); }
 
 /* Destructive ghost button (Revoke) */

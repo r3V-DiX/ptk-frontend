@@ -194,13 +194,15 @@ interface FooterProps {
   onVerify: () => void;
   working: boolean;
   lastChecked?: Date | null;
+  /** Render as a header row (divider below) instead of a footer. */
+  top?: boolean;
 }
 
-export function OwnershipVerifyFooter({ onVerify, working, lastChecked }: FooterProps) {
+export function OwnershipVerifyFooter({ onVerify, working, lastChecked, top }: FooterProps) {
   const fx = useButtonFx<HTMLButtonElement>(true);
   const checkedLabel = useLastCheckedLabel(lastChecked);
   return (
-    <div className="ovp-cta-row">
+    <div className={top ? 'ovp-cta-row ovp-cta-row--top' : 'ovp-cta-row'}>
       <button
         type="button"
         className="ovp-cta ovp-rp ovp-mag focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"

@@ -50,6 +50,14 @@ export function DnsTxtVerificationMethod({ challenge, onVerify, working, actionE
       />
 
       <OwnershipCard index={3} title="DNS record" chip="TXT" icon={<Server size={18} />}>
+        <OwnershipVerifyFooter top onVerify={onVerify} working={working} lastChecked={lastChecked} />
+
+        <OwnershipNotes
+          actionError={actionError}
+          actionMessage={actionMessage}
+          switchHint={challenge.attempts >= 3 && onSwitchMethod ? { label: 'Switch to HTTP File verification →', onSwitch: onSwitchMethod } : null}
+        />
+
         <div className="ovp-field">
           <span className="ovp-label">Record type</span>
           <div className="ovp-type-row">
@@ -75,13 +83,6 @@ export function DnsTxtVerificationMethod({ challenge, onVerify, working, actionE
           <OwnershipTokenLost label="Record value" working={working} onRegenerate={onRegenerate} />
         )}
 
-        <OwnershipNotes
-          actionError={actionError}
-          actionMessage={actionMessage}
-          switchHint={challenge.attempts >= 3 && onSwitchMethod ? { label: 'Switch to HTTP File verification →', onSwitch: onSwitchMethod } : null}
-        />
-
-        <OwnershipVerifyFooter onVerify={onVerify} working={working} lastChecked={lastChecked} />
       </OwnershipCard>
     </>
   );
