@@ -1,7 +1,7 @@
 /* Path: src/components/new-scan/target-scope.css */
 /* 100% Exact Styles from pentoolkit-target-scope.html scoped to Pentoolkit Target Scope */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Fonts (Inter, JetBrains Mono) are loaded once in src/app/layout.tsx via <link>; no blocking @import here. */
 
 /* ── Unified Viewport-Fit New Scan Shell ── */
 /* Shell-level layout normalization to prevent page-level vertical scrollbar */
