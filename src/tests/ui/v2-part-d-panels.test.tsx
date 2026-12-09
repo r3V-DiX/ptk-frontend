@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicDiscoveryPanel } from '@/features/ai-pentest/components/v2/panels/PublicDiscoveryPanel';
 import { BusinessContextPanel } from '@/features/ai-pentest/components/v2/panels/BusinessContextPanel';
+import { MasterTestPlanPanel } from '@/features/ai-pentest/components/v2/panels/MasterTestPlanPanel';
 import { HostApprovalPrompt } from '@/features/ai-pentest/components/v2/prompts/HostApprovalPrompt';
-import { MOCK_BUSINESS_CONTEXT, MOCK_HOST_APPROVALS, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
+import { MOCK_BUSINESS_CONTEXT, MOCK_HOST_APPROVALS, MOCK_MASTER_TEST_PLAN, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
 
 describe('PublicDiscoveryPanel', () => {
   it('renders subdomains, probed count, directories, and marks unapproved hosts as Found, not scanned', () => {
@@ -45,5 +46,17 @@ describe('BusinessContextPanel', () => {
     expect(screen.getByText(/Multi-tenant B2B order management portal/)).toBeInTheDocument();
     expect(screen.getByText('Order checkout & refund')).toBeInTheDocument();
     expect(container.querySelectorAll('input, textarea, select, button')).toHaveLength(0);
+  });
+});
+
+describe('MasterTestPlanPanel', () => {
+  it('shows planned vs done checks per endpoint and role and filters cleanly', async () => {
+    render(<MasterTestPlanPanel items={MOCK_MASTER_TEST_PLAN} />);
+    expect(screen.getByText('Master test plan')).toBeInTheDocument();
+    expect(screen.getByText('SQL injection (boolean/error)')).toBeInTheDocument();
+    expect(screen.getByText('Privilege escalation (BFLA)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Planned' }));
+    expect(screen.queryByText('SQL injection (boolean/error)')).not.toBeInTheDocument();
+    expect(screen.getByText('Privilege escalation (BFLA)')).toBeInTheDocument();
   });
 });
