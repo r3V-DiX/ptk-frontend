@@ -358,3 +358,32 @@ describe('leaving the page', () => {
     expect(url.s.push.at(-1)).toBe('/dashboard/targets');
   });
 });
+
+describe('engine selector', () => {
+  it('hides the engine selector and summary row when the flag is off', async () => {
+    delete process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
+    open('?target=t1&step=2');
+    await screen.findByRole('heading', { name: 'Act as' });
+    expect(screen.queryByRole('radiogroup', { name: 'Engine' })).not.toBeInTheDocument();
+    const summary = screen.getByRole('complementary', { name: 'Summary' });
+    expect(within(summary).queryByText('Engine')).not.toBeInTheDocument();
+  });
+
+  it('shows the engine selector when the flag is on and updates SummaryRows', async () => {
+    const prev = process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
+    process.env.NEXT_PUBLIC_AIP_V2_ENABLED = '1';
+    try {
+      const user = userEvent.setup();
+      open('?target=t1&step=2');
+      await screen.findByRole('heading', { name: 'Act as' });
+      const group = screen.getByRole('radiogroup', { name: 'Engine' });
+      const summary = screen.getByRole('complementary', { name: 'Summary' });
+      expect(within(summary).getByText('Standard (v1)')).toBeInTheDocument();
+      await user.click(within(group).getByRole('radio', { name: 'Workflow (v2)' }));
+      expect(within(summary).getByText('Workflow (v2)')).toBeInTheDocument();
+    } finally {
+      if (prev === undefined) delete process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
+      else process.env.NEXT_PUBLIC_AIP_V2_ENABLED = prev;
+    }
+  });
+});
