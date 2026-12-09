@@ -7,7 +7,8 @@ import { BusinessContextPanel } from '@/features/ai-pentest/components/v2/panels
 import { MasterTestPlanPanel } from '@/features/ai-pentest/components/v2/panels/MasterTestPlanPanel';
 import { EndpointDependencyMap } from '@/features/ai-pentest/components/v2/panels/EndpointDependencyMap';
 import { HostApprovalPrompt } from '@/features/ai-pentest/components/v2/prompts/HostApprovalPrompt';
-import { MOCK_BUSINESS_CONTEXT, MOCK_ENDPOINT_DEPENDENCY, MOCK_HOST_APPROVALS, MOCK_MASTER_TEST_PLAN, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
+import { SafeProofPrompt } from '@/features/ai-pentest/components/v2/prompts/SafeProofPrompt';
+import { MOCK_BUSINESS_CONTEXT, MOCK_ENDPOINT_DEPENDENCY, MOCK_HOST_APPROVALS, MOCK_MASTER_TEST_PLAN, MOCK_PUBLIC_DISCOVERY, MOCK_SAFE_PROOF_REQUEST } from '@/features/ai-pentest/mock/v2-part-d-mock';
 
 describe('PublicDiscoveryPanel', () => {
   it('renders subdomains, probed count, directories, and marks unapproved hosts as Found, not scanned', () => {
@@ -69,5 +70,22 @@ describe('EndpointDependencyMap', () => {
     expect(screen.getByText('POST /api/auth/login')).toBeInTheDocument();
     expect(screen.getByText('/api/orders/{id}/refund')).toBeInTheDocument();
     expect(screen.getByText('Billing ledger')).toBeInTheDocument();
+  });
+});
+
+describe('SafeProofPrompt', () => {
+  it('explains the proof is safe (alert(1)) and requires explicit confirmation before enabling Run safe proof', async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    render(<SafeProofPrompt request={MOCK_SAFE_PROOF_REQUEST} onConfirm={onConfirm} />);
+
+    expect(screen.getByText(/This proof is safe/)).toBeInTheDocument();
+    expect(screen.getByText('alert(1)')).toBeInTheDocument();
+    const btn = screen.getByRole('button', { name: 'Run safe proof' });
+    expect(btn).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /I confirm running this safe proof check/ }));
+    expect(btn).toBeEnabled();
+    await userEvent.click(btn);
+    expect(onConfirm).toHaveBeenCalledWith({ proof_id: 'proof_xss_01', confirmed: true });
   });
 });
