@@ -3,6 +3,7 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { setReducedMotion } from './setup';
 import type { AgentNodeEvent } from '@/features/ai-pentest/types';
 import { NodeDetailPanel } from '@/features/ai-pentest/components/v2/NodeDetailPanel';
 import { MilestoneTimeline } from '@/features/ai-pentest/components/v2/MilestoneTimeline';
@@ -20,9 +21,10 @@ const make = (events: AgentNodeEvent[]) => {
 };
 
 describe('NodeDetailPanel', () => {
-  it('asks to select a stage when nothing is selected', () => {
+  it('asks to select a stage with an icon and guidance when nothing is selected', () => {
     render(<NodeDetailPanel detail={null} onClose={() => undefined} />);
     expect(screen.getByText('Select a stage')).toBeInTheDocument();
+    expect(screen.getByText(/Click any stage or endpoint in the workflow graph/i)).toBeInTheDocument();
   });
 
   it('shows a waiting input stage with its status, neighbours and a prompt hint', async () => {
@@ -101,6 +103,7 @@ describe('RunV2Metrics', () => {
   const run = { status: 'ATTACK_PLANNING' as const, started_at: new Date(Date.now() - 65_000).toISOString(), completed_at: null };
 
   it('derives the cards from nodes', () => {
+    setReducedMotion(true);
     const { template, views } = make([ev('dashboard', 'done', 1, 'ep:dashboard'), ev('orders', 'running', 2, 'ep:orders')]);
     render(<RunV2Metrics template={template} views={views} run={run} verifiedFindings={3} />);
     const region = screen.getByRole('region', { name: 'Summary' });
@@ -109,6 +112,8 @@ describe('RunV2Metrics', () => {
     expect(within(region).getByRole('progressbar', { name: 'Endpoints tested' })).toHaveAttribute('aria-valuenow', '50');
     expect(within(region).getByText('1 testing now')).toBeInTheDocument();
     expect(within(region).getByText('Verified findings')).toBeInTheDocument();
+    expect(within(region).getByText('3')).toBeInTheDocument();
+    expect(within(region).getByText(/Started /)).toBeInTheDocument();
   });
 
   it('shows a dash for findings the run has not reported, and no bar without endpoints', () => {
