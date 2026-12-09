@@ -26,6 +26,7 @@ type AgentState = MiniTrackerAgentRun['state'];
 const STATE_OF_TONE: Readonly<Record<RunTone, AgentState>> = {
   running: 'running',
   queued: 'running',
+  waiting: 'running',
   done: 'done',
   failed: 'failed',
   cancel: 'cancelled',
