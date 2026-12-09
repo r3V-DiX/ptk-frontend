@@ -44,6 +44,9 @@ describe('v2 dev preview route', () => {
     vi.stubEnv('NODE_ENV', 'development');
     render(<V2DevPreviewPage />);
     expect(screen.getByRole('group', { name: 'Mock player' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to AI Pentest' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'New assessment' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
     expect(screen.getByTestId('exec-graph')).toBeInTheDocument();
     // Play until the script stops at its first question.
     for (let i = 0; i < 400 && !screen.queryByTestId('run-input-prompt'); i += 1) await act(async () => { await vi.advanceTimersByTimeAsync(500); });
