@@ -9,12 +9,15 @@ const parse = (qs: string) => parseNewAssessmentParams(new URLSearchParams(qs));
 describe('URL state', () => {
   it('reads a valid target, step, depth, tests and scope', () => {
     expect(parse('target=t1&lock=1&step=3&depth=40&modules=sqli,api_recon&include=/api/*&exclude=/logout')).toEqual({
-      targetId: 't1', locked: true, step: 3, depth: 40, modules: ['sqli', 'api_recon'], include: ['/api/*'], exclude: ['/logout'],
+      targetId: 't1', locked: true, step: 3, depth: 40, modules: ['sqli', 'api_recon'], include: ['/api/*'], exclude: ['/logout'], engine: null,
     });
+    expect(parse('engine=v2').engine).toBe('v2');
+    expect(parse('engine=v1').engine).toBe('v1');
+    expect(parse('engine=v9').engine).toBeNull();
   });
 
   it('falls back safely for missing or invalid params', () => {
-    expect(parse('')).toEqual({ targetId: '', locked: false, step: null, depth: null, modules: null, include: null, exclude: null });
+    expect(parse('')).toEqual({ targetId: '', locked: false, step: null, depth: null, modules: null, include: null, exclude: null, engine: null });
     const bad = parse('target=../../etc/passwd&step=9&depth=abc&modules=input_validation,business_logic&include=nope');
     expect(bad).toMatchObject({ targetId: '', step: null, depth: null, modules: null, include: [] });
     expect(parse('target=<script>&lock=1').locked).toBe(false);
@@ -34,9 +37,9 @@ describe('URL state', () => {
   });
 
   it('builds a href that parses back to the same values', () => {
-    const href = buildNewAssessmentHref({ targetId: 't1', locked: true, step: 2, depth: 25, modules: ['api_recon'], include: ['/a'], exclude: ['/b', '/c'] });
+    const href = buildNewAssessmentHref({ targetId: 't1', locked: true, step: 2, depth: 25, modules: ['api_recon'], include: ['/a'], exclude: ['/b', '/c'], engine: 'v2' });
     expect(href.startsWith('/dashboard/ai-pentest/new?')).toBe(true);
-    expect(parse(href.split('?')[1])).toEqual({ targetId: 't1', locked: true, step: 2, depth: 25, modules: ['api_recon'], include: ['/a'], exclude: ['/b', '/c'] });
+    expect(parse(href.split('?')[1])).toEqual({ targetId: 't1', locked: true, step: 2, depth: 25, modules: ['api_recon'], include: ['/a'], exclude: ['/b', '/c'], engine: 'v2' });
     expect(buildNewAssessmentHref()).toBe('/dashboard/ai-pentest/new');
   });
 });
@@ -73,6 +76,16 @@ describe('launch payload is unchanged', () => {
     expect(buildLaunchPayload({ ...base, mode: 'allow_state_changes', stateChangesAcknowledged: true, typedPhrase: PRODUCTION_CONFIRMATION_PHRASE })).toMatchObject({
       mode: 'allow_state_changes', confirm_state_changes: true, production_confirmation: 'CONFIRM PRODUCTION STATE CHANGES',
     });
+  });
+
+  it('keeps v1 payload byte-for-byte identical and sets engine only for v2', () => {
+    const omitted = buildLaunchPayload(base);
+    const explicitV1 = buildLaunchPayload({ ...base, engine: 'v1' });
+    expect(JSON.stringify(explicitV1)).toBe(JSON.stringify(omitted));
+    expect('engine' in explicitV1).toBe(false);
+
+    const v2 = buildLaunchPayload({ ...base, engine: 'v2' });
+    expect(v2.engine).toBe('v2');
   });
 });
 
