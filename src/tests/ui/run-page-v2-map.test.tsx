@@ -34,18 +34,23 @@ beforeEach(() => {
 });
 
 describe('RunPageV2 views', () => {
-  it('without a crawl source there is only the workflow and no tabs (the real source is not wired)', () => {
+  it('shows Workflow, Overview, Findings, Tests and Activity tabs even without a crawl source', async () => {
     renderPage();
     expect(screen.getByTestId('exec-graph')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).toBeNull();
+    const tabs = within(screen.getByRole('tablist', { name: 'Run views' })).getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent?.replace(/\d+$/, '').trim())).toEqual(['Workflow', 'Overview', 'Findings', 'Tests', 'Activity']);
     expect(screen.queryByTestId('crawl-map')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Findings/ }));
+    expect(screen.queryByTestId('exec-graph')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Workflow' }));
+    expect(screen.getByTestId('exec-graph')).toBeInTheDocument();
   });
 
-  it('with a source it offers both views, starting on the workflow', () => {
+  it('with a source it offers Attack surface map alongside the other tabs, starting on the workflow', () => {
     const { source } = fakeSource();
     renderPage(source);
     const tabs = within(screen.getByRole('tablist', { name: 'Run views' })).getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent?.replace(/\d+$/, '').trim())).toEqual(['Workflow', 'Attack surface map']);
+    expect(tabs.map((t) => t.textContent?.replace(/\d+$/, '').trim())).toEqual(['Workflow', 'Attack surface map', 'Overview', 'Findings', 'Tests', 'Activity']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('exec-graph')).toBeInTheDocument();
   });

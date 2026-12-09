@@ -57,11 +57,12 @@ beforeEach(() => {
 });
 
 describe('RunPage engine gate', () => {
-  it('engine "v2" renders the v2 page, not the v1 tabs', () => {
+  it('engine "v2" renders the v2 page with v2 tabs, not the v1 tabs', () => {
     const { container } = setup(makeRun({ status: 'RUNNING', engine: 'v2' } as never));
     expect(container.querySelector('[data-engine="v2"]')).not.toBeNull();
     expect(screen.getByTestId('exec-graph')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).toBeNull();
+    const tabs = within(screen.getByRole('tablist')).getAllByRole('tab').map((t) => t.textContent?.replace(/\d+$/, '').trim());
+    expect(tabs).toEqual(['Workflow', 'Overview', 'Findings', 'Tests', 'Activity']);
   });
 
   it.each([['v1', { engine: 'v1' }], ['no engine', {}]])('%s renders the existing page with its five tabs', (_name, extra) => {
