@@ -1,8 +1,10 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { PublicDiscoveryPanel } from '@/features/ai-pentest/components/v2/panels/PublicDiscoveryPanel';
-import { MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
+import { HostApprovalPrompt } from '@/features/ai-pentest/components/v2/prompts/HostApprovalPrompt';
+import { MOCK_HOST_APPROVALS, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
 
 describe('PublicDiscoveryPanel', () => {
   it('renders subdomains, probed count, directories, and marks unapproved hosts as Found, not scanned', () => {
@@ -16,5 +18,21 @@ describe('PublicDiscoveryPanel', () => {
     expect(screen.getByText('Outside firewall allowlist')).toBeInTheDocument();
     expect(screen.getByText('/api/v1/health')).toBeInTheDocument();
     expect(screen.getByText('/swagger.json')).toBeInTheDocument();
+  });
+});
+
+describe('HostApprovalPrompt', () => {
+  it('approves allowlisted host ids and disables blocked hosts with their firewall reason', async () => {
+    const onApprove = vi.fn().mockResolvedValue(undefined);
+    render(<HostApprovalPrompt hosts={MOCK_HOST_APPROVALS} onApprove={onApprove} />);
+
+    const blockedCheckbox = screen.getByRole('checkbox', { name: /internal-admin\.example\.test/ });
+    expect(blockedCheckbox).toBeDisabled();
+    expect(screen.getByText('Outside firewall allowlist')).toBeInTheDocument();
+
+    const apiCheckbox = screen.getByRole('checkbox', { name: /api\.example\.test/ });
+    await userEvent.click(apiCheckbox);
+    await userEvent.click(screen.getByRole('button', { name: 'Approve 2 hosts' }));
+    expect(onApprove).toHaveBeenCalledWith({ approved_host_ids: ['h1', 'h2'] });
   });
 });
