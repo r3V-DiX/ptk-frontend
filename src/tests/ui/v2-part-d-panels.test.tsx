@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { PublicDiscoveryPanel } from '@/features/ai-pentest/components/v2/panels/PublicDiscoveryPanel';
 import { BusinessContextPanel } from '@/features/ai-pentest/components/v2/panels/BusinessContextPanel';
 import { MasterTestPlanPanel } from '@/features/ai-pentest/components/v2/panels/MasterTestPlanPanel';
+import { EndpointDependencyMap } from '@/features/ai-pentest/components/v2/panels/EndpointDependencyMap';
 import { HostApprovalPrompt } from '@/features/ai-pentest/components/v2/prompts/HostApprovalPrompt';
-import { MOCK_BUSINESS_CONTEXT, MOCK_HOST_APPROVALS, MOCK_MASTER_TEST_PLAN, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
+import { MOCK_BUSINESS_CONTEXT, MOCK_ENDPOINT_DEPENDENCY, MOCK_HOST_APPROVALS, MOCK_MASTER_TEST_PLAN, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
 
 describe('PublicDiscoveryPanel', () => {
   it('renders subdomains, probed count, directories, and marks unapproved hosts as Found, not scanned', () => {
@@ -58,5 +59,15 @@ describe('MasterTestPlanPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Planned' }));
     expect(screen.queryByText('SQL injection (boolean/error)')).not.toBeInTheDocument();
     expect(screen.getByText('Privilege escalation (BFLA)')).toBeInTheDocument();
+  });
+});
+
+describe('EndpointDependencyMap', () => {
+  it('renders upstream prerequisites, target endpoint, and downstream impact', () => {
+    render(<EndpointDependencyMap dependency={MOCK_ENDPOINT_DEPENDENCY} />);
+    expect(screen.getByText('Endpoint dependency map')).toBeInTheDocument();
+    expect(screen.getByText('POST /api/auth/login')).toBeInTheDocument();
+    expect(screen.getByText('/api/orders/{id}/refund')).toBeInTheDocument();
+    expect(screen.getByText('Billing ledger')).toBeInTheDocument();
   });
 });
