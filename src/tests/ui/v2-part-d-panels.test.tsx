@@ -3,8 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicDiscoveryPanel } from '@/features/ai-pentest/components/v2/panels/PublicDiscoveryPanel';
+import { BusinessContextPanel } from '@/features/ai-pentest/components/v2/panels/BusinessContextPanel';
 import { HostApprovalPrompt } from '@/features/ai-pentest/components/v2/prompts/HostApprovalPrompt';
-import { MOCK_HOST_APPROVALS, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
+import { MOCK_BUSINESS_CONTEXT, MOCK_HOST_APPROVALS, MOCK_PUBLIC_DISCOVERY } from '@/features/ai-pentest/mock/v2-part-d-mock';
 
 describe('PublicDiscoveryPanel', () => {
   it('renders subdomains, probed count, directories, and marks unapproved hosts as Found, not scanned', () => {
@@ -34,5 +35,15 @@ describe('HostApprovalPrompt', () => {
     await userEvent.click(apiCheckbox);
     await userEvent.click(screen.getByRole('button', { name: 'Approve 2 hosts' }));
     expect(onApprove).toHaveBeenCalledWith({ approved_host_ids: ['h1', 'h2'] });
+  });
+});
+
+describe('BusinessContextPanel', () => {
+  it('renders inferred purpose and workflows as strictly read-only', () => {
+    const { container } = render(<BusinessContextPanel context={MOCK_BUSINESS_CONTEXT} />);
+    expect(screen.getByText('Business context')).toBeInTheDocument();
+    expect(screen.getByText(/Multi-tenant B2B order management portal/)).toBeInTheDocument();
+    expect(screen.getByText('Order checkout & refund')).toBeInTheDocument();
+    expect(container.querySelectorAll('input, textarea, select, button')).toHaveLength(0);
   });
 });
