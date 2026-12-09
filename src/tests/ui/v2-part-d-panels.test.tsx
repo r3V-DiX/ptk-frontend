@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { FindingDetailDrawer } from '@/features/ai-pentest/components/FindingDetailDrawer';
+import { NodeDetailPanel } from '@/features/ai-pentest/components/v2/NodeDetailPanel';
 import { PublicDiscoveryPanel } from '@/features/ai-pentest/components/v2/panels/PublicDiscoveryPanel';
 import { BusinessContextPanel } from '@/features/ai-pentest/components/v2/panels/BusinessContextPanel';
 import { MasterTestPlanPanel } from '@/features/ai-pentest/components/v2/panels/MasterTestPlanPanel';
@@ -9,6 +11,10 @@ import { EndpointDependencyMap } from '@/features/ai-pentest/components/v2/panel
 import { HostApprovalPrompt } from '@/features/ai-pentest/components/v2/prompts/HostApprovalPrompt';
 import { SafeProofPrompt } from '@/features/ai-pentest/components/v2/prompts/SafeProofPrompt';
 import { MOCK_BUSINESS_CONTEXT, MOCK_ENDPOINT_DEPENDENCY, MOCK_HOST_APPROVALS, MOCK_MASTER_TEST_PLAN, MOCK_PUBLIC_DISCOVERY, MOCK_SAFE_PROOF_REQUEST } from '@/features/ai-pentest/mock/v2-part-d-mock';
+import { describeNode } from '@/features/ai-pentest/utils/node-detail';
+import { applyNodeEvent, EMPTY_NODES, nodeViews } from '@/features/ai-pentest/utils/run-nodes';
+import { buildTemplate } from '@/features/ai-pentest/utils/run-node-template';
+import type { FindingDetail } from '@/features/ai-pentest/types';
 
 describe('PublicDiscoveryPanel', () => {
   it('renders subdomains, probed count, directories, and marks unapproved hosts as Found, not scanned', () => {
@@ -87,5 +93,58 @@ describe('SafeProofPrompt', () => {
     expect(btn).toBeEnabled();
     await userEvent.click(btn);
     expect(onConfirm).toHaveBeenCalledWith({ proof_id: 'proof_xss_01', confirmed: true });
+  });
+});
+
+describe('NodeDetailPanel evidence & verification', () => {
+  it('displays evidence & verification state and opens FindingDetailDrawer', async () => {
+    const template = buildTemplate([{ id: 'orders', name: 'Orders' }]);
+    const nodes = applyNodeEvent(EMPTY_NODES, {
+      node_id: 'orders.ver',
+      branch: 'ep:orders',
+      state: 'done',
+      sub_status: 'Verified',
+      progress: 100,
+      started_at: '2026-12-09T10:00:00Z',
+      ended_at: '2026-12-09T10:00:12Z',
+      seq: 1,
+    });
+    const detail = describeNode(template, nodeViews(template, nodes), 'orders.ver');
+    const finding: FindingDetail = {
+      id: 'f_1',
+      title: 'IDOR on GET /api/orders',
+      severity: 'high',
+      status: 'open',
+      endpoint: '/api/orders',
+      method: 'GET',
+      description: 'Low-privilege user can read another tenant order.',
+      curl_poc: 'curl -s https://app.example.test/api/orders/42',
+      cvss: 7.5,
+      owasp_category: 'API1:2023',
+      impact: 'Cross-tenant read',
+      remediation: 'Enforce tenant check',
+      verified: true,
+    };
+
+    function Harness() {
+      const [open, setOpen] = useState<FindingDetail | null>(null);
+      return (
+        <>
+          <NodeDetailPanel
+            detail={detail}
+            evidence={{ status: 'collected', requestsCount: 4, screenshotsCount: 1, verificationStatus: 'verified', finding }}
+            onOpenFinding={setOpen}
+            onClose={() => undefined}
+          />
+          <FindingDetailDrawer finding={open} isOpen={open !== null} onClose={() => setOpen(null)} />
+        </>
+      );
+    }
+
+    render(<Harness />);
+    expect(screen.getByText('4 requests · 1 screenshots')).toBeInTheDocument();
+    expect(screen.getAllByText('Verified').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: /Inspect finding & evidence/i }));
+    expect(screen.getByText('IDOR on GET /api/orders')).toBeInTheDocument();
   });
 });
