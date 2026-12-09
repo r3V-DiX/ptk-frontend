@@ -69,6 +69,13 @@ describe('useCrawlMap', () => {
     expect(state.close).toHaveBeenCalled();
   });
 
+  it('a run that was already over on load is not refreshed a second time', () => {
+    const { source, state } = fakeSource();
+    renderHook(() => useCrawlMap({ runId: 'r1', live: false, source }));
+    expect(state.connects).toBe(1);
+    expect(state.refresh).not.toHaveBeenCalled();
+  });
+
   it('shows a source error for this run only, and clears it on recovery', () => {
     const { source, state } = fakeSource();
     const { result, rerender } = renderHook(({ runId }) => useCrawlMap({ runId, live: true, source }), { initialProps: { runId: 'r1' } });

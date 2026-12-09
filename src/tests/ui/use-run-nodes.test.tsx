@@ -98,7 +98,7 @@ describe('useRunNodes with the real source', () => {
     svc.getNodes.mockResolvedValue([]);
     const { rerender } = renderHook(({ live }) => useRunNodes({ runId: 'arun_1', live }), { initialProps: { live: false } });
     await flush();
-    expect(svc.getNodes).toHaveBeenCalledTimes(1); // the first load only; the "ended" refresh is skipped while it is in flight
+    expect(svc.getNodes).toHaveBeenCalledTimes(1); // a run that was already over on load needs only the first load
     await act(async () => { vi.advanceTimersByTime(30_000); });
     expect(svc.getNodes).toHaveBeenCalledTimes(1);
     svc.getNodes.mockClear();
