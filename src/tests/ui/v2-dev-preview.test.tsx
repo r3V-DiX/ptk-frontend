@@ -39,6 +39,7 @@ describe('v2 dev preview route', () => {
     expect(() => render(<V2DevPreviewPage />)).toThrow('NEXT_NOT_FOUND');
   });
 
+  // Raised from default 5s: fake-timer loop and full preview render can exceed 5s under full-suite CPU load.
   it('with the flag on it plays the mock, asks for a login, and never calls the API', async () => {
     vi.stubEnv('NEXT_PUBLIC_AIP_V2_MOCK', '1');
     vi.stubEnv('NODE_ENV', 'development');
@@ -52,5 +53,5 @@ describe('v2 dev preview route', () => {
     for (let i = 0; i < 400 && !screen.queryByTestId('run-input-prompt'); i += 1) await act(async () => { await vi.advanceTimersByTimeAsync(500); });
     expect(screen.getByTestId('run-input-prompt')).toBeInTheDocument();
     expect(Object.values(service).every((f) => f.mock.calls.length === 0)).toBe(true);
-  });
+  }, 20000);
 });

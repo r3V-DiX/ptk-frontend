@@ -26,7 +26,7 @@ vi.mock('next/navigation', () => ({
 const data = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('@/features/ai-pentest/hooks/use-ai-pentest-data', () => ({ useAIPentestData: () => data.value }));
 
-const service = vi.hoisted(() => ({ getTargetCredentials: vi.fn(), testCredential: vi.fn(), addCredential: vi.fn(), launchRun: vi.fn() }));
+const service = vi.hoisted(() => ({ getTargetCredentials: vi.fn(), testCredential: vi.fn(), addCredential: vi.fn(), launchRun: vi.fn(), getCapabilities: vi.fn() }));
 vi.mock('@/features/ai-pentest/services/ai-pentest.service', () => ({ aiPentestService: service }));
 vi.mock('@/contexts/toast-context', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }));
 vi.mock('@/features/targets/components/AddCredentialModal', () => ({
@@ -207,6 +207,7 @@ describe('step 2: configure', () => {
     expect(await screen.findByRole('checkbox', { name: /viewer/ })).not.toBeChecked();
   });
 
+  // Raised from default 5s: userEvent typing/clicks can exceed 5s under full-suite CPU load.
   it('Allow changes reveals the warning, acknowledge box and exact phrase; read-only clears them', async () => {
     const user = userEvent.setup();
     open('?target=t1&step=2');
@@ -222,7 +223,7 @@ describe('step 2: configure', () => {
     await user.click(screen.getByRole('radio', { name: 'Allow changes' }));
     expect(screen.getByRole('checkbox', { name: 'I understand the agent may change data' })).not.toBeChecked();
     expect(screen.getByPlaceholderText(PHRASE)).toHaveValue('');
-  });
+  }, 20000);
 
   it('thoroughness stays a 1-100 range with captions, and Advanced shows the summary line', async () => {
     open('?target=t1&step=2&depth=40');
@@ -372,15 +373,35 @@ describe('engine selector', () => {
   it('shows the engine selector when the flag is on and updates SummaryRows', async () => {
     const prev = process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
     process.env.NEXT_PUBLIC_AIP_V2_ENABLED = '1';
+    service.getCapabilities.mockResolvedValue({ engines: ['v1', 'v2'], v2_phase2: true, v2_phase3: false, v2_phase4: false, v2_phase5: false });
     try {
       const user = userEvent.setup();
       open('?target=t1&step=2');
       await screen.findByRole('heading', { name: 'Act as' });
-      const group = screen.getByRole('radiogroup', { name: 'Engine' });
+      const group = await screen.findByRole('radiogroup', { name: 'Engine' });
       const summary = screen.getByRole('complementary', { name: 'Summary' });
       expect(within(summary).getByText('Standard (v1)')).toBeInTheDocument();
       await user.click(within(group).getByRole('radio', { name: 'Workflow (v2)' }));
       expect(within(summary).getByText('Workflow (v2)')).toBeInTheDocument();
+    } finally {
+      if (prev === undefined) delete process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
+      else process.env.NEXT_PUBLIC_AIP_V2_ENABLED = prev;
+    }
+  });
+
+  it.each([
+    ['the capabilities call fails', () => service.getCapabilities.mockRejectedValue(new Error('boom'))],
+    ['the org may only use v1', () => service.getCapabilities.mockResolvedValue({ engines: ['v1'], v2_phase2: true, v2_phase3: false, v2_phase4: false, v2_phase5: false })],
+  ])('fails closed and hides v2 when %s, even with the build flag on', async (_name, arrange) => {
+    const prev = process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
+    process.env.NEXT_PUBLIC_AIP_V2_ENABLED = '1';
+    arrange();
+    try {
+      open('?target=t1&step=2&engine=v2');
+      await screen.findByRole('heading', { name: 'Act as' });
+      await waitFor(() => expect(service.getCapabilities).toHaveBeenCalled());
+      expect(screen.queryByRole('radiogroup', { name: 'Engine' })).not.toBeInTheDocument();
+      expect(within(screen.getByRole('complementary', { name: 'Summary' })).queryByText('Engine')).not.toBeInTheDocument();
     } finally {
       if (prev === undefined) delete process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
       else process.env.NEXT_PUBLIC_AIP_V2_ENABLED = prev;

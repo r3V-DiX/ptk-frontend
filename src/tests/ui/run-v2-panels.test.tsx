@@ -28,27 +28,27 @@ describe('NodeDetailPanel', () => {
   });
 
   it('shows a waiting input stage with its status, neighbours and a prompt hint', async () => {
-    const { template, views } = make([ev('manual', 'waiting', 1, 'auth', { sub_status: 'Credentials required', started_at: '2026-12-09T10:00:00Z' })]);
+    const { template, views } = make([ev('await_login_input', 'waiting', 1, 'auth', { sub_status: 'awaiting login decision', started_at: '2026-12-09T10:00:00Z' })]);
     const onSelect = vi.fn();
     const onClose = vi.fn();
-    render(<NodeDetailPanel detail={describeNode(template, views, 'manual')} onClose={onClose} onSelect={onSelect} />);
-    expect(screen.getByRole('heading', { name: 'Manual Credential Input' })).toBeInTheDocument();
+    render(<NodeDetailPanel detail={describeNode(template, views, 'await_login_input')} onClose={onClose} onSelect={onSelect} />);
+    expect(screen.getByRole('heading', { name: 'Login Decision' })).toBeInTheDocument();
     expect(screen.getByText('User input')).toBeInTheDocument();
     expect(screen.getAllByText('Waiting for input').length).toBeGreaterThan(0);
-    expect(screen.getByText('Credentials required')).toBeInTheDocument();
+    expect(screen.getByText('awaiting login decision')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('waiting for you to answer');
     const parents = screen.getByRole('list', { name: 'Parent stages' });
-    await userEvent.click(within(parents).getByRole('button', { name: 'Authentication Failed' }));
-    expect(onSelect).toHaveBeenCalledWith('authfail');
+    await userEvent.click(within(parents).getByRole('button', { name: 'Authentication Validation' }));
+    expect(onSelect).toHaveBeenCalledWith('login_check');
     await userEvent.click(screen.getByRole('button', { name: 'Close details' }));
     expect(onClose).toHaveBeenCalled();
   });
 
   it('a running stage shows progress; a finished one shows its duration', () => {
-    const { template, views } = make([ev('pubdisc', 'running', 1, 'pub', { progress: 35, started_at: '2026-12-09T10:00:00Z' }), ev('pubcrawl', 'done', 2, 'pub', { started_at: '2026-12-09T10:00:00Z', ended_at: '2026-12-09T10:01:05Z' })]);
-    const { rerender } = render(<NodeDetailPanel detail={describeNode(template, views, 'pubdisc')} onClose={() => undefined} />);
+    const { template, views } = make([ev('discover_subdomains', 'running', 1, 'pub', { progress: 35, started_at: '2026-12-09T10:00:00Z' }), ev('crawl_public', 'done', 2, 'pub', { started_at: '2026-12-09T10:00:00Z', ended_at: '2026-12-09T10:01:05Z' })]);
+    const { rerender } = render(<NodeDetailPanel detail={describeNode(template, views, 'discover_subdomains')} onClose={() => undefined} />);
     expect(screen.getByRole('progressbar', { name: /progress/i })).toHaveAttribute('aria-valuenow', '35');
-    rerender(<NodeDetailPanel detail={describeNode(template, views, 'pubcrawl')} onClose={() => undefined} />);
+    rerender(<NodeDetailPanel detail={describeNode(template, views, 'crawl_public')} onClose={() => undefined} />);
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.getByText('01:05')).toBeInTheDocument();
   });
@@ -77,8 +77,8 @@ describe('NodeDetailPanel', () => {
 describe('MilestoneTimeline', () => {
   it('shows eight steps, marks the first unreached one as current, and shows time since start', () => {
     const { template, views } = make([
-      ev('pubdisc', 'running', 1, 'pub', { started_at: '2026-12-09T10:00:00Z' }),
-      ev('pubcrawl', 'done', 2, 'pub', { ended_at: '2026-12-09T10:00:42Z' }),
+      ev('begin', 'running', 1, null, { started_at: '2026-12-09T10:00:00Z' }),
+      ev('discover_subdomains', 'done', 2, 'pub', { ended_at: '2026-12-09T10:00:42Z' }),
     ]);
     render(<MilestoneTimeline milestones={milestones(template, views)} runStartedAt="2026-12-09T10:00:00Z" />);
     const items = within(screen.getByRole('list')).getAllByRole('listitem');

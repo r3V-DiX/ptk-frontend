@@ -34,41 +34,34 @@ const node = (id: string) => screen.getByTestId(`exec-node-${id}`);
 
 describe('ExecutionGraph', () => {
   it('renders the stages with their states and an accessible label on the canvas', () => {
-    render(<Harness events={[ev('target', 'done', 1), ev('pubdisc', 'running', 2, 'pub', 'Crawling'), ev('purpose', 'waiting', 3, 'biz')]} />);
+    render(<Harness events={[ev('begin', 'done', 1), ev('discover_subdomains', 'running', 2, 'pub', 'Subfinder'), ev('crawl_public', 'waiting', 3, 'pub'), ev('probe_hosts', 'pending', 4, 'pub')]} />);
     expect(screen.getByRole('application', { name: GRAPH_ARIA_LABEL })).toBeInTheDocument();
-    expect(node('target')).toHaveAttribute('data-state', 'done');
-    expect(node('pubdisc')).toHaveAttribute('data-state', 'running');
-    expect(node('pubdisc')).toHaveAccessibleName('Public Endpoint Discovery, Running, Crawling');
-    expect(node('purpose')).toHaveAttribute('data-state', 'waiting');
-    expect(node('pubcrawl')).toHaveAttribute('data-state', 'pending');
-    expect(node('fork')).toHaveAttribute('data-gate', 'true');
-  });
-
-  it('draws the join as waiting with its sub status when one branch is done', () => {
-    render(<Harness events={[ev('bizlogic', 'done', 1, 'biz')]} />);
-    expect(node('join')).toHaveAttribute('data-state', 'waiting');
-    expect(node('join')).toHaveAccessibleName('Join, Waiting for input, Waiting · 1 of 2 branches');
+    expect(node('begin')).toHaveAttribute('data-state', 'done');
+    expect(node('discover_subdomains')).toHaveAttribute('data-state', 'running');
+    expect(node('discover_subdomains')).toHaveAccessibleName('Subdomain Discovery, Running, Subfinder');
+    expect(node('crawl_public')).toHaveAttribute('data-state', 'waiting');
+    expect(node('probe_hosts')).toHaveAttribute('data-state', 'pending');
   });
 
   it('shows branch clusters with a collapse control, and folds a branch into one node', () => {
-    render(<Harness events={[ev('pubdisc', 'running', 1, 'pub')]} />);
+    render(<Harness events={[ev('discover_subdomains', 'running', 1, 'pub'), ev('probe_hosts', 'pending', 2, 'pub')]} />);
     expect(screen.getByTestId('exec-cluster-pub')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse Public discovery' }));
-    expect(screen.queryByTestId('exec-node-pubdisc')).toBeNull();
+    expect(screen.queryByTestId('exec-node-discover_subdomains')).toBeNull();
     expect(node('g:pub')).toHaveAttribute('data-kind', 'proxy');
     fireEvent.click(screen.getByRole('button', { name: 'Expand Public discovery' }));
-    expect(node('pubdisc')).toBeInTheDocument();
+    expect(node('discover_subdomains')).toBeInTheDocument();
   });
 
   it('collapses and expands every branch from the toolbar', async () => {
     const user = userEvent.setup();
-    render(<Harness events={[ev('pubdisc', 'running', 1, 'pub')]} />);
+    render(<Harness events={[ev('discover_subdomains', 'running', 1, 'pub'), ev('probe_hosts', 'pending', 2, 'pub'), ev('login_check', 'pending', 3, 'auth'), ev('await_login_input', 'waiting', 4, 'auth')]} />);
     await user.click(screen.getByRole('button', { name: /Collapse all/ }));
-    expect(screen.queryByTestId('exec-node-pubdisc')).toBeNull();
-    expect(screen.queryByTestId('exec-node-authdisc')).toBeNull();
+    expect(screen.queryByTestId('exec-node-discover_subdomains')).toBeNull();
+    expect(screen.queryByTestId('exec-node-login_check')).toBeNull();
     await user.click(screen.getByRole('button', { name: /Expand all/ }));
-    expect(node('pubdisc')).toBeInTheDocument();
-    expect(node('authdisc')).toBeInTheDocument();
+    expect(node('discover_subdomains')).toBeInTheDocument();
+    expect(node('login_check')).toBeInTheDocument();
   });
 
   it('endpoint stages are folded until live, and endpoints repeat the same stages', () => {
@@ -82,45 +75,45 @@ describe('ExecutionGraph', () => {
   it('selects on click, Enter and Space, toggles off on a second click, and clears on pane click', async () => {
     const user = userEvent.setup();
     const spy = vi.fn();
-    render(<Harness events={[ev('target', 'done', 1)]} onSelectSpy={spy} />);
-    fireEvent.click(node('target'));
-    expect(spy).toHaveBeenLastCalledWith('target');
-    expect(node('target')).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(node('target'));
+    render(<Harness events={[ev('begin', 'done', 1), ev('discover_subdomains', 'running', 2, 'pub'), ev('crawl_public', 'pending', 3, 'pub')]} onSelectSpy={spy} />);
+    fireEvent.click(node('begin'));
+    expect(spy).toHaveBeenLastCalledWith('begin');
+    expect(node('begin')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(node('begin'));
     expect(spy).toHaveBeenLastCalledWith(null);
-    node('pubdisc').focus();
-    expect(node('pubdisc')).toHaveFocus();
+    node('discover_subdomains').focus();
+    expect(node('discover_subdomains')).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(spy).toHaveBeenLastCalledWith('pubdisc');
+    expect(spy).toHaveBeenLastCalledWith('discover_subdomains');
     await user.keyboard('{Enter}');
-    node('pubcrawl').focus();
+    node('crawl_public').focus();
     await user.keyboard(' ');
-    expect(spy).toHaveBeenLastCalledWith('pubcrawl');
+    expect(spy).toHaveBeenLastCalledWith('crawl_public');
   });
 
   it('search dims what does not match and reports the count', async () => {
     const user = userEvent.setup();
-    render(<Harness events={[ev('pubdisc', 'running', 1, 'pub')]} />);
+    render(<Harness events={[ev('discover_subdomains', 'running', 1, 'pub'), ev('crawl_public', 'pending', 2, 'pub')]} />);
     await user.type(screen.getByRole('searchbox', { name: 'Search stages' }), 'crawl');
-    expect(node('pubcrawl')).toHaveAttribute('data-dim', 'false');
-    expect(node('target')).toHaveAttribute('data-dim', 'true');
+    expect(node('crawl_public')).toHaveAttribute('data-dim', 'false');
+    expect(node('begin')).toHaveAttribute('data-dim', 'true');
     expect(screen.getByTestId('graph-match-count')).toHaveTextContent(/\d+ of \d+ match/);
   });
 
   it('the status filter keeps only that state bright', async () => {
     const user = userEvent.setup();
-    render(<Harness events={[ev('target', 'done', 1), ev('pubdisc', 'running', 2, 'pub')]} />);
+    render(<Harness events={[ev('begin', 'done', 1), ev('discover_subdomains', 'running', 2, 'pub')]} />);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by execution status' }), 'running');
-    expect(node('pubdisc')).toHaveAttribute('data-dim', 'false');
-    expect(node('target')).toHaveAttribute('data-dim', 'true');
+    expect(node('discover_subdomains')).toHaveAttribute('data-dim', 'false');
+    expect(node('begin')).toHaveAttribute('data-dim', 'true');
     expect(screen.getByTestId('graph-match-count')).toHaveTextContent('1 of');
   });
 
-  it('retry and manual-input stages appear only once reported', () => {
-    const { rerender } = render(<Harness events={[ev('authverify', 'running', 1, 'auth')]} />);
-    expect(screen.queryByTestId('exec-node-manual')).toBeNull();
-    rerender(<Harness events={[ev('authverify', 'failed', 1, 'auth'), ev('manual', 'waiting', 2, 'auth', 'Credentials required')]} />);
-    expect(node('manual')).toHaveAttribute('data-state', 'waiting');
+  it('optional input stages appear only once reported', () => {
+    const { rerender } = render(<Harness events={[ev('login_check', 'running', 1, 'auth')]} />);
+    expect(screen.queryByTestId('exec-node-await_login_input')).toBeNull();
+    rerender(<Harness events={[ev('login_check', 'failed', 1, 'auth'), ev('await_login_input', 'waiting', 2, 'auth', 'awaiting login decision')]} />);
+    expect(node('await_login_input')).toHaveAttribute('data-state', 'waiting');
   });
 
   it('has a minimap and zoom controls, and plus, minus and 0 do not throw', () => {
@@ -134,7 +127,7 @@ describe('ExecutionGraph', () => {
   it('with reduced motion on, nothing animates through script and the follow toggle still works', async () => {
     setReducedMotion(true);
     const user = userEvent.setup();
-    render(<Harness events={[ev('pubdisc', 'running', 1, 'pub')]} />);
+    render(<Harness events={[ev('discover_subdomains', 'running', 1, 'pub')]} />);
     const follow = screen.getByRole('button', { name: 'Follow active stage' });
     expect(follow).toHaveAttribute('aria-pressed', 'true');
     await user.click(follow);

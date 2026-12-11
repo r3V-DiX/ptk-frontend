@@ -39,6 +39,7 @@ vi.mock('@/features/ai-pentest/components/run/GraphPanel', () => ({ GraphPanel: 
 vi.mock('@/features/ai-pentest/components/coverage', () => ({ CoverageLedgerView: () => <div>ledger-view</div> }));
 // The canvas has its own tests; here only the choice of page matters.
 vi.mock('@/features/ai-pentest/components/v2/graph/ExecutionGraph', () => ({ ExecutionGraph: () => <div data-testid="exec-graph" /> }));
+vi.mock('@/features/ai-pentest/hooks/use-surface-source', () => ({ useSurfaceSource: () => ({ connect: () => ({ close: () => undefined, refresh: () => undefined }) }) }));
 vi.mock('@/features/ai-pentest/hooks/use-run-nodes', () => ({ useRunNodes: () => ({ nodes: state.nodes, error: null, refresh: vi.fn() }) }));
 
 import { RunPage } from '@/features/ai-pentest/components/RunPage';
@@ -62,7 +63,7 @@ describe('RunPage engine gate', () => {
     expect(container.querySelector('[data-engine="v2"]')).not.toBeNull();
     expect(screen.getByTestId('exec-graph')).toBeInTheDocument();
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab').map((t) => t.textContent?.replace(/\d+$/, '').trim());
-    expect(tabs).toEqual(['Workflow', 'Overview', 'Findings', 'Tests', 'Activity']);
+    expect(tabs).toEqual(['Workflow', 'Attack surface map', 'Overview', 'Findings', 'Tests', 'Activity']);
   });
 
   it.each([['v1', { engine: 'v1' }], ['no engine', {}]])('%s renders the existing page with its five tabs', (_name, extra) => {
