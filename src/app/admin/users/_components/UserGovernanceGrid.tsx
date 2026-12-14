@@ -3,7 +3,7 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Shield,
   KeyRound,
@@ -14,6 +14,7 @@ import {
   Cpu,
   Fingerprint,
   Building2,
+  ChevronDown,
 } from 'lucide-react';
 import CountUp from '@/components/ui/CountUp';
 import { AdminBadge } from '@/components/ui/admin/AdminBadge';
@@ -31,25 +32,48 @@ export function UserGovernanceGrid({
   suspendedUsers,
   platformAdmins,
 }: UserGovernanceGridProps) {
+  const [open, setOpen] = useState(false);
   const standardUsers = Math.max(0, totalUsers - platformAdmins);
   const activeRate = totalUsers > 0 ? ((activeUsers / totalUsers) * 100).toFixed(1) : '0.0';
   const adminRate = totalUsers > 0 ? ((platformAdmins / totalUsers) * 100).toFixed(1) : '0.0';
 
   return (
     <section aria-labelledby="governance-grid-title" className="space-y-4">
-      <div className="flex items-center justify-between px-0.5">
-        <h2
-          id="governance-grid-title"
-          className="text-xs font-bold uppercase tracking-wider text-[#64748B] m-0 flex items-center gap-2"
-        >
-          <span className="size-2 rounded-full bg-[#047857]" />
-          Access Level Distribution &amp; Auth Subsystems
-        </h2>
-        <span className="text-[11px] font-mono text-[#64748B] hidden sm:inline">
-          Security Controls
+      {/* Collapsed by default - contents render only after the header is clicked */}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="governance-grid-panel"
+        className="w-full rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-2xs px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#5B4BDB]"
+      >
+        <span className="flex items-center gap-3 min-w-0">
+          <span className="size-9 shrink-0 rounded-xl bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
+            <Shield size={18} strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0">
+            <span
+              id="governance-grid-title"
+              className="block text-xs font-bold uppercase tracking-wider text-[#172033]"
+            >
+              Access Level Distribution &amp; Auth Subsystems
+            </span>
+            <span className="block text-xs text-[#64748B] mt-0.5 truncate">
+              Super admin / tenant user split, active &amp; suspended rates, and the status of the auth and security controls
+            </span>
+          </span>
         </span>
-      </div>
+        <span className="flex items-center gap-2 shrink-0 text-xs font-semibold text-[#64748B]">
+          <span className="hidden sm:inline">{open ? 'Hide details' : 'Show details'}</span>
+          <ChevronDown
+            size={16}
+            className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          />
+        </span>
+      </button>
 
+      {open && (
+      <div id="governance-grid-panel">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* ── Left: Identity & Access Level Breakdown (5 Cols) ─────── */}
         <div className="lg:col-span-5 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
@@ -241,6 +265,8 @@ export function UserGovernanceGrid({
           </div>
         </div>
       </div>
+      </div>
+      )}
     </section>
   );
 }

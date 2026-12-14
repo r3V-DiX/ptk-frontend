@@ -16,6 +16,8 @@ interface UserTableProps {
   page: number;
   limit: number;
   isLoading: boolean;
+  /** True while the previous rows are shown and a new search/filter/page is loading. */
+  isRefreshing?: boolean;
   error: unknown;
   onPageChange: (newPage: number) => void;
   onRefetch: () => void;
@@ -30,6 +32,7 @@ export function UserTable({
   page,
   limit,
   isLoading,
+  isRefreshing = false,
   error,
   onPageChange,
   onRefetch,
@@ -78,27 +81,36 @@ export function UserTable({
   const endRecord = Math.min((page + 1) * limit, total);
 
   return (
-    <div className="rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] overflow-hidden shadow-xs">
-      <div className="w-full min-h-[280px] overflow-x-auto">
+    // No overflow-hidden on the card: the row actions menu must be able to extend past the last row.
+    // On narrow screens the inner wrapper scrolls horizontally; from lg up all columns fit.
+    <div className="rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs">
+      <div
+        className={`w-full overflow-x-auto lg:overflow-visible ${
+          isLoading || error || users.length === 0 ? 'min-h-[280px]' : ''
+        }`}
+      >
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] uppercase text-[11px] tracking-wider font-bold">
+          <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[11px] tracking-[0.08em] font-semibold">
             <tr>
-              <th className="py-3.5 px-4 sm:px-6 w-[36%] min-w-[240px]">User &amp; Identity</th>
-              <th className="py-3.5 px-4 sm:px-5 w-[14%] min-w-[110px]">Status</th>
-              <th className="py-3.5 px-4 sm:px-5 hidden sm:table-cell w-[18%] min-w-[140px]">Platform Role</th>
-              <th className="py-3.5 px-3 hidden md:table-cell w-[10%] min-w-[80px] text-center">Orgs</th>
-              <th className="py-3.5 px-4 sm:px-5 hidden lg:table-cell w-[16%] min-w-[170px]">Activity &amp; Joined</th>
-              <th className="py-3.5 px-4 sm:px-6 text-right w-[6%] min-w-[70px]">Actions</th>
+              <th className="py-3 px-4 sm:px-6 w-[36%] min-w-[240px] rounded-tl-2xl">User &amp; Identity</th>
+              <th className="py-3 px-4 sm:px-5 w-[14%] min-w-[110px]">Status</th>
+              <th className="py-3 px-4 sm:px-5 hidden sm:table-cell w-[18%] min-w-[140px]">Platform Role</th>
+              <th className="py-3 px-3 hidden md:table-cell w-[10%] min-w-[80px] text-center">Orgs</th>
+              <th className="py-3 px-4 sm:px-5 hidden lg:table-cell w-[16%] min-w-[170px]">Activity &amp; Joined</th>
+              <th className="py-3 px-4 sm:px-6 text-right w-[6%] min-w-[70px] rounded-tr-2xl">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody
+            aria-busy={isRefreshing}
+            className={`transition-opacity duration-150 ${isRefreshing ? 'opacity-60' : 'opacity-100'}`}
+          >
             {isLoading ? (
               // Loading Skeleton Rows
               Array.from({ length: 6 }).map((_, idx) => (
-                <tr key={`skeleton-${idx}`} className="animate-pulse">
+                <tr key={`skeleton-${idx}`} className="animate-pulse h-[68px] border-b border-[#E2E8F0] last:border-b-0">
                   <td className="py-4 px-4 sm:px-6">
                     <div className="flex items-center gap-3">
-                      <div className="size-9 rounded-xl bg-[var(--bg-elevated)]" />
+                      <div className="size-10 rounded-xl bg-[var(--bg-elevated)]" />
                       <div className="space-y-1.5">
                         <div className="h-3.5 w-36 rounded bg-[var(--bg-elevated)]" />
                         <div className="h-2.5 w-48 rounded bg-[var(--bg-elevated)]" />

@@ -4,7 +4,7 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { useSearchParams, usePathname } from 'next/navigation';
 import { RefreshCw } from 'lucide-react';
 import {
   usePlatformUsers,
@@ -27,7 +27,6 @@ import { UserActionModals } from './_components/UserActionModals';
 function AdminUsersPageContent() {
   const { success, error: showError, info: showInfo } = useToast();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -38,23 +37,29 @@ function AdminUsersPageContent() {
   const [page, setPage] = useState(0);
   const limit = 20;
 
+  // Keep the URL shareable WITHOUT a Next.js navigation: router.replace() re-renders the route
+  // (and can re-suspend it), which is what made the whole page flicker and drop input focus.
   const updateUrlParams = (newSearch: string, newStatus: string, newAdmin: boolean) => {
     const params = new URLSearchParams();
     if (newSearch.trim()) params.set('search', newSearch.trim());
     if (newStatus !== 'all') params.set('status', newStatus);
     if (newAdmin) params.set('is_platform_admin', 'true');
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname);
+    window.history.replaceState(window.history.state, '', query ? `${pathname}?${query}` : pathname);
   };
 
-  // Debounce search input by 300ms
+  // Debounce search input by 300ms. Nothing happens (no timer, no URL write, no request) unless the
+  // trimmed text actually differs from what the table is already showing.
   useEffect(() => {
+    if (search.trim() === debouncedSearch.trim()) return;
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
+      setPage(0); // reset paging only when the new search is applied, not on every keystroke
       updateUrlParams(search, statusFilter, adminOnly);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, debouncedSearch]);
 
   // Real global platform counters
   const { data: overview, refetch: refetchOverview, dataUpdatedAt: overviewUpdatedAt } = usePlatformOverview();
@@ -66,14 +71,18 @@ function AdminUsersPageContent() {
     error,
     refetch: refetchUsers,
     isRefetching,
+    isPlaceholderData,
     dataUpdatedAt: usersUpdatedAt,
-  } = usePlatformUsers({
-    search: debouncedSearch.trim() || undefined,
-    status: statusFilter !== 'all' ? statusFilter : undefined,
-    is_platform_admin: adminOnly ? true : undefined,
-    limit,
-    offset: page * limit,
-  });
+  } = usePlatformUsers(
+    {
+      search: debouncedSearch.trim() || undefined,
+      status: statusFilter !== 'all' ? statusFilter : undefined,
+      is_platform_admin: adminOnly ? true : undefined,
+      limit,
+      offset: page * limit,
+    },
+    { keepPreviousData: true }
+  );
 
   // Auto-polling (15s)
   useEffect(() => {
@@ -205,7 +214,6 @@ function AdminUsersPageContent() {
         totalUsers={total}
         onSearchChange={(val) => {
           setSearch(val);
-          setPage(0);
         }}
         onStatusFilterChange={(val) => {
           setStatusFilter(val);
@@ -228,6 +236,7 @@ function AdminUsersPageContent() {
         page={page}
         limit={limit}
         isLoading={isLoading}
+        isRefreshing={isPlaceholderData}
         error={error}
         hasActiveFilters={Boolean(search.trim() || statusFilter !== 'all' || adminOnly)}
         onPageChange={setPage}
