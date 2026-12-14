@@ -25,6 +25,11 @@ interface UserDetailAccountMetaTabProps {
 }
 
 export function UserDetailAccountMetaTab({ user }: UserDetailAccountMetaTabProps) {
+  // Same source as the header chips and the users table (credentials-based).
+  const authProviders = user.auth_providers ?? [];
+  const hasGoogle = authProviders.includes('google');
+  const hasMicrosoft = authProviders.includes('microsoft');
+
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 sm:p-7 shadow-xs space-y-6">
       <h2 className="text-sm font-bold text-[var(--text-primary)] m-0 flex items-center gap-2 border-b border-[var(--border-subtle)] pb-4">
@@ -66,21 +71,21 @@ export function UserDetailAccountMetaTab({ user }: UserDetailAccountMetaTabProps
           <div className="flex items-center gap-2">
             <span
               className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                user.is_google_linked
+                hasGoogle
                   ? 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]'
                   : 'bg-[#F1F5F9] text-[#64748B] border-[#CBD5E1]'
               }`}
             >
-              Google {user.is_google_linked ? '✓' : '✗'}
+              Google {hasGoogle ? '✓' : '✗'}
             </span>
             <span
               className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                user.is_microsoft_linked
+                hasMicrosoft
                   ? 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE]'
                   : 'bg-[#F1F5F9] text-[#64748B] border-[#CBD5E1]'
               }`}
             >
-              Microsoft {user.is_microsoft_linked ? '✓' : '✗'}
+              Microsoft {hasMicrosoft ? '✓' : '✗'}
             </span>
           </div>
           <div className="text-[11px] text-[var(--text-muted)]">

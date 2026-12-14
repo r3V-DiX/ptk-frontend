@@ -275,6 +275,8 @@ export interface PlatformUser {
   organizations_count: number;
   /** Normalized sign-in methods from active credentials: google | microsoft | email | unknown */
   auth_providers?: string[];
+  /** Provider of the ACTIVE credential with the latest last_used_at; null/absent when never recorded */
+  last_used_provider?: string | null;
   last_login_at?: string | null;
   created_at: string;
   updated_at?: string | null;

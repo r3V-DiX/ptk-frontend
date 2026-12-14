@@ -38,30 +38,48 @@ export function AuthProviderGlyph({ provider, size = 14 }: { provider: AuthProvi
   }
 }
 
-/** Small bordered chip with a native tooltip naming the provider. */
-export function AuthProviderChip({ provider }: { provider: AuthProvider }) {
+/** Small bordered chip with a native tooltip naming the provider; accent ring + dot when last used. */
+export function AuthProviderChip({ provider, lastUsed = false }: { provider: AuthProvider; lastUsed?: boolean }) {
   const label = LABELS[provider];
+  const base = provider === 'unknown' ? 'Sign-in method unknown' : `Signs in with ${label}`;
   return (
     <span
       role="img"
-      aria-label={`Sign-in method: ${label}`}
-      title={provider === 'unknown' ? 'Sign-in method unknown' : `Signs in with ${label}`}
-      className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-white shadow-2xs"
+      aria-label={`Sign-in method: ${label}${lastUsed ? ' (last used)' : ''}`}
+      title={lastUsed ? `${base} · last used` : base}
+      data-last-used={lastUsed ? 'true' : undefined}
+      className={`relative inline-flex size-[22px] shrink-0 items-center justify-center rounded-md border bg-white shadow-2xs ${
+        lastUsed ? 'border-[#5B4BDB] ring-2 ring-[#7C6CF2]/20' : 'border-[#E2E8F0]'
+      }`}
     >
       <AuthProviderGlyph provider={provider} size={13} />
+      {lastUsed && (
+        <span
+          aria-hidden="true"
+          className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-[#5B4BDB] ring-1 ring-white"
+        />
+      )}
     </span>
   );
 }
 
-/** Row of chips for a user's providers (several can be linked). */
-export function AuthProviderIcons({ providers }: { providers?: string[] | null }) {
+/** Row of chips for a user's providers (several can be linked). `lastUsed` highlights one chip. */
+export function AuthProviderIcons({
+  providers,
+  lastUsed,
+}: {
+  providers?: string[] | null;
+  lastUsed?: string | null;
+}) {
   const list: AuthProvider[] = Array.from(
     new Set((providers && providers.length ? providers : ['unknown']).map(normalizeAuthProvider))
   );
+  // Only highlight a real, known provider that is actually in the list - never guess.
+  const used = lastUsed ? normalizeAuthProvider(lastUsed) : null;
   return (
     <span className="inline-flex items-center gap-1" data-testid="auth-provider-icons">
       {list.map((p) => (
-        <AuthProviderChip key={p} provider={p} />
+        <AuthProviderChip key={p} provider={p} lastUsed={used !== null && used !== 'unknown' && used === p} />
       ))}
     </span>
   );
