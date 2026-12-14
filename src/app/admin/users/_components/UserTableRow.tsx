@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { PlatformUser } from '@/features/platform-admin/types';
 import { AdminBadge } from '@/components/ui/admin/AdminBadge';
+import { AuthProviderIcons } from './AuthProviderIcon';
 
 interface UserTableRowProps {
   user: PlatformUser;
@@ -116,6 +117,8 @@ export function UserTableRow({
                   <Copy size={12} />
                 )}
               </button>
+              <span className="h-3 w-px bg-[#E2E8F0] mx-0.5" aria-hidden="true" />
+              <AuthProviderIcons providers={user.auth_providers} />
             </div>
           </div>
         </div>
