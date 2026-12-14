@@ -102,7 +102,7 @@ export function UserDetailHero({ user, copiedField, onCopy }: UserDetailHeroProp
                 <Mail size={13} className="text-[var(--text-muted)]" />
                 <span>{user.email}</span>
                 <span className="h-3 w-px bg-[var(--border-default)] mx-0.5" aria-hidden="true" />
-                <AuthProviderIcons providers={user.auth_providers} />
+                <AuthProviderIcons providers={user.auth_providers} lastUsed={user.last_used_provider} />
               </div>
 
               <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)] bg-[var(--bg-elevated)] px-2.5 py-1 rounded-lg border border-[var(--border-default)]">
