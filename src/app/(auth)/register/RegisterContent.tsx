@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { authService } from '@/features/auth/services/auth.service';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
-import { getErrorMessage } from '@/features/auth/utils/auth-errors';
+import { getErrorMessage, getErrorStatus } from '@/features/auth/utils/auth-errors';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 
@@ -19,6 +19,7 @@ import {
 import { GoogleButton, MicrosoftButton, GitHubButton } from '@/features/auth/components/providers';
 import { FormAlert } from '@/features/auth/components/feedback';
 import { LoadingButton } from '@/features/auth/components/buttons';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 
 import { CenteredSpinner, OrDivider, TERMS_FOOTER, validateEmail } from './RegisterShared';
 import { RegisterVerification } from './RegisterVerification';
@@ -38,18 +39,16 @@ export function RegisterContent() {
   const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
   const [expiresIn, setExpiresIn] = useState<number | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [sessionExpired, setSessionExpired] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(() =>
+    searchParams.get('error') ? 'Account creation failed. Please try again.' : null,
+  );
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
+  const sessionExpired = searchParams.get('expired') === 'true';
 
   // Providers
   const [googleLoading, setGoogleLoading] = useState(false);
   const [microsoftLoading, setMicrosoftLoading] = useState(false);
-
-  // ── Query-param surface (expired / error) ──────────────────────────────────
-  useEffect(() => {
-    if (searchParams.get('expired') === 'true') setSessionExpired(true);
-    if (searchParams.get('error')) setSubmitError('Account creation failed. Please try again.');
-  }, [searchParams]);
 
   // ── Already authenticated bounce ──────────────────────────────────────────
   useEffect(() => {
@@ -76,15 +75,23 @@ export function RegisterContent() {
       setFieldErrors({ email: emailErr });
       return;
     }
+    if (!turnstileToken) {
+      setSubmitError('Please complete the security verification check before continuing.');
+      return;
+    }
     setFieldErrors({});
     setSubmitError(null);
     setIsSubmitting(true);
     try {
-      const res = await authServiceV2.registerBegin('individual', email.trim());
+      const res = await authServiceV2.registerBegin('individual', email.trim(), turnstileToken);
       setMaskedEmail(res.masked_email ?? email.trim());
       setExpiresIn(res.expires_in);
       setPhase('verification');
     } catch (err) {
+      const status = getErrorStatus(err);
+      if (status >= 400 && status < 500 && status !== 429) {
+        setTurnstileResetSignal((n) => n + 1);
+      }
       setSubmitError(getErrorMessage(err, 'Unable to create your account. Please try again.'));
     } finally {
       setIsSubmitting(false);
@@ -151,21 +158,20 @@ export function RegisterContent() {
               </p>
             </div>
 
-            {/* Global messages */}
-            {sessionExpired && (
-              <div className="mb-4">
-                <FormAlert variant="warning" title="Session expired">
-                  Your session ended. Please sign in again.
-                </FormAlert>
-              </div>
-            )}
-            {submitError && (
+            {/* Global message (single prioritized banner to avoid alert stacking) */}
+            {submitError ? (
               <div className="mb-4">
                 <FormAlert variant="error" title="Unable to create account">
                   {submitError}
                 </FormAlert>
               </div>
-            )}
+            ) : sessionExpired ? (
+              <div className="mb-4">
+                <FormAlert variant="warning" title="Session expired">
+                  Your session ended. Please sign in again.
+                </FormAlert>
+              </div>
+            ) : null}
 
             {/* Create account form */}
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -212,12 +218,21 @@ export function RegisterContent() {
                 )}
               </div>
 
+              <TurnstileWidget
+                id="register-turnstile"
+                action="register"
+                theme="light"
+                onTokenChange={setTurnstileToken}
+                resetSignal={turnstileResetSignal}
+              />
+
               <LoadingButton
                 type="submit"
                 size="lg"
                 fullWidth
                 loading={isSubmitting}
                 loadingLabel="Continuing…"
+                disabled={!turnstileToken || isSubmitting}
                 className="mt-1 shadow-sm hover:shadow"
               >
                 Continue

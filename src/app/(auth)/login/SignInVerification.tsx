@@ -15,7 +15,7 @@
 // masked_email), then the component's resend-cooldown/expiry timers reset.
 // rememberMe captured on the credentials form is threaded into applySession.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -24,9 +24,13 @@ import { getErrorCode, getErrorMessage } from '@/features/auth/utils/auth-errors
 import { sessionStore } from '@/lib/store/sessionStore';
 import { V2ErrorCodes } from '@/types/api/base-response.types';
 
-import { AuthenticationShell, AuthContent, AuthPanel, AuthSection } from '@/features/auth/layouts';
+import { AuthenticationShell, AuthContent, AuthPanel, AuthSection, AuthActions } from '@/features/auth/layouts';
+import { LoadingButton } from '@/features/auth/components/buttons';
 import { OtpVerification } from '@/features/auth/components/otp';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 import { TERMS_FOOTER } from './SignInShared';
+
+const OTP_LENGTH = 6;
 
 export interface SignInVerificationProps {
   /** The email the challenge was issued for — matches sessionStore.getPending(). */
@@ -55,10 +59,20 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
   // Set after a successful resend (the OTP control remounts, so the page holds
   // the confirmation text and passes it back in).
   const [resendConfirmation, setResendConfirmation] = useState<string | null>(null);
+  const [enteredCode, setEnteredCode] = useState('');
+  const [showResendChallenge, setShowResendChallenge] = useState(false);
+  const [resendTurnstileReset, setResendTurnstileReset] = useState(0);
+  const resendInFlightRef = useRef(false);
+  const verifyingInFlightRef = useRef(false);
+
+  const codeComplete = enteredCode.length === OTP_LENGTH;
 
   // ── Complete — login/complete → applySession → refreshUser (redirect via bounce) ──
 
   const handleComplete = async (code: string) => {
+    if (verifyingInFlightRef.current || isVerifying || code.length !== OTP_LENGTH) return;
+    verifyingInFlightRef.current = true;
+    setEnteredCode(code);
     setIsVerifying(true);
     setError(null);
     const pending = sessionStore.getPending();
@@ -67,7 +81,9 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
       pending?.kind === 'login' && pending.email === email ? pending.verification_id : null;
     if (!verification_id) {
       setIsExpired(true);
+      setEnteredCode('');
       setError('This sign-in session expired. Request a new code to continue.');
+      verifyingInFlightRef.current = false;
       setIsVerifying(false);
       return;
     }
@@ -84,23 +100,36 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
       // Resolve the user into the shared Auth context. SignInContent's
       // already-authenticated bounce then redirects (deep-link + role + policy).
       await refreshUser();
+      // refreshUser() swallows 401 and clears sessionStore without throwing,
+      // so verify that a session actually survived instead of silently stalling.
+      if (!sessionStore.hasSession()) {
+        setEnteredCode('');
+        setError('Sign-in succeeded, but your session cookie could not be verified. Please ensure cookies are enabled and try again.');
+      }
     } catch (err) {
-      if (getErrorCode(err) === V2ErrorCodes.VERIFICATION_EXPIRED) setIsExpired(true);
+      if (getErrorCode(err) === V2ErrorCodes.VERIFICATION_EXPIRED) {
+        setIsExpired(true);
+        setEnteredCode('');
+      }
       setError(getErrorMessage(err, 'Unable to verify the code. Please try again.'));
     } finally {
+      verifyingInFlightRef.current = false;
       setIsVerifying(false);
     }
   };
 
-  // ── Resend — re-call login/begin (fresh verification_id + expiry + masked email) ──
+  // ── Resend — on-demand Turnstile check → re-call login/begin ──
 
-  const handleResend = async () => {
+  const executeResend = async (turnstileToken: string) => {
+    if (!turnstileToken || resendInFlightRef.current) return;
+    resendInFlightRef.current = true;
     setIsResending(true);
     setError(null);
     setIsExpired(false);
     setResendConfirmation(null);
+    setEnteredCode('');
     try {
-      const res = await authServiceV2.loginBegin(email);
+      const res = await authServiceV2.loginBegin(email, turnstileToken);
       if (res.decision === 'otp' && res.otp) {
         setEffectiveMaskedEmail(res.otp.masked_email ?? email);
         setChallengeExpiresIn(res.otp.expires_in);
@@ -111,7 +140,23 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to resend the code. Please try again.'));
     } finally {
+      setShowResendChallenge(false);
+      resendInFlightRef.current = false;
       setIsResending(false);
+    }
+  };
+
+  const handleResend = () => {
+    setError(null);
+    setResendConfirmation(null);
+    setShowResendChallenge(true);
+    setResendTurnstileReset((n) => n + 1);
+  };
+
+  const handleVerificationSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (codeComplete && !isVerifying && !isExpired && !isResending) {
+      void handleComplete(enteredCode);
     }
   };
 
@@ -125,24 +170,59 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
               <p className="text-sm text-muted-foreground">Enter the one-time code to finish signing in.</p>
             </div>
 
-            <OtpVerification
-              key={challengeKey}
-              maskedEmail={effectiveMaskedEmail}
-              expiresIn={challengeExpiresIn}
-              isSubmitting={isVerifying}
-              isExpired={isExpired}
-              error={error}
-              isResending={isResending}
-              resendConfirmation={resendConfirmation}
-              onComplete={handleComplete}
-              onChange={() => {
-                setError(null);
-                setResendConfirmation(null);
-              }}
-              onResend={handleResend}
-              onBack={onBack}
-              backLabel="Back to sign in"
-            />
+            <form onSubmit={handleVerificationSubmit} noValidate className="flex flex-col gap-4">
+              <OtpVerification
+                key={challengeKey}
+                maskedEmail={effectiveMaskedEmail}
+                expiresIn={challengeExpiresIn}
+                isSubmitting={isVerifying}
+                isExpired={isExpired}
+                error={error}
+                isResending={isResending}
+                resendConfirmation={resendConfirmation}
+                onComplete={(code) => {
+                  setEnteredCode(code);
+                  void handleComplete(code);
+                }}
+                onChange={(code) => {
+                  setEnteredCode(code);
+                  if (error) setError(null);
+                  setResendConfirmation(null);
+                }}
+                onResend={handleResend}
+                resendSlot={
+                  showResendChallenge ? (
+                    <TurnstileWidget
+                      id="signin-resend-turnstile"
+                      action="login"
+                      theme="light"
+                      onTokenChange={(token) => {
+                        if (token) void executeResend(token);
+                      }}
+                      resetSignal={resendTurnstileReset}
+                    />
+                  ) : null
+                }
+                onBack={onBack}
+                backLabel="Back to sign in"
+              />
+
+              <AuthActions
+                primary={
+                  <LoadingButton
+                    id="signin-verify-btn"
+                    type="submit"
+                    size="lg"
+                    fullWidth
+                    loading={isVerifying}
+                    loadingLabel="Verifying…"
+                    disabled={!codeComplete || isVerifying || isExpired || isResending}
+                  >
+                    Verify &amp; sign in
+                  </LoadingButton>
+                }
+              />
+            </form>
 
             <div className="pt-2 text-center text-sm text-slate-600">
               New to Pentoolkit?{' '}

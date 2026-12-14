@@ -7,7 +7,7 @@ import { Mail } from 'lucide-react';
 
 import { useAuth } from '@/contexts/auth-context';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
-import { getErrorMessage } from '@/features/auth/utils/auth-errors';
+import { getErrorMessage, getErrorStatus } from '@/features/auth/utils/auth-errors';
 import { redirectWithPolicyCheck } from '@/lib/auth/policyRedirect';
 import { resolvePostAuthDestination } from '@/lib/auth/postAuthDestination';
 
@@ -18,6 +18,7 @@ import {
 } from '@/features/auth/layouts';
 import { LoadingButton } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 
 import { CenteredSpinner, TERMS_FOOTER, validateEmail } from './SignInShared';
 import { SignInVerification } from './SignInVerification';
@@ -37,21 +38,16 @@ export function SignInContent() {
   const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
   const [expiresIn, setExpiresIn] = useState<number | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(() =>
+    searchParams.get('error') ? 'Sign-in failed. Please try again.' : null,
+  );
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [sessionExpired, setSessionExpired] = useState(false);
-
-  // ── Query-param surface ────────────────
-  useEffect(() => {
-    if (searchParams.get('expired') === 'true') setSessionExpired(true);
-    if (searchParams.get('registered') === 'true') setSuccessMsg('Account created. Sign in to continue.');
-    if (searchParams.get('error')) setSubmitError('Sign-in failed. Please try again.');
-    const emailParam = searchParams.get('email');
-    if (emailParam && emailParam.trim()) {
-      setEmail(emailParam.trim());
-    }
-  }, [searchParams]);
+  const sessionExpired = searchParams.get('expired') === 'true';
+  const successMsg = searchParams.get('registered') === 'true'
+    ? 'Account created. Sign in to continue.'
+    : null;
 
   // ── Already authenticated bounce ───────
   useEffect(() => {
@@ -79,12 +75,16 @@ export function SignInContent() {
       setFieldErrors({ email: emailErr });
       return;
     }
+    if (!turnstileToken) {
+      setSubmitError('Please complete the security verification check before continuing.');
+      return;
+    }
     setFieldErrors({});
     setSubmitError(null);
     setNotice(null);
     setIsSubmitting(true);
     try {
-      const res = await authServiceV2.loginBegin(email.trim());
+      const res = await authServiceV2.loginBegin(email.trim(), turnstileToken);
       if (res.decision === 'otp' && res.otp) {
         setMaskedEmail(res.otp.masked_email ?? email.trim());
         setExpiresIn(res.otp.expires_in);
@@ -92,10 +92,12 @@ export function SignInContent() {
         return;
       }
       if (res.decision === 'register') {
+        setTurnstileResetSignal((n) => n + 1);
         setSubmitError('No account found for this email. Create one to get started.');
         return;
       }
       if (res.decision === 'oauth') {
+        setTurnstileResetSignal((n) => n + 1);
         setNotice(
           res.provider === 'google'
             ? {
@@ -110,14 +112,22 @@ export function SignInContent() {
         return;
       }
       if (res.decision === 'sso') {
+        setTurnstileResetSignal((n) => n + 1);
         setNotice({
           title: 'Single sign-on required',
           message: 'This email is configured for SSO. Contact your administrator.',
         });
         return;
       }
+      setTurnstileResetSignal((n) => n + 1);
       setSubmitError(res.message ?? 'Unable to sign in with this email.');
     } catch (err) {
+      const status = getErrorStatus(err);
+      // Only reset Turnstile if the backend actually consumed/evaluated the token (e.g. 400).
+      // On 429 rate-limit, 5xx, or network errors, siteverify never ran so keep the valid token.
+      if (status >= 400 && status < 500 && status !== 429) {
+        setTurnstileResetSignal((n) => n + 1);
+      }
       setSubmitError(getErrorMessage(err, 'Unable to sign in. Please try again.'));
     } finally {
       setIsSubmitting(false);
@@ -161,33 +171,30 @@ export function SignInContent() {
               </p>
             </div>
 
-            {/* Global notification messages */}
-            {sessionExpired && (
-              <div className="mb-4">
-                <FormAlert variant="warning" title="Session expired">
-                  Your session ended. Please sign in again.
-                </FormAlert>
-              </div>
-            )}
-            {successMsg && (
-              <div className="mb-4">
-                <FormAlert variant="success">{successMsg}</FormAlert>
-              </div>
-            )}
-            {notice && (
-              <div className="mb-4">
-                <FormAlert variant="info" title={notice.title}>
-                  {notice.message}
-                </FormAlert>
-              </div>
-            )}
-            {submitError && (
+            {/* Global notification message (single prioritized banner to avoid alert stacking) */}
+            {submitError ? (
               <div className="mb-4">
                 <FormAlert variant="error" title="Unable to sign in">
                   {submitError}
                 </FormAlert>
               </div>
-            )}
+            ) : notice ? (
+              <div className="mb-4">
+                <FormAlert variant="info" title={notice.title}>
+                  {notice.message}
+                </FormAlert>
+              </div>
+            ) : successMsg ? (
+              <div className="mb-4">
+                <FormAlert variant="success">{successMsg}</FormAlert>
+              </div>
+            ) : sessionExpired ? (
+              <div className="mb-4">
+                <FormAlert variant="warning" title="Session expired">
+                  Your session ended. Please sign in again.
+                </FormAlert>
+              </div>
+            ) : null}
 
             {/* Credentials form — Email only (passwordless) */}
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -226,6 +233,15 @@ export function SignInContent() {
                 )}
               </div>
 
+              {/* Cloudflare Turnstile Managed Mode */}
+              <TurnstileWidget
+                id="signin-turnstile"
+                action="login"
+                theme="light"
+                onTokenChange={setTurnstileToken}
+                resetSignal={turnstileResetSignal}
+              />
+
               {/* Continue with email CTA using canonical LoadingButton */}
               <LoadingButton
                 id="signin-submit-btn"
@@ -234,6 +250,7 @@ export function SignInContent() {
                 fullWidth
                 loading={isSubmitting}
                 loadingLabel="Continuing…"
+                disabled={!turnstileToken || isSubmitting}
                 icon={Mail}
                 className="mt-1 shadow-sm hover:shadow"
               >

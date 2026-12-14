@@ -15,24 +15,28 @@ import { cn } from '@/lib/cn';
 
 export type FormAlertVariant = 'error' | 'success' | 'warning' | 'info';
 
-const FORM_ALERT_TONES: Record<FormAlertVariant, { container: string; icon: React.ComponentType<{ size?: number | string; className?: string }>; role: 'alert' | 'status' }> = {
+const FORM_ALERT_TONES: Record<FormAlertVariant, { container: string; accent: string; icon: React.ComponentType<{ size?: number | string; className?: string }>; role: 'alert' | 'status' }> = {
   error: {
     container: 'border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]',
+    accent: 'border-l-[var(--sev-critical-text)]',
     icon: CircleAlert,
     role: 'alert',
   },
   warning: {
     container: 'border-[var(--warning-border)] bg-[var(--warning-dim)] text-[var(--warning-text)]',
+    accent: 'border-l-[var(--warning-text)]',
     icon: TriangleAlert,
     role: 'alert',
   },
   success: {
     container: 'border-[var(--success-border)] bg-[var(--success-dim)] text-[var(--success-text)]',
+    accent: 'border-l-[var(--success-text)]',
     icon: CircleCheck,
     role: 'status',
   },
   info: {
     container: 'border-[var(--accent-border)] bg-accent text-[var(--accent-primary-text)]',
+    accent: 'border-l-[var(--accent-primary)]',
     icon: Info,
     role: 'status',
   },
@@ -52,11 +56,20 @@ export function FormAlert({ variant = 'error', title, id, className, children }:
   const t = FORM_ALERT_TONES[variant];
   const Icon = t.icon;
   return (
-    <div id={id} role={t.role} className={cn('ptk-modal-in flex items-start gap-2.5 rounded-xl border p-3.5 text-sm', t.container, className)}>
+    <div
+      id={id}
+      role={t.role}
+      className={cn(
+        'ptk-modal-in flex items-start gap-2.5 rounded-lg border border-l-[3px] px-3 py-2.5 text-[13px]',
+        t.container,
+        t.accent,
+        className,
+      )}
+    >
       <Icon aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        {title ? <span className="font-semibold tracking-tight">{title}</span> : null}
-        {children ? <span className="leading-relaxed">{children}</span> : null}
+        {title ? <span className="text-[13px] font-semibold leading-snug tracking-tight">{title}</span> : null}
+        {children ? <span className="text-xs leading-relaxed opacity-90">{children}</span> : null}
       </div>
     </div>
   );

@@ -21,7 +21,7 @@
 // here; org/workspace onboarding is a later sprint). No password is collected:
 // the V2 register contract has no password field.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAuth } from '@/contexts/auth-context';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
@@ -34,6 +34,7 @@ import { AuthenticationShell, AuthContent, AuthPanel, AuthSection } from '@/feat
 import { OtpVerification } from '@/features/auth/components/otp';
 import { AuthInput } from '@/features/auth/components/forms';
 import { LoadingButton } from '@/features/auth/components/buttons';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 import { TERMS_FOOTER } from './RegisterShared';
 
 export interface RegisterVerificationProps {
@@ -84,10 +85,15 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
   // account button can resubmit after a name-validation retry without making
   // the user re-enter the code.
   const [enteredCode, setEnteredCode] = useState('');
+  const [showResendChallenge, setShowResendChallenge] = useState(false);
+  const [resendTurnstileReset, setResendTurnstileReset] = useState(0);
+  const resendInFlightRef = useRef(false);
+  const verifyingInFlightRef = useRef(false);
 
   // ── Complete — register/complete → applySession → refreshUser (redirect via bounce) ──
 
   const handleComplete = async (code: string) => {
+    if (verifyingInFlightRef.current || isVerifying || code.length !== OTP_LENGTH) return;
     setEnteredCode(code);
 
     // The code is complete — validate the required names BEFORE calling
@@ -99,6 +105,7 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
       setNameErrors({ firstName: firstNameErr ?? undefined, lastName: lastNameErr ?? undefined });
       return;
     }
+    verifyingInFlightRef.current = true;
     setNameErrors({});
     setError(null);
     setIsVerifying(true);
@@ -110,6 +117,7 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
     if (!verification_id) {
       setIsExpired(true);
       setError('This registration session expired. Request a new code to continue.');
+      verifyingInFlightRef.current = false;
       setIsVerifying(false);
       return;
     }
@@ -145,19 +153,22 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
       if (getErrorCode(err) === V2ErrorCodes.VERIFICATION_EXPIRED) setIsExpired(true);
       setError(getErrorMessage(err, 'Unable to create your account. Please try again.'));
     } finally {
+      verifyingInFlightRef.current = false;
       setIsVerifying(false);
     }
   };
 
-  // ── Resend — re-call register/begin (fresh verification_id + expiry + masked email) ──
+  // ── Resend — on-demand Turnstile check → re-call register/begin ──
 
-  const handleResend = async () => {
+  const executeResend = async (turnstileToken: string) => {
+    if (!turnstileToken || resendInFlightRef.current) return;
+    resendInFlightRef.current = true;
     setIsResending(true);
     setError(null);
     setIsExpired(false);
     setResendConfirmation(null);
     try {
-      const res = await authServiceV2.registerBegin('individual', email);
+      const res = await authServiceV2.registerBegin('individual', email, turnstileToken);
       setEffectiveMaskedEmail(res.masked_email ?? email);
       setChallengeExpiresIn(res.expires_in);
       setResendConfirmation('A new code is on the way. Check your inbox.');
@@ -166,8 +177,17 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to resend the code. Please try again.'));
     } finally {
+      setShowResendChallenge(false);
+      resendInFlightRef.current = false;
       setIsResending(false);
     }
+  };
+
+  const handleResend = () => {
+    setError(null);
+    setResendConfirmation(null);
+    setShowResendChallenge(true);
+    setResendTurnstileReset((n) => n + 1);
   };
 
   const codeComplete = enteredCode.length === OTP_LENGTH;
@@ -200,6 +220,19 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
                 setResendConfirmation(null);
               }}
               onResend={handleResend}
+              resendSlot={
+                showResendChallenge ? (
+                  <TurnstileWidget
+                    id="register-resend-turnstile"
+                    action="register"
+                    theme="light"
+                    onTokenChange={(token) => {
+                      if (token) void executeResend(token);
+                    }}
+                    resetSignal={resendTurnstileReset}
+                  />
+                ) : null
+              }
               onBack={onBack}
               backLabel="Back to create account"
             />

@@ -170,8 +170,11 @@ class AuthServiceV2 {
    * sessionStore so the follow-up login/complete can chain across page-level
    * calls (the V2 begin → complete flow requires it).
    */
-  async loginBegin(email: string): Promise<LoginBeginResponse> {
-    const res = await ptkClient.post<LoginBeginResponse>(API_ENDPOINTS.AUTH_V2.LOGIN.BEGIN, { email });
+  async loginBegin(email: string, turnstileToken?: string): Promise<LoginBeginResponse> {
+    const res = await ptkClient.post<LoginBeginResponse>(API_ENDPOINTS.AUTH_V2.LOGIN.BEGIN, {
+      email,
+      ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
+    });
     if (res.data.decision === 'otp' && res.data.otp?.verification_id) {
       sessionStore.setPending({
         verification_id: res.data.otp.verification_id,
@@ -208,10 +211,15 @@ class AuthServiceV2 {
    * business_verify); register/complete dispatches the business workflow when the
    * caller sends account_type: "business" (FI-A5.1B).
    */
-  async registerBegin(accountType: AccountType, email: string): Promise<RegisterBeginResponse> {
+  async registerBegin(
+    accountType: AccountType,
+    email: string,
+    turnstileToken?: string,
+  ): Promise<RegisterBeginResponse> {
     const res = await ptkClient.post<RegisterBeginResponse>(API_ENDPOINTS.AUTH_V2.REGISTER.BEGIN, {
       account_type: accountType,
       email,
+      ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
     });
     sessionStore.setPending({
       verification_id: res.data.verification_id,

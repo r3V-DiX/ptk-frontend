@@ -39,7 +39,11 @@ export function getErrorRequestId(err: unknown): string | null {
 }
 
 export function getErrorMessage(err: unknown, fallback = 'An unexpected error occurred.'): string {
-  return extractApiError(err, fallback);
+  const msg = extractApiError(err, fallback);
+  if (/^Too many requests\.\s*Limit:/i.test(msg)) {
+    return 'Too many attempts. Please wait a few minutes before trying again.';
+  }
+  return msg;
 }
 
 /**

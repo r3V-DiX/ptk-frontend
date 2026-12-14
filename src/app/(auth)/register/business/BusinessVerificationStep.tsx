@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { authServiceV2 } from '@/features/auth/services/auth.service.v2';
 import { getErrorMessage } from '@/features/auth/utils/auth-errors';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/features/auth/layouts';
 import { OtpVerification } from '@/features/auth/components/otp';
 import { LoadingButton } from '@/features/auth/components/buttons';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 import { SignupSteps } from './SignupSteps';
 import { TERMS_FOOTER } from '../RegisterShared';
 
@@ -41,16 +42,21 @@ export function BusinessVerificationStep({
   const [isExpired, setIsExpired] = useState(false);
   const [resendConfirmation, setResendConfirmation] = useState<string | null>(null);
   const [enteredCode, setEnteredCode] = useState('');
+  const [showResendChallenge, setShowResendChallenge] = useState(false);
+  const [resendTurnstileReset, setResendTurnstileReset] = useState(0);
+  const resendInFlightRef = useRef(false);
 
   const codeComplete = enteredCode.length === OTP_LENGTH;
 
-  const handleResend = async () => {
+  const executeResend = async (turnstileToken: string) => {
+    if (!turnstileToken || resendInFlightRef.current) return;
+    resendInFlightRef.current = true;
     setIsResending(true);
     setError(null);
     setIsExpired(false);
     setResendConfirmation(null);
     try {
-      const res = await authServiceV2.registerBegin('business', email);
+      const res = await authServiceV2.registerBegin('business', email, turnstileToken);
       setEffectiveMaskedEmail(res.masked_email ?? email);
       setChallengeExpiresIn(res.expires_in);
       setResendConfirmation('A new code is on the way. Check your inbox.');
@@ -58,8 +64,17 @@ export function BusinessVerificationStep({
     } catch (err) {
       setError(getErrorMessage(err, 'Unable to resend the code. Please try again.'));
     } finally {
+      setShowResendChallenge(false);
+      resendInFlightRef.current = false;
       setIsResending(false);
     }
+  };
+
+  const handleResend = () => {
+    setError(null);
+    setResendConfirmation(null);
+    setShowResendChallenge(true);
+    setResendTurnstileReset((n) => n + 1);
   };
 
   const handleVerificationSubmit = (e: React.FormEvent) => {
@@ -101,6 +116,19 @@ export function BusinessVerificationStep({
                   setResendConfirmation(null);
                 }}
                 onResend={handleResend}
+                resendSlot={
+                  showResendChallenge ? (
+                    <TurnstileWidget
+                      id="business-resend-turnstile"
+                      action="register"
+                      theme="light"
+                      onTokenChange={(token) => {
+                        if (token) void executeResend(token);
+                      }}
+                      resetSignal={resendTurnstileReset}
+                    />
+                  ) : null
+                }
                 onBack={onBack}
                 backLabel="Back to email"
               />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -19,6 +19,7 @@ import {
 } from '@/features/auth/layouts';
 import { LoadingButton } from '@/features/auth/components/buttons';
 import { FormAlert } from '@/features/auth/components/feedback';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 
 import { CenteredSpinner, TERMS_FOOTER, validateBusinessEmail } from '../RegisterShared';
 import { AccountTypeSelector } from '../AccountTypeSelector';
@@ -31,7 +32,6 @@ type Phase = 'entry' | 'verification' | 'profile';
 
 export function BusinessSignupContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading, refreshUser } = useAuth();
 
   const [phase, setPhase] = useState<Phase>('entry');
@@ -42,6 +42,8 @@ export function BusinessSignupContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [enteredCode, setEnteredCode] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated && user) {
@@ -59,11 +61,15 @@ export function BusinessSignupContent() {
       setFieldErrors({ email: emailErr });
       return;
     }
+    if (!turnstileToken) {
+      setSubmitError('Please complete the security verification check before continuing.');
+      return;
+    }
     setFieldErrors({});
     setSubmitError(null);
     setIsSubmitting(true);
     try {
-      const res = await authServiceV2.registerBegin('business', email.trim());
+      const res = await authServiceV2.registerBegin('business', email.trim(), turnstileToken);
       setMaskedEmail(res.masked_email ?? email.trim());
       setExpiresIn(res.expires_in);
       setPhase('verification');
@@ -71,6 +77,9 @@ export function BusinessSignupContent() {
       const code = getErrorCode(err);
       const status = getErrorStatus(err);
       const requestId = getErrorRequestId(err);
+      if (status >= 400 && status < 500 && status !== 429) {
+        setTurnstileResetSignal((n) => n + 1);
+      }
 
       if (code === V2ErrorCodes.PUBLIC_EMAIL_REJECTED || code === V2ErrorCodes.INVALID_EMAIL) {
         setFieldErrors({ email: getErrorMessage(err, 'Use your work email address.') });
@@ -204,12 +213,21 @@ export function BusinessSignupContent() {
                 )}
               </div>
 
+              <TurnstileWidget
+                id="business-register-turnstile"
+                action="register"
+                theme="light"
+                onTokenChange={setTurnstileToken}
+                resetSignal={turnstileResetSignal}
+              />
+
               <LoadingButton
                 type="submit"
                 size="lg"
                 fullWidth
                 loading={isSubmitting}
                 loadingLabel="Continuing…"
+                disabled={!turnstileToken || isSubmitting}
                 className="mt-1 shadow-sm hover:shadow"
               >
                 Continue

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Mail,
@@ -18,29 +18,7 @@ import {
 } from 'lucide-react';
 import { FadeUp } from './motion';
 import { getApiBaseUrl } from '@/lib/api/client';
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        container: string | HTMLElement,
-        options: {
-          sitekey: string;
-          action?: string;
-          cData?: string;
-          callback?: (token: string) => void;
-          'error-callback'?: () => void;
-          'expired-callback'?: () => void;
-          theme?: 'light' | 'dark' | 'auto';
-          size?: 'normal' | 'flexible' | 'compact';
-        }
-      ) => string;
-      reset: (widgetId?: string) => void;
-      remove: (widgetId?: string) => void;
-      getResponse: (widgetId?: string) => string | undefined;
-    };
-  }
-}
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 
 const SERVICE_OPTIONS = [
   'Enterprise Attack Surface Monitoring',
@@ -65,90 +43,15 @@ export default function ContactSection() {
   });
 
   const [turnstileToken, setTurnstileToken] = useState<string>('');
-  const turnstileWidgetId = useRef<string | null>(null);
-  const turnstileContainerRef = useRef<HTMLDivElement>(null);
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
   const resetTurnstile = () => {
     setTurnstileToken('');
-    if (turnstileWidgetId.current && typeof window !== 'undefined' && window.turnstile) {
-      try {
-        window.turnstile.reset(turnstileWidgetId.current);
-      } catch (err) {
-        console.warn('[Turnstile] Reset failed:', err);
-      }
-    }
+    setTurnstileResetSignal((n) => n + 1);
   };
-
-  useEffect(() => {
-    let isMounted = true;
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAFPOLA69R-ccC9fv';
-    if (!siteKey) return;
-
-    const renderWidget = () => {
-      if (!isMounted || !turnstileContainerRef.current || !window.turnstile) return;
-      if (turnstileWidgetId.current) {
-        try {
-          window.turnstile.remove(turnstileWidgetId.current);
-        } catch {}
-        turnstileWidgetId.current = null;
-      }
-      turnstileContainerRef.current.innerHTML = '';
-      try {
-        const id = window.turnstile.render(turnstileContainerRef.current, {
-          sitekey: siteKey,
-          action: 'contact',
-          theme: 'auto',
-          callback: (token: string) => {
-            if (isMounted) setTurnstileToken(token);
-          },
-          'expired-callback': () => {
-            if (isMounted) setTurnstileToken('');
-          },
-          'error-callback': () => {
-            if (isMounted) setTurnstileToken('');
-          },
-        });
-        turnstileWidgetId.current = id;
-      } catch (err) {
-        console.warn('[Turnstile] Render failed:', err);
-      }
-    };
-
-    if (typeof window !== 'undefined') {
-      if (window.turnstile) {
-        renderWidget();
-      } else {
-        const scriptId = 'cloudflare-turnstile-script';
-        let script = document.getElementById(scriptId) as HTMLScriptElement | null;
-        if (!script) {
-          script = document.createElement('script');
-          script.id = scriptId;
-          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-          script.async = true;
-          script.defer = true;
-          script.onload = () => {
-            if (isMounted) renderWidget();
-          };
-          document.head.appendChild(script);
-        } else {
-          script.addEventListener('load', renderWidget);
-        }
-      }
-    }
-
-    return () => {
-      isMounted = false;
-      if (turnstileWidgetId.current && typeof window !== 'undefined' && window.turnstile) {
-        try {
-          window.turnstile.remove(turnstileWidgetId.current);
-        } catch {}
-        turnstileWidgetId.current = null;
-      }
-    };
-  }, [status]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -639,9 +542,12 @@ export default function ContactSection() {
                 </div>
 
                 {/* Cloudflare Turnstile Bot Verification */}
-                <div style={{ minHeight: 65, display: 'flex', alignItems: 'center' }}>
-                  <div ref={turnstileContainerRef} id="cf-turnstile-container" />
-                </div>
+                <TurnstileWidget
+                  id="cf-turnstile-container"
+                  action="contact"
+                  onTokenChange={setTurnstileToken}
+                  resetSignal={turnstileResetSignal}
+                />
 
                 {/* Submit Action */}
                 <button

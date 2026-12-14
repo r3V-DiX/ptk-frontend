@@ -38,8 +38,8 @@ export function buildCsp(options: CspOptions): string {
   //   No 'unsafe-inline', no 'unsafe-eval', no wildcard 'https:'.
   // - Development: Nonce + 'unsafe-eval' for Next.js HMR source maps.
   const scriptSrc = isDev
-    ? `'self' 'unsafe-eval' 'nonce-${nonce}' https://checkout.razorpay.com https://*.razorpay.com`
-    : `'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com https://*.razorpay.com`;
+    ? `'self' 'unsafe-eval' 'nonce-${nonce}' https://challenges.cloudflare.com https://checkout.razorpay.com https://*.razorpay.com`
+    : `'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com https://checkout.razorpay.com https://*.razorpay.com`;
 
   // Derive the WebSocket origin from the backend origin: https:// → wss://, http:// → ws://.
   // This mirrors the exact transformation used by websocket-client.ts so the CSP
@@ -55,8 +55,8 @@ export function buildCsp(options: CspOptions): string {
   //   Zero localhost, zero 127.0.0.1, zero RFC1918 private ranges, zero wildcard https, zero bare wss:.
   // - Development: Permissive localhost/127.0.0.1/ws/wss for local dev servers.
   const connectSrcTargets = isDev
-    ? `'self' http://localhost:* http://127.0.0.1:* ws: wss: ${backendOrigin} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`
-    : `'self' ${wsOrigin} ${backendOrigin} https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`.trim();
+    ? `'self' http://localhost:* http://127.0.0.1:* ws: wss: ${backendOrigin} https://challenges.cloudflare.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`
+    : `'self' ${wsOrigin} ${backendOrigin} https://challenges.cloudflare.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.ingest.sentry.io https://*.sentry.io`.trim();
 
   const directives: string[] = [
     `default-src 'self'`,
@@ -65,8 +65,8 @@ export function buildCsp(options: CspOptions): string {
     `font-src 'self' https://fonts.gstatic.com data:`,
     `img-src 'self' data: blob: https:`,
     `connect-src ${connectSrcTargets.replace(/\s+/g, ' ').trim()}`,
-    `frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com`,
-    `child-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com`,
+    `frame-src 'self' https://challenges.cloudflare.com https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com`,
+    `child-src 'self' https://challenges.cloudflare.com https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com`,
     `worker-src 'self' blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,

@@ -11,6 +11,7 @@ export interface OtpDigitInputsProps {
   length: number;
   digits: string[];
   locked: boolean;
+  autoSubmit?: boolean;
   error?: string | null;
   errorId: string;
   onChange: (digits: string[]) => void;
@@ -22,6 +23,7 @@ export function OtpDigitInputs({
   length,
   digits,
   locked,
+  autoSubmit = true,
   error,
   errorId,
   onChange,
@@ -51,18 +53,46 @@ export function OtpDigitInputs({
     el.select();
   };
 
-  const applyValue = (value: string, fromIndex: number) => {
+  const applyValue = (value: string, fromIndex: number, isPaste = false) => {
     if (locked) return;
-    const chars = value.replace(/\D/g, '').split('').slice(0, length - fromIndex);
-    if (chars.length === 0) return;
+    let allDigits = value.replace(/\D/g, '');
+    if (!allDigits) return;
+
+    const prevDigit = digitsRef.current[fromIndex];
+    let chars: string[];
+    if (!isPaste && prevDigit && allDigits.length === 2) {
+      // Single-box overwrite guard: if a filled box receives a 2-digit value
+      // from typing (cursor before or after the existing digit), keep only the
+      // newly typed digit instead of spilling into the next box.
+      const newDigit =
+        allDigits[0] === prevDigit
+          ? allDigits[1]
+          : allDigits[1] === prevDigit
+            ? allDigits[0]
+            : allDigits[1];
+      chars = [newDigit];
+    } else {
+      // Browser autofill / context-menu paste into box 0 may append/prepend to prevDigit
+      if (!isPaste && fromIndex === 0 && prevDigit && allDigits.length === length + 1) {
+        if (allDigits.startsWith(prevDigit)) {
+          allDigits = allDigits.slice(1);
+        } else if (allDigits.endsWith(prevDigit)) {
+          allDigits = allDigits.slice(0, -1);
+        }
+      }
+      chars = allDigits.split('').slice(0, length - fromIndex);
+    }
+
     const next = [...digitsRef.current];
     chars.forEach((c, i) => {
       next[fromIndex + i] = c;
     });
+    digitsRef.current = next;
     onChange(next);
     const filled = next.every((d) => d !== '');
     if (filled) {
-      if (!completedRef.current) {
+      focusInput(length - 1);
+      if (isPaste || (autoSubmit && !completedRef.current)) {
         completedRef.current = true;
         onComplete(next.join(''));
       }
@@ -109,8 +139,10 @@ export function OtpDigitInputs({
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const chars = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
-    if (chars.length > 0) applyValue(chars, 0);
+    const raw = e.clipboardData.getData('text');
+    const exactMatch = raw.match(new RegExp(`\\b\\d{${length}}\\b`));
+    const chars = exactMatch ? exactMatch[0] : raw.replace(/\D/g, '').slice(0, length);
+    if (chars.length > 0) applyValue(chars, 0, true);
   };
 
   return (
@@ -128,7 +160,7 @@ export function OtpDigitInputs({
             inputMode="numeric"
             autoComplete={i === 0 ? 'one-time-code' : 'off'}
             pattern="[0-9]*"
-            maxLength={1}
+            maxLength={i === 0 ? 16 : 1}
             enterKeyHint={isLast ? 'done' : 'next'}
             value={digit}
             aria-label={`Digit ${i + 1} of ${length}`}

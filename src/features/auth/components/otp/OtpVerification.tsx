@@ -48,6 +48,8 @@ export interface OtpVerificationProps {
   /** Polite confirmation after a successful resend (page-held: a resend remounts
    *  this control via `key`, so the page passes the text back in). */
   resendConfirmation?: string | null;
+  /** Optional inline slot rendered directly under the resend control (e.g. on-demand Turnstile check). */
+  resendSlot?: React.ReactNode;
 }
 
 const DEFAULT_LENGTH = 6;
@@ -76,6 +78,7 @@ export function OtpVerification({
   isResending = false,
   resendCooldown = DEFAULT_RESEND_COOLDOWN,
   resendConfirmation = null,
+  resendSlot = null,
 }: OtpVerificationProps) {
   const baseId = useId();
   const labelId = `${baseId}-label`;
@@ -105,13 +108,17 @@ export function OtpVerification({
     return () => clearTimeout(t);
   }, [remaining]);
 
-  // ── Clear the boxes when error or expiry arrives ──────────────────────────
+  // ── Track failed attempts & clear boxes only on expiry ───────────────────
   const [prevError, setPrevError] = useState<string | null>(error);
   const [prevExpired, setPrevExpired] = useState(expired);
+  const [hasFailedAttempt, setHasFailedAttempt] = useState(false);
   if (error !== prevError || expired !== prevExpired) {
     setPrevError(error);
     setPrevExpired(expired);
-    if (error || expired) {
+    if (error) {
+      setHasFailedAttempt(true);
+    }
+    if (expired) {
       setDigits(Array.from({ length }, () => ''));
     }
   }
@@ -124,6 +131,7 @@ export function OtpVerification({
   const handleResendClick = () => {
     if (disabled || isSubmitting || isResending || cooldown > 0) return;
     setCooldown(resendCooldown);
+    setHasFailedAttempt(false);
     setDigits(Array.from({ length }, () => ''));
     onResend?.();
   };
@@ -145,6 +153,7 @@ export function OtpVerification({
           length={length}
           digits={digits}
           locked={locked}
+          autoSubmit={!hasFailedAttempt}
           error={error}
           errorId={errorId}
           onChange={handleDigitsChange}
@@ -201,6 +210,9 @@ export function OtpVerification({
           {resendConfirmation}
         </p>
       ) : null}
+
+      {/* Optional on-demand resend verification slot */}
+      {resendSlot ? <div className="pt-1">{resendSlot}</div> : null}
 
       {/* Back action */}
       {onBack ? (
