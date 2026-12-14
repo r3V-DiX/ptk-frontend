@@ -273,6 +273,8 @@ export interface PlatformUser {
   is_microsoft_linked?: boolean;
   profile_image?: string | null;
   organizations_count: number;
+  /** Normalized sign-in methods from active credentials: google | microsoft | email | unknown */
+  auth_providers?: string[];
   last_login_at?: string | null;
   created_at: string;
   updated_at?: string | null;
@@ -299,6 +301,8 @@ export interface PlatformUserAuthLog {
   device_label?: string | null;
   timestamp?: string | null;
   metadata?: Record<string, unknown> | null;
+  /** Set for OAUTH_SUCCESS / LOGIN_SUCCESS / REGISTER_SUCCESS: google | microsoft | email | unknown */
+  inferred_provider?: string | null;
 }
 
 export interface PlatformUserRecentScan {
