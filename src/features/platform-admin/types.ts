@@ -342,11 +342,22 @@ export interface PlatformUserLoginHistoryParams {
   event_type?: string;
 }
 
+export type PlatformUserSortBy =
+  | 'last_active_desc'
+  | 'last_active_asc'
+  | 'joined_desc'
+  | 'joined_asc';
+
 export interface PlatformUserListParams {
   search?: string;
   status?: string;
   is_platform_admin?: boolean;
   org_id?: string;
+  sort_by?: PlatformUserSortBy;
+  joined_from?: string;
+  joined_to?: string;
+  last_active_from?: string;
+  last_active_to?: string;
   limit?: number;
   offset?: number;
 }

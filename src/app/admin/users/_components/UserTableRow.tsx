@@ -22,6 +22,7 @@ import {
 import type { PlatformUser } from '@/features/platform-admin/types';
 import { AdminBadge } from '@/components/ui/admin/AdminBadge';
 import { AuthProviderIcons } from './AuthProviderIcon';
+import { formatAbsoluteDate, formatLastActive } from './activity-format';
 
 interface UserTableRowProps {
   user: PlatformUser;
@@ -60,38 +61,8 @@ export function UserTableRow({
     'U'
   ).toUpperCase();
 
-  const formatSafeDate = (isoString?: string | null): string => {
-    if (!isoString) return '—';
-    try {
-      const d = new Date(isoString);
-      return isNaN(d.getTime())
-        ? '—'
-        : d.toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          });
-    } catch {
-      return '—';
-    }
-  };
-
-  // Calendar-day relative label for the last-activity line; exact time stays in the tooltip.
   const [now] = React.useState(() => Date.now());
-  const describeActivity = (isoString?: string | null): { label: string; full: string } | null => {
-    if (!isoString) return null;
-    const d = new Date(isoString);
-    if (isNaN(d.getTime())) return null;
-    const startOfDay = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
-    const days = Math.round((startOfDay(new Date(now)) - startOfDay(d)) / 86_400_000);
-    let label: string;
-    if (days <= 0) label = 'Today';
-    else if (days === 1) label = 'Yesterday';
-    else if (days < 7) label = `${days} days ago`;
-    else label = formatSafeDate(isoString);
-    return { label, full: d.toLocaleString() };
-  };
-  const activity = describeActivity(user.last_login_at);
+  const activity = formatLastActive(user.last_login_at, now);
   const orgCount = user.organizations_count ?? 0;
 
   return (
@@ -220,19 +191,35 @@ export function UserTableRow({
       <td className="py-3 px-4 sm:px-5 hidden lg:table-cell">
         <div className="flex flex-col gap-1">
           <div
-            className="flex items-center gap-1.5 text-[13px]"
-            title={activity ? activity.full : 'This user has never logged in'}
+            className="flex items-center gap-1.5 text-[12px] leading-snug whitespace-nowrap"
+            title={activity.full ? `Last login: ${activity.full}` : 'No recorded login'}
           >
-            <Clock size={13} className={`shrink-0 ${activity ? 'text-[#5B4BDB]' : 'text-[#CBD5E1]'}`} />
-            {activity ? (
-              <span className="font-medium text-[#172033]">{activity.label}</span>
-            ) : (
-              <span className="text-[#94A3B8]">Never logged in</span>
+            <Clock
+              size={12}
+              className={`shrink-0 ${activity.isNever ? 'text-[#CBD5E1]' : 'text-[#5B4BDB]'}`}
+            />
+            <span className="text-[11px] font-medium text-[#64748B]">Last active:</span>
+            <span
+              className={
+                activity.isNever
+                  ? 'font-medium text-[#94A3B8]'
+                  : 'font-semibold text-[#172033] tabular-nums'
+              }
+            >
+              {activity.label}
+            </span>
+            {activity.relativeHint && (
+              <span className="text-[11px] font-normal text-[#64748B]">
+                ({activity.relativeHint})
+              </span>
             )}
           </div>
-          <span className="text-[11px] text-[#64748B] pl-[19px]">
-            Joined {formatSafeDate(user.created_at)}
-          </span>
+          <div className="flex items-center gap-1.5 text-[11px] leading-snug pl-[18px] whitespace-nowrap">
+            <span className="font-medium text-[#64748B]">Joined:</span>
+            <span className="text-[#334155] tabular-nums">
+              {formatAbsoluteDate(user.created_at)}
+            </span>
+          </div>
         </div>
       </td>
 

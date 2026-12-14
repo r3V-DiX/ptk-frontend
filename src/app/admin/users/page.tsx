@@ -12,17 +12,30 @@ import {
   useUpdatePlatformUserStatus,
   useUpdatePlatformRole,
 } from '@/features/platform-admin/hooks/use-platform-admin';
-import type { PlatformUser } from '@/features/platform-admin/types';
+import type { PlatformUser, PlatformUserSortBy } from '@/features/platform-admin/types';
 import { useToast } from '@/contexts/toast-context';
 import { extractApiError } from '@/lib/utils/api-error';
 import { UserHeader } from './_components/UserHeader';
 import { UserSecurityAlertBanner } from './_components/UserSecurityAlertBanner';
 import { UserKpiCards } from './_components/UserKpiCards';
 import { UserGovernanceGrid } from './_components/UserGovernanceGrid';
-import { UserFilterBar } from './_components/UserFilterBar';
+import { UserFilterBar, type DateRangeValue } from './_components/UserFilterBar';
 import { UserTable } from './_components/UserTable';
 import { UserTechnicalDetails } from './_components/UserTechnicalDetails';
 import { UserActionModals } from './_components/UserActionModals';
+
+const VALID_SORT_BY: PlatformUserSortBy[] = [
+  'last_active_desc',
+  'last_active_asc',
+  'joined_desc',
+  'joined_asc',
+];
+
+function parseSortBy(raw: string | null | undefined): PlatformUserSortBy {
+  return VALID_SORT_BY.includes(raw as PlatformUserSortBy)
+    ? (raw as PlatformUserSortBy)
+    : 'last_active_desc';
+}
 
 function AdminUsersPageContent() {
   const { success, error: showError, info: showInfo } = useToast();
@@ -34,16 +47,39 @@ function AdminUsersPageContent() {
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [statusFilter, setStatusFilter] = useState<string>(searchParams?.get('status') || 'all');
   const [adminOnly, setAdminOnly] = useState(searchParams?.get('is_platform_admin') === 'true');
+  const [sortBy, setSortBy] = useState<PlatformUserSortBy>(() =>
+    parseSortBy(searchParams?.get('sort_by')),
+  );
+  const [joinedRange, setJoinedRange] = useState<DateRangeValue>(() => ({
+    from: searchParams?.get('joined_from') || '',
+    to: searchParams?.get('joined_to') || '',
+  }));
+  const [lastActiveRange, setLastActiveRange] = useState<DateRangeValue>(() => ({
+    from: searchParams?.get('last_active_from') || '',
+    to: searchParams?.get('last_active_to') || '',
+  }));
   const [page, setPage] = useState(0);
   const limit = 20;
 
   // Keep the URL shareable WITHOUT a Next.js navigation: router.replace() re-renders the route
   // (and can re-suspend it), which is what made the whole page flicker and drop input focus.
-  const updateUrlParams = (newSearch: string, newStatus: string, newAdmin: boolean) => {
+  const updateUrlParams = (
+    newSearch: string,
+    newStatus: string,
+    newAdmin: boolean,
+    newSortBy: PlatformUserSortBy = sortBy,
+    newJoined: DateRangeValue = joinedRange,
+    newLastActive: DateRangeValue = lastActiveRange,
+  ) => {
     const params = new URLSearchParams();
     if (newSearch.trim()) params.set('search', newSearch.trim());
     if (newStatus !== 'all') params.set('status', newStatus);
     if (newAdmin) params.set('is_platform_admin', 'true');
+    if (newSortBy !== 'last_active_desc') params.set('sort_by', newSortBy);
+    if (newJoined.from) params.set('joined_from', newJoined.from);
+    if (newJoined.to) params.set('joined_to', newJoined.to);
+    if (newLastActive.from) params.set('last_active_from', newLastActive.from);
+    if (newLastActive.to) params.set('last_active_to', newLastActive.to);
     const query = params.toString();
     window.history.replaceState(window.history.state, '', query ? `${pathname}?${query}` : pathname);
   };
@@ -78,6 +114,11 @@ function AdminUsersPageContent() {
       search: debouncedSearch.trim() || undefined,
       status: statusFilter !== 'all' ? statusFilter : undefined,
       is_platform_admin: adminOnly ? true : undefined,
+      sort_by: sortBy,
+      joined_from: joinedRange.from || undefined,
+      joined_to: joinedRange.to || undefined,
+      last_active_from: lastActiveRange.from || undefined,
+      last_active_to: lastActiveRange.to || undefined,
       limit,
       offset: page * limit,
     },
@@ -152,12 +193,16 @@ function AdminUsersPageContent() {
   };
 
   const handleClearFilters = () => {
+    const emptyRange: DateRangeValue = { from: '', to: '' };
     setSearch('');
     setDebouncedSearch('');
     setStatusFilter('all');
     setAdminOnly(false);
+    setSortBy('last_active_desc');
+    setJoinedRange(emptyRange);
+    setLastActiveRange(emptyRange);
     setPage(0);
-    updateUrlParams('', 'all', false);
+    updateUrlParams('', 'all', false, 'last_active_desc', emptyRange, emptyRange);
   };
 
   const users = usersData?.items ?? [];
@@ -211,6 +256,9 @@ function AdminUsersPageContent() {
         search={search}
         statusFilter={statusFilter}
         adminOnly={adminOnly}
+        sortBy={sortBy}
+        joinedRange={joinedRange}
+        lastActiveRange={lastActiveRange}
         totalUsers={total}
         onSearchChange={(val) => {
           setSearch(val);
@@ -226,6 +274,21 @@ function AdminUsersPageContent() {
           setPage(0);
           updateUrlParams(search, statusFilter, next);
         }}
+        onSortByChange={(val) => {
+          setSortBy(val);
+          setPage(0);
+          updateUrlParams(search, statusFilter, adminOnly, val);
+        }}
+        onJoinedRangeChange={(val) => {
+          setJoinedRange(val);
+          setPage(0);
+          updateUrlParams(search, statusFilter, adminOnly, sortBy, val);
+        }}
+        onLastActiveRangeChange={(val) => {
+          setLastActiveRange(val);
+          setPage(0);
+          updateUrlParams(search, statusFilter, adminOnly, sortBy, joinedRange, val);
+        }}
         onClearFilters={handleClearFilters}
       />
 
@@ -238,7 +301,16 @@ function AdminUsersPageContent() {
         isLoading={isLoading}
         isRefreshing={isPlaceholderData}
         error={error}
-        hasActiveFilters={Boolean(search.trim() || statusFilter !== 'all' || adminOnly)}
+        hasActiveFilters={Boolean(
+          search.trim() ||
+            statusFilter !== 'all' ||
+            adminOnly ||
+            sortBy !== 'last_active_desc' ||
+            joinedRange.from ||
+            joinedRange.to ||
+            lastActiveRange.from ||
+            lastActiveRange.to,
+        )}
         onPageChange={setPage}
         onRefetch={refetchUsers}
         onOpenConfirm={handleOpenConfirm}
