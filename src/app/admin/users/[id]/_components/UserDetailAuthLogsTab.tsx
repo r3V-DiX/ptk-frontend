@@ -17,10 +17,12 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import type { PlatformUserAuthLog } from '@/features/platform-admin/types';
+import { AuthProviderLabel } from '../../_components/AuthProviderIcon';
 import {
   formatAuthEvent,
   formatAuthMetadata,
   formatLogTimestamp,
+  getLogProvider,
 } from './utils';
 
 interface UserDetailAuthLogsTabProps {
@@ -194,7 +196,9 @@ export function UserDetailAuthLogsTab({
                     log.event?.toLowerCase().includes('invalid');
 
                   const formattedEventName = formatAuthEvent(log.event);
-                  const formattedMeta = formatAuthMetadata(log.metadata);
+                  const logProvider = getLogProvider(log.event, log.inferred_provider);
+                  // The provider is shown as icon + label, so drop the raw "provider: x" text.
+                  const formattedMeta = formatAuthMetadata(log.metadata, logProvider ? ['provider'] : []);
                   const ts = formatLogTimestamp(log.timestamp);
 
                   return (
@@ -207,13 +211,23 @@ export function UserDetailAuthLogsTab({
                           >
                             {formattedEventName}
                           </span>
-                          {formattedMeta && (
-                            <span
-                              className="text-[10px] text-[var(--text-muted)] mt-0.5 truncate max-w-[280px]"
-                              title={formattedMeta}
-                            >
-                              {formattedMeta}
-                            </span>
+                          {(logProvider || formattedMeta) && (
+                            <div className="flex items-center gap-1.5 mt-0.5 min-w-0 max-w-[280px]">
+                              {logProvider && <AuthProviderLabel provider={logProvider} />}
+                              {logProvider && formattedMeta && (
+                                <span className="text-[10px] text-[var(--text-muted)]" aria-hidden="true">
+                                  •
+                                </span>
+                              )}
+                              {formattedMeta && (
+                                <span
+                                  className="text-[10px] text-[var(--text-muted)] truncate"
+                                  title={formattedMeta}
+                                >
+                                  {formattedMeta}
+                                </span>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>
