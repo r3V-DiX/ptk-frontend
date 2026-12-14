@@ -197,15 +197,7 @@ function AdminUsersPageContent() {
         platformAdmins={globalPlatformAdmins}
       />
 
-      {/* ── 4. Access Level Distribution & Auth Subsystems Grid ──────────── */}
-      <UserGovernanceGrid
-        totalUsers={globalTotalUsers}
-        activeUsers={globalActiveUsers}
-        suspendedUsers={globalSuspendedUsers}
-        platformAdmins={globalPlatformAdmins}
-      />
-
-      {/* ── 5. Search & Filters Bar ──────────────────────────────────────── */}
+      {/* ── 4. Search & Filters Bar ──────────────────────────────────────── */}
       <UserFilterBar
         search={search}
         statusFilter={statusFilter}
@@ -229,7 +221,7 @@ function AdminUsersPageContent() {
         onClearFilters={handleClearFilters}
       />
 
-      {/* ── 6. Interactive Users Table ───────────────────────────────────── */}
+      {/* ── 5. Interactive Users Table ───────────────────────────────────── */}
       <UserTable
         users={users}
         total={total}
@@ -242,6 +234,14 @@ function AdminUsersPageContent() {
         onRefetch={refetchUsers}
         onOpenConfirm={handleOpenConfirm}
         onClearFilters={handleClearFilters}
+      />
+
+      {/* ── 6. Access Level Distribution & Auth Subsystems Grid ──────────── */}
+      <UserGovernanceGrid
+        totalUsers={globalTotalUsers}
+        activeUsers={globalActiveUsers}
+        suspendedUsers={globalSuspendedUsers}
+        platformAdmins={globalPlatformAdmins}
       />
 
       {/* ── 7. Collapsible Technical Details ─────────────────────────────── */}
