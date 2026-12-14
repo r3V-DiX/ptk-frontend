@@ -26,7 +26,7 @@ export function UserKpiCards({
   const adminPct = totalUsers > 0 && platformAdmins > 0 ? Math.round((platformAdmins / totalUsers) * 100) : 0;
 
   return (
-    <section aria-labelledby="users-kpi-title" className="space-y-4">
+    <section aria-labelledby="users-kpi-title" className="space-y-2.5">
       <div className="flex items-center justify-between px-0.5">
         <h2
           id="users-kpi-title"
@@ -40,32 +40,32 @@ export function UserKpiCards({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {/* ── 1. Total Registered Accounts ───────────────────────── */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#CBD5E1] transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-2.5 hover:border-[#CBD5E1] transition-all">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
-                <Users size={18} strokeWidth={2.2} />
+            <div className="flex items-center gap-2.5">
+              <div className="size-7 rounded-lg bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
+                <Users size={14} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[#334155] block">Total Directory</span>
-                <span className="text-[11px] text-[#64748B]">Registered accounts</span>
+                <span className="text-[13px] leading-tight font-bold text-[#334155] block">Total Directory</span>
+                <span className="text-[10px] leading-tight text-[#64748B]">Registered accounts</span>
               </div>
             </div>
             <AdminBadge variant="neutral">Directory</AdminBadge>
           </div>
 
           <div>
-            <div className="flex items-baseline justify-between mb-2">
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[#172033] tabular-nums font-mono">
+            <div className="flex items-baseline justify-between mb-1.5">
+              <div className="text-2xl sm:text-[26px] leading-8 font-black tracking-tight text-[#172033] tabular-nums font-mono">
                 <CountUp target={totalUsers} />
               </div>
-              <span className="text-xs font-mono text-[#64748B]">
+              <span className="text-[11px] font-mono text-[#64748B]">
                 Active: <strong className="text-[#334155]">{activePct}%</strong>
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
+            <div className="h-1.5 w-full rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
               <div
                 className="h-full bg-[#5B4BDB] shadow-sm transition-all duration-300"
                 style={{ width: `${Math.min(100, Math.max(8, activePct))}%` }}
@@ -73,22 +73,22 @@ export function UserKpiCards({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[#64748B] pt-3 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-[#E2E8F0]">
             <span>Identity Pool</span>
             <span className="text-[#4338CA] font-bold">● Managed IAM</span>
           </div>
         </div>
 
         {/* ── 2. Active Verified Accounts ────────────────────────── */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#CBD5E1] transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-2.5 hover:border-[#CBD5E1] transition-all">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-[#D1FAE5] text-[#047857] border border-[#6EE7B7] flex items-center justify-center">
-                <UserCheck size={18} strokeWidth={2.2} />
+            <div className="flex items-center gap-2.5">
+              <div className="size-7 rounded-lg bg-[#D1FAE5] text-[#047857] border border-[#6EE7B7] flex items-center justify-center">
+                <UserCheck size={14} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[#334155] block">Active Accounts</span>
-                <span className="text-[11px] text-[#64748B]">Full platform access</span>
+                <span className="text-[13px] leading-tight font-bold text-[#334155] block">Active Accounts</span>
+                <span className="text-[10px] leading-tight text-[#64748B]">Full platform access</span>
               </div>
             </div>
             <AdminBadge variant="success" dot pulse>
@@ -97,15 +97,15 @@ export function UserKpiCards({
           </div>
 
           <div>
-            <div className="flex items-baseline justify-between mb-2">
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[#047857] tabular-nums font-mono">
+            <div className="flex items-baseline justify-between mb-1.5">
+              <div className="text-2xl sm:text-[26px] leading-8 font-black tracking-tight text-[#047857] tabular-nums font-mono">
                 <CountUp target={activeUsers} />
               </div>
-              <span className="text-xs font-mono text-[#64748B]">
+              <span className="text-[11px] font-mono text-[#64748B]">
                 Status: <strong className="text-[#047857]">Nominal</strong>
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#D1FAE5] overflow-hidden border border-[#6EE7B7]">
+            <div className="h-1.5 w-full rounded-full bg-[#D1FAE5] overflow-hidden border border-[#6EE7B7]">
               <div
                 className="h-full bg-[#047857] shadow-sm transition-all duration-300"
                 style={{ width: `${Math.min(100, Math.max(8, activePct))}%` }}
@@ -113,22 +113,22 @@ export function UserKpiCards({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[#64748B] pt-3 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-[#E2E8F0]">
             <span>Session Authorization</span>
             <span className="text-[#047857] font-bold">● Unrestricted</span>
           </div>
         </div>
 
         {/* ── 3. Suspended Accounts ─────────────────────────────── */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#CBD5E1] transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-2.5 hover:border-[#CBD5E1] transition-all">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] flex items-center justify-center">
-                <UserX size={18} strokeWidth={2.2} />
+            <div className="flex items-center gap-2.5">
+              <div className="size-7 rounded-lg bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] flex items-center justify-center">
+                <UserX size={14} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[#334155] block">Suspended</span>
-                <span className="text-[11px] text-[#64748B]">Restricted access</span>
+                <span className="text-[13px] leading-tight font-bold text-[#334155] block">Suspended</span>
+                <span className="text-[10px] leading-tight text-[#64748B]">Restricted access</span>
               </div>
             </div>
             <AdminBadge
@@ -140,15 +140,15 @@ export function UserKpiCards({
           </div>
 
           <div>
-            <div className="flex items-baseline justify-between mb-2">
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[#B91C1C] tabular-nums font-mono">
+            <div className="flex items-baseline justify-between mb-1.5">
+              <div className="text-2xl sm:text-[26px] leading-8 font-black tracking-tight text-[#B91C1C] tabular-nums font-mono">
                 <CountUp target={suspendedUsers} />
               </div>
-              <span className="text-xs font-mono text-[#64748B]">
+              <span className="text-[11px] font-mono text-[#64748B]">
                 Ratio: <strong className="text-[#334155]">{suspendedPct}%</strong>
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
+            <div className="h-1.5 w-full rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
               <div
                 className={`h-full transition-all duration-300 ${
                   suspendedUsers > 0 ? 'bg-[#B91C1C] shadow-sm' : 'bg-transparent'
@@ -158,7 +158,7 @@ export function UserKpiCards({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[#64748B] pt-3 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-[#E2E8F0]">
             <span>Administrative Status</span>
             <span className={suspendedUsers > 0 ? 'text-[#B91C1C] font-bold' : 'text-[#047857] font-bold'}>
               {suspendedUsers > 0 ? '● Action Required' : '● Clean Record'}
@@ -167,30 +167,30 @@ export function UserKpiCards({
         </div>
 
         {/* ── 4. Platform Security & Governance ─────────────────── */}
-        <div className="p-5 sm:p-6 rounded-2xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#CBD5E1] transition-all">
+        <div className="p-3.5 sm:p-4 rounded-xl border border-[#D7E0EA] bg-[#FFFFFF] shadow-xs flex flex-col justify-between space-y-2.5 hover:border-[#CBD5E1] transition-all">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
-                <ShieldCheck size={18} strokeWidth={2.2} />
+            <div className="flex items-center gap-2.5">
+              <div className="size-7 rounded-lg bg-[#F0EDFF] text-[#5B4BDB] border border-[#C7D2FE] flex items-center justify-center">
+                <ShieldCheck size={14} strokeWidth={2.2} />
               </div>
               <div>
-                <span className="text-sm font-bold text-[#334155] block">Platform Admins</span>
-                <span className="text-[11px] text-[#64748B]">Cluster authority</span>
+                <span className="text-[13px] leading-tight font-bold text-[#334155] block">Platform Admins</span>
+                <span className="text-[10px] leading-tight text-[#64748B]">Cluster authority</span>
               </div>
             </div>
             <AdminBadge variant="purple">Superusers</AdminBadge>
           </div>
 
           <div>
-            <div className="flex items-baseline justify-between mb-2">
-              <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[#5B4BDB] tabular-nums font-mono">
+            <div className="flex items-baseline justify-between mb-1.5">
+              <div className="text-2xl sm:text-[26px] leading-8 font-black tracking-tight text-[#5B4BDB] tabular-nums font-mono">
                 <CountUp target={platformAdmins} />
               </div>
-              <span className="text-xs font-mono text-[#64748B]">
+              <span className="text-[11px] font-mono text-[#64748B]">
                 Privilege: <strong className="text-[#5B4BDB]">{adminPct}% of pool</strong>
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#F0EDFF] overflow-hidden border border-[#C7D2FE]">
+            <div className="h-1.5 w-full rounded-full bg-[#F0EDFF] overflow-hidden border border-[#C7D2FE]">
               <div
                 className="h-full bg-[#5B4BDB] shadow-sm transition-all duration-300"
                 style={{ width: `${platformAdmins > 0 ? Math.min(100, Math.max(8, adminPct)) : 0}%` }}
@@ -198,7 +198,7 @@ export function UserKpiCards({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-mono text-[#64748B] pt-3 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B] pt-2 border-t border-[#E2E8F0]">
             <span>Governance Level</span>
             <span className="text-[#5B4BDB] font-bold">● Root Authority</span>
           </div>

@@ -37,8 +37,18 @@ export function UserFilterBar({
         />
         <input
           id="admin-users-search"
-          name="search"
+          name="admin-directory-query"
           type="text"
+          role="searchbox"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
+          aria-label="Search users by name, email, or user ID"
           placeholder="Search by name, email, or user ID..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}

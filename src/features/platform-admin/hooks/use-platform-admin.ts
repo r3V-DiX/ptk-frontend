@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { dispatchQuotaUpdated } from '@/lib/api/client';
 import { platformAdminAPI } from '../services/platform-admin.service';
 import type {
@@ -162,11 +162,18 @@ export function useTestRunner() {
 /**
  * Fetch paginated list of platform users with filters.
  */
-export function usePlatformUsers(params?: PlatformUserListParams) {
+export function usePlatformUsers(
+  params?: PlatformUserListParams,
+  options?: {
+    /** Keep showing the previous result while a new search/filter/page loads (no skeleton flash). */
+    keepPreviousData?: boolean;
+  }
+) {
   return useQuery({
     queryKey: platformAdminKeys.users((params ?? {}) as Record<string, unknown>),
     queryFn: () => platformAdminAPI.users.list(params),
     staleTime: 30_000,
+    placeholderData: options?.keepPreviousData ? keepPreviousData : undefined,
   });
 }
 
