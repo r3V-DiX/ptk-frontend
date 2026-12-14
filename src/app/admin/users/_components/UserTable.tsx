@@ -92,11 +92,11 @@ export function UserTable({
         <table className="w-full text-left text-xs border-collapse">
           <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[11px] tracking-[0.08em] font-semibold">
             <tr>
-              <th className="py-3 px-4 sm:px-6 w-[36%] min-w-[240px] rounded-tl-2xl">User &amp; Identity</th>
+              <th className="py-3 px-4 sm:px-6 w-[34%] min-w-[240px] rounded-tl-2xl">User &amp; Identity</th>
               <th className="py-3 px-4 sm:px-5 w-[14%] min-w-[110px]">Status</th>
               <th className="py-3 px-4 sm:px-5 hidden sm:table-cell w-[18%] min-w-[140px]">Platform Role</th>
               <th className="py-3 px-3 hidden md:table-cell w-[10%] min-w-[80px] text-center">Orgs</th>
-              <th className="py-3 px-4 sm:px-5 hidden lg:table-cell w-[16%] min-w-[170px]">Activity &amp; Joined</th>
+              <th className="py-3 px-4 sm:px-5 hidden lg:table-cell w-[18%] min-w-[195px]">Activity &amp; Joined</th>
               <th className="py-3 px-4 sm:px-6 text-right w-[6%] min-w-[70px] rounded-tr-2xl">Actions</th>
             </tr>
           </thead>

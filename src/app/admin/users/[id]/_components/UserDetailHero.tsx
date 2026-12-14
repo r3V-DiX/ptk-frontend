@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import type { PlatformUser } from '@/features/platform-admin/types';
 import { AuthProviderIcons } from '../../_components/AuthProviderIcon';
-import { getUserStatusBadge, formatDateTime, formatDate } from './utils';
+import { formatAbsoluteDate, formatLastActive } from '../../_components/activity-format';
+import { getUserStatusBadge } from './utils';
 
 interface UserDetailHeroProps {
   user: PlatformUser;
@@ -33,6 +34,8 @@ export function UserDetailHero({ user, copiedField, onCopy }: UserDetailHeroProp
     user.full_name ||
     `${user.first_name || user.firstName || ''} ${user.last_name || user.lastName || ''}`.trim() ||
     user.email;
+  const [now] = React.useState(() => Date.now());
+  const activity = formatLastActive(user.last_login_at, now);
   const initial = (
     user.first_name?.[0] ||
     user.firstName?.[0] ||
@@ -131,20 +134,42 @@ export function UserDetailHero({ user, copiedField, onCopy }: UserDetailHeroProp
           </div>
         </div>
 
-        {/* Activity Snapshot */}
-        <div className="flex sm:flex-col items-start sm:items-end justify-between sm:justify-center border-t md:border-t-0 md:border-l border-[var(--border-subtle)] pt-4 md:pt-0 md:pl-6 shrink-0 gap-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Last Session Activity
-          </span>
-          <div className="inline-flex items-center gap-1.5 font-mono font-bold text-xs text-[var(--text-primary)]">
-            <Clock size={13} className="text-[var(--accent-primary)]" />
-            <span>
-              {user.last_login_at ? formatDateTime(user.last_login_at) : 'Never logged in'}
+        {/* Activity & Joined Snapshot */}
+        <div className="flex flex-col items-start sm:items-end justify-center border-t md:border-t-0 md:border-l border-[var(--border-subtle)] pt-4 md:pt-0 md:pl-6 shrink-0 gap-1.5">
+          <div
+            className="flex items-center gap-1.5 text-xs"
+            title={activity.full ? `Last login: ${activity.full}` : 'No recorded login'}
+          >
+            <Clock
+              size={13}
+              className={activity.isNever ? 'text-[var(--text-muted)]' : 'text-[var(--accent-primary)]'}
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Last active:
+            </span>
+            <span
+              className={
+                activity.isNever
+                  ? 'font-medium text-[var(--text-muted)]'
+                  : 'font-bold text-[var(--text-primary)] tabular-nums'
+              }
+            >
+              {activity.label}
+            </span>
+            {activity.relativeHint && (
+              <span className="text-[11px] font-normal text-[var(--text-muted)]">
+                ({activity.relativeHint})
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Joined:
+            </span>
+            <span className="font-medium text-[var(--text-secondary)] tabular-nums">
+              {formatAbsoluteDate(user.created_at)}
             </span>
           </div>
-          <span className="text-[11px] text-[var(--text-muted)]">
-            Registered {formatDate(user.created_at)}
-          </span>
         </div>
       </div>
     </section>
