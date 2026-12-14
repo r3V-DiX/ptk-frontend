@@ -1,6 +1,8 @@
 // Path: src/app/admin/users/[id]/_components/utils.ts
 // Formatters and helper functions for User Detail Console
 
+import { normalizeAuthProvider, type AuthProvider } from '../../_components/AuthProviderIcon';
+
 export const LOGS_PER_PAGE = 20;
 export const SCANS_PER_PAGE = 10;
 
@@ -38,7 +40,22 @@ export function formatAuthEvent(event?: string): string {
     .join(' ');
 }
 
-export function formatAuthMetadata(metadata?: Record<string, any> | string | null): string | null {
+const PROVIDER_EVENTS = new Set(['OAUTH_SUCCESS', 'LOGIN_SUCCESS', 'REGISTER_SUCCESS']);
+
+/**
+ * Sign-in provider to show for an auth-log event, or null when the event has no
+ * provider concept. Uses the backend's inferred_provider; anything missing or
+ * unrecognised on a sign-in event is "unknown" - never guessed.
+ */
+export function getLogProvider(event?: string, inferredProvider?: string | null): AuthProvider | null {
+  if (inferredProvider != null) return normalizeAuthProvider(inferredProvider);
+  return event && PROVIDER_EVENTS.has(event) ? 'unknown' : null;
+}
+
+export function formatAuthMetadata(
+  metadata?: Record<string, any> | string | null,
+  omitKeys: string[] = []
+): string | null {
   if (!metadata) return null;
   let parsed: Record<string, any> = {};
   if (typeof metadata === 'string') {
@@ -51,7 +68,7 @@ export function formatAuthMetadata(metadata?: Record<string, any> | string | nul
     parsed = metadata;
   }
   const entries = Object.entries(parsed).filter(
-    ([k, v]) => v !== null && v !== undefined && v !== '' && k !== 'ip_address' && k !== 'user_agent'
+    ([k, v]) => v !== null && v !== undefined && v !== '' && k !== 'ip_address' && k !== 'user_agent' && !omitKeys.includes(k)
   );
   if (entries.length === 0) return null;
 
