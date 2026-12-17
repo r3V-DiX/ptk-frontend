@@ -4989,3 +4989,298 @@ body.dark .ptk-target-scope,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding-right: 6px;
 }
+
+/* ── Scan mode selector: Immediate Scan is primary, Schedule is a compact secondary action ── */
+.ptk-target-scope .smode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ptk-target-scope .smode button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.ptk-target-scope .smode button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.ptk-target-scope .smode .ico {
+  width: 14px;
+  height: 14px;
+}
+.ptk-target-scope .smode-now {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--mute);
+}
+.ptk-target-scope .smode-now:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.ptk-target-scope .smode-now[aria-pressed=true] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 4px 12px -6px var(--brand);
+}
+.ptk-target-scope .smode-sch {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  background: transparent;
+  color: var(--mute);
+}
+.ptk-target-scope .smode-sch .ico {
+  width: 13px;
+  height: 13px;
+}
+.ptk-target-scope .smode-sch:hover {
+  color: var(--text);
+  background: var(--s2);
+  border-color: var(--line);
+}
+.ptk-target-scope .smode-sch[aria-pressed=true] {
+  color: var(--brand);
+  background: var(--soft);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+@media (max-width: 520px) {
+  .ptk-target-scope .smode {
+    width: 100%;
+  }
+  .ptk-target-scope .smode-now {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* ── Step 2 primary profile cards: stronger presence than the Advanced Configuration cards ── */
+.ptk-target-scope .pgrid .pcard {
+  background: var(--surface);
+  border-radius: 13px;
+  border-color: color-mix(in srgb, var(--brand) 14%, var(--line));
+  box-shadow: 0 1px 2px rgba(20, 23, 43, .04);
+  transition: border-color .25s var(--ease), background-color .25s var(--ease), box-shadow .25s var(--ease), transform .25s var(--ease);
+}
+.ptk-target-scope .pgrid .pcard::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand), color-mix(in srgb, var(--brand) 35%, transparent));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .35s var(--ease);
+  pointer-events: none;
+}
+.ptk-target-scope .pgrid .pcard .pcard-ico {
+  transition: transform .3s var(--ease);
+}
+.ptk-target-scope .pgrid .pcard:hover {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+  box-shadow: 0 6px 16px -10px rgba(79, 70, 229, .35);
+  transform: translateY(-1px);
+}
+.ptk-target-scope .pgrid .pcard:hover::before {
+  display: block;
+  transform: scaleX(.35);
+}
+.ptk-target-scope .pgrid .pcard:hover .pcard-ico {
+  transform: scale(1.06);
+}
+.ptk-target-scope .pgrid .pcard:active {
+  transform: translateY(0) scale(.995);
+}
+.ptk-target-scope .pgrid .pcard.on,
+.ptk-target-scope .pgrid .pcard.on:hover {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 7%, var(--surface)) 0%, var(--surface) 70%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent), 0 6px 16px -10px rgba(79, 70, 229, .35);
+}
+.ptk-target-scope .pgrid .pcard.on:hover {
+  transform: translateY(-1px);
+}
+.ptk-target-scope .pgrid .pcard.on::before {
+  display: block;
+  transform: scaleX(1);
+}
+.ptk-target-scope .pgrid .pcard.on .prad {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+.ptk-target-scope .pgrid .pcard.on .prad i {
+  animation: ptk-prad-pop .3s var(--ease);
+}
+@keyframes ptk-prad-pop {
+  from { transform: scale(0); }
+  60% { transform: scale(1.25); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptk-target-scope .pgrid .pcard,
+  .ptk-target-scope .pgrid .pcard::before,
+  .ptk-target-scope .pgrid .pcard .pcard-ico {
+    transition: none;
+  }
+  .ptk-target-scope .pgrid .pcard:hover,
+  .ptk-target-scope .pgrid .pcard.on:hover,
+  .ptk-target-scope .pgrid .pcard:active,
+  .ptk-target-scope .pgrid .pcard:hover .pcard-ico {
+    transform: none;
+  }
+  .ptk-target-scope .pgrid .pcard.on .prad i {
+    animation: none;
+  }
+}
+
+/* ── Ownership verification drawer (portalled to <body>, outside .ptk-target-scope) ── */
+.ns-verify-drawer .ovp-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ns-verify-drawer .ovp-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .ns-verify-drawer .ovp-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ns-verify-drawer .ovp-meta + .ovp-meta::before {
+  display: none;
+}
+.ns-verify-drawer .ovp-swap {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 6px 12px 10px;
+}
+
+/* ══ Step 2 hierarchy: dominant primary profiles, compact specialized presets ══
+   The top cards keep the same size in both Specialized Presets and Custom Profile. */
+.ptk-target-scope .cols.preset-step-cols .pgrid {
+  gap: 10px;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard {
+  min-height: 156px;
+  padding: 14px 16px 12px;
+  gap: 10px;
+  justify-content: flex-start;
+  border-radius: 14px;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard > :nth-child(n + 3) {
+  display: flex;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 3px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard > div:first-child {
+  align-items: flex-start;
+  gap: 12px !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard > div:first-child > div:first-child {
+  align-items: flex-start !important;
+  gap: 12px !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard-ico {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 11px !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard-name {
+  font-size: 15px;
+  letter-spacing: -.015em;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard > div:first-child > .prad {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard > div:nth-child(2) {
+  margin-top: auto !important;
+}
+.ptk-target-scope .cols.preset-step-cols .pgrid .pcard .pfooter {
+  margin-top: 0;
+  padding-top: 8px;
+  font-size: 11px;
+}
+
+/* Specialized presets: fixed compact rows instead of stretching to fill the drawer */
+.ptk-target-scope .cols.preset-step-cols .sgrid {
+  height: auto;
+  flex: none;
+  min-height: 0;
+  grid-auto-rows: minmax(100px, auto);
+  align-content: start;
+  gap: 6px;
+}
+.ptk-target-scope .cols.preset-step-cols .scard {
+  height: auto;
+  min-height: 100px;
+  max-height: 120px;
+  grid-template-rows: auto auto;
+  align-content: space-between;
+  row-gap: 6px;
+  padding: 10px 12px 9px;
+}
+.ptk-target-scope .cols.preset-step-cols .scard-ico {
+  align-self: start;
+  width: 28px;
+  height: 28px;
+}
+.ptk-target-scope .cols.preset-step-cols .scard-body {
+  align-self: start;
+  gap: 2px;
+}
+.ptk-target-scope .cols.preset-step-cols .scard-tag {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ptk-target-scope .cols.preset-step-cols .scard-meta {
+  padding-top: 6px;
+}
+
+/* Shorter viewports: scale both tiers down while keeping the hierarchy */
+@media (max-height: 820px) {
+  .ptk-target-scope .cols.preset-step-cols .pgrid .pcard {
+    min-height: 136px;
+    padding: 12px 14px 10px;
+  }
+  .ptk-target-scope .cols.preset-step-cols .sgrid {
+    grid-auto-rows: minmax(92px, auto);
+  }
+  .ptk-target-scope .cols.preset-step-cols .scard {
+    min-height: 92px;
+    padding: 8px 11px 7px;
+  }
+}
+/* Narrow widths: cards stack, so let content set the height */
+@media (max-width: 640px) {
+  .ptk-target-scope .cols.preset-step-cols .pgrid .pcard {
+    min-height: 0;
+  }
+  .ptk-target-scope .cols.preset-step-cols .scard {
+    max-height: none;
+  }
+}

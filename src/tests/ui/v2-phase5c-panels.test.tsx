@@ -11,7 +11,7 @@ import type { EpFindings, FinalReport } from '@/features/ai-pentest/types';
 import { makeRun } from './fixtures';
 
 describe('EpFindingsPanel', () => {
-  it('renders a clear empty state when there are zero verified findings', () => {
+  it('renders a clear empty state when there are zero detected findings', () => {
     const empty: EpFindings = {
       version: 'v1',
       endpoint: { id: 'ep:0', path: '/admin/users' },
@@ -19,8 +19,8 @@ describe('EpFindingsPanel', () => {
       counts: { candidates: 0, verified: 0, unverified: 0 },
     };
     render(<EpFindingsPanel epFindings={empty} />);
-    expect(screen.getByText(/No verified findings were detected for this endpoint/i)).toBeInTheDocument();
-    expect(screen.getByText('0 verified')).toBeInTheDocument();
+    expect(screen.getByText(/No findings were detected for this endpoint/i)).toBeInTheDocument();
+    expect(screen.getByText('0 detected')).toBeInTheDocument();
   });
 
   it('renders one or many verified findings, omits unverified ones, and links step_id evidence', async () => {
@@ -71,7 +71,7 @@ describe('EpFindingsPanel', () => {
     };
 
     render(<EpFindingsPanel epFindings={data} onSelectStep={onSelectStep} />);
-    expect(screen.getByText('2 verified')).toBeInTheDocument();
+    expect(screen.getByText('2 detected')).toBeInTheDocument();
     expect(screen.getByText('HIGH')).toBeInTheDocument();
     expect(screen.getByText('MEDIUM')).toBeInTheDocument();
     expect(screen.getByText('SQL injection (error-based probe)')).toBeInTheDocument();
@@ -139,11 +139,47 @@ describe('FinalReportView', () => {
     render(<FinalReportView report={report} />);
     expect(screen.getByText(/Assessment concluded/i)).toBeInTheDocument();
     expect(screen.getByText('$0.12500000')).toBeInTheDocument();
-    expect(screen.getByText('1 verified')).toBeInTheDocument();
+    expect(screen.getByText('1 detected')).toBeInTheDocument();
     expect(screen.getByText('/admin/*')).toBeInTheDocument();
     expect(screen.getByText('2 components, 1 data flows mapped.')).toBeInTheDocument();
     expect(screen.getByText('/admin/users')).toBeInTheDocument();
     expect(screen.getByText('approval_decision:skip_risky')).toBeInTheDocument();
+  });
+});
+
+describe('FinalReportView coverage line', () => {
+  const base = { target: { id: 't1', host: 'acme.test' }, findings_summary: { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 } };
+
+  it('shows the blocked reason, an incomplete badge and a not-clean zero when coverage is incomplete', () => {
+    render(
+      <FinalReportView
+        report={{ ...base, coverage: { outcome: 'incomplete', reason: 'target_ip_not_whitelisted', message: 'Tests blocked: target IP not in whitelist', counts: {}, clean: false } }}
+      />,
+    );
+    expect(screen.getByText('Tests blocked: target IP not in whitelist')).toBeInTheDocument();
+    expect(screen.getByText('Assessment incomplete')).toBeInTheDocument();
+    expect(screen.queryByText(/Assessment concluded/i)).not.toBeInTheDocument();
+    expect(screen.getByText('0 detected (not a clean result)')).toBeInTheDocument();
+  });
+
+  it('shows the authentication-rejected line for a completed run with inconclusive tests', () => {
+    render(
+      <FinalReportView
+        report={{ ...base, coverage: { outcome: 'completed', reason: null, message: 'Tests inconclusive: authentication rejected', counts: {}, clean: false } }}
+      />,
+    );
+    expect(screen.getByText('Tests inconclusive: authentication rejected')).toBeInTheDocument();
+    expect(screen.getByText(/Assessment concluded/i)).toBeInTheDocument();
+  });
+
+  it('shows no coverage line and a plain zero when coverage is clean or absent', () => {
+    const { rerender } = render(
+      <FinalReportView report={{ ...base, coverage: { outcome: 'completed', reason: null, message: null, counts: {}, clean: true } }} />,
+    );
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('0 detected')).toBeInTheDocument();
+    rerender(<FinalReportView report={base} />);
+    expect(screen.getByText('0 detected')).toBeInTheDocument();
   });
 });
 

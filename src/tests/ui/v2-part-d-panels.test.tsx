@@ -81,7 +81,34 @@ describe('BusinessContextPanel', () => {
     expect(screen.getByText('Order checkout & refund')).toBeInTheDocument();
     expect(screen.getByText('high relevance')).toBeInTheDocument();
     expect(screen.getByText('Partial refund issuance')).toBeInTheDocument();
-    expect(container.querySelectorAll('input, textarea, select, button')).toHaveLength(0);
+    expect(container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Copy all' })).toBeInTheDocument();
+  });
+
+  it('copies formatted business context to clipboard when Copy all is clicked', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<BusinessContextPanel context={REAL_BUSINESS_CONTEXT} />);
+    await user.click(screen.getByRole('button', { name: 'Copy all' }));
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copied = writeText.mock.calls[0][0] as string;
+    expect(copied).toContain('# Business context');
+    expect(copied).toContain('## Observed');
+    expect(copied).toContain('- Target: app.example.test');
+    expect(copied).toContain('- Endpoints: 14');
+    expect(copied).toContain('## Application purpose');
+    expect(copied).toContain('Multi-tenant B2B order management portal');
+    expect(copied).toContain('### Inferred workflows (');
+    expect(copied).toContain('- **Order checkout & refund** (high relevance)');
+    expect(copied).toContain('### Sensitive operations');
+    expect(copied).toContain('- Partial refund issuance');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 
   it('handles null context and shows Phase 3 warning when requested', () => {
@@ -115,7 +142,7 @@ describe('BusinessContextPanel', () => {
 
     render(<BusinessContextPanel context={partialWithUnknown} />);
     expect(screen.getByText('Internal analytics dashboard')).toBeInTheDocument();
-    expect(screen.getByText('unknown confidence')).toBeInTheDocument();
+    expect(screen.getAllByText('unknown confidence').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('CSV export')).toBeInTheDocument();
     expect(screen.getByText('unknown relevance')).toBeInTheDocument();
     expect(screen.getByText('analyst')).toBeInTheDocument();

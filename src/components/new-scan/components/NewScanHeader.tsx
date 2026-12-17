@@ -3,11 +3,10 @@
 
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { Check, Play, Clock } from 'lucide-react';
 import { type ScanMode } from './ModeSwitcher';
-import { cn } from '@/lib/cn';
 import '../target-scope.css';
 
 export interface NewScanHeaderProps {
@@ -26,28 +25,6 @@ export function NewScanHeader({
   onStepClick,
 }: NewScanHeaderProps) {
   const isSchedule = mode === 'schedule';
-  const nowBtnRef = useRef<HTMLButtonElement | null>(null);
-  const schBtnRef = useRef<HTMLButtonElement | null>(null);
-  const [pillStyle, setPillStyle] = useState<{ width: number; transform: string }>({
-    width: 0,
-    transform: 'translateX(0px)',
-  });
-
-  useEffect(() => {
-    const updatePill = () => {
-      const activeBtn = isSchedule ? schBtnRef.current : nowBtnRef.current;
-      if (activeBtn) {
-        setPillStyle({
-          width: activeBtn.offsetWidth,
-          transform: `translateX(${activeBtn.offsetLeft}px)`,
-        });
-      }
-    };
-    updatePill();
-    window.addEventListener('resize', updatePill);
-    return () => window.removeEventListener('resize', updatePill);
-  }, [isSchedule]);
-
   const defaultSteps = isSchedule
     ? ['Target', 'Recurrence', 'Scan Profile', 'Review']
     : ['Target', 'Scan Profile', 'Review'];
@@ -116,35 +93,29 @@ export function NewScanHeader({
           </div>
         </div>
 
-        {/* Right Section: Immediate Scan vs Scheduled / Recurring Segmented Toggle */}
-        <div className="seg" id="smode" role="group" aria-label="Scan mode">
-          <span
-            className="pill"
-            style={
-              pillStyle.width > 0
-                ? { width: `${pillStyle.width}px`, transform: pillStyle.transform }
-                : undefined
-            }
-          />
+        {/* Right Section: Immediate Scan (primary) with a compact secondary Schedule action */}
+        <div className="smode" id="smode" role="group" aria-label="Scan mode">
           <button
-            ref={nowBtnRef}
             data-sm="now"
             type="button"
+            className="smode-now"
             aria-pressed={!isSchedule}
             onClick={() => onModeChange('single')}
           >
-            <Play className="ico fill-current" />
+            <Play className="ico fill-current" aria-hidden="true" />
             Immediate Scan
           </button>
           <button
-            ref={schBtnRef}
             data-sm="sch"
             type="button"
+            className="smode-sch"
             aria-pressed={isSchedule}
+            aria-label="Scheduled / Recurring scan"
+            title="Schedule a one-time or recurring scan"
             onClick={() => onModeChange('schedule')}
           >
-            <Clock className="ico" />
-            Scheduled / Recurring
+            <Clock className="ico" aria-hidden="true" />
+            <span>Schedule</span>
           </button>
         </div>
       </div>

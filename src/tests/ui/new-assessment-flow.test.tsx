@@ -116,6 +116,18 @@ describe('step 1: target', () => {
     open();
     expect(screen.getByText('Last assessed 3d ago')).toBeInTheDocument();
   });
+
+  it('orders verified targets with the most recently assessed at the top', () => {
+    const now = Date.now();
+    setData({
+      recentRuns: [
+        makeRun({ id: 'r1', target_id: 't1', started_at: new Date(now - 2 * 3_600_000).toISOString() }),
+        makeRun({ id: 'r2', target_id: 't3', started_at: new Date(now - 20 * 60_000).toISOString() }),
+      ],
+    });
+    open();
+    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['t3', 't1']);
+  });
 });
 
 describe('URL state and step guards', () => {
@@ -406,5 +418,23 @@ describe('engine selector', () => {
       if (prev === undefined) delete process.env.NEXT_PUBLIC_AIP_V2_ENABLED;
       else process.env.NEXT_PUBLIC_AIP_V2_ENABLED = prev;
     }
+  });
+
+  it('checks all saved logins at once when Check all logins is clicked', async () => {
+    service.getTargetCredentials.mockResolvedValue([ADMIN, VIEWER]);
+    service.testCredential.mockResolvedValue({ success: true, validation_state: 'VALID' });
+    const user = userEvent.setup();
+    open('?target=t1&step=2');
+    await screen.findByRole('heading', { name: 'Act as' });
+
+    const checkAllBtn = await screen.findByRole('button', { name: 'Check all logins' });
+    await user.click(checkAllBtn);
+
+    await waitFor(() => {
+      expect(service.testCredential).toHaveBeenCalledTimes(2);
+    });
+    expect(service.testCredential).toHaveBeenCalledWith('t1', ADMIN.id);
+    expect(service.testCredential).toHaveBeenCalledWith('t1', VIEWER.id);
+    expect(await screen.findAllByText('Login works')).toHaveLength(2);
   });
 });

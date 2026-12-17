@@ -3,8 +3,10 @@
 
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { targetsAPI, type ApiTarget } from '@/features/targets/services/targets.service';
+import { Drawer } from '@/components/ui/Drawer';
+import { OwnershipVerificationPanel } from '@/features/targets/components/OwnershipVerificationPanel';
 import { relativeTime } from '@/lib/utils/time';
 import { classifyTarget } from './TargetStep';
 
@@ -24,14 +26,8 @@ const ago = (dateStr?: string | null) => {
   return relativeTime(dateStr);
 };
 
-// Opens the existing Ownership Verification view in a new tab so New Scan progress is preserved.
-const openVerification = (assetId: string) => {
-  window.open(
-    `/dashboard/targets/${encodeURIComponent(assetId)}?tab=access&view=ownership`,
-    '_blank',
-    'noopener,noreferrer',
-  );
-};
+// Delay before the drawer auto-closes after a successful verification, so the success state is visible.
+const VERIFIED_CLOSE_DELAY_MS = 1200;
 
 export function TargetInventory({
   selectedHosts,
@@ -46,6 +42,44 @@ export function TargetInventory({
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [sortField, setSortField] = useState<SortField>('v');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
+
+  // Ownership verification drawer: verifies in place so wizard state (selection, inputs, mode) is untouched.
+  const [verifyAsset, setVerifyAsset] = useState<ApiTarget | null>(null);
+  const verifyCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const closeVerification = useCallback(() => {
+    if (verifyCloseTimer.current) {
+      clearTimeout(verifyCloseTimer.current);
+      verifyCloseTimer.current = null;
+    }
+    setVerifyAsset(null);
+  }, []);
+
+  // The drawer is modal, so no auto-close timer can be pending when a row's status is clicked.
+  const openVerification = setVerifyAsset;
+
+  const handleVerified = useCallback(() => {
+    const verifiedId = verifyAsset?.id;
+    if (!verifiedId) return;
+    // Reflect the server-confirmed status immediately, then re-sync the inventory from the API.
+    setAssets((prev) => prev.map((a) => (a.id === verifiedId ? { ...a, is_verified: true } : a)));
+    targetsAPI
+      .list({ limit: 200 })
+      .then((res) => setAssets(res.items || []))
+      .catch((err) => console.error('Failed to refresh workspace targets:', err));
+    if (verifyCloseTimer.current) clearTimeout(verifyCloseTimer.current);
+    verifyCloseTimer.current = setTimeout(() => {
+      verifyCloseTimer.current = null;
+      setVerifyAsset(null);
+    }, VERIFIED_CLOSE_DELAY_MS);
+  }, [verifyAsset?.id]);
+
+  useEffect(
+    () => () => {
+      if (verifyCloseTimer.current) clearTimeout(verifyCloseTimer.current);
+    },
+    [],
+  );
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const tabAllRef = useRef<HTMLButtonElement | null>(null);
@@ -458,19 +492,20 @@ export function TargetInventory({
                     className={`vs ${asset.is_verified ? '' : 'no'}${canVerify ? ' is-link' : ''}`}
                     {...(canVerify
                       ? {
-                          role: 'link',
+                          role: 'button',
                           tabIndex: 0,
-                          title: 'Verify ownership (opens in a new tab)',
-                          'aria-label': `Verify ownership of ${asset.host} (opens in a new tab)`,
+                          title: 'Verify ownership',
+                          'aria-haspopup': 'dialog' as const,
+                          'aria-label': `Verify ownership of ${asset.host}`,
                           onClick: (e: React.MouseEvent) => {
                             e.stopPropagation();
-                            openVerification(asset.id);
+                            openVerification(asset);
                           },
                           onKeyDown: (e: React.KeyboardEvent) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               e.stopPropagation();
-                              openVerification(asset.id);
+                              openVerification(asset);
                             }
                           },
                         }
@@ -495,6 +530,28 @@ export function TargetInventory({
             })}
         </div>
       </div>
+
+      <Drawer
+        open={verifyAsset !== null}
+        onClose={closeVerification}
+        size="lg"
+        title="Ownership verification"
+        description={
+          verifyAsset
+            ? `Verify ${verifyAsset.host} to include it in this scan. Your scan setup is kept.`
+            : undefined
+        }
+        className="ns-verify-drawer"
+      >
+        {verifyAsset && (
+          <OwnershipVerificationPanel
+            key={verifyAsset.id}
+            targetId={verifyAsset.id}
+            targetHost={verifyAsset.host}
+            onVerified={handleVerified}
+          />
+        )}
+      </Drawer>
     </div>
   );
 }

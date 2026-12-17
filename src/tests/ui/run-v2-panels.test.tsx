@@ -111,7 +111,7 @@ describe('RunV2Metrics', () => {
     expect(within(region).getByText('Tested')).toBeInTheDocument();
     expect(within(region).getByRole('progressbar', { name: 'Endpoints tested' })).toHaveAttribute('aria-valuenow', '50');
     expect(within(region).getByText('1 testing now')).toBeInTheDocument();
-    expect(within(region).getByText('Verified findings')).toBeInTheDocument();
+    expect(within(region).getByText('Detected findings')).toBeInTheDocument();
     expect(within(region).getByText('3')).toBeInTheDocument();
     expect(within(region).getByText(/Started /)).toBeInTheDocument();
   });

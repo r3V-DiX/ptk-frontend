@@ -129,7 +129,20 @@ describe('step_checkpoint pending input & prompt', () => {
     resolveFirst();
     await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
 
-    // Rejection -> error shown
+    // Rejection on a fresh prompt -> error shown
+    rerender(
+      <RunInputPrompt
+        gate="step_checkpoint"
+        pending={pending}
+        runId="run_1"
+        instanceId="1b"
+        targetId="t_1"
+        targetHost="app.example.test"
+        endpoints={[]}
+        send={send}
+        onSent={onSent}
+      />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Skip this step' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid choice');
 

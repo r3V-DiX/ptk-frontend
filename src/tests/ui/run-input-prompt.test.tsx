@@ -149,3 +149,48 @@ describe('RunInputPrompt: endpoint choice', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
+
+describe('RunInputPrompt: step checkpoint', () => {
+  const checkpoint = (stepId: string) => ({
+    kind: 'step_checkpoint' as const, question: `Approve ${stepId}?`, step_id: stepId, test_id: 'T-CSRF-TOKEN', name: 'CSRF probe',
+    risk_reason: 'catalogue', endpoint: null, options: ['approve_step', 'skip_step'],
+  });
+
+  it('sends one answer per click-storm, then tells the person it was received', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const onSent = vi.fn().mockResolvedValue(undefined);
+    render(<RunInputPrompt {...base} gate="step_checkpoint" instanceId="3" pending={checkpoint('S11')} send={send} onSent={onSent} />);
+    const approve = screen.getByRole('button', { name: 'Approve this step' });
+    await userEvent.click(approve);
+    await userEvent.click(approve);
+    await userEvent.click(approve);
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send).toHaveBeenCalledWith('run-1', { choice: 'approve_step' });
+    expect(await screen.findByText(/Your answer was received/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve this step' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Skip this step' })).toBeDisabled();
+  });
+
+  it('a different step is a new question: unlocked, and answerable with the same choice', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(<RunInputPrompt {...base} gate="step_checkpoint" instanceId="3" pending={checkpoint('S10')} send={send} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Approve this step' }));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    // same waiting node (same instanceId), next risky step
+    rerender(<RunInputPrompt {...base} gate="step_checkpoint" instanceId="3" pending={checkpoint('S11')} send={send} />);
+    const approve = screen.getByRole('button', { name: 'Approve this step' });
+    expect(approve).toBeEnabled();
+    await userEvent.click(approve);
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(send).toHaveBeenLastCalledWith('run-1', { choice: 'approve_step' });
+  });
+
+  it('unlocks and shows the error when the send fails', async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error('network down')).mockResolvedValue(undefined);
+    render(<RunInputPrompt {...base} gate="step_checkpoint" instanceId="3" pending={checkpoint('S11')} send={send} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Approve this step' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve this step' }));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+  });
+});

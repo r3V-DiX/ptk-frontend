@@ -135,6 +135,33 @@ describe('CrawlFlowGraph live execution integration', () => {
       />,
     );
     expect(screen.queryByTestId('run-input-prompt')).toBeNull();
-    void userEvent;
+  });
+
+  it('toggles full-page mode on the graph and exits on button click or Escape', async () => {
+    const user = userEvent.setup();
+    const { source } = fakeNodeSource();
+    render(
+      <RunPageV2
+        run={makeRun({ status: 'SURFACE_MAPPING', engine: 'v2' } as never)}
+        host="prod.example.org"
+        header={<h1>header</h1>}
+        source={source}
+      />,
+    );
+
+    const graphRoot = screen.getByTestId('exec-graph');
+    const fsBtn = screen.getByRole('button', { name: 'Full screen' });
+    expect(graphRoot).not.toHaveClass('cf-fullscreen');
+    expect(fsBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(fsBtn);
+    expect(graphRoot).toHaveClass('cf-fullscreen');
+    expect(document.body.style.overflow).toBe('hidden');
+    const exitBtn = screen.getByRole('button', { name: 'Exit full screen' });
+    expect(exitBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(exitBtn);
+    expect(graphRoot).not.toHaveClass('cf-fullscreen');
+    expect(document.body.style.overflow).toBe('');
   });
 });

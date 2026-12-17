@@ -267,8 +267,8 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     assert.match(md, /\| \*\*API4:2023\*\* \| .+ \| ⚠️ ERROR \|/);
     assert.match(md, /\| \*\*API5:2023\*\* \| .+ \| ⚪ NOT TESTED \|/);
 
-    // Section 3: Verified Findings & PoCs
-    assert.match(md, /## 3\. Verified Vulnerabilities & Exploits \(Proof-of-Concept\)/);
+    // Section 3: Detected Findings & PoCs
+    assert.match(md, /## 3\. Detected Findings & Exploits \(Proof-of-Concept\)/);
     assert.match(md, /### 1\. \[HIGH\] Broken Object-Level Authorization \(BOLA\)/);
     assert.match(md, /\* \*\*Endpoint:\*\* `GET \/api\/v1\/users\/user_victim_123`/);
     assert.match(md, /\* \*\*CVSS (?:3\.1 )?Score:\*\* 8\.5/);
@@ -304,7 +304,7 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     const md = payload.text;
 
     assert.match(md, /Grade A \(Clean \/ Properly Restricted\)/);
-    assert.match(md, /No exploitable vulnerabilities were confirmed in the tested scope\./);
+    assert.match(md, /No findings were detected in the tested scope\./);
     assert.match(md, /does not prove the target is free of issues/);
     assert.doesNotMatch(md, /### 1\. \[/);
   });
@@ -357,20 +357,24 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     assert.equal(run.tool.driver.name, 'PenToolkit Autonomous PenTest Engine');
     assert.equal(run.tool.driver.version, '2.0.0');
 
-    // Rule definitions
+    // Rule definitions (dynamically derived per finding / testId)
+    const expectedRuleId = 'PTK-BROKEN-OBJECT-LEVEL-AUTHORIZATION-BOLA';
     const ruleIds = run.tool.driver.rules.map((r) => r.id);
-    assert.ok(ruleIds.includes('PTK-AUTH-001'));
-    assert.ok(ruleIds.includes('PTK-AUTH-002'));
+    assert.deepEqual(ruleIds, [expectedRuleId]);
+    assert.equal(run.tool.driver.rules[0].defaultConfiguration.level, 'error');
+    assert.equal(run.tool.driver.rules[0].properties['security-severity'], '8.5');
 
     // Results mapping: exactly 1 finding
     assert.equal(run.results.length, 1);
     const res = run.results[0];
-    assert.equal(res.ruleId, 'PTK-AUTH-001');
+    assert.equal(res.ruleId, expectedRuleId);
     assert.equal(res.level, 'error'); // High severity maps to error
-    assert.equal(res.message.text, 'Broken Object-Level Authorization (BOLA) on GET /api/v1/users/user_victim_123');
+    assert.equal(res.message.text, 'Broken Object-Level Authorization (BOLA). Evidence: GET /api/v1/users/user_victim_123.');
     assert.equal(res.locations[0].physicalLocation.artifactLocation.uri, 'https://target.internal/api/v1/users/user_victim_123');
     assert.equal(res.properties.cvss, 8.5);
+    assert.equal(res.properties['security-severity'], '8.5');
     assert.equal(res.properties.owasp, 'API1:2023');
+    assert.equal(res.properties.owasp_api_2023, 'API1:2023');
 
     // Guardrail: non-finding compliance categories (SECURE, INCONCLUSIVE, ERROR) are NEVER added to results
     const nonFindingResults = run.results.filter((r) => r.properties.owasp === 'API2:2023' || r.properties.owasp === 'API3:2023');
@@ -391,5 +395,146 @@ test('Frontend Report Exporter Suite: Executive Markdown, Raw JSON, and SARIF v2
     const sarif = JSON.parse(payload.text);
 
     assert.equal(sarif.runs[0].results.length, 0);
+  });
+
+  await t.test('6. exportAssessmentJson & exportExecutiveMarkdown: incomplete v2 run includes ep_test_results, outcome, and honest remediation', async () => {
+    lastCapturedDownload = null;
+    const incompleteRun = {
+      ...mockRun,
+      id: 'arun_v2_incomplete_1',
+      status: 'COMPLETED',
+      current_phase: 'Completed (incomplete)',
+      findings_count: 0,
+      ep_test_results: {
+        version: 'v1',
+        results: [
+          { step_id: 's1', test_id: 'bola_cross_user', status: 'inconclusive_auth_rejected', reason: 'role rejected 401' },
+        ],
+      },
+      final_report: {
+        coverage: {
+          outcome: 'incomplete',
+          reason: 'authentication_rejected',
+          message: 'Tests inconclusive: authentication rejected',
+          counts: { inconclusive_auth_rejected: 1, conclusive: 0, skipped: 0, blocked: 0 },
+          clean: false,
+        },
+      },
+    };
+    const incompleteAudit = {
+      ...mockAuditReport,
+      overall_risk_grade: 'A',
+      max_severity: 'none',
+      findings_count: 0,
+      findings: [],
+      test_executions: [],
+      coverage: {
+        ...mockAuditReport.coverage,
+        tests_planned: 1,
+        tests_executed: 1,
+        outcome: 'incomplete',
+        reason: 'authentication_rejected',
+        message: 'Tests inconclusive: authentication rejected',
+        inconclusive_count: 1,
+        clean: false,
+      },
+      remediation_summary: [
+        'Maintain existing access control filters and schedule regular automated assessments to guard against authorization regressions.',
+      ],
+    };
+
+    exportAssessmentJson(incompleteRun, [], 'labs.example.com', incompleteAudit, [], []);
+    const jsonPayload = await getCapturedPayload();
+    const exported = JSON.parse(jsonPayload.text);
+
+    assert.equal(exported.ep_test_results.results.length, 1);
+    assert.equal(exported.coverage.outcome, 'incomplete');
+    assert.equal(exported.coverage.reason, 'authentication_rejected');
+    assert.equal(exported.coverage.inconclusive_count, 1);
+    assert.equal(exported.audit_summary.overall_risk_grade, null);
+    assert.ok(exported.audit_summary.remediation_summary.every((s) => !s.includes('Maintain existing access control filters')));
+    assert.ok(exported.audit_summary.remediation_summary.some((s) => s.toLowerCase().includes('incomplete')));
+
+    lastCapturedDownload = null;
+    exportExecutiveMarkdown(incompleteRun, [], 'labs.example.com', incompleteAudit, [], []);
+    const mdPayload = await getCapturedPayload();
+    assert.doesNotMatch(mdPayload.text, /Grade A \(Clean/);
+    assert.match(mdPayload.text, /incomplete/i);
+  });
+
+  await t.test('7. exportAssessmentJson & exportExecutiveMarkdown: v2 ep_findings fallback prevents grade A and includes findings', async () => {
+    lastCapturedDownload = null;
+    const v2RunWithFindings = {
+      ...mockRun,
+      id: 'arun_v2_fnd_1',
+      status: 'COMPLETED',
+      current_phase: 'Completed',
+      findings_count: 1,
+      ep_findings: {
+        version: 'v1',
+        findings: [
+          {
+            finding_id: 'F-S10-T-PRIVESC-VERTICAL',
+            step_id: 'S10',
+            test_id: 'T-PRIVESC-VERTICAL',
+            severity: 'high',
+            title: 'Admin endpoint accessible to a low-privilege role',
+            owasp: 'A01:2021-Broken Access Control',
+            description: 'Admin endpoint accessible to partner',
+            evidence: { method: 'GET', path: '/api/admin/users', status_code: 200, role: 'partner' },
+            verified: true,
+          },
+        ],
+      },
+    };
+    const staleAudit = {
+      ...mockAuditReport,
+      overall_risk_grade: 'A',
+      findings_count: 0,
+      findings: [],
+      remediation_summary: [
+        'Maintain existing access control filters and schedule regular automated assessments to guard against authorization regressions.',
+      ],
+    };
+
+    exportAssessmentJson(v2RunWithFindings, [], 'labs.example.com', staleAudit, [], []);
+    const jsonPayload = await getCapturedPayload();
+    const exported = JSON.parse(jsonPayload.text);
+
+    assert.equal(exported.findings.length, 1);
+    assert.equal(exported.findings[0].title, 'Admin endpoint accessible to a low-privilege role');
+    assert.equal(exported.audit_summary.overall_risk_grade, 'D');
+    assert.ok(exported.audit_summary.remediation_summary.every((s) => !s.includes('Maintain existing access control filters')));
+  });
+
+  await t.test('8. Classic/v1 clean report export remains unchanged', async () => {
+    lastCapturedDownload = null;
+    const classicRun = {
+      ...mockRun,
+      ep_findings: null,
+      ep_test_results: null,
+      final_report: {
+        ...mockRun.final_report,
+        coverage: undefined,
+      },
+    };
+    const classicAudit = {
+      ...mockAuditReport,
+      overall_risk_grade: 'A',
+      findings_count: 0,
+      findings: [],
+      remediation_summary: [
+        'Maintain existing access control filters and schedule regular automated assessments to guard against authorization regressions.',
+      ],
+    };
+
+    exportAssessmentJson(classicRun, [], 'classic.internal', classicAudit, [], []);
+    const payload = await getCapturedPayload();
+    const exported = JSON.parse(payload.text);
+
+    assert.equal(exported.audit_summary.overall_risk_grade, 'A');
+    assert.equal(exported.findings.length, 0);
+    assert.equal(exported.coverage.coverage_percent, 75.0);
+    assert.deepEqual(exported.audit_summary.remediation_summary, classicAudit.remediation_summary);
   });
 });

@@ -147,6 +147,36 @@ describe('RunPageV2 BusinessContext wiring', () => {
     expect(screen.getByText('B2B portal for order tracking.')).toBeInTheDocument();
   });
 
+  it('renders roles, functionality, security-relevant context and unknown areas from business_context', () => {
+    const run = makeRun({
+      status: 'RUNNING',
+      engine: 'v2',
+      business_context: {
+        schema_version: '1.0',
+        observed_facts: { target_host: 'app.example.test', environment: 'staging', approved_hosts: [], endpoint_count: 8, endpoint_categories: {}, configured_auth_roles: [], login_outcome: null },
+        application_purpose_analysis: { application_purpose: 'Payments portal.', application_category: 'fintech', target_audience: 'Merchants', confidence: 'high', supporting_sources: [], unknown_areas: ['Webhook retry policy unknown'] },
+        business_logic_analysis: {
+          identified_workflows: [],
+          inferred_user_roles: ['merchant', 'support_agent'],
+          important_functionality: ['KYC export'],
+          sensitive_business_operations: [],
+          security_relevant_context: ['Ticket access may not be tenant-scoped'],
+          confidence: 'low',
+          supporting_sources: [],
+          unknown_areas: ['Admin flows not crawled'],
+        },
+        generated_at: '2026-12-09T10:02:15Z',
+      },
+    } as never);
+    render(<RunPageV2 run={run} host="app.example.test" header={<h1>header</h1>} crawlSource={null} />);
+    expect(screen.getByText('support_agent')).toBeInTheDocument();
+    expect(screen.getByText('KYC export')).toBeInTheDocument();
+    expect(screen.getByText('Ticket access may not be tenant-scoped')).toBeInTheDocument();
+    expect(screen.getByText('Webhook retry policy unknown')).toBeInTheDocument();
+    expect(screen.getByText('Admin flows not crawled')).toBeInTheDocument();
+    expect(screen.getByText('low confidence')).toBeInTheDocument();
+  });
+
   it('shows Phase 3 warning when business_context is null after analysis nodes finish', () => {
     let state = EMPTY_NODES;
     state = applyNodeEvent(state, { node_id: 'analyze_app_purpose', branch: 'biz', state: 'done', sub_status: null, progress: 100, started_at: null, ended_at: null, seq: 1 });
