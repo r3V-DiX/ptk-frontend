@@ -14,7 +14,8 @@
     "lint": "eslint",
     "type-check": "tsc --noEmit",
     "test": "node --import ./src/tests/helpers/ts-resolve.mjs --test src/tests/*.test.mjs",
-    "test:ui": "vitest run"
+    "test:ui": "vitest run",
+    "sync:ai-pentest-fixtures": "node src/features/ai-pentest/__fixtures__/contract/sync-contract-fixtures.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

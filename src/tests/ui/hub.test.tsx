@@ -131,7 +131,7 @@ describe('run rows', () => {
   it('shows the findings count with a severity bar loaded from the findings endpoint', async () => {
     rows();
     expect(screen.getByText('3 findings')).toBeInTheDocument();
-    const bar = await screen.findByRole('img', { name: 'critical 0, high 2, medium 0, low 1' });
+    const bar = await screen.findByRole('img', { name: 'critical 0, high 2, medium 0, low 1, info 0' });
     expect(bar.children).toHaveLength(2);
     expect(service.getFindings).toHaveBeenCalledTimes(2);
     expect(service.getFindings).not.toHaveBeenCalledWith(CLEAN.id);

@@ -186,12 +186,12 @@ describe('endpoint_selection pending input & picker', () => {
       />,
     );
 
-    expect(screen.getByText('Showing 15 of 16 endpoints.')).toBeInTheDocument();
+    expect(screen.getByText('/api/item-1')).toBeInTheDocument();
     await userEvent.type(screen.getByPlaceholderText(/Filter by path/), 'checkout');
     expect(screen.getByText('/api/checkout')).toBeInTheDocument();
     expect(screen.queryByText('/api/item-1')).toBeNull();
 
-    await userEvent.click(screen.getByRole('radio', { name: /\/api\/checkout/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /\/api\/checkout/ }));
     const confirmBtn = screen.getByRole('button', { name: 'Confirm endpoint' });
     await userEvent.click(confirmBtn);
     // Second click while in-flight must be ignored (double-submit safe)
@@ -221,7 +221,7 @@ describe('endpoint_selection pending input & picker', () => {
         onSent={onSent}
       />,
     );
-    await userEvent.click(screen.getByRole('radio', { name: /\/api\/checkout/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /\/api\/checkout/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirm endpoint' }));
     await waitFor(() => expect(send).toHaveBeenCalledTimes(3));
   });

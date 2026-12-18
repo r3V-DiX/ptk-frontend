@@ -20,7 +20,7 @@ describe('EpFindingsPanel', () => {
     };
     render(<EpFindingsPanel epFindings={empty} />);
     expect(screen.getByText(/No findings were detected for this endpoint/i)).toBeInTheDocument();
-    expect(screen.getByText('0 detected')).toBeInTheDocument();
+    expect(screen.getByText('0 verified')).toBeInTheDocument();
   });
 
   it('renders one or many verified findings, omits unverified ones, and links step_id evidence', async () => {
@@ -71,7 +71,7 @@ describe('EpFindingsPanel', () => {
     };
 
     render(<EpFindingsPanel epFindings={data} onSelectStep={onSelectStep} />);
-    expect(screen.getByText('2 detected')).toBeInTheDocument();
+    expect(screen.getByText('2 verified')).toBeInTheDocument();
     expect(screen.getByText('HIGH')).toBeInTheDocument();
     expect(screen.getByText('MEDIUM')).toBeInTheDocument();
     expect(screen.getByText('SQL injection (error-based probe)')).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('FinalReportView', () => {
     render(<FinalReportView report={report} />);
     expect(screen.getByText(/Assessment concluded/i)).toBeInTheDocument();
     expect(screen.getByText('$0.12500000')).toBeInTheDocument();
-    expect(screen.getByText('1 detected')).toBeInTheDocument();
+    expect(screen.getByText('1 detected · 0 verified')).toBeInTheDocument();
     expect(screen.getByText('/admin/*')).toBeInTheDocument();
     expect(screen.getByText('2 components, 1 data flows mapped.')).toBeInTheDocument();
     expect(screen.getByText('/admin/users')).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('FinalReportView coverage line', () => {
     expect(screen.getByText('Tests blocked: target IP not in whitelist')).toBeInTheDocument();
     expect(screen.getByText('Assessment incomplete')).toBeInTheDocument();
     expect(screen.queryByText(/Assessment concluded/i)).not.toBeInTheDocument();
-    expect(screen.getByText('0 detected (not a clean result)')).toBeInTheDocument();
+    expect(screen.getByText('0 detected · 0 verified (not a clean result)')).toBeInTheDocument();
   });
 
   it('shows the authentication-rejected line for a completed run with inconclusive tests', () => {
@@ -177,9 +177,9 @@ describe('FinalReportView coverage line', () => {
       <FinalReportView report={{ ...base, coverage: { outcome: 'completed', reason: null, message: null, counts: {}, clean: true } }} />,
     );
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.getByText('0 detected')).toBeInTheDocument();
+    expect(screen.getByText('0 detected · 0 verified')).toBeInTheDocument();
     rerender(<FinalReportView report={base} />);
-    expect(screen.getByText('0 detected')).toBeInTheDocument();
+    expect(screen.getByText('0 detected · 0 verified')).toBeInTheDocument();
   });
 });
 

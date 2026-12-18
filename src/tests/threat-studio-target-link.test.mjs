@@ -5,7 +5,7 @@ import path from 'node:path';
 
 describe('Threat Studio: Target Linking UI & Layout Stability', () => {
   it('guarantees no inline select elements exist in StudioHeader that cause horizontal button shifts', () => {
-    const headerPath = path.resolve('ptk-frontend/src/features/threat-studio/components/StudioHeader.tsx');
+    const headerPath = path.resolve(import.meta.dirname, '../features/threat-studio/components/StudioHeader.tsx');
     const headerContent = fs.readFileSync(headerPath, 'utf8');
 
     assert.equal(

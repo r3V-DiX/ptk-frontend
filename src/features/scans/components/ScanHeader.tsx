@@ -106,7 +106,7 @@ export default function ScanHeader({
                                 {duration}
                             </span>
                         )}
-                        {tools.length > 0 && (
+                        {tools.length > 0 && preset !== 'ai_pentest' && (
                             <span className="inline-flex items-center gap-1.5">
                                 <Check size={13} />
                                 {finishedChecks} of {pluralise(totalChecks, 'check')} finished
@@ -133,7 +133,7 @@ export default function ScanHeader({
                         <span className="sr-only sm:hidden">Back to scans</span>
                     </Link>
 
-                    {isCompleted && <ScanReportButton scanId={scanId} compact />}
+                    {isCompleted && <ScanReportButton scanId={scanId} compact isAiPentest={preset === 'ai_pentest'} />}
 
                     {canRescan && (
                         <button

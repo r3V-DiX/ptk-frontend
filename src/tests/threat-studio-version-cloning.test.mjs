@@ -10,7 +10,9 @@ function canPublish(orgRole, isAdmin, isOwner) {
 }
 
 describe('Threat Studio: Version Publishing & Relational Deep-Cloning', () => {
-  const rootDir = process.cwd();
+  const rootDir = fs.existsSync(path.join(process.cwd(), 'ptk-backend'))
+    ? process.cwd()
+    : path.resolve(import.meta.dirname, '../../..');
 
   it('verifies clone_threat_model_version is wired into studio.py /publish endpoint', () => {
     const studioPath = path.join(rootDir, 'ptk-backend/app/api/v2/threat_models/studio.py');

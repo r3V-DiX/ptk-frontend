@@ -66,8 +66,8 @@ describe('summary cards and graphs', () => {
   });
 
   it('the severity ring describes every severity for screen readers', () => {
-    render(<SeverityRing counts={{ critical: 0, high: 1, medium: 4, low: 3 }} />);
-    expect(screen.getByRole('img', { name: 'Findings by severity: 0 critical, 1 high, 4 medium, 3 low' })).toBeInTheDocument();
+    render(<SeverityRing counts={{ critical: 0, high: 1, medium: 4, low: 3, info: 0 }} />);
+    expect(screen.getByRole('img', { name: 'Findings by severity: 0 critical, 1 high, 4 medium, 3 low, 0 info' })).toBeInTheDocument();
   });
 
   it('a stepper stage can be flagged without changing the stage logic', () => {

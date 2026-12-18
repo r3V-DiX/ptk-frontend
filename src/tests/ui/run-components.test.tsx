@@ -134,6 +134,102 @@ describe('findings', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: /show more/i }));
     expect(screen.getAllByRole('button', { name: /^Open high finding/ })).toHaveLength(100);
   });
+
+  it('copies all findings with details, severity, verification status, and evidence in one click', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const detailed = [
+      makeFinding({
+        id: 'f1',
+        title: 'Credential exposure',
+        severity: 'medium',
+        cvss: 6.5,
+        cvss_vector: 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N',
+        verification_status: 'CONFIRMED',
+        verified: true,
+        endpoint: '/api/admin/users',
+        method: 'GET',
+        description: 'Plaintext secret returned.',
+        remediation: 'Remove credentials from response.',
+        observation: { method: 'GET', path: '/api/admin/users', status_code: 200, summary: 'Secret key exposed', matched_fields: ['api_key'] },
+        control: { performed: true, matched: false, status_code: 401, summary: 'Anonymous rejected' },
+        retest: { performed: true, same_result: true },
+        curl_poc: 'curl -s https://example.com/api/admin/users',
+      }),
+      makeFinding({
+        id: 'f2',
+        title: 'Admin endpoint accessible to a low-privilege role',
+        severity: 'medium',
+        verification_status: 'DETECTED',
+        verified: false,
+        endpoint: '/api/admin/users',
+        method: 'GET',
+      }),
+    ];
+    render(<FindingsTab findings={detailed} isLive={false} isLoading={false} error={null} onOpen={vi.fn()} />);
+    const btn = screen.getByRole('button', { name: /copy findings/i });
+    expect(btn).toBeEnabled();
+    await user.click(btn);
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copiedText = writeText.mock.calls[0][0] as string;
+    expect(copiedText).toContain('Findings (2)');
+    expect(copiedText).toContain('Credential exposure');
+    expect(copiedText).toContain('Severity: MEDIUM');
+    expect(copiedText).toContain('Verification: Confirmed');
+    expect(copiedText).toContain('Verification: Detected');
+    expect(copiedText).toContain('Plaintext secret returned.');
+    expect(copiedText).toContain('Remove credentials from response.');
+    expect(copiedText).toContain('Secret key exposed');
+    expect(copiedText).toContain('Anonymous rejected');
+    expect(copiedText).toContain('curl -s https://example.com/api/admin/users');
+    expect(screen.getByRole('button', { name: /copied/i })).toBeInTheDocument();
+  });
+
+  it('disables Copy Findings when there are no findings', () => {
+    render(<FindingsTab findings={[]} isLive={false} isLoading={false} error={null} onOpen={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /copy findings/i })).toBeDisabled();
+  });
+
+  it('preserves CVSS 0.0 as Informational severity in filter, rows, and Copy Findings', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { mapApiFinding } = await import('@/features/ai-pentest/utils/finding-mapper');
+    const infoFinding = mapApiFinding({
+      id: 'f-info-1',
+      scan_id: 'scan-1',
+      title: 'Version disclosure',
+      severity: 'info',
+      status: 'open',
+      tool: 'pentest_v2',
+      description: 'Server banner exposed.',
+      evidence: null,
+      meta_info: null,
+      created_at: null,
+      cwe_id: 'CWE-200',
+      owasp_category: 'API8:2023',
+      cvss: 0.0,
+      cvss_vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N',
+      endpoint: '/api/admin/users',
+      method: 'GET',
+      curl_poc: null,
+      verification_status: 'CONFIRMED',
+      verified: true,
+    });
+    expect(infoFinding.severity).toBe('info');
+    expect(infoFinding.cvss).toBe(0);
+
+    render(<FindingsTab findings={[infoFinding]} isLive={false} isLoading={false} error={null} onOpen={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /^Info 1$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Medium 0$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open info finding: Version disclosure/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /copy findings/i }));
+    const copiedText = writeText.mock.calls[0][0] as string;
+    expect(copiedText).toContain('Severity: INFO');
+    expect(copiedText).toContain('CVSS: 0 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N');
+  });
 });
 
 describe('attack surface and activity', () => {
@@ -193,7 +289,7 @@ describe('tabs, menu and progress semantics', () => {
     const user = userEvent.setup();
     const { rerender } = render(<ExportMenu onExport={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: /export/i }));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Markdown', 'JSON', 'SARIF 2.1.0', 'PDF (print)']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['PDF Document', 'HTML Report', 'Markdown', 'JSON', 'SARIF 2.1.0']);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export/i })).toHaveFocus();

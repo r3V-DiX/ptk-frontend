@@ -15,11 +15,12 @@ import { GenerateReportModal } from '@/features/reports/components/GenerateRepor
 import { ShareReportModal } from '@/features/reports/components/ShareReportModal';
 
 interface ScanReportButtonProps {
-    scanId:   string;
-    compact?: boolean;
+    scanId:      string;
+    compact?:    boolean;
+    isAiPentest?: boolean;
 }
 
-export function ScanReportButton({ scanId, compact = false }: ScanReportButtonProps) {
+export function ScanReportButton({ scanId, compact = false, isAiPentest = false }: ScanReportButtonProps) {
     const [selectedFormat, setSelectedFormat] = useState<ReportFormat>('html');
     const [downloading, setDownloading]       = useState(false);
     const [actionError, setActionError]       = useState<string | null>(null);
@@ -117,20 +118,24 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
             isEntitled: entitleGenerate.isEntitled && entitlePdf.isEntitled,
             lockReason: 'Requires Pro/Enterprise PDF export',
         },
-        {
-            key: 'docx',
-            label: 'Word Document (DOCX)',
-            icon: <FileText size={12} />,
-            isEntitled: entitleGenerate.isEntitled && entitlePdf.isEntitled,
-            lockReason: 'Requires Pro/Enterprise DOCX export',
-        },
-        {
-            key: 'csv',
-            label: 'CSV Data Export',
-            icon: <Table size={12} />,
-            isEntitled: entitleGenerate.isEntitled && entitleCsv.isEntitled,
-            lockReason: 'Requires CSV export entitlement',
-        },
+        ...(isAiPentest
+            ? []
+            : [
+                  {
+                      key: 'docx' as ReportFormat,
+                      label: 'Word Document (DOCX)',
+                      icon: <FileText size={12} />,
+                      isEntitled: entitleGenerate.isEntitled && entitlePdf.isEntitled,
+                      lockReason: 'Requires Pro/Enterprise DOCX export',
+                  },
+                  {
+                      key: 'csv' as ReportFormat,
+                      label: 'CSV Data Export',
+                      icon: <Table size={12} />,
+                      isEntitled: entitleGenerate.isEntitled && entitleCsv.isEntitled,
+                      lockReason: 'Requires CSV export entitlement',
+                  },
+              ]),
         {
             key: 'json',
             label: 'JSON Payload',
@@ -247,7 +252,8 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                             minWidth: 210, overflow: 'hidden',
                         }}
                     >
-                        {/* Interactive Report View */}
+                        {/* Interactive Report View (classic scans only) */}
+                        {!isAiPentest && (
                         <Link
                             href={`/dashboard/reports/${scanId}`}
                             onClick={() => setDropdownOpen(false)}
@@ -278,6 +284,7 @@ export function ScanReportButton({ scanId, compact = false }: ScanReportButtonPr
                             </div>
                             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>↗</span>
                         </Link>
+                        )}
 
                         {/* Quota Banner if present */}
                         {quota && quota.limit !== null && (
