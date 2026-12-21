@@ -56,7 +56,7 @@ beforeEach(() => {
   service.getActivityLogs.mockResolvedValue([]);
   service.getFindings.mockResolvedValue([]);
   service.getTestExecutions.mockResolvedValue([]);
-  service.getCoverage.mockResolvedValue(null);
+  service.getCoverage.mockResolvedValue({ tests_executed: 0 });
   service.getExplorationGraph.mockResolvedValue({ agent_run_id: 'arun_live', nodes: [], edges: [], metrics: {} });
   service.getCoverageLedger.mockResolvedValue({ agent_run_id: 'arun_live', completeness: {}, gaps: [], entries: [], summary_markdown: '' });
 });
