@@ -96,10 +96,16 @@ describe('findings', () => {
     makeFinding({ id: 'f2', title: 'Missing HSTS', severity: 'medium', endpoint: '/', method: 'GET' }),
   ];
 
-  it('opens the existing finding modal handler when a row is activated', async () => {
+  it('toggles preview on row click and opens the finding modal via View full details', async () => {
+    const user = userEvent.setup();
     const onOpen = vi.fn();
     render(<FindingsTab findings={findings} isLive={false} isLoading={false} error={null} onOpen={onOpen} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: /BOLA on projects/ }));
+    const rowBtn = screen.getByRole('button', { name: /BOLA on projects/ });
+    expect(rowBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(rowBtn);
+    expect(rowBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /View full details/i }));
     expect(onOpen).toHaveBeenCalledWith(findings[0]);
   });
 
@@ -130,9 +136,9 @@ describe('findings', () => {
   it('pages long lists instead of rendering everything', async () => {
     const many = Array.from({ length: 120 }, (_, i) => makeFinding({ id: `f${i}`, title: `Finding ${i}` }));
     render(<FindingsTab findings={many} isLive={false} isLoading={false} error={null} onOpen={vi.fn()} />);
-    expect(screen.getAllByRole('button', { name: /^Open high finding/ })).toHaveLength(50);
+    expect(screen.getAllByRole('button', { name: /Finding \d+/ })).toHaveLength(50);
     await userEvent.setup().click(screen.getByRole('button', { name: /show more/i }));
-    expect(screen.getAllByRole('button', { name: /^Open high finding/ })).toHaveLength(100);
+    expect(screen.getAllByRole('button', { name: /Finding \d+/ })).toHaveLength(100);
   });
 
   it('copies all findings with details, severity, verification status, and evidence in one click', async () => {
@@ -223,7 +229,7 @@ describe('findings', () => {
     render(<FindingsTab findings={[infoFinding]} isLive={false} isLoading={false} error={null} onOpen={vi.fn()} />);
     expect(screen.getByRole('button', { name: /^Info 1$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Medium 0$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open info finding: Version disclosure/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Version disclosure.*Info severity/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /copy findings/i }));
     const copiedText = writeText.mock.calls[0][0] as string;
