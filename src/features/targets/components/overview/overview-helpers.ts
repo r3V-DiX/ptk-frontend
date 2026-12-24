@@ -312,12 +312,11 @@ export function scaleValue(value: number, domain: ChartDomain, size: number): nu
 
 // ─── Security setup ──────────────────────────────────────────────────────────
 
-export type SetupStepId = 'added' | 'scan' | 'ownership' | 'login' | 'fix';
+export type SetupStepId = 'added' | 'scan' | 'login' | 'fix';
 
 export interface SetupInput {
     /** `undefined` while the scans are loading or failed to load: the step is hidden rather than guessed. */
     hasCompletedScan: boolean | undefined;
-    isVerified: boolean;
     /** `undefined` while unknown or when the request failed: the step is hidden rather than guessed. */
     credentialsTotal: number | undefined;
     /** Open critical + high findings; `undefined` when the summary has no stats. */
@@ -342,7 +341,6 @@ export function showFirstScanPrompt(input: { isGroup: boolean; scansReady: boole
 export function deriveSetupSteps(input: SetupInput): SetupStep[] {
     const steps: SetupStep[] = [{ id: 'added', done: true }];
     if (input.hasCompletedScan !== undefined) steps.push({ id: 'scan', done: input.hasCompletedScan });
-    steps.push({ id: 'ownership', done: input.isVerified });
     if (input.credentialsTotal !== undefined) steps.push({ id: 'login', done: input.credentialsTotal > 0 });
     if (input.criticalHighOpen !== undefined) steps.push({ id: 'fix', done: input.criticalHighOpen === 0 });
     return steps;

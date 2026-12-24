@@ -50,7 +50,6 @@ const nextConfig: NextConfig = {
     optimizePackageImports: [
       'lucide-react',
       '@heroicons/react',
-      '@phosphor-icons/react',
       '@tanstack/react-query',
       'axios',
       'geist',

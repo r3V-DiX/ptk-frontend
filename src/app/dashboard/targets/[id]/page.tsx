@@ -65,9 +65,6 @@ interface TargetDetail {
             open_critical: number; open_high: number;
         }[];
     };
-    is_verified?: boolean;
-    verified_at?: string | null;
-    verification_method?: string | null;
     score_history?: { score: number; recorded_at: string }[];
     children?: {
         id: string; host: string; name: string | null; tags: string[];
@@ -275,7 +272,6 @@ function TargetDetailPageContent() {
 
     const { tab, view, section: intelSection } = resolveTab(requestedTab, isGroup, requestedView);
     const scansView: ScansView   = view === 'schedules' ? 'schedules' : 'scans';
-    const accessView: AccessView = view === 'auth-roles' ? 'auth-roles' : 'ownership';
 
     const aiEnabled = isAiPentestEnabled();
     const TAB_META: Record<VisibleTab, { label: string; badge?: number; badgeText?: string }> = {
@@ -340,7 +336,7 @@ function TargetDetailPageContent() {
                     )}
                     {tab === 'surface'     && <AttackSurfaceTab targetId={targetId} isGroup={isGroup} onStagedCountChange={setAsmStagedCount} />}
                     {tab === 'ai-pentest'  && (
-                        <TargetAiPentestTab target={{ id: targetId, host: target.host, name: target.name, is_verified: target.is_verified }} />
+                        <TargetAiPentestTab target={{ id: targetId, host: target.host, name: target.name }} />
                     )}
                     {tab === 'intelligence' && (
                         <AssetIntelligenceTab
@@ -354,10 +350,6 @@ function TargetDetailPageContent() {
                         <TargetAccessTab
                             targetId={targetId}
                             targetHost={target.host}
-                            view={accessView}
-                            onViewChange={v => navigate('access', v)}
-                            onVerified={() => setTarget(prev => prev ? { ...prev, is_verified: true, verified_at: new Date().toISOString() } : prev)}
-                            onRevoked={() => setTarget(prev => prev ? { ...prev, is_verified: false, verified_at: null } : prev)}
                             onCredentialsCountChange={setCredsCount}
                         />
                     )}

@@ -620,20 +620,8 @@ export function getBillingRecoveryAction(err: unknown): RecoveryAction | null {
 }
 
 /**
- * Detects whether a FORBIDDEN error is specifically about target ownership
- * verification being required, as opposed to a generic permission denial.
- * Used to surface a "Verify Ownership" recovery action on the scan review screen.
- */
-export function isOwnershipVerificationError(err: unknown): boolean {
-  const details = extractApiErrorDetails(err);
-  if (details.code !== ErrorCodes.FORBIDDEN) return false;
-  const detail = details.detail?.toLowerCase() ?? '';
-  return detail.includes('is not verified for organization ownership') || detail.includes('are not verified for organization ownership');
-}
-
-/**
  * Detects whether a 403/400 error is because the target is not registered
- * in the organisation at all (as opposed to being unverified).
+ * in the organisation at all.
  * Matches: "is not registered in this organization" / "are not registered".
  * Used to surface an "Add Target" recovery action on the scan review screen.
  */

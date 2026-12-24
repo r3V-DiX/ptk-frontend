@@ -7,8 +7,8 @@
 // longer exist stay valid as navigation targets and are redirected:
 //   risk, ai-summary → Intelligence (scroll-to sections)
 //   timeline         → Scans
-//   credentials      → Access › Auth & Roles
-//   verification     → Access › Ownership   (also accepts "ownership")
+//   credentials      → Access
+//   verification     → Access   (also accepts "ownership")
 
 /** Tabs that are rendered in the tab bar. */
 export type VisibleTab =
@@ -32,13 +32,12 @@ export type Tab = VisibleTab | LegacyTab;
 export type IntelligenceSection = 'risk' | 'ai-summary';
 
 export type ScansView = 'scans' | 'schedules';
-export type AccessView = 'ownership' | 'auth-roles';
+export type AccessView = 'auth-roles';
 export type TabView = ScansView | AccessView;
 
 /** Allowed `view` values per tab; the first entry is the default. */
 export const TAB_VIEWS: Partial<Record<VisibleTab, readonly TabView[]>> = {
     scans:  ['scans', 'schedules'],
-    access: ['ownership', 'auth-roles'],
 };
 
 export interface ResolvedTab {
@@ -70,9 +69,9 @@ const LEGACY_TABS: Record<LegacyTab, LegacyTarget> = {
     'risk':         { tab: 'intelligence', section: 'risk' },
     'ai-summary':   { tab: 'intelligence', section: 'ai-summary' },
     'timeline':     { tab: 'scans' },
-    'credentials':  { tab: 'access', view: 'auth-roles' },
-    'verification': { tab: 'access', view: 'ownership' },
-    'ownership':    { tab: 'access', view: 'ownership' },
+    'credentials':  { tab: 'access' },
+    'verification': { tab: 'access' },
+    'ownership':    { tab: 'access' },
 };
 
 function isLegacyTab(key: string): key is LegacyTab {

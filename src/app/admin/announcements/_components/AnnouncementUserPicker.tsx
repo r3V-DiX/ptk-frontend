@@ -56,23 +56,37 @@ export function AnnouncementUserPicker({
   };
 
   return (
-    <div className="space-y-3 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
-      <div className="flex items-center justify-between">
+    <div
+      className="space-y-2.5 p-3.5 rounded-xl border"
+      style={{
+        backgroundColor: 'var(--ann-surface-soft)',
+        borderColor: 'var(--border-subtle)',
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Users size={16} className="text-[var(--accent-primary)]" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+          <Users size={15} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             Select Target Recipients
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
-            {selectedUserIds.length} Selected
+          <span
+            className="px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums border"
+            style={{
+              fontFamily: 'var(--font-mono)',
+              backgroundColor: 'var(--bg-card)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {selectedUserIds.length} selected
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleSelectAllFiltered}
-            className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+            className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] transition-all cursor-pointer"
           >
             Select All Visible
           </button>
@@ -80,7 +94,12 @@ export function AnnouncementUserPicker({
             <button
               type="button"
               onClick={handleClearAll}
-              className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-red-400 transition-all cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              style={{
+                backgroundColor: 'var(--sev-critical-bg)',
+                borderColor: 'var(--sev-critical-border)',
+                color: 'var(--sev-critical-text)',
+              }}
             >
               Clear All
             </button>
@@ -152,10 +171,11 @@ export function AnnouncementUserPicker({
                 <span className="max-w-[160px] truncate">{label}</span>
                 <button
                   type="button"
+                  aria-label={`Remove ${label}`}
                   onClick={() => handleRemoveChip(id)}
-                  className="text-[var(--text-muted)] hover:text-red-400 transition-colors"
+                  className="text-[var(--text-muted)] hover:text-[var(--sev-critical-text)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] rounded transition-colors cursor-pointer"
                 >
-                  <X size={12} />
+                  <X size={12} aria-hidden="true" />
                 </button>
               </span>
             );
@@ -196,12 +216,26 @@ export function AnnouncementUserPicker({
 
                 <div className="flex items-center gap-2 shrink-0 ml-2">
                   {user.is_platform_admin ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                      <Shield size={10} /> Admin
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                      style={{
+                        backgroundColor: 'var(--ann-icon-brand-bg)',
+                        borderColor: 'var(--ann-icon-brand-border)',
+                        color: 'var(--ann-icon-brand-text)',
+                      }}
+                    >
+                      <Shield size={10} aria-hidden="true" /> Admin
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                      <User size={10} /> User
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border"
+                      style={{
+                        backgroundColor: 'var(--ann-status-neutral-bg)',
+                        borderColor: 'var(--ann-status-neutral-border)',
+                        color: 'var(--ann-status-neutral-text)',
+                      }}
+                    >
+                      <User size={10} aria-hidden="true" /> User
                     </span>
                   )}
                 </div>

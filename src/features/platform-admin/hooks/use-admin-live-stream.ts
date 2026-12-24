@@ -669,6 +669,9 @@ export function useAdminLiveAnnouncements() {
                 has_more: false,
               };
             }
+            if (!Array.isArray(oldData.items)) {
+              return oldData;
+            }
             if (oldData.items.some((item) => item.id === annId)) {
               return oldData;
             }

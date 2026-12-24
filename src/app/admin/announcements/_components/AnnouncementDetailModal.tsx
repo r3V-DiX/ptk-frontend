@@ -9,7 +9,6 @@ import {
   Users,
   Calendar,
   User,
-  CheckCircle2,
   AlertTriangle,
   ExternalLink,
   Copy,
@@ -24,6 +23,10 @@ import {
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { PlatformAnnouncement } from '@/features/platform-admin/types';
+import {
+  getAnnouncementSeverityStyle,
+  getBroadcastStatusStyle,
+} from '../_lib/announcement-metrics';
 
 interface AnnouncementDetailModalProps {
   announcement: PlatformAnnouncement | null;
@@ -92,38 +95,58 @@ export function AnnouncementDetailModal({
       : `https://${trimmed}`;
   })();
 
-  const severityConfigs: Record<
-    string,
-    { label: string; badgeBg: string; badgeColor: string; icon: any }
-  > = {
+  const sevStyle = getAnnouncementSeverityStyle(sev);
+  const statusStyle = getBroadcastStatusStyle(announcement.status || 'SENT');
+  const sevIconMap = {
+    security: ShieldAlert,
+    maintenance: AlertTriangle,
+    update: Sparkles,
+    info: Info,
+  } as const;
+  const SevIcon = sevIconMap[sev as keyof typeof sevIconMap] || Info;
+
+  const sevBadgeVars = {
     security: {
-      label: 'SECURITY ADVISORY',
-      badgeBg: 'bg-red-500/10 text-red-500 border-red-500/20',
-      badgeColor: '#dc2626',
-      icon: ShieldAlert,
+      bg: 'var(--sev-critical-bg)',
+      border: 'var(--sev-critical-border)',
+      text: 'var(--sev-critical-text)',
     },
     maintenance: {
-      label: 'MAINTENANCE NOTICE',
-      badgeBg: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
-      badgeColor: '#d97706',
-      icon: AlertTriangle,
+      bg: 'var(--sev-medium-bg)',
+      border: 'var(--sev-medium-border)',
+      text: 'var(--sev-medium-text)',
     },
     update: {
-      label: 'PLATFORM UPDATE',
-      badgeBg: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
-      badgeColor: '#7c3aed',
-      icon: Sparkles,
+      bg: 'var(--ann-icon-inapp-bg)',
+      border: 'var(--ann-icon-inapp-border)',
+      text: 'var(--ann-icon-inapp-text)',
     },
     info: {
-      label: 'PLATFORM BROADCAST',
-      badgeBg: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
-      badgeColor: '#0284c7',
-      icon: Info,
+      bg: 'var(--ann-icon-users-bg)',
+      border: 'var(--ann-icon-users-border)',
+      text: 'var(--ann-icon-users-text)',
     },
-  };
+  } as const;
+  const sevBadge = sevBadgeVars[sev as keyof typeof sevBadgeVars] || sevBadgeVars.info;
 
-  const config = severityConfigs[sev] || severityConfigs.info;
-  const SevIcon = config.icon;
+  const targetScopeLabel =
+    announcement.target_type === 'ALL_USERS'
+      ? 'All Active Users'
+      : announcement.target_type === 'EXTERNAL_EMAILS'
+      ? 'External Emails'
+      : 'Selected Specific Users';
+
+  const modalTabs = ['content', 'email', 'telemetry'] as const;
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const idx = modalTabs.indexOf(activeTab);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTab(modalTabs[(idx + 1) % modalTabs.length]);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTab(modalTabs[(idx - 1 + modalTabs.length) % modalTabs.length]);
+    }
+  };
 
   const deliveryRate =
     announcement.recipients_count > 0
@@ -156,32 +179,55 @@ export function AnnouncementDetailModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1200] overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
+      className="fixed inset-0 z-[1200] overflow-y-auto backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
+      style={{ backgroundColor: 'var(--bg-overlay)' }}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-scaleIn"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="announcement-detail-title"
+        className="relative w-full max-w-3xl bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl flex flex-col max-h-[90vh] overflow-hidden animate-scaleIn"
+        style={{ boxShadow: 'var(--shadow-modal)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-3 shrink-0">
+        <div
+          className="px-5 pt-5 pb-0 border-b border-[var(--border-subtle)] space-y-3 shrink-0"
+          style={{ backgroundColor: 'var(--bg-card)' }}
+        >
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${config.badgeBg}`}>
-                <SevIcon size={11} /> {config.label}
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                style={{
+                  backgroundColor: sevBadge.bg,
+                  borderColor: sevBadge.border,
+                  color: sevBadge.text,
+                }}
+              >
+                <SevIcon size={11} aria-hidden="true" /> {sevStyle.label}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                <CheckCircle2 size={11} /> {announcement.status || 'SENT'}
+              <span
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                style={{
+                  backgroundColor: statusStyle.bgVar,
+                  borderColor: statusStyle.borderVar,
+                  color: statusStyle.textVar,
+                  fontFamily: 'var(--font-mono)',
+                }}
+              >
+                <span aria-hidden="true">{statusStyle.symbol}</span> {statusStyle.label}
               </span>
               <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] ml-1">
                 {announcement.send_email && (
-                  <span title="Email channel active" className="text-emerald-500">
-                    <Mail size={13} />
+                  <span title="Email channel active" style={{ color: 'var(--ann-icon-email-text)' }}>
+                    <Mail size={13} aria-hidden="true" />
                   </span>
                 )}
                 {announcement.send_in_app && (
-                  <span title="In-App bell channel active" className="text-blue-500">
-                    <Bell size={13} />
+                  <span title="In-App bell channel active" style={{ color: 'var(--ann-icon-users-text)' }}>
+                    <Bell size={13} aria-hidden="true" />
                   </span>
                 )}
               </div>
@@ -193,96 +239,148 @@ export function AnnouncementDetailModal({
                   type="button"
                   onClick={() => onCloneAnnouncement(announcement)}
                   title="Clone into Composer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-all cursor-pointer shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                  style={{
+                    backgroundColor: 'var(--accent-subtle)',
+                    borderColor: 'var(--accent-border)',
+                    color: 'var(--accent-text)',
+                  }}
                 >
-                  <Copy size={12} />
+                  <Copy size={12} aria-hidden="true" />
                   <span>Clone to Composer</span>
                 </button>
               )}
               {onDeleteAnnouncement && (
                 <button
                   type="button"
+                  aria-label={`Delete ${announcement.title}`}
                   onClick={() => onDeleteAnnouncement(announcement.id, announcement.title)}
                   title="Delete Announcement Record"
-                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg border border-transparent hover:border-[var(--sev-critical-border)] hover:bg-[var(--sev-critical-bg)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                  style={{ color: 'var(--sev-critical-text)' }}
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={15} aria-hidden="true" />
                 </button>
               )}
               <button
                 type="button"
+                aria-label="Close announcement details"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer ml-1"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer ml-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
           </div>
 
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-snug break-words">
+            <h2
+              id="announcement-detail-title"
+              className="text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-snug break-words"
+            >
               {announcement.title}
             </h2>
             <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-[var(--text-muted)] mt-1.5">
-              <span className="flex items-center gap-1 font-mono text-[11px]">
-                <Calendar size={12} /> {formattedDate}
+              <span
+                className="flex items-center gap-1 text-[11px] tabular-nums"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                <Calendar size={12} aria-hidden="true" /> {formattedDate}
               </span>
-              <span className="flex items-center gap-1 font-mono text-[11px]">
-                <User size={12} /> {announcement.created_by_email || 'Central Admin'}
+              <span
+                className="flex items-center gap-1 text-[11px]"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                <User size={12} aria-hidden="true" /> {announcement.created_by_email || 'Central Admin'}
               </span>
               <span className="flex items-center gap-1">
-                <Users size={12} /> {announcement.target_type === 'ALL_USERS' ? 'All Active Users' : 'Selected Users'}
+                <Users size={12} aria-hidden="true" /> {targetScopeLabel}
               </span>
             </div>
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
+          {/* Accessible Underline Navigation Tabs */}
+          <div role="tablist" aria-label="Announcement detail sections" className="flex items-center gap-6 pt-1">
             <button
+              id="detail-tab-content"
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'content'}
+              aria-controls="detail-panel-content"
+              tabIndex={activeTab === 'content' ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
               onClick={() => setActiveTab('content')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] ${
                 activeTab === 'content'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                  ? 'border-[var(--accent-primary)] text-[var(--accent-text)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <FileText size={13} /> Advisory Content
+              <FileText size={13} aria-hidden="true" /> Advisory Content
             </button>
             <button
+              id="detail-tab-email"
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'email'}
+              aria-controls="detail-panel-email"
+              tabIndex={activeTab === 'email' ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
               onClick={() => setActiveTab('email')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] ${
                 activeTab === 'email'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                  ? 'border-[var(--accent-primary)] text-[var(--accent-text)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Monitor size={13} /> Email Layout
+              <Monitor size={13} aria-hidden="true" /> Email Layout
             </button>
             <button
+              id="detail-tab-telemetry"
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'telemetry'}
+              aria-controls="detail-panel-telemetry"
+              tabIndex={activeTab === 'telemetry' ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
               onClick={() => setActiveTab('telemetry')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] ${
                 activeTab === 'telemetry'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]'
+                  ? 'border-[var(--accent-primary)] text-[var(--accent-text)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <BarChart3 size={13} /> Delivery Telemetry
+              <BarChart3 size={13} aria-hidden="true" /> Delivery Telemetry
             </button>
           </div>
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div
+          className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5"
+          style={{ backgroundColor: 'var(--ann-surface-soft)' }}
+        >
           {activeTab === 'content' && (
-            <div className="space-y-4">
+            <div
+              id="detail-panel-content"
+              role="tabpanel"
+              aria-labelledby="detail-tab-content"
+              className="space-y-4"
+            >
               {/* Attached CTA Banner */}
               {announcement.cta_url && (
-                <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/25 flex items-center justify-between gap-4">
+                <div
+                  className="p-4 rounded-xl border flex items-center justify-between gap-4"
+                  style={{
+                    backgroundColor: 'var(--accent-subtle)',
+                    borderColor: 'var(--accent-border)',
+                  }}
+                >
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-wider"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
                       Attached Call to Action
                     </span>
                     <p className="text-xs font-bold text-[var(--text-primary)] mt-0.5">
@@ -293,16 +391,20 @@ export function AnnouncementDetailModal({
                     href={safeCtaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-xs shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all shrink-0 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                    style={{
+                      backgroundColor: 'var(--accent-primary)',
+                      color: 'var(--text-inverse)',
+                    }}
                   >
                     <span>Visit Target</span>
-                    <ExternalLink size={12} />
+                    <ExternalLink size={12} aria-hidden="true" />
                   </a>
                 </div>
               )}
 
               {/* Formatted Markdown Advisory Content */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+              <div className="p-5 sm:p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)]">
                 <div className="text-xs text-[var(--text-primary)] leading-relaxed space-y-3">
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
@@ -348,17 +450,32 @@ export function AnnouncementDetailModal({
                         </strong>
                       ),
                       code: ({ children }) => (
-                        <code className="font-mono text-[11px] bg-[var(--bg-card)] px-1.5 py-0.5 rounded border border-[var(--border-default)] text-purple-600 dark:text-purple-400 font-medium">
+                        <code
+                          className="text-[11px] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded border border-[var(--border-default)] font-medium"
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            color: 'var(--accent-text)',
+                          }}
+                        >
                           {children}
                         </code>
                       ),
                       pre: ({ children }) => (
-                        <pre className="bg-slate-900 text-slate-100 p-4 rounded-xl border border-slate-800 text-[11px] font-mono leading-relaxed overflow-x-auto my-3">
+                        <pre
+                          className="bg-[var(--bg-primary)] text-[var(--text-primary)] p-4 rounded-xl border border-[var(--border-default)] text-[11px] leading-relaxed overflow-x-auto my-3"
+                          style={{ fontFamily: 'var(--font-mono)' }}
+                        >
                           {children}
                         </pre>
                       ),
                       blockquote: ({ children }) => (
-                        <blockquote className="border-l-3 border-purple-500 bg-purple-500/5 px-4 py-2 rounded-r-xl text-xs text-[var(--text-secondary)] italic my-2.5">
+                        <blockquote
+                          className="border-l-2 px-4 py-2 rounded-r-xl text-xs text-[var(--text-secondary)] italic my-2.5"
+                          style={{
+                            borderColor: 'var(--accent-primary)',
+                            backgroundColor: 'var(--accent-subtle)',
+                          }}
+                        >
                           {children}
                         </blockquote>
                       ),
@@ -389,12 +506,17 @@ export function AnnouncementDetailModal({
           )}
 
           {activeTab === 'email' && (
-            <div className="space-y-4">
+            <div
+              id="detail-panel-email"
+              role="tabpanel"
+              aria-labelledby="detail-tab-email"
+              className="space-y-4"
+            >
               <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden text-slate-800 font-sans max-w-2xl mx-auto">
                 {/* Top Navy Accent Bar */}
-                <div style={{ backgroundColor: '#0f172a', height: '4px' }} />
+                <div className="h-1 bg-slate-900" />
 
-                {/* Email Header with Official Logo */}
+                {/* Email Header */}
                 <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
                   <div className="flex items-center gap-2.5">
                     <span className="font-bold text-slate-900 tracking-tight text-base">Pentoolkit</span>
@@ -402,7 +524,10 @@ export function AnnouncementDetailModal({
                       Security Research
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
                     OFFICIAL BROADCAST
                   </span>
                 </div>
@@ -412,13 +537,13 @@ export function AnnouncementDetailModal({
                   <div>
                     <span
                       style={{
-                        backgroundColor: config.badgeColor,
-                        color: '#ffffff',
+                        backgroundColor: sevStyle.bgVar,
+                        color: sevStyle.textVar,
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider"
                     >
-                      <SevIcon size={11} />
-                      {config.label}
+                      <SevIcon size={11} aria-hidden="true" />
+                      {sevStyle.label}
                     </span>
                   </div>
 
@@ -442,10 +567,13 @@ export function AnnouncementDetailModal({
                         href={safeCtaUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ backgroundColor: config.badgeColor }}
-                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-white font-semibold text-xs shadow-xs"
+                        style={{
+                          backgroundColor: sevStyle.bgVar,
+                          color: sevStyle.textVar,
+                        }}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg font-semibold text-xs shadow-xs"
                       >
-                        {announcement.cta_label || 'View Details'} <ExternalLink size={12} />
+                        {announcement.cta_label || 'View Details'} <ExternalLink size={12} aria-hidden="true" />
                       </a>
                     </div>
                   )}
@@ -457,13 +585,13 @@ export function AnnouncementDetailModal({
                     <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400 m-0">
                       <span>&copy; {new Date().getFullYear()} Pentoolkit</span>
                       <span>&bull;</span>
-                      <span className="hover:underline cursor-pointer">Dashboard</span>
+                      <span>Dashboard</span>
                       <span>&bull;</span>
-                      <span className="hover:underline cursor-pointer">Privacy Policy</span>
+                      <span>Privacy Policy</span>
                       <span>&bull;</span>
-                      <span className="hover:underline cursor-pointer">Preferences</span>
+                      <span>Preferences</span>
                       <span>&bull;</span>
-                      <span className="hover:underline cursor-pointer">Support</span>
+                      <span>Support</span>
                     </div>
                   </div>
                 </div>
@@ -472,44 +600,79 @@ export function AnnouncementDetailModal({
           )}
 
           {activeTab === 'telemetry' && (
-            <div className="space-y-6">
+            <div
+              id="detail-panel-telemetry"
+              role="tabpanel"
+              aria-labelledby="detail-tab-telemetry"
+              className="space-y-5"
+            >
               {/* 4 Metric Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-1">
+                <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                     AUDIENCE
                   </span>
-                  <p className="text-2xl font-extrabold text-[var(--text-primary)]">
+                  <p
+                    className="text-2xl font-bold text-[var(--text-primary)] tabular-nums"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
                     {announcement.recipients_count.toLocaleString()}
                   </p>
-                  <span className="text-[10px] text-[var(--text-muted)]">Targeted users</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">Targeted recipients</span>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500 block">
+                <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-1">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-wider block"
+                    style={{ color: 'var(--ann-icon-email-text)' }}
+                  >
                     EMAILS
                   </span>
-                  <p className="text-2xl font-extrabold text-emerald-500">
+                  <p
+                    className="text-2xl font-bold tabular-nums"
+                    style={{
+                      color: 'var(--ann-icon-email-text)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
                     {(announcement.emails_sent_count || 0).toLocaleString()}
                   </p>
                   <span className="text-[10px] text-[var(--text-muted)]">Sent via Resend</span>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500 block">
+                <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-1">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-wider block"
+                    style={{ color: 'var(--ann-icon-users-text)' }}
+                  >
                     IN-APP
                   </span>
-                  <p className="text-2xl font-extrabold text-blue-500">
+                  <p
+                    className="text-2xl font-bold tabular-nums"
+                    style={{
+                      color: 'var(--ann-icon-users-text)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
                     {(announcement.inapp_sent_count || 0).toLocaleString()}
                   </p>
                   <span className="text-[10px] text-[var(--text-muted)]">Bell notifications</span>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 block">
+                <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-1">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-wider block"
+                    style={{ color: 'var(--ann-icon-brand-text)' }}
+                  >
                     SUCCESS
                   </span>
-                  <p className="text-2xl font-extrabold text-purple-600 dark:text-purple-400">
+                  <p
+                    className="text-2xl font-bold tabular-nums"
+                    style={{
+                      color: 'var(--ann-icon-brand-text)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
                     {deliveryRate}%
                   </p>
                   <span className="text-[10px] text-[var(--text-muted)]">Delivery rate</span>
@@ -517,57 +680,83 @@ export function AnnouncementDetailModal({
               </div>
 
               {/* Detailed Delivery Audit */}
-              <div className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-3.5 text-xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block pb-1 border-b border-[var(--border-subtle)]">
-                  Audit Specifications & Metadata
+              <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] space-y-3.5 text-xs">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block pb-2 border-b border-[var(--border-subtle)]">
+                  Audit Specifications &amp; Metadata
                 </span>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Broadcast Identifier</span>
-                  <span className="font-mono text-[var(--text-primary)] font-medium text-[11px]">
+                  <span
+                    className="text-[var(--text-primary)] font-medium text-[11px] truncate"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
                     {announcement.id}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Broadcast Created</span>
-                  <span className="font-mono text-[var(--text-primary)] font-medium">
+                  <span
+                    className="text-[var(--text-primary)] font-medium tabular-nums"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
                     {announcement.created_at ? new Date(announcement.created_at).toLocaleString() : '—'}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Broadcast Finalized</span>
-                  <span className="font-mono text-[var(--text-primary)] font-medium">
+                  <span
+                    className="text-[var(--text-primary)] font-medium tabular-nums"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
                     {formattedDate}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Admin Email</span>
-                  <span className="font-mono text-[var(--text-primary)] font-medium">
+                  <span
+                    className="text-[var(--text-primary)] font-medium"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
                     {announcement.created_by_email || 'System Platform Admin'}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Target Scope</span>
                   <span className="font-bold text-[var(--text-primary)]">
-                    {announcement.target_type === 'ALL_USERS' ? 'All Active Users' : 'Selected Specific Users'}
+                    {targetScopeLabel}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Delivery Channels</span>
                   <div className="flex items-center gap-1.5">
                     {announcement.send_email && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                        <Mail size={10} /> Email (Resend)
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                        style={{
+                          backgroundColor: 'var(--ann-icon-email-bg)',
+                          borderColor: 'var(--ann-icon-email-border)',
+                          color: 'var(--ann-icon-email-text)',
+                        }}
+                      >
+                        <Mail size={10} aria-hidden="true" /> Email (Resend)
                       </span>
                     )}
                     {announcement.send_in_app && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                        <Bell size={10} /> In-App (Nav Bell)
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                        style={{
+                          backgroundColor: 'var(--ann-icon-users-bg)',
+                          borderColor: 'var(--ann-icon-users-border)',
+                          color: 'var(--ann-icon-users-text)',
+                        }}
+                      >
+                        <Bell size={10} aria-hidden="true" /> In-App (Nav Bell)
                       </span>
                     )}
                   </div>
@@ -578,16 +767,19 @@ export function AnnouncementDetailModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-5 border-t border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-3 shrink-0">
-          <span className="text-[11px] text-[var(--text-muted)] font-mono">
-            ID: {announcement.id.slice(0, 18)}...
+        <div className="p-4 sm:p-5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-between gap-3 shrink-0">
+          <span
+            className="text-[11px] text-[var(--text-muted)]"
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            ID: {announcement.id.slice(0, 18)}…
           </span>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] transition-all cursor-pointer"
             >
               Close
             </button>
@@ -595,9 +787,13 @@ export function AnnouncementDetailModal({
               <button
                 type="button"
                 onClick={() => onCloneAnnouncement(announcement)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                style={{
+                  backgroundColor: 'var(--accent-primary)',
+                  color: 'var(--text-inverse)',
+                }}
               >
-                <Copy size={13} />
+                <Copy size={13} aria-hidden="true" />
                 <span>Clone to Composer</span>
               </button>
             )}

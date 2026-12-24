@@ -557,8 +557,8 @@ export default function AddInventoryModal({
       ];
 
   const laterSteps = mode === 'asset'
-    ? [{ label: done ? 'Next steps' : 'Verify ownership' }, { label: 'First scan' }, { label: 'Fix by risk' }]
-    : [{ label: done ? 'Next steps' : 'Add assets' }, { label: 'Verify domain' }, { label: 'One score' }];
+    ? [{ label: 'First scan' }, { label: 'Review findings' }, { label: 'Fix by risk' }]
+    : [{ label: done ? 'Next steps' : 'Add assets' }, { label: 'First scan' }, { label: 'One score' }];
 
   const progressPct = done ? 100 : !addrOk ? 0 : 66;
 

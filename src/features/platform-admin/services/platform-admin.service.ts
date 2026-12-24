@@ -948,13 +948,30 @@ export const platformAdminAPI = {
     async getRecipientsSummary(
       targetType: string,
       userIds?: string[],
+      externalEmails?: string[],
     ): Promise<import('../types').RecipientsSummaryResult> {
       const params: Record<string, string> = { target_type: targetType };
       if (userIds && userIds.length > 0) {
         params.target_user_ids = userIds.join(',');
       }
+      if (externalEmails && externalEmails.length > 0) {
+        params.external_emails = externalEmails.join(',');
+      }
       const res = await ptkClient.get(API.ADMIN_V2.ANNOUNCEMENTS.RECIPIENTS_SUMMARY, { params });
       return normalizeSingle<import('../types').RecipientsSummaryResult>(res.data);
+    },
+
+    async sendTest(
+      payload: import('../types').SendTestAnnouncementPayload,
+    ): Promise<{ sent_to: string; subject: string }> {
+      const res = await ptkClient.post('/api/v2/admin/announcements/send-test', payload);
+      return normalizeSingle<{ sent_to: string; subject: string }>(res.data);
+    },
+
+    async getPromoTemplates(): Promise<import('../types').PromoTemplateSummary[]> {
+      const res = await ptkClient.get('/api/v2/admin/announcements/promo-templates');
+      const data = res.data?.data ?? res.data;
+      return Array.isArray(data) ? data : [];
     },
 
     /**

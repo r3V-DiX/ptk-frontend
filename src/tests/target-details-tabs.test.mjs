@@ -26,37 +26,36 @@ test('Target Details tab consolidation', async (t) => {
     assert.deepEqual(resolveTab('timeline', false),     { tab: 'scans', view: 'scans', section: null });
     assert.deepEqual(resolveTab('risk', true),          { tab: 'intelligence', view: null, section: 'risk' });
     assert.deepEqual(resolveTab('timeline', true),      { tab: 'scans', view: 'scans', section: null });
-    assert.deepEqual(resolveTab('credentials', false),  { tab: 'access', view: 'auth-roles', section: null });
-    assert.deepEqual(resolveTab('verification', false), { tab: 'access', view: 'ownership', section: null });
-    assert.deepEqual(resolveTab('ownership', false),    { tab: 'access', view: 'ownership', section: null });
+    assert.deepEqual(resolveTab('credentials', false),  { tab: 'access', view: null, section: null });
+    assert.deepEqual(resolveTab('verification', false), { tab: 'access', view: null, section: null });
+    assert.deepEqual(resolveTab('ownership', false),    { tab: 'access', view: null, section: null });
   });
 
-  await t.test('every visible tab resolves to itself; only Scans and Access carry a view', () => {
+  await t.test('every visible tab resolves to itself; only Scans carries a view', () => {
     for (const isGroup of [false, true]) {
       for (const k of getTabKeys(isGroup)) {
         const r = resolveTab(k, isGroup);
         assert.equal(r.tab, k);
         assert.equal(r.section, null);
-        assert.equal(r.view !== null, k === 'scans' || k === 'access', `view for ${k}`);
+        assert.equal(r.view !== null, k === 'scans', `view for ${k}`);
       }
     }
     assert.equal(resolveTab('scans', false).view, 'scans');
-    assert.equal(resolveTab('access', false).view, 'ownership');
+    assert.equal(resolveTab('access', false).view, null);
   });
 
   await t.test('view is validated against a per-tab allowlist', () => {
     assert.equal(resolveTab('scans', false, 'schedules').view, 'schedules');
     assert.equal(resolveTab('scans', true, 'schedules').view, 'schedules');
-    assert.equal(resolveTab('access', false, 'credentials').view, 'auth-roles');
-    assert.equal(resolveTab('access', false, 'auth-roles').view, 'auth-roles');
+    assert.equal(resolveTab('access', false, 'credentials').view, null);
+    assert.equal(resolveTab('access', false, 'auth-roles').view, null);
     // unknown or cross-tab views fall back to the tab default
     assert.equal(resolveTab('scans', false, 'credentials').view, 'scans');
-    assert.equal(resolveTab('access', false, 'schedules').view, 'ownership');
+    assert.equal(resolveTab('access', false, 'schedules').view, null);
     assert.equal(resolveTab('scans', false, '<script>').view, 'scans');
     // tabs without views never expose one
     assert.equal(resolveTab('findings', false, 'schedules').view, null);
-    // an explicit valid view wins over a legacy key's default
-    assert.equal(resolveTab('credentials', false, 'credentials').view, 'auth-roles');
+    assert.equal(resolveTab('credentials', false, 'credentials').view, null);
   });
 
   await t.test('unknown, empty or unavailable keys fall back to Overview', () => {
@@ -84,13 +83,12 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(page.includes('resolveTab(requestedTab, isGroup, requestedView)'));
   });
 
-  await t.test('Scans adds a Schedules view; Access groups Ownership and Auth & Roles', () => {
+  await t.test('Scans adds a Schedules view; Access renders Auth & Roles directly', () => {
     const scans = read('../features/targets/components/TargetScansTab.tsx');
     assert.ok(scans.includes("label: 'Schedules'") && scans.includes('<ScansTimelineTab') && scans.includes('<ScheduledScansList'));
     const access = read('../features/targets/components/TargetAccessTab.tsx');
-    for (const label of ["'Ownership'", "'Auth & Roles'"]) assert.ok(access.includes(label), label);
-    assert.ok(!access.includes("'Credentials'"));
-    assert.ok(access.includes('<OwnershipVerificationPanel') && access.includes('<TargetCredentialsTab'));
+    assert.ok(!access.includes('OwnershipVerificationPanel'));
+    assert.ok(access.includes('<TargetCredentialsTab'));
   });
 
   await t.test('Schedules and Reports are scoped without widening the fetched data', () => {
@@ -184,7 +182,7 @@ test('Target Details tab consolidation', async (t) => {
     assert.ok(ov.includes('useAssetIntelligence(target.id)'));
     assert.ok(!/ptkClient|axios|fetch\(/.test(ov), 'Overview must not make its own requests');
     // navigation targets still used (resolved by the page's resolveTab)
-    for (const key of ["go('surface')", "go('ai-summary')", "'verification'", "'credentials'", "go('subdomains')"]) {
+    for (const key of ["go('surface')", "go('ai-summary')", "'credentials'", "go('subdomains')"]) {
       assert.ok(ov.includes(key), `Overview lost link ${key}`);
     }
     const dir = new URL('../features/targets/components/overview/', import.meta.url);

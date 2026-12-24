@@ -1055,7 +1055,7 @@ export interface PlatformBillingLog {
 // ─── Platform Announcements & Broadcasts ──────────────────────────────────────
 
 export type AnnouncementSeverity = 'info' | 'maintenance' | 'security' | 'update';
-export type AnnouncementTargetType = 'ALL_USERS' | 'SPECIFIC_USERS' | 'ROLE_ADMINS' | 'ROLE_USERS';
+export type AnnouncementTargetType = 'ALL_USERS' | 'SPECIFIC_USERS' | 'ROLE_ADMINS' | 'ROLE_USERS' | 'EXTERNAL_EMAILS';
 export type AnnouncementStatus = 'DRAFT' | 'QUEUED' | 'SENDING' | 'SENT' | 'FAILED' | 'PARTIALLY_SENT';
 
 export interface PlatformAnnouncement {
@@ -1066,6 +1066,7 @@ export interface PlatformAnnouncement {
   severity: AnnouncementSeverity;
   target_type: AnnouncementTargetType | string;
   target_user_ids: string[];
+  external_emails?: string[];
   send_email: boolean;
   send_in_app: boolean;
   cta_label?: string | null;
@@ -1091,16 +1092,38 @@ export interface PlatformAnnouncementListParams {
   status?: string;
 }
 
+export interface PromoTemplateSummary {
+  id: string;
+  name: string;
+  description: string;
+  default_subject: string;
+  themes: ('light' | 'dark')[];
+}
+
+export interface SendTestAnnouncementPayload {
+  test_email?: string;
+  title: string;
+  body: string;
+  severity?: AnnouncementSeverity;
+  cta_label?: string;
+  cta_url?: string;
+  template_id?: string;
+  template_theme?: 'light' | 'dark';
+}
+
 export interface CreateAnnouncementPayload {
   title: string;
   body: string;
   severity?: AnnouncementSeverity;
   target_type?: AnnouncementTargetType | string;
   target_user_ids?: string[];
+  external_emails?: string[];
   send_email?: boolean;
   send_in_app?: boolean;
   cta_label?: string;
   cta_url?: string;
+  template_id?: string;
+  template_theme?: 'light' | 'dark';
 }
 
 export interface AnnouncementPreviewPayload {
@@ -1109,6 +1132,8 @@ export interface AnnouncementPreviewPayload {
   severity?: AnnouncementSeverity;
   cta_label?: string;
   cta_url?: string;
+  template_id?: string;
+  template_theme?: 'light' | 'dark';
 }
 
 export interface AnnouncementPreviewResult {
@@ -1127,6 +1152,11 @@ export interface AnnouncementPreviewResult {
 export interface RecipientsSummaryResult {
   target_type: string;
   matched_recipients_count: number;
+  internal_recipients_count?: number;
+  valid_external_count?: number;
+  suppressed_external_count?: number;
+  invalid_external_count?: number;
+  duplicate_external_count?: number;
   total_active_users: number;
   total_platform_users: number;
 }

@@ -275,6 +275,93 @@
      Contrast on dark card (#0E1A2B):
        --ai-pentest-stat-public-text (#4ADE80): 10.0:1 ✓  */
   --ai-pentest-stat-public-text: #4ADE80;
+
+  /* ── Announcements Workspace Tokens (Dark) ───────────────────
+     Scoped to /admin/announcements for crisp KPI, preview, and
+     broadcast history parity without altering global tokens. */
+  --ann-surface-soft:       var(--bg-elevated);
+  --ann-card-shadow:        0 1px 3px rgba(0, 0, 0, 0.25);
+
+  --ann-icon-brand-bg:      rgba(109, 93, 251, 0.14);
+  --ann-icon-brand-border:  rgba(109, 93, 251, 0.30);
+  --ann-icon-brand-text:    #A5B4FC;
+
+  --ann-icon-email-bg:      rgba(16, 185, 129, 0.14);
+  --ann-icon-email-border:  rgba(16, 185, 129, 0.30);
+  --ann-icon-email-text:    #6EE7B7;
+
+  --ann-icon-inapp-bg:      rgba(168, 85, 247, 0.14);
+  --ann-icon-inapp-border:  rgba(168, 85, 247, 0.30);
+  --ann-icon-inapp-text:    #D8B4FE;
+
+  --ann-icon-users-bg:      rgba(59, 130, 246, 0.14);
+  --ann-icon-users-border:  rgba(59, 130, 246, 0.30);
+  --ann-icon-users-text:    #93C5FD;
+
+  --ann-sev-info-bg:        #4F46E5;
+  --ann-sev-info-text:      #FFFFFF;
+  --ann-sev-maint-bg:       #D97706;
+  --ann-sev-maint-text:     #FFFFFF;
+  --ann-sev-sec-bg:         #DC2626;
+  --ann-sev-sec-text:       #FFFFFF;
+  --ann-sev-update-bg:      #7C3AED;
+  --ann-sev-update-text:    #FFFFFF;
+
+  --ann-status-sent-bg:     rgba(34, 197, 94, 0.14);
+  --ann-status-sent-border: rgba(34, 197, 94, 0.30);
+  --ann-status-sent-text:   #86EFAC;
+
+  --ann-status-sending-bg:     rgba(59, 130, 246, 0.14);
+  --ann-status-sending-border: rgba(59, 130, 246, 0.30);
+  --ann-status-sending-text:   #93C5FD;
+
+  --ann-status-partial-bg:     rgba(245, 158, 11, 0.14);
+  --ann-status-partial-border: rgba(245, 158, 11, 0.30);
+  --ann-status-partial-text:   #FDE68A;
+
+  --ann-status-failed-bg:      rgba(239, 68, 68, 0.14);
+  --ann-status-failed-border:  rgba(239, 68, 68, 0.30);
+  --ann-status-failed-text:    #FCA5A5;
+
+  --ann-status-neutral-bg:     rgba(100, 116, 139, 0.14);
+  --ann-status-neutral-border: rgba(100, 116, 139, 0.30);
+  --ann-status-neutral-text:   #CBD5E1;
+
+  /* ── Announcements Page Header (Dark Mode) ───────────────────
+     Deep navy surface with subtle indigo/blue ambient glow,
+     blue Central Authority badge, emerald Live indicator. */
+  --ann-header-bg:             radial-gradient(560px circle at 8% -10%, rgba(109, 93, 251, 0.16), transparent 60%), radial-gradient(420px circle at 92% 0%, rgba(59, 130, 246, 0.10), transparent 55%), linear-gradient(180deg, #101E33 0%, #0D1829 100%);
+  --ann-header-border:         rgba(148, 163, 184, 0.16);
+  --ann-header-shadow:         inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 28px -12px rgba(0, 0, 0, 0.55);
+  --ann-header-title:          #F8FAFC;
+  --ann-header-subtitle:       #94A3B8;
+  --ann-header-icon-bg:        linear-gradient(135deg, rgba(109, 93, 251, 0.26) 0%, rgba(79, 70, 229, 0.14) 100%);
+  --ann-header-icon-border:    rgba(129, 140, 248, 0.35);
+  --ann-header-icon-text:      #C7D2FE;
+  --ann-header-icon-shadow:    inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 4px 12px -4px rgba(109, 93, 251, 0.35);
+  --ann-header-badge-bg:       rgba(59, 130, 246, 0.12);
+  --ann-header-badge-border:   rgba(96, 165, 250, 0.30);
+  --ann-header-badge-text:     #93C5FD;
+  --ann-header-live-bg:        rgba(16, 185, 129, 0.12);
+  --ann-header-live-border:    rgba(52, 211, 153, 0.30);
+  --ann-header-live-text:      #6EE7B7;
+  --ann-header-live-dot:       #10B981;
+  --ann-header-btn-bg:         rgba(15, 23, 42, 0.45);
+  --ann-header-btn-bg-hover:   rgba(30, 41, 59, 0.78);
+  --ann-header-btn-border:     rgba(148, 163, 184, 0.22);
+  --ann-header-btn-border-hov: rgba(148, 163, 184, 0.40);
+  --ann-header-btn-text:       #CBD5E1;
+  --ann-header-btn-text-hover: #F8FAFC;
+
+  /* ── Announcements Gradient Icon Tiles (matching LLM Observability) ── */
+  --ann-tile-brand-bg:         linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
+  --ann-tile-brand-shadow:     0 6px 16px -4px rgba(99, 102, 241, 0.42);
+  --ann-tile-email-bg:         linear-gradient(135deg, #10B981 0%, #0D9488 100%);
+  --ann-tile-email-shadow:     0 6px 16px -4px rgba(16, 185, 129, 0.38);
+  --ann-tile-inapp-bg:         linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+  --ann-tile-inapp-shadow:     0 6px 16px -4px rgba(139, 92, 246, 0.40);
+  --ann-tile-users-bg:         linear-gradient(135deg, #3B82F6 0%, #0891B2 100%);
+  --ann-tile-users-shadow:     0 6px 16px -4px rgba(59, 130, 246, 0.38);
 }
 
 
@@ -539,6 +626,93 @@
      Contrast on white (#FFFFFF):
        --ai-pentest-stat-public-text (#15803D): 5.0:1 ✓  */
   --ai-pentest-stat-public-text: #15803D;
+
+  /* ── Announcements Workspace Tokens (Light) ──────────────────
+     High-contrast semantic tokens for /admin/announcements.
+     All text/bg pairs verified for WCAG AA (>= 4.5:1). */
+  --ann-surface-soft:       #F4F7FB;
+  --ann-card-shadow:        0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+
+  --ann-icon-brand-bg:      #EEF2FF;
+  --ann-icon-brand-border:  #C7D2FE;
+  --ann-icon-brand-text:    #4338CA;
+
+  --ann-icon-email-bg:      #ECFDF5;
+  --ann-icon-email-border:  #A7F3D0;
+  --ann-icon-email-text:    #047857;
+
+  --ann-icon-inapp-bg:      #F5F3FF;
+  --ann-icon-inapp-border:  #DDD6FE;
+  --ann-icon-inapp-text:    #6D28D9;
+
+  --ann-icon-users-bg:      #EFF6FF;
+  --ann-icon-users-border:  #BFDBFE;
+  --ann-icon-users-text:    #1D4ED8;
+
+  --ann-sev-info-bg:        #4F46E5;
+  --ann-sev-info-text:      #FFFFFF;
+  --ann-sev-maint-bg:       #B45309;
+  --ann-sev-maint-text:     #FFFFFF;
+  --ann-sev-sec-bg:         #DC2626;
+  --ann-sev-sec-text:       #FFFFFF;
+  --ann-sev-update-bg:      #6D28D9;
+  --ann-sev-update-text:    #FFFFFF;
+
+  --ann-status-sent-bg:     #ECFDF5;
+  --ann-status-sent-border: #A7F3D0;
+  --ann-status-sent-text:   #065F46;
+
+  --ann-status-sending-bg:     #EFF6FF;
+  --ann-status-sending-border: #BFDBFE;
+  --ann-status-sending-text:   #1E40AF;
+
+  --ann-status-partial-bg:     #FFFBEB;
+  --ann-status-partial-border: #FDE68A;
+  --ann-status-partial-text:   #92400E;
+
+  --ann-status-failed-bg:      #FEF2F2;
+  --ann-status-failed-border:  #FECACA;
+  --ann-status-failed-text:    #991B1B;
+
+  --ann-status-neutral-bg:     #F1F5F9;
+  --ann-status-neutral-border: #CBD5E1;
+  --ann-status-neutral-text:   #334155;
+
+  /* ── Announcements Page Header (Light Mode) ──────────────────
+     Clean white surface with subtle cool-indigo tint, deep navy
+     typography, light indigo badge, green Live indicator. */
+  --ann-header-bg:             linear-gradient(135deg, #FFFFFF 0%, #FFFFFF 68%, #F4F7FF 100%);
+  --ann-header-border:         #E2E8F0;
+  --ann-header-shadow:         0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  --ann-header-title:          #0F172A;
+  --ann-header-subtitle:       #475569;
+  --ann-header-icon-bg:        linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+  --ann-header-icon-border:    #C7D2FE;
+  --ann-header-icon-text:      #4338CA;
+  --ann-header-icon-shadow:    inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px -2px rgba(67, 56, 202, 0.18);
+  --ann-header-badge-bg:       #EEF2FF;
+  --ann-header-badge-border:   #C7D2FE;
+  --ann-header-badge-text:     #3730A3;
+  --ann-header-live-bg:        #ECFDF5;
+  --ann-header-live-border:    #A7F3D0;
+  --ann-header-live-text:      #065F46;
+  --ann-header-live-dot:       #16A34A;
+  --ann-header-btn-bg:         #FFFFFF;
+  --ann-header-btn-bg-hover:   #F8FAFC;
+  --ann-header-btn-border:     #CBD5E1;
+  --ann-header-btn-border-hov: #94A3B8;
+  --ann-header-btn-text:       #334155;
+  --ann-header-btn-text-hover: #0F172A;
+
+  /* ── Announcements Gradient Icon Tiles (Light — matching LLM Observability) ── */
+  --ann-tile-brand-bg:         linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
+  --ann-tile-brand-shadow:     0 6px 14px -4px rgba(99, 102, 241, 0.34);
+  --ann-tile-email-bg:         linear-gradient(135deg, #10B981 0%, #0D9488 100%);
+  --ann-tile-email-shadow:     0 6px 14px -4px rgba(16, 185, 129, 0.30);
+  --ann-tile-inapp-bg:         linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+  --ann-tile-inapp-shadow:     0 6px 14px -4px rgba(139, 92, 246, 0.32);
+  --ann-tile-users-bg:         linear-gradient(135deg, #3B82F6 0%, #0891B2 100%);
+  --ann-tile-users-shadow:     0 6px 14px -4px rgba(59, 130, 246, 0.30);
 }
 
 

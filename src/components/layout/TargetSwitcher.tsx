@@ -15,7 +15,6 @@ export interface TargetSwitcherOption {
   /** Second line under the host; falls back to the target's name. */
   sub?: string;
   is_group?: boolean;
-  is_verified?: boolean;
   /** Where picking this option goes. Defaults to the target's page. */
   href?: string;
 }
@@ -36,8 +35,6 @@ interface TargetSwitcherProps {
 /** id → host, filled from the list and from resolved labels so switching never flashes a raw id. */
 const hostCache = new Map<string, string>();
 const CLOSE_MS = 140;
-/** Target page › Access › Ownership: where a target gets verified. */
-const verifyHref = (id: string) => `/dashboard/targets/${encodeURIComponent(id)}?tab=access&view=ownership`;
 
 export default function TargetSwitcher({ currentId, label, resolved, loadOptions }: TargetSwitcherProps) {
   const router = useRouter();
@@ -176,7 +173,6 @@ export default function TargetSwitcher({ currentId, label, resolved, loadOptions
               <li className="sh-tswitch__empty">No targets match “{query}”.</li>
             ) : filtered.map((t, i) => {
               const current = t.id === currentId;
-              const unverified = !t.is_group && t.is_verified === false;
               const sub = t.sub ?? (t.name && t.name !== t.host ? t.name : null);
               return (
                 <li key={t.id} role="option" aria-selected={current} className="sh-tswitch__li" style={{ ['--d' as string]: `${Math.min(i, 8) * 24}ms` }}>
@@ -185,7 +181,6 @@ export default function TargetSwitcher({ currentId, label, resolved, loadOptions
                     className="sh-tswitch__item"
                     data-current={current || undefined}
                     data-kbd={i === active || undefined}
-                    data-unverified={unverified || undefined}
                     onMouseMove={() => active !== i && setActive(i)}
                     onClick={() => select(t)}
                     title={t.host}
@@ -198,23 +193,8 @@ export default function TargetSwitcher({ currentId, label, resolved, loadOptions
                       {sub && <span className="sh-tswitch__sub">{sub}</span>}
                     </span>
                     {t.is_group && <span className="sh-tswitch__tag">Group</span>}
-                    {t.is_verified && <SealCheck size={14} weight="fill" className="sh-tswitch__verified" aria-label="Ownership verified" />}
                     {current && <Check size={14} weight="bold" aria-hidden="true" className="sh-tswitch__check" />}
                   </button>
-                  {unverified && (
-                    <Link
-                      href={verifyHref(t.id)}
-                      className="sh-tswitch__verify"
-                      data-current={current || undefined}
-                      title="Ownership not verified. Click to verify this target."
-                      aria-label={`${t.host} is not verified. Verify ownership`}
-                      onClick={close}
-                    >
-                      <ShieldWarning size={12} weight="fill" aria-hidden="true" />
-                      <span className="sh-tswitch__verify-a">Not verified</span>
-                      <span className="sh-tswitch__verify-b">Verify <ArrowRight size={11} weight="bold" aria-hidden="true" /></span>
-                    </Link>
-                  )}
                 </li>
               );
             })}

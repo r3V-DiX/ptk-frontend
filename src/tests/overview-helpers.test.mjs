@@ -231,35 +231,33 @@ test('chart domain and scale', async (t) => {
 
 test('security setup derivation', async (t) => {
   const ids = (input) => deriveSetupSteps(input).map(s => `${s.id}:${s.done ? 1 : 0}`);
-  const base = { hasCompletedScan: false, isVerified: false, credentialsTotal: 0, criticalHighOpen: 3 };
+  const base = { hasCompletedScan: false, credentialsTotal: 0, criticalHighOpen: 3 };
 
   await t.test('target added is always done', () => {
-    assert.deepEqual(ids(base), ['added:1', 'scan:0', 'ownership:0', 'login:0', 'fix:0']);
+    assert.deepEqual(ids(base), ['added:1', 'scan:0', 'login:0', 'fix:0']);
   });
-  await t.test('every combination of the four derived flags', () => {
-    for (let mask = 0; mask < 16; mask += 1) {
+  await t.test('every combination of the three derived flags', () => {
+    for (let mask = 0; mask < 8; mask += 1) {
       const input = {
         hasCompletedScan: Boolean(mask & 1),
-        isVerified: Boolean(mask & 2),
-        credentialsTotal: mask & 4 ? 2 : 0,
-        criticalHighOpen: mask & 8 ? 0 : 5,
+        credentialsTotal: mask & 2 ? 2 : 0,
+        criticalHighOpen: mask & 4 ? 0 : 5,
       };
       const done = Object.fromEntries(deriveSetupSteps(input).map(s => [s.id, s.done]));
       assert.equal(done.added, true);
       assert.equal(done.scan, Boolean(mask & 1));
-      assert.equal(done.ownership, Boolean(mask & 2));
-      assert.equal(done.login, Boolean(mask & 4));
-      assert.equal(done.fix, Boolean(mask & 8));
+      assert.equal(done.login, Boolean(mask & 2));
+      assert.equal(done.fix, Boolean(mask & 4));
     }
   });
   await t.test('a step with missing data is hidden, never guessed', () => {
-    assert.deepEqual(ids({ ...base, hasCompletedScan: undefined }), ['added:1', 'ownership:0', 'login:0', 'fix:0']);
-    assert.deepEqual(ids({ ...base, credentialsTotal: undefined }), ['added:1', 'scan:0', 'ownership:0', 'fix:0']);
-    assert.deepEqual(ids({ ...base, criticalHighOpen: undefined }), ['added:1', 'scan:0', 'ownership:0', 'login:0']);
+    assert.deepEqual(ids({ ...base, hasCompletedScan: undefined }), ['added:1', 'login:0', 'fix:0']);
+    assert.deepEqual(ids({ ...base, credentialsTotal: undefined }), ['added:1', 'scan:0', 'fix:0']);
+    assert.deepEqual(ids({ ...base, criticalHighOpen: undefined }), ['added:1', 'scan:0', 'login:0']);
   });
   await t.test('everything done', () => {
-    const steps = deriveSetupSteps({ hasCompletedScan: true, isVerified: true, credentialsTotal: 1, criticalHighOpen: 0 });
-    assert.equal(steps.length, 5);
+    const steps = deriveSetupSteps({ hasCompletedScan: true, credentialsTotal: 1, criticalHighOpen: 0 });
+    assert.equal(steps.length, 4);
     assert.ok(steps.every(s => s.done));
   });
 });
