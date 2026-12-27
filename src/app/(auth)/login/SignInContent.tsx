@@ -45,19 +45,22 @@ export function SignInContent() {
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const sessionExpired = searchParams.get('expired') === 'true';
+  const [justAuthenticated, setJustAuthenticated] = useState(false);
   const successMsg = searchParams.get('registered') === 'true'
     ? 'Account created. Sign in to continue.'
     : null;
 
   // ── Already authenticated bounce ───────
+  // Skip stale auto-bounce when arriving with ?expired=true, but always redirect
+  // once the user completes a fresh OTP sign-in (justAuthenticated).
   useEffect(() => {
-    if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
+    if (!isLoading && isAuthenticated && user && (justAuthenticated || searchParams.get('expired') !== 'true')) {
       const dest = resolvePostAuthDestination(user, searchParams.get('redirect'));
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
-  }, [isLoading, isAuthenticated, user, router, searchParams]);
+  }, [isLoading, isAuthenticated, user, justAuthenticated, router, searchParams]);
 
-  if ((isLoading || isAuthenticated) && searchParams.get('expired') !== 'true') {
+  if ((isLoading || isAuthenticated) && (justAuthenticated || searchParams.get('expired') !== 'true')) {
     return <CenteredSpinner />;
   }
 
@@ -143,6 +146,7 @@ export function SignInContent() {
         expiresIn={expiresIn}
         rememberMe={false}
         onBack={goBackToCredentials}
+        onVerified={() => setJustAuthenticated(true)}
       />
     );
   }

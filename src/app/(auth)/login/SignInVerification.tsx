@@ -42,9 +42,11 @@ export interface SignInVerificationProps {
   /** Remember-me preference captured on the credentials form. */
   rememberMe: boolean;
   onBack: () => void;
+  /** Fired after OTP verification + refreshUser succeed so SignInContent redirects even if ?expired=true. */
+  onVerified?: () => void;
 }
 
-export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, onBack }: SignInVerificationProps) {
+export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, onBack, onVerified }: SignInVerificationProps) {
   const { refreshUser } = useAuth();
 
   const [effectiveMaskedEmail, setEffectiveMaskedEmail] = useState(maskedEmail);
@@ -105,6 +107,8 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
       if (!sessionStore.hasSession()) {
         setEnteredCode('');
         setError('Sign-in succeeded, but your session cookie could not be verified. Please ensure cookies are enabled and try again.');
+      } else {
+        onVerified?.();
       }
     } catch (err) {
       if (getErrorCode(err) === V2ErrorCodes.VERIFICATION_EXPIRED) {
