@@ -497,39 +497,11 @@ html[data-theme="light"] .mst-root {
 }
 
 .mst-srow-ic {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: var(--mst-run-tint);
-  color: var(--mst-brand);
 }
 
-.mst-state-done .mst-srow-ic {
-  background: var(--mst-ok-tint);
-  color: var(--mst-ok);
-}
-
-.mst-state-failed .mst-srow-ic {
-  background: var(--mst-red-tint);
-  color: var(--mst-red);
-}
-
-.mst-state-cancelled .mst-srow-ic {
-  background: var(--mst-cancel-tint);
-  color: var(--mst-cancel);
-}
-
-.mst-srow-ic svg {
-  width: 13px;
-  height: 13px;
-}
-
-.mst-srow-ic .mst-spin {
-  animation: mst-spin 1s linear infinite;
-}
 
 .mst-srow-name {
   font-family: var(--mono);
@@ -823,11 +795,6 @@ html[data-theme="light"] .mst-root {
 }
 
 /* Bulk scan item */
-.mst-state-partial .mst-srow-ic {
-  background: var(--mst-warn-tint);
-  color: var(--mst-warn);
-}
-
 .mst-state-partial .mst-pbar i {
   background: var(--mst-warn);
 }
@@ -838,11 +805,7 @@ html[data-theme="light"] .mst-root {
 }
 
 :root:not([data-theme="light"]) .mst-state-partial .mst-srow-msg,
-:root:not([data-theme="light"]) .mst-state-partial .mst-srow-ic {
-  color: #fbbf24;
-}
-
-.mst-srow-cta.mst-warn {
+:root:not([data-theme="light"]) .mst-srow-cta.mst-warn {
   color: var(--mst-warn);
   border-color: var(--mst-line-2);
 }
@@ -943,32 +906,12 @@ html[data-theme="light"] .mst-root {
 
 .mst-tgt {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto 36px;
+  grid-template-columns: 16px minmax(0, 1fr) auto 36px;
   align-items: center;
   gap: 8px;
   height: 26px;
   padding: 0 10px;
   font-size: 11px;
-}
-
-.mst-tgt-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--mst-faint);
-}
-
-.mst-tgt-running .mst-tgt-dot {
-  background: var(--mst-brand);
-  animation: mst-pulse 1.4s ease-in-out infinite;
-}
-
-.mst-tgt-done .mst-tgt-dot {
-  background: var(--mst-ok);
-}
-
-.mst-tgt-failed .mst-tgt-dot {
-  background: var(--mst-red);
 }
 
 .mst-tgt-host {
@@ -1067,8 +1010,7 @@ html[data-theme="light"] .mst-root {
     transition-duration: .001ms !important;
   }
 
-  .mst-tgt-running .mst-tgt-bar i,
-  .mst-tgt-running .mst-tgt-dot {
+  .mst-tgt-running .mst-tgt-bar i {
     animation: none !important;
   }
 

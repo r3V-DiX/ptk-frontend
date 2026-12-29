@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -244,14 +245,7 @@ function PrivacyCenterContent() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)]">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 size={32} className="animate-spin text-[var(--accent-primary)]" />
-          <span className="text-xs text-muted-foreground font-mono">Loading Privacy Center…</span>
-        </div>
-      </div>
-    );
+    return <PrivacyCenterSkeleton />;
   }
 
   if (unauthenticated) {
@@ -817,18 +811,36 @@ function PrivacyCenterContent() {
   );
 }
 
+function PrivacyCenterSkeleton() {
+  return (
+    <SkeletonContainer label="Loading Privacy Center" className="min-h-screen bg-[var(--bg-primary)] px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+          <Skeleton width={200} height={22} />
+          <Skeleton width="75%" height={12} />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+              <Skeleton width={150} height={16} />
+              <Skeleton width="100%" height={40} radius={8} />
+              <Skeleton width={120} height={34} radius={8} />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+          <Skeleton width={170} height={16} />
+          <Skeleton width="100%" height={48} radius={8} />
+          <Skeleton width="100%" height={48} radius={8} />
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
+}
+
 export default function PrivacyCenterPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)]">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 size={32} className="animate-spin text-[var(--accent-primary)]" />
-            <span className="text-xs text-muted-foreground font-mono">Loading Privacy Center…</span>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<PrivacyCenterSkeleton />}>
       <PrivacyCenterContent />
     </Suspense>
   );

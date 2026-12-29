@@ -47,21 +47,34 @@ export function AnnouncementDeleteModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-[1200] flex items-center justify-center p-4 backdrop-blur-md animate-fadeIn"
+      style={{ backgroundColor: 'var(--bg-overlay)' }}
       onClick={() => !isPending && onClose()}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] p-6 shadow-2xl space-y-5 animate-scaleUp"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-announcement-title"
+        className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] p-6 space-y-5 animate-scaleUp"
+        style={{ boxShadow: 'var(--shadow-modal)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-4">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-500">
+            <div
+              className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--sev-critical-bg)',
+                borderColor: 'var(--sev-critical-border)',
+                color: 'var(--sev-critical-text)',
+              }}
+              aria-hidden="true"
+            >
               <Trash2 size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+              <h3 id="delete-announcement-title" className="text-sm font-bold text-[var(--text-primary)]">
                 Delete Announcement
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
@@ -72,34 +85,52 @@ export function AnnouncementDeleteModal({
           <button
             type="button"
             disabled={isPending}
+            aria-label="Close delete announcement dialog"
             onClick={onClose}
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1 cursor-pointer"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Warning Body */}
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/25 space-y-2 text-xs">
+        <div
+          className="p-4 rounded-xl border space-y-2 text-xs"
+          style={{
+            backgroundColor: 'var(--sev-critical-bg)',
+            borderColor: 'var(--sev-critical-border)',
+          }}
+        >
           <p className="font-semibold text-[var(--text-primary)]">
             Are you sure you want to permanently delete this broadcast record?
           </p>
-          <p className="font-mono text-[11px] text-red-400 font-bold truncate">
+          <p
+            className="text-[11px] font-bold truncate"
+            style={{
+              fontFamily: 'var(--font-mono)',
+              color: 'var(--sev-critical-text)',
+            }}
+          >
             &ldquo;{title}&rdquo;
           </p>
           <div className="flex items-center gap-2 pt-1 text-[11px] text-[var(--text-muted)]">
-            <AlertTriangle size={13} className="text-amber-500 shrink-0" />
+            <AlertTriangle
+              size={13}
+              className="shrink-0"
+              style={{ color: 'var(--sev-medium)' }}
+              aria-hidden="true"
+            />
             <span>This action cannot be undone and will purge all telemetry metrics.</span>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
             disabled={isPending}
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] transition-all cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
@@ -107,11 +138,15 @@ export function AnnouncementDeleteModal({
             type="button"
             disabled={isPending}
             onClick={onConfirm}
-            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white transition-all shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sev-critical)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: 'var(--sev-critical)',
+              color: 'var(--text-inverse)',
+            }}
           >
             {isPending ? (
               <>
-                <Loader2 size={14} className="animate-spin" /> Deleting...
+                <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Deleting…
               </>
             ) : (
               'Delete Announcement'

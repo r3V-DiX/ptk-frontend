@@ -1,0 +1,156 @@
+/* ======================================================================
+   MINI TRACKER — AI PENTEST ASSESSMENTS
+   Only adds to the scan tracker: every rule is scoped to .mst-agent, .mst-pill-agent
+   or .mst-root, and none of the scan rules is changed. Colour is the app's info blue
+   (--status-info), so an assessment never reads as a scan (violet). Only transform
+   and opacity are animated.
+   ====================================================================== */
+
+.mst-root {
+  --mst-agent: var(--status-info, #3b82f6);
+  --mst-agent-ink: var(--sev-low-text, #2563eb);
+  --mst-agent-tint: var(--status-info-bg, rgba(59, 130, 246, 0.12));
+}
+
+/* The one new keyframe: a slow sweep whose trail brightens and fades as it turns. */
+@keyframes mst-agent-scan {
+  0% { transform: rotate(0deg); opacity: 0.25; }
+  50% { opacity: 0.95; }
+  100% { transform: rotate(360deg); opacity: 0.25; }
+}
+
+/* Radar: sweep and breathing glow (reuses mst-pulse), still unless it is scanning */
+.mst-agent-radar {
+  color: var(--mst-agent);
+}
+
+.mst-agent-radar::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: var(--mst-agent-tint);
+  opacity: 0;
+}
+
+.mst-agent-sweep {
+  transform-box: view-box;
+  transform-origin: center;
+  opacity: 0.6;
+}
+
+.mst-agent-radar.is-scanning::before {
+  animation: mst-pulse 3.4s ease-in-out infinite;
+}
+
+.mst-agent-radar.is-scanning .mst-agent-sweep {
+  animation: mst-agent-scan 3.6s linear infinite;
+}
+
+.mst-srow-ic .mst-agent-radar {
+  width: 16px;
+  height: 16px;
+}
+
+/* Row */
+.mst-agent {
+  box-shadow: inset 2px 0 0 var(--mst-agent);
+}
+
+.mst-agent.mst-state-running {
+  background: linear-gradient(90deg, var(--mst-agent-tint), transparent 70%);
+}
+
+.mst-agent.is-clickable:hover {
+  background: var(--mst-agent-tint);
+}
+
+.mst-agent:focus-visible,
+.mst-agent .mst-srow-cta:focus-visible {
+  outline-color: var(--mst-agent);
+}
+
+.mst-agent.mst-state-running .mst-pbar i {
+  background: linear-gradient(90deg, var(--mst-agent-ink), var(--mst-agent));
+}
+
+.mst-agent .mst-srow-cta:hover {
+  border-color: var(--mst-agent);
+  background: var(--mst-agent-tint);
+  color: var(--mst-agent-ink);
+}
+
+.mst-agent .mst-srow-cta.mst-ok:hover {
+  background: var(--mst-ok-tint);
+  color: var(--mst-ok);
+}
+
+/* "AI Pentest" tag, so the row is never taken for a scan */
+.mst-agent-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--mst-agent-tint);
+  color: var(--mst-agent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mst-agent-tag svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Collapsed pill while only assessments run: the same shape in blue, with its own breathing ring */
+.mst-pill.mst-pill-agent {
+  color: var(--mst-agent);
+}
+
+.mst-pill-agent .mst-ring-fill {
+  stroke: var(--mst-agent);
+}
+
+.mst-pill-agent .mst-cbadge {
+  background: var(--mst-agent);
+  box-shadow: none;
+}
+
+.mst-pill.mst-pill-agent.running .mst-ring {
+  animation: none;
+  border-color: var(--mst-agent-tint);
+}
+
+.mst-pill-agent.running::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--mst-agent);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: mst-pulse 3.4s ease-in-out infinite;
+}
+
+/* Reduced motion: everything above stands still and stays readable */
+@media (prefers-reduced-motion: reduce) {
+  .mst-root .mst-agent-radar::before,
+  .mst-root .mst-agent-sweep,
+  .mst-root .mst-pill-agent.running::after {
+    animation: none !important;
+  }
+
+  .mst-root .mst-pill-agent.running::after {
+    opacity: 0.35;
+  }
+}
+
+/* Finished-state icons */
+.mst-agent.mst-state-done .mst-srow-ic { color: var(--mst-ok); }
+.mst-agent.mst-state-failed .mst-srow-ic { color: var(--mst-red); }
+.mst-agent.mst-state-cancelled .mst-srow-ic { color: var(--mst-cancel); }

@@ -23,6 +23,7 @@ import { ptkClient } from '@/lib/api/client';
 import { timeAgo } from '@/lib/utils/time';
 import { cn } from '@/lib/cn';
 import { DashCard } from './DashCard';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { MoreLink } from './DashBits';
 import { stagger } from './dashboard-motion';
 import { SEVERITY_CFG } from './dashboard-types';
@@ -229,7 +230,7 @@ export function NeedsAttention({
                       <b className="block truncate font-mono text-[12.5px] font-medium text-[var(--text-primary)]" title={s.target}>{s.target}</b>
                       {when && <small className="block truncate text-[11.5px] text-[var(--text-muted)]">{s.status === 'timeout' ? 'Timed out' : 'Failed'} · {timeAgo(when)}</small>}
                     </span>
-                    <span className={cn(badgeClass, 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)]')}>{s.status === 'timeout' ? 'Timeout' : 'Failed'}</span>
+                    <StatusBadge status={s.status} />
                   </Link>
                 );
               })

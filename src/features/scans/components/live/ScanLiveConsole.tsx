@@ -13,13 +13,14 @@ import { formatClock, getScoreBand } from '@/features/scans/lib/scan-metrics';
 import type { LiveSummary } from '@/features/scans/lib/scan-live';
 import { cssVars, stagger } from '../scan-report-style';
 import ScanLiveRing from './ScanLiveRing';
+import { StatusBadge, type StatusKind } from '@/components/ui/status/StatusBadge';
 
-const LEVEL_LABEL: Record<LiveSummary['mode'], string> = {
-    idle: 'Waiting',
-    running: 'Updating live',
-    done: 'Finished',
-    failed: 'Stopped',
-    stopped: 'Cancelled',
+const LEVEL: Record<LiveSummary['mode'], { label: string; kind: StatusKind }> = {
+    idle: { label: 'Waiting', kind: 'pending' },
+    running: { label: 'Updating live', kind: 'running' },
+    done: { label: 'Finished', kind: 'completed' },
+    failed: { label: 'Stopped', kind: 'failed' },
+    stopped: { label: 'Cancelled', kind: 'cancelled' },
 };
 
 interface Props {
@@ -108,10 +109,7 @@ export default function ScanLiveConsole({
             <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                     Live scan
-                    <span className="inline-flex items-center gap-1.5 text-xs normal-case tracking-normal text-[var(--c)]">
-                        <i className={`size-1.5 rounded-full bg-current ${summary.mode === 'running' ? 'sr-pulse-dot' : ''}`} />
-                        {LEVEL_LABEL[summary.mode]}
-                    </span>
+                    <span className="normal-case tracking-normal"><StatusBadge kind={LEVEL[summary.mode].kind} label={LEVEL[summary.mode].label} /></span>
                 </div>
                 <div aria-live="polite" aria-atomic="true">
                     <h2 className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-lg font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-[22px]">

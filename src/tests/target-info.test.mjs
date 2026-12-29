@@ -42,13 +42,11 @@ test('Target info helpers', async (t) => {
     assert.equal(methodLabel(''), null);
   });
   await t.test('row builder', () => {
-    assert.deepEqual(kinds(buildRows(base, scans)), ['added', 'scan', 'updated', 'ownership', 'score']);
-    assert.deepEqual(kinds(buildRows({ ...base, last_scanned_at: null }, [])), ['added', 'updated', 'ownership', 'score']);
+    assert.deepEqual(kinds(buildRows(base, scans)), ['added', 'scan', 'updated', 'score']);
+    assert.deepEqual(kinds(buildRows({ ...base, last_scanned_at: null }, [])), ['added', 'updated', 'score']);
     assert.equal(buildRows(base, scans)[0].name, null);
     assert.equal(buildRows({ ...base, created_by_name: 'Ada L' }, scans)[0].name, 'Ada L');
     assert.deepEqual(kinds(buildRows({ ...base, is_group: true, last_scanned_at: null }, [])).includes('scan'), false);
-    const v = buildRows({ ...base, is_verified: true, verified_at: '2026-10-30T11:20:00Z', verification_method: 'DNS_TXT' }, scans).find(r => r.kind === 'ownership');
-    assert.deepEqual([v.verified, v.method], [true, 'DNS TXT']);
     assert.equal(buildRows({ ...base, score: 140 }, []).find(r => r.kind === 'score').score, 100);
   });
   await t.test('static: popup makes no requests and no raw HTML', () => {

@@ -50,6 +50,14 @@ export function SignInContent() {
     ? 'Account created. Sign in to continue.'
     : null;
 
+  // Pre-fill email when linked with ?email=...
+  useEffect(() => {
+    const emailParam = searchParams.get('email');
+    if (emailParam && emailParam.trim()) {
+      setEmail(emailParam.trim());
+    }
+  }, [searchParams]);
+
   // ── Already authenticated bounce ───────
   // Skip stale auto-bounce when arriving with ?expired=true, but always redirect
   // once the user completes a fresh OTP sign-in (justAuthenticated).

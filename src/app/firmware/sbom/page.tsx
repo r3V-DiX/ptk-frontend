@@ -18,13 +18,14 @@ export default function SbomPage() {
   const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [packages, setPackages] = useState<FirmwareSBOMPackage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [auditsLoading, setAuditsLoading] = useState(true);
+  const [sbomLoading, setSbomLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sbomError, setSbomError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
-    setLoading(true);
+    setAuditsLoading(true);
     setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
@@ -34,6 +35,7 @@ export default function SbomPage() {
         setAudits(auditsRes);
         setAssets(assetsRes);
         if (auditsRes.length > 0) {
+          setSbomLoading(true);
           setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
         } else {
           setSelectedAuditId('');
@@ -46,7 +48,7 @@ export default function SbomPage() {
         setLoadError(extractApiError(err, 'Failed to load software bill of materials (SBOM). Please try again.'));
       })
       .finally(() => {
-        setLoading(false);
+        setAuditsLoading(false);
       });
   }, []);
 
@@ -57,9 +59,10 @@ export default function SbomPage() {
   const loadSbom = useCallback(() => {
     if (!selectedAuditId) {
       setPackages([]);
+      setSbomLoading(false);
       return;
     }
-    setLoading(true);
+    setSbomLoading(true);
     setSbomError(null);
     firmwareService
       .getSbom(selectedAuditId)
@@ -71,7 +74,7 @@ export default function SbomPage() {
         setSbomError(extractApiError(err, 'Failed to load SBOM components for this audit. Please try again.'));
       })
       .finally(() => {
-        setLoading(false);
+        setSbomLoading(false);
       });
   }, [selectedAuditId]);
 
@@ -136,11 +139,9 @@ export default function SbomPage() {
           retryLabel="Retry Loading SBOM"
         />
       ) : selectedAuditId ? (
-        <FirmwareSbomTable auditId={selectedAuditId} packages={packages} loading={loading} />
-      ) : loading ? (
-        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
-          <span>Loading component data...</span>
-        </div>
+        <FirmwareSbomTable auditId={selectedAuditId} packages={packages} loading={auditsLoading || sbomLoading} />
+      ) : auditsLoading ? (
+        <FirmwareSbomTable auditId="" packages={[]} loading={true} />
       ) : (
         <FirmwareEmptyState
           icon={Package}

@@ -212,7 +212,7 @@ export default function NotFound() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-all shadow-2xs hover:translate-y-[-1px]"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-all shadow-2xs "
                 >
                   <Icon size={14} className="text-[var(--accent-primary-text)]" />
                   <span>{link.label}</span>

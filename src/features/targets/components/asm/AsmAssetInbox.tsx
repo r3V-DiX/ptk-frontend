@@ -742,7 +742,7 @@ export function AsmAssetInbox({
                                         Subdomain takeover possible — {safeText(asset.takeover_service, 60) || 'Dangling DNS'}
                                     </div>
                                     <div className="text-[12.5px] text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                                        {dnsRecord.recordType ? `${dnsRecord.recordType} → ` : ''}{safeText(dnsRecord.value, 140)} points to an unclaimed endpoint. Verify ownership before promoting or remediate the dangling record.
+                                        {dnsRecord.recordType ? `${dnsRecord.recordType} → ` : ''}{safeText(dnsRecord.value, 140)} points to an unclaimed endpoint. Review before promoting or remediate the dangling record.
                                     </div>
                                 </div>
                             </div>

@@ -18,6 +18,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { extractApiError } from '@/lib/utils/api-error';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 // ─── Severity configuration ───────────────────────────────────────────────────
 
@@ -38,13 +39,6 @@ const SEV_ORDER: Record<string, number> = {
 };
 
 // ─── Status configuration ─────────────────────────────────────────────────────
-
-const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  open:           { label: 'Open',     color: '#ea580c', bg: 'rgba(234, 88, 12, 0.12)' },
-  fixed:          { label: 'Fixed',    color: '#059669', bg: 'rgba(5, 150, 105, 0.12)' },
-  accepted_risk:  { label: 'Accepted', color: '#2563eb', bg: 'rgba(37, 99, 235, 0.12)' },
-  false_positive: { label: 'FP',       color: '#64748b', bg: 'rgba(100, 116, 139, 0.12)' },
-};
 
 const STATUS_FILTERS = [
   { id: 'open',           label: 'Open' },
@@ -609,8 +603,6 @@ export function FindingsTab({ targetId, initialSeverity = '' }: FindingsTabProps
             {findings.map((f, i) => {
               const sevKey = (f.severity || 'info').toLowerCase();
               const sev = SEV_CONFIG[sevKey] || SEV_CONFIG.info;
-              const statusKey = (f.status || 'open').toLowerCase();
-              const st = STATUS_CONFIG[statusKey] || STATUS_CONFIG.open;
               const toolLabel = getToolDisplayName(f.tool, TOOLS);
 
               return (
@@ -677,16 +669,7 @@ export function FindingsTab({ targetId, initialSeverity = '' }: FindingsTabProps
 
                   {/* Column 4: Status */}
                   <div className="c-st">
-                    <span
-                      style={{
-                        color: st.color,
-                        backgroundColor: st.bg,
-                      }}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[12px] h-[26px] px-2.5 rounded-full w-max"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: st.color }} />
-                      <span>{st.label}</span>
-                    </span>
+                    <StatusBadge status={f.status || 'open'} />
                   </div>
 
                   {/* Column 5: Found / Age */}

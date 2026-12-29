@@ -27,6 +27,7 @@ import { useToast } from '@/contexts/toast-context';
 import { useAuth } from '@/contexts/auth-context';
 import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { useOrganizationPolicy } from '@/features/entitlements/hooks/use-organization-policy';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
@@ -92,7 +93,8 @@ export default function TargetsPage() {
     useEffect(() => {
         const addParam = searchParams.get('add') || searchParams.get('target');
         if (addParam) {
-            setInitialAddHost(addParam);
+            // `?add=1` just opens the popup; any other value prefills the host.
+            setInitialAddHost(addParam === '1' || addParam === 'true' ? '' : addParam);
             setShowInventory(true);
         }
     }, [searchParams]);
@@ -315,14 +317,50 @@ export default function TargetsPage() {
             )}
 
             <TargetHeaderCard
-                totalCount={loading ? null : apiTargets.length}
+                totalCount={loading ? undefined : apiTargets.filter(t => !t.is_group).length}
                 onOpenAdd={() => setShowInventory(true)}
                 onOpenBulk={() => setShowBulk(true)}
                 selectedCount={selection.selectedIds.size}
                 onScanSelected={handleBulkScanSelected}
             />
 
-            {!loading && apiTargets.length > 0 && (
+            {loading && apiTargets.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] px-5 pb-4 pt-3.5 shadow-sm sm:px-6 space-y-4" aria-hidden="true">
+                    <div className="flex items-center gap-3">
+                        <Skeleton width={120} height={12} />
+                        <Skeleton width={76} height={24} radius={999} />
+                        <Skeleton width={180} height={12} className="hidden sm:block" />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] gap-6 items-center">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6 md:col-span-2 xl:col-span-1">
+                            <Skeleton width={128} height={128} radius={999} className="shrink-0" />
+                            <div className="flex-1 space-y-2">
+                                <Skeleton width={110} height={11} />
+                                {[0, 1, 2].map(i => <Skeleton key={i} width="100%" height={28} radius={8} />)}
+                            </div>
+                        </div>
+                        <div className="space-y-2.5 xl:border-l xl:border-[var(--border-default)] xl:px-6">
+                            <Skeleton width={140} height={11} />
+                            <Skeleton width={64} height={32} />
+                            <Skeleton width={130} height={12} />
+                            <Skeleton width="100%" height={10} radius={999} />
+                            <div className="flex gap-3 pt-1">
+                                {[0, 1, 2, 3].map(i => <Skeleton key={i} width={54} height={12} />)}
+                            </div>
+                        </div>
+                        <div className="space-y-2.5 md:border-l md:border-[var(--border-default)] md:pl-6">
+                            <Skeleton width={64} height={11} />
+                            {[0, 1, 2].map(i => (
+                                <div key={i} className="flex items-center gap-3">
+                                    <Skeleton width={28} height={28} radius={999} />
+                                    <Skeleton width="100%" height={14} className="flex-1" />
+                                    <Skeleton width={28} height={14} />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            ) : apiTargets.length > 0 && (
                 <TargetOverview
                     targets={apiTargets}
                     activeRiskFilter={filters.riskFilter}
@@ -347,6 +385,59 @@ export default function TargetsPage() {
                     quickAddRef={quickAddRef}
                     quickAddAttention={quickAddAttention}
                 />
+
+                {loading && apiTargets.length === 0 && (
+                    <SkeletonContainer label="Loading targets">
+                        {/* FilterBar skeleton */}
+                        <div className="flex flex-col items-stretch gap-3 px-4 pb-3 pt-4 sm:px-6 lg:flex-row lg:items-center">
+                            <Skeleton width="100%" height={40} radius={12} className="flex-1" />
+                            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                                <Skeleton width={110} height={40} radius={12} />
+                                <Skeleton width={132} height={40} radius={12} />
+                                <Skeleton width={40} height={40} radius={12} />
+                                <Skeleton width={76} height={40} radius={12} />
+                            </div>
+                        </div>
+                        {/* FilterStatusRow skeleton */}
+                        <div className="flex min-h-9 items-center px-4 pb-3 sm:px-6">
+                            <Skeleton width={150} height={14} />
+                        </div>
+                        {/* 4-column TargetGridView card grid skeleton */}
+                        <div className="w-full px-4 sm:px-6 pt-2 pb-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+                                {[0, 1, 2, 3].map(i => (
+                                    <div
+                                        key={i}
+                                        className="p-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] flex flex-col gap-3"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <Skeleton width={18} height={18} radius={999} className="shrink-0" />
+                                            <Skeleton width="62%" height={15} className="flex-1" />
+                                            <Skeleton width={30} height={30} radius={999} className="shrink-0" />
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-1.5">
+                                                <Skeleton width={64} height={20} radius={6} />
+                                                <Skeleton width={64} height={20} radius={999} />
+                                            </div>
+                                            <Skeleton width={46} height={12} />
+                                        </div>
+                                        <div className="space-y-1.5 py-1">
+                                            <Skeleton width="85%" height={6} radius={999} />
+                                            <Skeleton width={72} height={12} />
+                                        </div>
+                                        <Skeleton width={128} height={13} />
+                                        <div className="flex items-center gap-2 pt-1">
+                                            <Skeleton width="100%" height={32} radius={8} className="flex-1" />
+                                            <Skeleton width={32} height={32} radius={8} />
+                                            <Skeleton width={32} height={32} radius={8} />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </SkeletonContainer>
+                )}
 
                 {!loading && apiTargets.length > 0 && (
                     <>
@@ -425,14 +516,6 @@ export default function TargetsPage() {
                     title="Failed to load target inventory"
                     onRetry={() => fetchAll()}
                 />
-            )}
-
-            {loading && apiTargets.length === 0 && (
-                <div style={{ padding: '24px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {[0, 1, 2, 3, 4].map(i => (
-                        <div key={i} className="ptk-skeleton" style={{ height: 48, borderRadius: 'var(--radius-md)', opacity: 1 - i * 0.15 }} />
-                    ))}
-                </div>
             )}
 
             {!loading && apiTargets.length === 0 && !error && (

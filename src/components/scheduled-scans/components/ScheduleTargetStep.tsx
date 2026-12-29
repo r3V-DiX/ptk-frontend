@@ -433,7 +433,7 @@ export default function ScheduleTargetStep({
               </span>
             </div>
             <p className="text-[11px] text-[var(--text-muted)] m-0 leading-relaxed">
-              Organizations can schedule scans for up to <strong>2 unverified domains or URLs</strong>. Any targets beyond this allowance require domain ownership verification (via DNS TXT or HTTP challenge) in Target settings. Public IPs and CIDR ranges do not require ownership verification.
+              Scheduled scans support registered domains, URLs, public IPs, and CIDR ranges. Private and internal addresses are blocked.
             </p>
           </div>
         </div>

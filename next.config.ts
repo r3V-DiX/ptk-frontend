@@ -50,7 +50,6 @@ const nextConfig: NextConfig = {
     optimizePackageImports: [
       'lucide-react',
       '@heroicons/react',
-      '@phosphor-icons/react',
       '@tanstack/react-query',
       'axios',
       'geist',
@@ -67,6 +66,10 @@ const nextConfig: NextConfig = {
       {
         source: '/r/:token*',
         destination: `${backendUrl}/r/:token*`,
+      },
+      {
+        source: '/api/v2/:path*',
+        destination: `${backendUrl}/api/v2/:path*`,
       },
     ];
   },

@@ -47,48 +47,6 @@ export function SeverityBadge({ severity }: { severity: string }) {
   );
 }
 
-type StatusKey = 'scoping' | 'active' | 'review' | 'delivered' | 'archived'
-               | 'open' | 'fixed' | 'accepted_risk' | 'false_positive'
-               | 'not_started' | 'draft';
-
-const STATUS_VARS: Record<string, { color: string; bg: string; border: string }> = {
-  scoping:        { color: 'var(--status-scoping-color)',   bg: 'var(--status-scoping-bg)',   border: 'var(--status-scoping-border)'   },
-  active:         { color: 'var(--status-active-color)',    bg: 'var(--status-active-bg)',    border: 'var(--status-active-border)'    },
-  review:         { color: 'var(--status-review-color)',    bg: 'var(--status-review-bg)',    border: 'var(--status-review-border)'    },
-  delivered:      { color: 'var(--status-delivered-color)', bg: 'var(--status-delivered-bg)', border: 'var(--status-delivered-border)' },
-  archived:       { color: 'var(--status-archived-color)',  bg: 'var(--status-archived-bg)',  border: 'var(--status-archived-border)'  },
-  open:           { color: 'var(--sev-critical-text, var(--sev-critical))', bg: 'var(--sev-critical-bg)', border: 'var(--sev-critical-border)' },
-  fixed:          { color: 'var(--success-text, var(--success))', bg: 'var(--success-dim)', border: 'var(--success-border)' },
-  accepted_risk:  { color: 'var(--warning-text, var(--warning))', bg: 'var(--warning-dim)', border: 'var(--warning-border)' },
-  false_positive: { color: 'var(--text-muted)', bg: 'var(--bg-hover)', border: 'var(--border-default)' },
-  not_started:    { color: 'var(--text-muted)', bg: 'var(--bg-hover)', border: 'var(--border-default)' },
-  draft:          { color: 'var(--warning-text, var(--warning))', bg: 'var(--warning-dim)', border: 'var(--warning-border)' },
-};
-
-export function StatusBadge({ status }: { status: string }) {
-  const key = status?.toLowerCase().replace(' ', '_');
-  const s = STATUS_VARS[key] ?? STATUS_VARS.scoping;
-  const label = status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—';
-
-  return (
-    <span style={{
-      display:       'inline-flex',
-      alignItems:    'center',
-      padding:       '2px 8px',
-      borderRadius:  4,
-      fontSize:      11,
-      fontWeight:    500,
-      color:         s.color,
-      background:    s.bg,
-      border:        `1px solid ${s.border}`,
-      whiteSpace:    'nowrap',
-      letterSpacing: '0.01em',
-    }}>
-      {label}
-    </span>
-  );
-}
-
 export function MonoBadge({ children, color = 'accent' }: { children: React.ReactNode; color?: 'accent' | 'muted' }) {
   return (
     <span style={{

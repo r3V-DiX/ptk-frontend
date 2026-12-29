@@ -13,6 +13,8 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import { useScanDetail } from '@/features/scans/hooks/use-scan-detail';
 import { useScanActions } from '@/features/scans/hooks/use-scan-actions';
+import { aiPentestService } from '@/features/ai-pentest/services/ai-pentest.service';
+import type { AgentRun, AgentRunAuditReport } from '@/features/ai-pentest/types';
 import {
     computeScore,
     countBySeverity,
@@ -115,6 +117,27 @@ export default function ScanDetailPage() {
     const severityCounts = useMemo(() => countBySeverity(findings), [findings]);
     const findingsUnavailable = Boolean(findingsError) && findings.length === 0;
     const issueCount = findings.length - severityCounts.info;
+    const isAiPentest = preset === 'ai_pentest';
+    const [aiRun, setAiRun] = useState<AgentRun | null>(null);
+    const [aiAudit, setAiAudit] = useState<AgentRunAuditReport | null>(null);
+    useEffect(() => {
+        if (!isAiPentest || !scan?.target_id) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await aiPentestService.listRuns(scan.target_id ?? undefined);
+                const match = (res.items ?? []).find((r) => r.scan_id === scanId) ?? null;
+                if (cancelled || !match) return;
+                setAiRun(match);
+                const report = await aiPentestService.getAuditReport(match.id);
+                if (!cancelled) setAiAudit(report);
+            } catch {
+                // Best effort; companion card still links to AI Pentest hub
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isAiPentest, scan?.target_id, scanId]);
+
     const checks = deriveChecks({ tools, toolStatuses, currentTool, scanStatus: currentStatus, findingsByTool });
     // AI consolidation is the final stage, so it counts as a step everywhere (header, counters, progress).
     const consolidation = deriveConsolidationStep(currentStatus, currentTool);
@@ -368,7 +391,42 @@ export default function ScanDetailPage() {
                 )}
             </div>
 
-            {showLive ? (
+            {isAiPentest ? (
+                <section
+                    aria-label="AI Pentest V2 Summary"
+                    className="mb-6 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 shadow-xs"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="flex size-14 items-center justify-center rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] font-mono text-2xl font-bold text-[var(--text-primary)]">
+                                {aiAudit?.overall_risk_grade ?? (aiRun?.status === 'COMPLETED' ? '—' : '…')}
+                            </div>
+                            <div>
+                                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                                    AI Pentest V2 Companion Scan
+                                </div>
+                                <div className="mt-0.5 text-base font-bold text-[var(--text-primary)]">
+                                    {aiAudit
+                                        ? `${aiAudit.findings.filter((f) => f.verification_status !== 'INCONCLUSIVE').length} counted finding(s) · Overall Grade ${aiAudit.overall_risk_grade ?? 'Not Graded'}`
+                                        : aiRun
+                                        ? `${aiRun.findings_count} finding(s) recorded · Status ${aiRun.status}`
+                                        : 'Results are stored in AI Pentest V2.'}
+                                </div>
+                                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                                    Classic tool-runner checks and 0–100 scorecards do not apply to AI Pentest V2 runs. Use Download Report above for PDF/HTML or open the full V2 workspace.
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href={aiRun ? `/dashboard/ai-pentest?runId=${encodeURIComponent(aiRun.id)}` : '/dashboard/ai-pentest'}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-primary-hover)]"
+                        >
+                            Open AI Pentest Results
+                            <ArrowRight size={14} />
+                        </Link>
+                    </div>
+                </section>
+            ) : showLive ? (
                 <>
                     {/* ══ LIVE CONSOLE + CHECKS ══════════════════════════════ */}
                     <ScanLiveConsole
@@ -411,6 +469,7 @@ export default function ScanDetailPage() {
             )}
 
             {/* ══ WORKSPACE TABS NAVIGATION ══════════════════════════════ */}
+            {!isAiPentest && (
             <ScanDetailTabs
                 activeTab={visibleTab}
                 onTabChange={handleTabChange}
@@ -419,9 +478,10 @@ export default function ScanDetailPage() {
                 isCompleted={isCompleted}
                 isLive={isLive}
             />
+            )}
 
             {/* ══ TAB 1: ISSUES FOUND ═══════════════════════════════════ */}
-            {visibleTab === 'findings' && (
+            {!isAiPentest && visibleTab === 'findings' && (
                 <div id="findings-workspace" className="scroll-mt-20">
                     <TabPanel tab="findings">
                         {showLive ? (

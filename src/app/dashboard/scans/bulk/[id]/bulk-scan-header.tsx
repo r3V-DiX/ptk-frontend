@@ -11,57 +11,6 @@ import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
-export function StatusIndicator({
-  status,
-}: {
-  status: 'completed' | 'running' | 'queued' | 'failed' | 'cancelled' | string;
-}) {
-  const s = (status || '').toLowerCase();
-
-  if (s === 'completed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
-        Completed
-      </span>
-    );
-  }
-
-  if (s === 'running') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse" />
-        Running
-      </span>
-    );
-  }
-
-  if (s === 'queued') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-sky-400 shadow-sm shadow-sky-400/50" />
-        Queued
-      </span>
-    );
-  }
-
-  if (s === 'failed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-        Failed
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] shadow-2xs">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-      {status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'}
-    </span>
-  );
-}
-
 const EXPORT_FORMATS = [
   { id: 'pdf', hint: 'Print ready' },
   { id: 'html', hint: 'Web page' },
@@ -85,7 +34,7 @@ interface BulkScanHeaderProps {
 }
 
 const ghostButton =
-  'inline-flex bs-pill h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
+  'inline-flex bs-pill h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 text-[13px] font-semibold text-[var(--text-primary)] shadow-2xs transition-[transform,box-shadow,background-color] duration-300 hover:bg-[var(--bg-elevated)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 
 export function BulkScanHeader({
   bulkId,
@@ -244,7 +193,7 @@ export function BulkScanHeader({
             <button
               type="button"
               onClick={() => router.push(`/dashboard/scans/bulk/${bulkId}/report`)}
-              className="bs-shine inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
+              className="bs-shine inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--accent-primary)] px-4 text-[13px] font-semibold text-white shadow-[0_6px_16px_-8px_var(--accent-primary)] transition-[transform,background-color] duration-300 hover:bg-[var(--accent-primary-hover)] active:scale-[0.98]"
             >
               <FileText size={15} aria-hidden />
               <span className="max-sm:sr-only">View full report</span>
@@ -255,7 +204,7 @@ export function BulkScanHeader({
             <button
               type="button"
               onClick={onCancelClick}
-              className="inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
+              className="inline-flex bs-pill h-10 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--status-error)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-error)_10%,var(--bg-card))] px-3.5 text-[13px] font-semibold text-[var(--status-error)] transition-[transform,background-color] duration-300 hover:bg-[color-mix(in_srgb,var(--status-error)_18%,var(--bg-card))] active:scale-[0.98]"
             >
               <Ban size={15} aria-hidden />
               Cancel scan

@@ -145,23 +145,6 @@ export function TargetInfoDialog({ host, type, target, scans, onClose, onEdit, o
                     <Row key="updated" index={i} label="Last updated" value={timeAgo(row.at)} sub={formatDateTimeZone(row.at)}
                         tile={<Tile index={i}><RefreshCw size={19} /></Tile>} />
                 );
-            case 'ownership': {
-                const when = formatDateTimeZone(row.at);
-                return (
-                    <Row key="ownership" index={i} label="Ownership" value={row.verified ? 'Verified' : 'Not verified'}
-                        sub={row.verified
-                            ? [row.method && `With ${row.method}`, when].filter(Boolean).join(' · ') || undefined
-                            : 'Verify it to unlock deeper scans.'}
-                        tile={<Tile index={i} className={`${TILE} ${row.verified ? 'bg-[var(--status-success-bg)] text-[var(--status-success)]' : 'bg-[var(--sev-medium-bg)] text-[var(--sev-medium-text)]'}`}>
-                            {row.verified ? <ShieldCheck size={19} /> : <ShieldAlert size={19} />}</Tile>}
-                        trailing={!row.verified && onVerify && (
-                            <button type="button" onClick={act(onVerify)}
-                                className="ptk-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary)] hover:text-white transition-colors cursor-pointer">
-                                Verify <ArrowRight size={13} aria-hidden="true" />
-                            </button>
-                        )} />
-                );
-            }
             case 'score':
                 return (
                     <Row key="score" index={i} label={target.is_group ? 'Average score' : 'Security score'}

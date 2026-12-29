@@ -409,6 +409,7 @@ function BulkScanDetailContent({ bulkId }: { bulkId: string }) {
         checksTotal={checks.total}
         targetsDone={targetsDone}
         issues={groups.length}
+        severity={severityCounts}
         error={bulk.error}
         elapsedSeconds={elapsedSeconds(bulk, now)}
         totalTargets={counts.total}

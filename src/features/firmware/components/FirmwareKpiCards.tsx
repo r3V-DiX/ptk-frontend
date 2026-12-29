@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Package, Key, ShieldCheck, Bug, Activity, Layers } from 'lucide-react';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import type { FirmwareStats } from '../types';
 
 interface FirmwareKpiCardsProps {
@@ -56,7 +57,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                {loading ? '...' : totalAssets}
+                {loading ? <Skeleton width={56} height={32} radius={6} /> : totalAssets}
               </div>
               <span className="text-xs text-[var(--text-muted)]">
                 Total scans: <strong className="text-[var(--text-secondary)]">{totalAudits}</strong>
@@ -106,8 +107,12 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                {loading ? '...' : avgSec.toFixed(1)}
-                <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
+                {loading ? <Skeleton width={64} height={32} radius={6} /> : (
+                  <>
+                    {avgSec.toFixed(1)}
+                    <span className="text-sm font-semibold text-[var(--text-muted)] font-sans ml-1">/ 100</span>
+                  </>
+                )}
               </div>
               <span className="text-xs text-[var(--text-muted)] font-mono">
                 Avg Risk: <strong className="text-[var(--text-secondary)]">{avgRisk.toFixed(1)}</strong>
@@ -163,7 +168,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                {loading ? '...' : `${mitigPass}%`}
+                {loading ? <Skeleton width={56} height={32} radius={6} /> : `${mitigPass}%`}
               </div>
               <span className="text-xs text-[var(--text-muted)]">
                 Protected: <strong className="text-[var(--text-secondary)]">{mitigPass > 75 ? 'Strong' : 'Moderate'}</strong>
@@ -209,7 +214,7 @@ export function FirmwareKpiCards({ stats, loading }: FirmwareKpiCardsProps) {
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <div className="text-3xl sm:text-[34px] font-black tracking-tight text-[var(--text-primary)] tabular-nums">
-                {loading ? '...' : critSecrets}
+                {loading ? <Skeleton width={56} height={32} radius={6} /> : critSecrets}
               </div>
               <span className="text-xs text-[var(--text-muted)]">
                 Vulnerable packages: <strong className="text-rose-400">{vulnPkgs}</strong>

@@ -6,6 +6,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Layers3, FileSpreadsheet, Zap, ShieldCheck, ArrowRight } from 'lucide-react';
 import { BulkScanRow, BulkScanRowComponent } from './bulk-scan-row';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 interface BulkScansTableProps {
   loading: boolean;
@@ -41,16 +42,42 @@ export function BulkScansTable({
 
       {/* Loading Skeletons */}
       {loading && (
-        <div className="p-6 space-y-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-4 animate-pulse py-3 border-b border-[var(--border-subtle)] last:border-none">
-              <div className="h-5 w-48 bg-[var(--bg-elevated)] rounded-md" />
-              <div className="h-5 w-24 bg-[var(--bg-elevated)] rounded-full" />
-              <div className="h-5 flex-1 bg-[var(--bg-elevated)] rounded-md" />
-              <div className="h-5 w-20 bg-[var(--bg-elevated)] rounded-md" />
-            </div>
-          ))}
-        </div>
+        <SkeletonContainer label="Loading bulk scans" className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)]">
+                {['TARGETS / SCOPE', 'STATUS', 'FINDINGS', 'ACTIVE MODULES', 'CREATED', ''].map((h, i) => (
+                  <th
+                    key={i}
+                    className="px-6 py-3.5 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {[0, 1, 2, 3].map((i) => (
+                <tr key={i} aria-hidden="true">
+                  <td className="px-6 py-4.5">
+                    <div className="flex items-center gap-2.5">
+                      <Skeleton width={28} height={28} radius={8} />
+                      <div className="space-y-1.5">
+                        <Skeleton width={160} height={14} />
+                        <Skeleton width={120} height={10} />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4.5"><Skeleton width={76} height={22} radius={999} /></td>
+                  <td className="px-6 py-4.5"><Skeleton width={32} height={16} /></td>
+                  <td className="px-6 py-4.5"><div className="flex gap-1.5"><Skeleton width={56} height={24} radius={8} /><Skeleton width={56} height={24} radius={8} /></div></td>
+                  <td className="px-6 py-4.5"><Skeleton width={78} height={12} /></td>
+                  <td className="px-6 py-4.5"><div className="flex justify-end"><Skeleton width={20} height={20} radius={6} /></div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </SkeletonContainer>
       )}
 
       {/* Zero State — Full Width Security Launchpad */}

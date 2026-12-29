@@ -3,6 +3,7 @@
 // Authoritative Pentoolkit V2 DPDP Privacy & Data Subject Rights
 
 import React, { useState } from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import Link from 'next/link';
 import {
   Shield,
@@ -148,10 +149,22 @@ export function ProfilePrivacyRights({
       </div>
 
       {privacyLoading ? (
-        <div className="p-8 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-          <Loader2 size={16} className="animate-spin text-indigo-400" />
-          <span>Loading DPDP consent telemetry…</span>
-        </div>
+        <SkeletonContainer label="Loading privacy status" className="space-y-4">
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 flex-1">
+              <Skeleton width={36} height={36} radius={8} />
+              <div className="space-y-1.5 flex-1">
+                <Skeleton width={160} height={14} />
+                <Skeleton width={210} height={11} />
+              </div>
+            </div>
+            <Skeleton width={76} height={24} radius={999} />
+          </div>
+          <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] space-y-2">
+            <Skeleton width={140} height={14} />
+            <Skeleton width="100%" height={36} radius={8} />
+          </div>
+        </SkeletonContainer>
       ) : (
         <div className="space-y-4">
           {/* Consent Status Card */}

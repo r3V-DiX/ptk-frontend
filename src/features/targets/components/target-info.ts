@@ -15,9 +15,6 @@ export interface InfoTarget {
     updated_at?: string | null;
     last_scanned_at: string | null;
     created_by_name?: string | null;
-    is_verified?: boolean;
-    verified_at?: string | null;
-    verification_method?: string | null;
     score?: number | null;
 }
 
@@ -25,7 +22,6 @@ export type InfoRow =
     | { kind: 'added'; name: string | null; at: string }
     | { kind: 'scan'; at: string; status: string | null; durationSeconds: number | null; findings: number | null }
     | { kind: 'updated'; at: string }
-    | { kind: 'ownership'; verified: boolean; method: string | null; at: string | null }
     | { kind: 'score'; score: number };
 
 const NAME_MAX = 80;
@@ -110,15 +106,6 @@ export function buildRows(target: InfoTarget, scans: readonly InfoScan[]): InfoR
 
     if (target.updated_at && updatedDiffers(target.created_at, target.updated_at)) {
         rows.push({ kind: 'updated', at: target.updated_at });
-    }
-
-    if (typeof target.is_verified === 'boolean') {
-        const verified = target.is_verified;
-        rows.push({
-            kind: 'ownership', verified,
-            method: verified ? methodLabel(target.verification_method) : null,
-            at: verified && toTime(target.verified_at) !== null ? target.verified_at ?? null : null,
-        });
     }
 
     if (typeof target.score === 'number' && Number.isFinite(target.score)) {

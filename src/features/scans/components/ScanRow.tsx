@@ -9,7 +9,8 @@ import { ptkClient } from '@/lib/api/client';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
-import { StatusPill, CategoryBadge, PresetBadge, AiBadge, BulkProgressBar, ScanCheckbox } from './ScanBadges';
+import { CategoryBadge, PresetBadge, AiBadge, BulkProgressBar, ScanCheckbox } from './ScanBadges';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { mono, relativeTime, calcDuration, TABLE_COLS, TABLE_SELECT_COLS } from './scans-shared';
 import type { UnifiedScan } from './scans-shared';
 import { ToolPill, FindingsPills } from './ScanRowParts';
@@ -148,7 +149,7 @@ export default function ScanRow({
                             {target}
                         </span>
                         <CategoryBadge category={item.category} />
-                        <StatusPill status={b.status} />
+                        <StatusBadge status={b.status} />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -202,7 +203,7 @@ export default function ScanRow({
                         )}
                     </div>
                     <div><CategoryBadge category={item.category} /></div>
-                    <div><StatusPill status={b.status} /></div>
+                    <div><StatusBadge status={b.status} /></div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                         {tools.slice(0, 3).map(t => <ToolPill key={t} name={t} />)}
                         {tools.length > 3 && <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>+{tools.length - 3}</span>}
@@ -310,7 +311,7 @@ export default function ScanRow({
                     </span>
                     <CategoryBadge category={item.category} />
                     {Boolean(s.ai_insights) && <AiBadge />}
-                    <StatusPill status={s.status} />
+                    <StatusBadge status={s.status} />
                     {!isSelectionMode && (
                         <button onClick={e => { e.stopPropagation(); setShowConfirm(true); }} disabled={deleting}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'flex' }}>
@@ -373,7 +374,7 @@ export default function ScanRow({
 
                 {/* STATUS + optional execution coverage */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                    <StatusPill status={s.status} />
+                    <StatusBadge status={s.status} />
                     {coverageBadge}
                 </div>
 

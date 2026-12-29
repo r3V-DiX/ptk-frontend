@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { getBulkReport, downloadBulkReport } from '@/features/reports/services/reports.service';
 import type { BulkScanReport, FindingSeverity } from '@/lib/types';
 import { useToast } from '@/contexts/toast-context';
@@ -111,11 +112,36 @@ export default function BulkReportPage() {
     };
 
     if (loading) return (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '128px 24px', gap: 12, fontFamily: 'var(--font-sans)' }}>
-            <div style={{ width: 24, height: 24, borderRadius: '50%', border: '2px solid var(--accent-primary)', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Loading bulk report...</span>
-            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        </div>
+        <SkeletonContainer
+            label="Loading bulk report"
+            className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 pb-24"
+        >
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-2">
+                        <Skeleton width={200} height={22} />
+                        <Skeleton width={150} height={12} />
+                    </div>
+                    <div className="flex gap-2">
+                        <Skeleton width={84} height={32} radius={8} />
+                        <Skeleton width={84} height={32} radius={8} />
+                    </div>
+                </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[0, 1, 2].map((i) => (
+                    <div key={i} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-2">
+                        <Skeleton width={110} height={12} />
+                        <Skeleton width={64} height={26} />
+                    </div>
+                ))}
+            </div>
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+                {[0, 1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} width="100%" height={40} radius={8} />
+                ))}
+            </div>
+        </SkeletonContainer>
     );
 
     if (error || !report) return (

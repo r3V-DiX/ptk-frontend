@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Terminal, Search, Copy, Check } from 'lucide-react';
 import type { FirmwareAudit, FirmwareEntropyData } from '../../types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 interface FirmwareLogsViewProps {
   audit: FirmwareAudit | null;
@@ -50,20 +51,7 @@ export function FirmwareLogsView({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xs space-y-1">
           <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase">Execution Status</span>
-          <div className="flex items-center gap-2">
-            <span
-              className={`size-2 rounded-full ${
-                audit?.status === 'completed'
-                  ? 'bg-emerald-400'
-                  : audit?.status === 'failed'
-                  ? 'bg-rose-400'
-                  : 'bg-indigo-400 animate-pulse'
-              }`}
-            />
-            <span className="text-sm font-bold capitalize text-[var(--text-primary)]">
-              {audit?.status || 'Unknown'}
-            </span>
-          </div>
+          <StatusBadge status={audit?.status} />
           <p className="text-xs text-[var(--text-secondary)] font-mono pt-1">
             Stage: {audit?.current_stage || 'Completed'}
           </p>

@@ -51,7 +51,7 @@
 
 /* ── Impact bars ──────────────────────────────────────────────────────────── */
 .sh-row { transition: background-color 0.25s, transform 0.3s var(--sr-ease), opacity 0.25s; }
-.sh-row:is(:hover, :focus-visible) { transform: translateX(3px); background-color: var(--bg-elevated); }
+.sh-row:is(:hover, :focus-visible) { background-color: var(--bg-elevated); }
 .sh-rows:is(:hover, :has(.sh-row:focus-visible)) .sh-row:not(:hover, :focus-visible) { opacity: 0.45; }
 .sh-dot { transition: transform 0.3s var(--sr-spring); }
 .sh-row:is(:hover, :focus-visible) .sh-dot { transform: scale(1.4); }

@@ -7,6 +7,7 @@
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { StatusIcon } from '@/components/ui/status/StatusBadge';
 import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
 import { coverageCompactLabel, deriveExecutionSummary } from '@/lib/utils/execution-coverage';
 import { SEVERITY_COLOR, formatScanDuration, getScoreBand } from '@/features/scans/lib/scan-metrics';
@@ -87,12 +88,12 @@ const AI_PILL: Partial<Record<ReturnType<typeof childAiState>, { text: string; t
   skipped: { text: 'AI skipped', tone: 'var(--text-muted)', title: 'AI Finding Consolidation did not run for this target.' },
 };
 
-const PHASE_TONE = {
-  queued: 'var(--text-muted)',
-  running: 'var(--accent-primary)',
-  done: 'var(--status-success)',
-  failed: 'var(--status-error)',
-  cancelled: 'var(--text-muted)',
+const PHASE_KIND = {
+  queued: 'pending',
+  running: 'running',
+  done: 'completed',
+  failed: 'failed',
+  cancelled: 'cancelled',
 } as const;
 
 /** Id prefix of the queued placeholder rows made for targets whose child scan does not exist yet. */
@@ -163,8 +164,8 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
         </span>
         <div className="grid min-w-0">
           <b className="text-[12.5px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">{scan.target}</b>
-          <small className="flex flex-wrap items-center gap-x-1.5 text-[11.5px]" style={{ color: PHASE_TONE[phase] }}>
-            <i className={`size-1.5 shrink-0 rounded-full bg-current ${phase === 'running' ? 'bs-row-live' : ''}`} aria-hidden />
+          <small className="flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-[var(--text-secondary)]">
+            <StatusIcon kind={PHASE_KIND[phase]} />
             {statusLine({ scan, finalizing, finishedChecks, totalChecks: tools.length })}
             {phase === 'done' && AI_PILL[childAiState(scan)] && (
               <span
@@ -280,7 +281,7 @@ export function BulkTargetRow({ scan, summary, toolStatuses, toolErrors, tools, 
             href={href}
             title="Scan details"
             aria-label={`Scan details for ${scan.target}`}
-            className="bs-dt grid size-7 justify-self-end place-items-center rounded-lg text-[var(--text-muted)] no-underline transition-[background-color,color,transform] duration-300 hover:translate-x-0.5 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
+            className="bs-dt grid size-7 justify-self-end place-items-center rounded-lg text-[var(--text-muted)] no-underline transition-[background-color,color,transform] duration-300 hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)]"
           >
             <ChevronRight size={15} aria-hidden />
           </Link>

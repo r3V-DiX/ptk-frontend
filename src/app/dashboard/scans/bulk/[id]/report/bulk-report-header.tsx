@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { formatDate } from '@/features/findings/services/findings.service';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
-import { StatusIndicator } from '../bulk-scan-header';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 
 export interface BulkReport {
@@ -249,7 +249,7 @@ export function BulkReportHeader({
               <div>
                 <h1 className="text-2xl sm:text-[30px] font-black tracking-tight text-[var(--text-primary)] m-0 flex items-center gap-3.5 flex-wrap">
                   <span>Executive Bulk Scan Report</span>
-                  <StatusIndicator status={report.status} />
+                  <StatusBadge status={report.status} />
                   {(report.schedule_id || report.schedule_label) && (
                     <Link
                       href="/dashboard/scheduled-scans"

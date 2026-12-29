@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import {
   ShieldCheck,
   RefreshCw,
@@ -285,12 +286,17 @@ export default function FirmwareCompliancePage() {
 
           {/* ── 4. Detailed Regulatory Frameworks Accordion ───────────────── */}
           {loading ? (
-            <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col items-center justify-center gap-3">
-              <div className="size-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-              <span className="text-xs font-mono text-[var(--text-muted)]">
-                Evaluating regulatory clauses and mapping non-compliant binaries...
-              </span>
-            </div>
+            <SkeletonContainer label="Loading compliance frameworks" className="space-y-4">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <Skeleton width={200} height={16} />
+                    <Skeleton width={76} height={22} radius={999} />
+                  </div>
+                  <Skeleton width="100%" height={12} />
+                </div>
+              ))}
+            </SkeletonContainer>
           ) : filteredFrameworks.length === 0 ? (
             <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono">
               No compliance frameworks or clauses matched the selected filters.

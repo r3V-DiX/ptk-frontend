@@ -826,7 +826,6 @@
   .db-ai-rc.is-open .db-ai-chev { transform: rotate(180deg); }
 
   .db-ai-pri { transition: box-shadow 0.4s, transform 0.5s var(--db-ease); }
-  .db-ai-pri:hover { transform: translate3d(2px, 0, 0); }
   .db-ai-pri .db-arr { transition: transform 0.5s var(--db-ease), color 0.3s; }
   .db-ai-pri:hover .db-arr { transform: translateX(3px); }
   .db-ai-sev { transition: transform 0.5s var(--db-spring); }

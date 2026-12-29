@@ -6,6 +6,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Layers3, AlertTriangle, ArrowLeft, RefreshCw, FileText } from 'lucide-react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { bulkScansAPI } from '@/features/bulk-scans/services/bulk-scans.service';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
 import { Finding, findingsAPI } from '@/features/findings/services/findings.service';
@@ -140,12 +141,27 @@ function BulkScanReportContent({ bulkId }: { bulkId: string }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 gap-3">
-        <div className="size-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-        <span className="text-xs font-mono text-[var(--text-muted)]">
-          Generating executive bulk report...
-        </span>
-      </div>
+      <SkeletonContainer label="Loading bulk scan report" className="flex flex-col gap-6 w-full pb-24">
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-2">
+              <Skeleton width={220} height={22} />
+              <Skeleton width={160} height={12} />
+            </div>
+            <Skeleton width={110} height={34} radius={10} />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} width="100%" height={48} radius={10} />
+            ))}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} width="100%" height={44} radius={8} />
+          ))}
+        </div>
+      </SkeletonContainer>
     );
   }
 

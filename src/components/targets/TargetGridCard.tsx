@@ -1,7 +1,8 @@
 'use client';
 
 import type { CSSProperties, KeyboardEvent } from 'react';
-import { Clock, SealCheck, ShieldWarning } from '@phosphor-icons/react';
+import Link from 'next/link';
+import { ArrowRight, Clock, SealCheck, ShieldWarning } from '@phosphor-icons/react';
 import type { ApiTarget } from '@/app/dashboard/targets/shared';
 import { timeAgo } from '@/app/dashboard/targets/shared';
 import TypeBadge from '@/components/targets/TypeBadge';
@@ -65,23 +66,6 @@ export default function TargetGridCard({
             <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                 <span className="inline-flex items-center gap-1.5">
                     {target.type ? <TypeBadge type={target.type} size="sm" /> : null}
-                    {target.is_verified ? (
-                        <span
-                            title={target.verified_at ? `Ownership verified ${new Date(target.verified_at).toLocaleDateString()}` : 'Ownership verified'}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border bg-[var(--status-success-bg,rgba(34,197,94,0.12))] text-[var(--status-success)] border-[var(--status-success-border,rgba(34,197,94,0.25))]"
-                        >
-                            <SealCheck size={12} weight="fill" />
-                            Verified
-                        </span>
-                    ) : (
-                        <span
-                            title="Ownership not verified"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-default)]"
-                        >
-                            <ShieldWarning size={12} weight="bold" />
-                            Not verified
-                        </span>
-                    )}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                     <Clock size={12} className="opacity-60" />

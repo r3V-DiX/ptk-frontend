@@ -1,10 +1,11 @@
 'use client';
 // src/app/dashboard/scans/bulk/[id]/bulk-scan-targets-panel.tsx
-// Targets panel on the right of the hero: every target of the batch with its kind and live status dot. The list scrolls
+// Targets panel on the right of the hero: every target of the batch with its kind and live status icon. The list scrolls
 // inside the panel, so the hero keeps its height however many targets there are.
 
 import React, { useMemo, useState } from 'react';
 import type { ChildScanSummary } from '@/features/bulk-scans/services/bulk-scans.service';
+import { StatusIcon, type StatusKind } from '@/components/ui/status/StatusBadge';
 import { childPhase, targetKind, type ChildPhase, type TargetKind } from './bulk-scan-model';
 
 const PAGE = 50;
@@ -19,12 +20,12 @@ const PHASE_LABEL: Record<ChildPhase, string> = {
   cancelled: 'Cancelled',
 };
 
-const PHASE_COLOR: Record<ChildPhase, string> = {
-  queued: 'var(--text-muted)',
-  running: 'var(--accent-primary)',
-  done: 'var(--status-success)',
-  failed: 'var(--status-error)',
-  cancelled: 'var(--text-muted)',
+const PHASE_KIND: Record<ChildPhase, StatusKind> = {
+  queued: 'pending',
+  running: 'running',
+  done: 'completed',
+  failed: 'failed',
+  cancelled: 'cancelled',
 };
 
 interface BulkScanTargetsPanelProps {
@@ -57,16 +58,13 @@ export function BulkScanTargetsPanel({ targets, childScans, onSelect }: BulkScan
                     disabled={!child}
                     onClick={() => child && onSelect(child.id)}
                     title={`${target} · ${status}`}
-                    className="grid w-full cursor-pointer grid-cols-[3.25rem_minmax(0,1fr)_8px] items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-[background-color,transform] duration-300 hover:translate-x-0.5 hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)] disabled:cursor-default disabled:hover:translate-x-0 disabled:hover:bg-transparent"
+                    className="grid w-full cursor-pointer grid-cols-[3.25rem_minmax(0,1fr)_16px] items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-[background-color,transform] duration-300 hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)] disabled:cursor-default disabled:hover:bg-transparent"
                   >
                     <span className="text-[11px] text-[var(--text-muted)]">{KIND_LABEL[targetKind(target)]}</span>
                     <span className="min-w-0 truncate font-mono text-[11.5px] font-medium text-[var(--text-primary)]">{target}</span>
-                    <i
-                      className={`size-2 rounded-full ${phase === 'running' ? 'bs-row-live' : ''}`}
-                      style={{ backgroundColor: phase ? PHASE_COLOR[phase] : 'var(--border-default)' }}
-                      role="img"
-                      aria-label={status}
-                    />
+                    <span role="img" aria-label={status} className="grid place-items-center">
+                      {phase ? <StatusIcon kind={PHASE_KIND[phase]} /> : <i className="size-2 rounded-full bg-[var(--border-default)]" />}
+                    </span>
                   </button>
                 </li>
               );

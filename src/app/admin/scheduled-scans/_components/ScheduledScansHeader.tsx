@@ -15,7 +15,7 @@ import {
   Activity,
   Cast,
 } from 'lucide-react';
-import { StatusIndicator } from './StatusIndicator';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export interface ScheduledScansHeaderProps {
   overdueSchedules: number;
@@ -86,7 +86,7 @@ export function ScheduledScansHeader({
                   </h1>
                 </div>
                 <div>
-                  <StatusIndicator status={overdueSchedules > 0 ? 'warning' : pausedSchedules > 0 ? 'warning' : 'healthy'} />
+                  <StatusBadge status={overdueSchedules > 0 || pausedSchedules > 0 ? 'warning' : 'healthy'} />
                 </div>
               </div>
             </div>

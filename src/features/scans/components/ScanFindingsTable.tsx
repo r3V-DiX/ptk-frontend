@@ -20,7 +20,7 @@ import {
     Download,
 } from 'lucide-react';
 import FindingSeverityBadge from '@/components/findings/FindingSeverityBadge';
-import FindingStatusBadge   from '@/components/findings/FindingStatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { type Finding } from '@/features/findings/services/findings.service';
 import { deriveExecutionSummary, coverageZeroFindingsText } from '@/lib/utils/execution-coverage';
 import { getToolDisplayName } from '@/lib/config/tools';
@@ -1086,7 +1086,7 @@ export function ScanFindingsTable({
                                         {/* Status Column */}
                                         {columns.status && (
                                             <td className="hidden sm:table-cell px-3 sm:px-3.5 py-2.5 sm:py-3 whitespace-nowrap align-middle">
-                                                <FindingStatusBadge status={finding.status} size="sm" />
+                                                <StatusBadge status={finding.status ?? 'open'} />
                                             </td>
                                         )}
 

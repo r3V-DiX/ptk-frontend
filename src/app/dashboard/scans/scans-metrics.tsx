@@ -10,14 +10,8 @@
 //   Col 3: Performance Rate KPI Cards (Completion Rate & Failure Rate with Real Trajectory Deltas)
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import {
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  Activity,
-  Clock,
-  AlertTriangle,
-} from 'lucide-react';
+import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { StatusIcon, type StatusKind } from '@/components/ui/status/StatusBadge';
 import { useElementWidth } from '@/features/targets/components/overview/useElementWidth';
 import type { UnifiedScan } from '@/features/scans/components/scans-shared';
 
@@ -37,7 +31,7 @@ interface SegmentItem {
   color: string;
   count: number;
   pct: number;
-  icon: React.ReactNode;
+  kind: StatusKind;
 }
 
 /**
@@ -121,26 +115,26 @@ export function ScansMetrics({
       {
         key: 'completed',
         label: 'Completed',
-        color: '#10b981',
+        color: 'var(--status-done)',
         count: completed,
         pct: completionPct,
-        icon: <CheckCircle2 size={14} strokeWidth={2.2} className="text-emerald-500 shrink-0" />,
+        kind: 'completed',
       },
       {
         key: 'failed',
         label: 'Failed',
-        color: '#f43f5e',
+        color: 'var(--status-failed)',
         count: failed,
         pct: failurePct,
-        icon: <AlertCircle size={14} strokeWidth={2.2} className="text-rose-500 shrink-0" />,
+        kind: 'failed',
       },
       {
         key: 'cancelled',
         label: 'Cancelled',
-        color: '#94a3b8',
+        color: 'var(--status-cancelled)',
         count: cancelled,
         pct: cancelledPct,
-        icon: <XCircle size={14} strokeWidth={2.2} className="text-slate-400 shrink-0" />,
+        kind: 'cancelled',
       },
     ];
 
@@ -148,10 +142,10 @@ export function ScansMetrics({
       list.push({
         key: 'running',
         label: 'In Progress',
-        color: '#f59e0b',
+        color: 'var(--accent-primary)',
         count: running,
         pct: runningPct,
-        icon: <Activity size={14} strokeWidth={2.2} className="text-amber-500 shrink-0" />,
+        kind: 'running',
       });
     }
 
@@ -159,10 +153,10 @@ export function ScansMetrics({
       list.push({
         key: 'queued',
         label: 'Queued',
-        color: '#3b82f6',
+        color: 'var(--status-info)',
         count: queued,
         pct: queuedPct,
-        icon: <Clock size={14} strokeWidth={2.2} className="text-blue-500 shrink-0" />,
+        kind: 'pending',
       });
     }
 
@@ -535,7 +529,7 @@ export function ScansMetrics({
                     onMouseLeave={() => setActiveKey(null)}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      {seg.icon}
+                      <StatusIcon kind={seg.kind} />
                       <span className="text-[11.5px] font-medium text-[var(--text-primary)] truncate">
                         {seg.label}
                       </span>

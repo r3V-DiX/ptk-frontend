@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import {
   FileText,
   Download,
@@ -357,14 +358,15 @@ export default function ReportsPage() {
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
                 {loading ? (
-                  <tr>
-                    <td colSpan={5} className="py-16 text-center text-[var(--text-muted)]">
-                      <div className="flex flex-col items-center justify-center gap-3">
-                        <div className="size-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-                        <span className="font-mono text-xs">Resolving audit metadata and export registries...</span>
-                      </div>
-                    </td>
-                  </tr>
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} aria-hidden="true">
+                      <td className="py-4 px-5"><Skeleton width={160} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={96} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={56} height={22} radius={999} /></td>
+                      <td className="py-4 px-5"><Skeleton width={80} height={14} /></td>
+                      <td className="py-4 px-5"><div className="flex justify-end gap-2"><Skeleton width={72} height={28} radius={8} /><Skeleton width={72} height={28} radius={8} /></div></td>
+                    </tr>
+                  ))
                 ) : filteredAudits.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-16 text-center text-[var(--text-muted)]">

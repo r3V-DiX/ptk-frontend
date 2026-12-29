@@ -39,15 +39,12 @@ export interface TargetHeaderProps {
         name: string | null;
         tags: string[];
         is_group: boolean;
-        is_verified?: boolean;
         type?: string;
         parent_id: string | null;
         parent?: { id: string; host: string; name: string | null } | null;
         created_at: string;
         updated_at?: string | null;
         created_by_name?: string | null;
-        verified_at?: string | null;
-        verification_method?: string | null;
         last_scanned_at: string | null;
         default_preset?: string | null;
         children?: { host: string }[];
@@ -124,7 +121,7 @@ const TAB_ICONS: Record<VisibleTab, React.ComponentType<{ size?: number; classNa
     reports:      FileText,
 };
 
-const ACTION_BTN = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0 active:scale-95';
+const ACTION_BTN = 'inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-sm active:scale-95';
 
 export function TargetHeader({
     target,
@@ -151,8 +148,6 @@ export function TargetHeader({
             ? { kind: 'group', id: target.id, childHosts }
             : { kind: 'target', id: target.id, host: target.host },
         {
-            requireVerified: !isGroup,
-            isVerified: target.is_verified ?? false,
             completedCount: completedLoaded,
             refreshKey: completedLoaded,
         },
@@ -216,7 +211,7 @@ export function TargetHeader({
                                             onClick={() => setInfoOpen(true)}
                                             aria-haspopup="dialog"
                                             aria-label={`Open target details for ${target.host}`}
-                                            title={'Target details\nWho added it, times, ownership and score'}
+                                            title={'Target details\nWho added it, times and score'}
                                             data-hint={hint && !reduce}
                                             className="ptk-ti-name inline-flex items-center gap-2 cursor-pointer border-0 bg-transparent font-[inherit] tracking-[inherit] text-left text-[var(--text-primary)] px-2 py-1 -mx-2 -my-1 rounded-[10px] transition-colors hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary-text)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary-text)]"
                                         >
@@ -259,7 +254,6 @@ export function TargetHeader({
                                 targetHost={target.host}
                                 targetId={target.id}
                                 isGroup={isGroup}
-                                isVerified={target.is_verified ?? false}
                                 childHosts={(target.children ?? []).map(c => c.host)}
                                 childCount={target.children?.length ?? target.stats?.child_count ?? 0}
                                 defaultPreset={target.default_preset ?? null}

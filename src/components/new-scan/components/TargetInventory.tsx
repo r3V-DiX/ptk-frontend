@@ -16,21 +16,11 @@ export interface TargetInventoryProps {
   selectedCount: number;
 }
 
-type FilterTab = 'all' | 'ok' | 'no';
-type SortField = 'name' | 'v' | 'last';
+type SortField = 'name' | 'last';
 
 const ago = (dateStr?: string | null) => {
   if (!dateStr) return 'Never';
   return relativeTime(dateStr);
-};
-
-// Opens the existing Ownership Verification view in a new tab so New Scan progress is preserved.
-const openVerification = (assetId: string) => {
-  window.open(
-    `/dashboard/targets/${encodeURIComponent(assetId)}?tab=access&view=ownership`,
-    '_blank',
-    'noopener,noreferrer',
-  );
 };
 
 export function TargetInventory({
@@ -43,7 +33,6 @@ export function TargetInventory({
   const [assets, setAssets] = useState<ApiTarget[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
 
@@ -96,18 +85,9 @@ export function TargetInventory({
   const filteredAssets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return assets.filter((asset) => {
-      const matchesSearch =
-        !q ||
-        asset.host.toLowerCase().includes(q) ||
-        (asset.name && asset.name.toLowerCase().includes(q));
-
-      const matchesTab =
-        activeTab === 'all' ||
-        (activeTab === 'ok' ? Boolean(asset.is_verified) : !asset.is_verified);
-
-      return matchesSearch && matchesTab;
+      return !q || asset.host.toLowerCase().includes(q) || Boolean(asset.name && asset.name.toLowerCase().includes(q));
     });
-  }, [assets, searchQuery, activeTab]);
+  }, [assets, searchQuery]);
 
   // Sorted assets
   const sortedAssets = useMemo(() => {
@@ -115,12 +95,6 @@ export function TargetInventory({
     list.sort((a, b) => {
       if (sortField === 'name') {
         return a.host.localeCompare(b.host) * sortDir;
-      }
-      if (sortField === 'v') {
-        const vA = a.is_verified ? 1 : 0;
-        const vB = b.is_verified ? 1 : 0;
-        if (vA !== vB) return (vB - vA) * sortDir;
-        return a.host.localeCompare(b.host);
       }
       if (sortField === 'last') {
         const tA = a.last_scanned_at ? new Date(a.last_scanned_at).getTime() : 0;
@@ -194,31 +168,6 @@ export function TargetInventory({
     onToggleVisible(sortedAssets, !allSelected);
   };
 
-  const verifiedCount = useMemo(() => assets.filter((a) => a.is_verified).length, [assets]);
-  const unverifiedCount = assets.length - verifiedCount;
-
-  // Sliding pill for tabs
-  const [tabPillStyle, setTabPillStyle] = useState<{ width: number; transform: string }>({
-    width: 0,
-    transform: 'translateX(0px)',
-  });
-
-  useEffect(() => {
-    const currentTabRef =
-      activeTab === 'all'
-        ? tabAllRef.current
-        : activeTab === 'ok'
-        ? tabVerRef.current
-        : tabUnvRef.current;
-
-    if (currentTabRef) {
-      setTabPillStyle({
-        width: currentTabRef.offsetWidth,
-        transform: `translateX(${currentTabRef.offsetLeft}px)`,
-      });
-    }
-  }, [activeTab, assets.length]);
-
   return (
     <div className="inv">
       <div className="ih">
@@ -244,41 +193,6 @@ export function TargetInventory({
       </div>
 
       <div className="ft">
-        <div className="tabs" id="ftabs" role="group" aria-label="Filter assets">
-          <span
-            className="tp"
-            style={
-              tabPillStyle.width > 0
-                ? { width: `${tabPillStyle.width}px`, transform: tabPillStyle.transform }
-                : undefined
-            }
-          />
-          <button
-            ref={tabAllRef}
-            data-f="all"
-            aria-pressed={activeTab === 'all'}
-            onClick={() => setActiveTab('all')}
-          >
-            All <em id="fa">{assets.length}</em>
-          </button>
-          <button
-            ref={tabVerRef}
-            data-f="ok"
-            aria-pressed={activeTab === 'ok'}
-            onClick={() => setActiveTab('ok')}
-          >
-            Verified <em id="fo">{verifiedCount}</em>
-          </button>
-          <button
-            ref={tabUnvRef}
-            data-f="no"
-            aria-pressed={activeTab === 'no'}
-            onClick={() => setActiveTab('no')}
-          >
-            Unverified <em id="fu">{unverifiedCount}</em>
-          </button>
-        </div>
-
         <label className="srch">
           <svg className="ico" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="7" />
@@ -353,19 +267,6 @@ export function TargetInventory({
           <span className="hty">Type</span>
 
           <button
-            className="sb"
-            data-sort="v"
-            data-a={sortField === 'v'}
-            data-d={sortField === 'v' ? sortDir : 1}
-            onClick={() => handleSort('v')}
-          >
-            Verification
-            <svg className="ico sa" viewBox="0 0 24 24">
-              <path d="M12 19V5M6 11l6-6 6 6" />
-            </svg>
-          </button>
-
-          <button
             className="sb hls"
             data-sort="last"
             data-a={sortField === 'last'}
@@ -407,7 +308,6 @@ export function TargetInventory({
                 data-fclr="1"
                 onClick={() => {
                   setSearchQuery('');
-                  setActiveTab('all');
                 }}
               >
                 Clear filters
@@ -419,7 +319,6 @@ export function TargetInventory({
             sortedAssets.map((asset) => {
               const isChecked = selectedHosts.has(asset.host.trim().toLowerCase());
               const classified = classifyTarget(asset.host);
-              const canVerify = !asset.is_verified && !asset.is_group;
               const assetType =
                 classified?.type === 'domain'
                   ? 'Domain'
@@ -454,41 +353,6 @@ export function TargetInventory({
                     <small>{asset.name || ''}</small>
                   </span>
                   <span className="ty">{assetType}</span>
-                  <span
-                    className={`vs ${asset.is_verified ? '' : 'no'}${canVerify ? ' is-link' : ''}`}
-                    {...(canVerify
-                      ? {
-                          role: 'link',
-                          tabIndex: 0,
-                          title: 'Verify ownership (opens in a new tab)',
-                          'aria-label': `Verify ownership of ${asset.host} (opens in a new tab)`,
-                          onClick: (e: React.MouseEvent) => {
-                            e.stopPropagation();
-                            openVerification(asset.id);
-                          },
-                          onKeyDown: (e: React.KeyboardEvent) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              openVerification(asset.id);
-                            }
-                          },
-                        }
-                      : {})}
-                  >
-                    {asset.is_verified ? (
-                      <svg className="ico" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M8.5 12.5l2.5 2.5 4.5-5" />
-                      </svg>
-                    ) : (
-                      <svg className="ico" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 8v5M12 16.2h.01" />
-                      </svg>
-                    )}
-                    {asset.is_verified ? 'Verified' : 'Unverified'}
-                  </span>
                   <span className="ls">{ago(asset.last_scanned_at)}</span>
                 </button>
               );

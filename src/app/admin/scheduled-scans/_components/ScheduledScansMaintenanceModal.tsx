@@ -10,7 +10,7 @@ import {
   Play,
   Activity,
 } from 'lucide-react';
-import { StatusIndicator } from './StatusIndicator';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export interface ScheduledScansMaintenanceModalProps {
   open: boolean;
@@ -112,7 +112,7 @@ export function ScheduledScansMaintenanceModal({
             <div className="p-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/40 space-y-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-between">
                 <span>Beat Cron Engine</span>
-                <StatusIndicator status={beatStatus === 'HEALTHY' ? 'healthy' : beatStatus === 'DEGRADED' ? 'warning' : 'critical'} />
+                <StatusBadge status={beatStatus === 'HEALTHY' ? 'healthy' : beatStatus === 'DEGRADED' ? 'warning' : 'critical'} />
               </span>
               <div className="pt-1">
                 <span className="text-xl font-black text-[var(--text-primary)] block">

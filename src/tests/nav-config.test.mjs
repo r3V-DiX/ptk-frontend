@@ -15,7 +15,7 @@ test('Sidebar navigation config', async (t) => {
     assert.deepEqual(SIDEBAR_NAV.map((s) => s.label), ['Overview', 'Assets & Operations', 'Security', 'Reporting']);
     const [overview, assets, security, reporting] = SIDEBAR_NAV;
     assert.deepEqual(labels(overview.entries), ['Dashboard', 'Organization']);
-    assert.deepEqual(labels(assets.entries), ['Targets', 'Scans', 'IoT & Firmware Lab']);
+    assert.deepEqual(labels(assets.entries), ['Targets', 'Scans', 'AI Pentest', 'IoT & Firmware Lab']);
     assert.deepEqual(labels(security.entries), ['Findings', 'Intelligence']);
     assert.deepEqual(labels(reporting.entries), ['Reports']);
   });
@@ -59,7 +59,7 @@ test('Sidebar navigation config', async (t) => {
     }
     assert.equal(findNavLink('/dashboard/scans-overview')?.href, '/dashboard/scans-overview');
     assert.equal(findNavLink('/dashboard/intelligence')?.href, '/dashboard/intelligence');
-    assert.equal(findNavLink('/dashboard/ai-pentest'), undefined);
+    assert.equal(findNavLink('/dashboard/ai-pentest')?.label, 'AI Pentest');
     for (const [route, to] of [['scans-overview', '/dashboard/scans'], ['intelligence', '/dashboard/exploits']]) {
       assert.ok(read(`../app/dashboard/${route}/page.tsx`).includes(`redirect('${to}')`));
     }
@@ -81,6 +81,10 @@ test('Sidebar navigation config', async (t) => {
     assert.equal(getActiveHref('/dashboard/bulk-scans', links), '/dashboard/bulk-scans');
     // bulk scan details live under /dashboard/scans/bulk but belong to Bulk Scans
     assert.equal(getActiveHref('/dashboard/scans/bulk/b1', links), '/dashboard/bulk-scans');
+    // AI Pentest owns the module page and every run page under it
+    assert.equal(getActiveHref('/dashboard/ai-pentest', links), '/dashboard/ai-pentest');
+    assert.equal(getActiveHref('/dashboard/ai-pentest/6f1c2a9e-0b7d-4c1e-9a55-3d2f8e7b1a40', links), '/dashboard/ai-pentest');
+    assert.equal(getActiveHref('/dashboard/ai-pentestx', links), null);
     assert.equal(getActiveHref('/dashboard/exploits', links), '/dashboard/exploits');
     assert.equal(getActiveHref('/dashboard/graph', links), '/dashboard/graph');
     assert.equal(getActiveHref('/dashboard/scheduled-scans', links), '/dashboard/scheduled-scans');

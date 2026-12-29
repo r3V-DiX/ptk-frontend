@@ -8,24 +8,23 @@ import {
     Plus,
     Trash2,
     Play,
-    CheckCircle2,
-    XCircle,
-    AlertTriangle,
     Loader2,
     RefreshCw,
-    Clock,
     Copy,
     Check,
     Layers,
     User,
     Lock,
+    Pencil,
 } from 'lucide-react';
+import './credentials-vault.css';
 import { ptkClient } from '@/lib/api/client';
 import { extractApiError } from '@/lib/utils/api-error';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { useToast } from '@/contexts/toast-context';
 import { AddCredentialModal, type AddCredentialPayload } from './AddCredentialModal';
+import { privilegeBadgeText, isPrivilegeLevel, PRIVILEGE_LEVEL_OPTIONS, type PrivilegeLevel, type PrivilegeSource } from '../lib/role-privilege';
 import { EditCredentialModal } from './EditCredentialModal';
 
 const card = (extra?: React.CSSProperties): React.CSSProperties => ({
@@ -43,12 +42,67 @@ export interface TargetCredential {
     auth_type: string;
     is_baseline_role: boolean;
     is_active: boolean;
+    /** Expected access level. Absent on responses from older backends. */
+    privilege_level?: PrivilegeLevel;
+    privilege_source?: PrivilegeSource;
+    /** True when a static OTP is stored. The value is never returned. */
+    has_otp?: boolean;
     last_validated_at: string | null;
     validation_status: 'valid' | 'expired' | 'failed' | 'untested' | 'inconclusive' | 'unreachable';
     validation_error: string | null;
     created_at: string | null;
-    credentials: Record<string, any>;
+    credentials: Record<string, unknown>;
 }
+
+/** Elevated by trusted level; legacy credentials keep the previous name-based styling. */
+function isElevatedCredential(c: Pick<TargetCredential, 'role_name' | 'privilege_level' | 'privilege_source'>): boolean {
+    if (c.privilege_source && c.privilege_source !== 'legacy' && isPrivilegeLevel(c.privilege_level)) {
+        return c.privilege_level === 'elevated';
+    }
+    return c.role_name === 'admin';
+}
+
+type Tone = 'ok' | 'warn' | 'bad' | 'idle';
+function statusMeta(status: TargetCredential['validation_status']): { label: string; tone: Tone; hint?: string } {
+    switch (status) {
+        case 'valid': return { label: 'Confirmed Valid', tone: 'ok' };
+        case 'inconclusive': return { label: 'Inconclusive', tone: 'warn', hint: 'Endpoint is public; does not enforce authentication' };
+        case 'expired': return { label: 'Expired Token', tone: 'bad', hint: 'Token expired' };
+        case 'unreachable': return { label: 'Unreachable', tone: 'bad', hint: 'Host unreachable' };
+        case 'failed': return { label: 'Rejected / Failed', tone: 'bad' };
+        default: return { label: 'Untested', tone: 'idle' };
+    }
+}
+
+function formatWhen(iso: string | null): string | null {
+    if (!iso) return null;
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime())
+        ? null
+        : d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Level pill: tone + tooltip. Text must stay equal to privilegeBadgeText(). */
+function levelMeta(c: Pick<TargetCredential, 'privilege_level' | 'privilege_source'>): { tone: 'elevated' | 'low' | 'read_only' | 'unset'; hint: string } {
+    if (c.privilege_source === 'legacy' || !isPrivilegeLevel(c.privilege_level)) {
+        return { tone: 'unset', hint: 'Level not set. Scans still infer privilege from the role name until you set one.' };
+    }
+    const desc = PRIVILEGE_LEVEL_OPTIONS.find(o => o.id === c.privilege_level)?.description ?? '';
+    const origin = c.privilege_source === 'builtin' ? 'Built-in role' : 'Declared by you';
+    return { tone: c.privilege_level === 'elevated' ? 'elevated' : c.privilege_level === 'read_only' ? 'read_only' : 'low', hint: `${desc} (${origin})` };
+}
+
+/** probe_path is endpoint config, not a secret; show it in its own column. */
+function splitCredentialEntries(creds: Record<string, unknown> | null | undefined): { secrets: [string, unknown][]; probePath: string | null } {
+    const all = Object.entries(creds ?? {});
+    const probe = all.find(([k]) => k === 'probe_path');
+    return {
+        secrets: all.filter(([k]) => k !== 'probe_path'),
+        probePath: probe && typeof probe[1] === 'string' && probe[1] ? probe[1] : null,
+    };
+}
+
+const COLUMNS = ['Role', 'Access level', 'Auth type', 'Credentials (masked)', 'Probe path', 'Health status', 'Last checked', 'Actions'] as const;
 
 export interface TargetCredentialsTabProps {
     targetId: string;
@@ -112,6 +166,7 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
             payload:          data.payload,
             probe_path:       data.probe_path,
             is_baseline_role: data.is_baseline_role,
+            ...(data.privilege_level ? { privilege_level: data.privilege_level } : {}),
         });
         setIsAddModalOpen(false);
         await fetchCredentials();
@@ -167,8 +222,10 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
         setTimeout(() => setCopiedId(null), 2000);
     };
 
+    const attention = credentials.filter(c => ['failed', 'expired', 'unreachable', 'inconclusive'].includes(c.validation_status)).length;
+
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div className="cv-root" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {/* Header / Actions Bar */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <div>
@@ -263,241 +320,158 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                     </button>
                 </div>
             ) : (
-                /* Credentials Table */
-                <div style={card({ overflow: 'hidden' })}>
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: '160px 140px 1fr 140px 160px',
-                        padding: '10px 16px',
-                        backgroundColor: 'var(--bg-elevated)',
-                        borderBottom: '1px solid var(--border-default)',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        color: 'var(--text-faint)',
-                    }}>
-                        <span>Role</span>
-                        <span>Auth Type</span>
-                        <span>Masked Secrets</span>
-                        <span>Health Status</span>
-                        <span style={{ textAlign: 'right' }}>Actions</span>
+                /* Credentials list */
+                <>
+                    <div className="cv-summary" aria-label="Vault summary">
+                        <span className="cv-pill"><i />{credentials.length} {credentials.length === 1 ? 'role' : 'roles'}</span>
+                        <span className="cv-pill" style={{ ['--cv-tone' as string]: 'var(--status-success, #22c55e)' }}><i />{credentials.filter(c => c.validation_status === 'valid').length} verified</span>
+                        {attention > 0 && (
+                            <span className="cv-pill" style={{ ['--cv-tone' as string]: 'var(--status-warning, #f59e0b)' }}><i />{attention} need attention</span>
+                        )}
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        {credentials.map(c => {
+                    <div className="cv-list" role="table" aria-label="Target role credentials">
+                        <div className="cv-head" role="row">
+                            {COLUMNS.map(name => (
+                                <div key={name} role="columnheader" className={name === 'Actions' ? 'cv-h-actions' : undefined}>{name}</div>
+                            ))}
+                        </div>
+                        <div role="rowgroup" className="cv-body">
+                        {credentials.map((c, i) => {
                             const isTesting = testingId === c.id;
                             const result = testResults[c.id];
+                            const elevated = isElevatedCredential(c);
+                            const st = statusMeta(c.validation_status);
+                            const { secrets, probePath } = splitCredentialEntries(c.credentials);
+                            const json = JSON.stringify(c.credentials);
+                            const when = formatWhen(c.last_validated_at);
+                            const level = levelMeta(c);
+                            const detail = c.validation_status === 'valid' ? null : (c.validation_error || st.hint || null);
 
                             return (
                                 <div
                                     key={c.id}
-                                    style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: '160px 140px 1fr 140px 160px',
-                                        padding: '14px 16px',
-                                        alignItems: 'center',
-                                        borderBottom: '1px solid var(--border-default)',
-                                        backgroundColor: 'var(--bg-card)',
-                                        fontSize: 12,
-                                    }}
+                                    role="row"
+                                    className="cv-row"
+                                    data-tone={st.tone}
+                                    style={{ ['--i' as string]: i, ['--cv-av' as string]: elevated ? 'var(--status-error, #ef4444)' : 'var(--accent-primary)' }}
                                 >
-                                    {/* Role Name */}
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                        <div style={{
-                                            width: 28, height: 28, borderRadius: '50%',
-                                            backgroundColor: c.role_name === 'admin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            color: c.role_name === 'admin' ? '#ef4444' : '#3b82f6',
-                                            flexShrink: 0,
-                                        }}>
-                                            {c.role_name === 'admin' ? <Lock style={{ width: 14, height: 14 }} /> : <User style={{ width: 14, height: 14 }} />}
+                                    {/* Role */}
+                                    <div role="cell" className="cv-c-role">
+                                        <div className="cv-avatar">
+                                            {elevated ? <Lock style={{ width: 17, height: 17 }} /> : <User style={{ width: 17, height: 17 }} />}
                                         </div>
-                                        <div>
-                                            <div style={{ fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
-                                                {c.role_name}
-                                            </div>
-                                            {c.is_baseline_role && (
-                                                <span style={{
-                                                    fontSize: 9,
-                                                    fontWeight: 600,
-                                                    color: 'var(--accent-primary)',
-                                                    backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                                                    padding: '1px 5px',
-                                                    borderRadius: 4,
-                                                    display: 'inline-block',
-                                                    marginTop: 2,
-                                                }}>
-                                                    Reference Role
-                                                </span>
+                                        <div style={{ minWidth: 0 }}>
+                                            <div className="cv-name" title={c.role_name}>{c.role_name}</div>
+                                            {(c.has_otp || c.is_baseline_role) && (
+                                                <div className="cv-tags">
+                                                    {c.has_otp && <span data-testid="credential-otp-badge" className="cv-tag" title="A static one-time password is stored for this role">OTP</span>}
+                                                    {c.is_baseline_role && <span className="cv-tag cv-tag-accent" title="Baseline role other roles are compared against for access-control checks">Reference Role</span>}
+                                                </div>
                                             )}
                                         </div>
                                     </div>
 
-                                    {/* Auth Type */}
-                                    <div>
-                                        <span style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: 4,
-                                            padding: '3px 8px',
-                                            borderRadius: 4,
-                                            backgroundColor: 'var(--bg-elevated)',
-                                            border: '1px solid var(--border-default)',
-                                            fontSize: 11,
-                                            fontFamily: 'var(--font-mono)',
-                                            color: 'var(--text-secondary)',
-                                        }}>
-                                            <Layers style={{ width: 11, height: 11 }} />
+                                    {/* Access level */}
+                                    <div role="cell" className="cv-c-level" data-label="Access level">
+                                        <span data-testid="credential-privilege" className="cv-level" data-level={level.tone} title={level.hint}>
+                                            {privilegeBadgeText(c.privilege_level, c.privilege_source)}
+                                        </span>
+                                    </div>
+
+                                    {/* Auth type */}
+                                    <div role="cell" className="cv-c-auth" data-label="Auth type">
+                                        <span className="cv-auth">
+                                            <Layers style={{ width: 12, height: 12 }} />
                                             {c.auth_type}
                                         </span>
                                     </div>
 
-                                    {/* Masked Secrets Preview */}
-                                    <div style={{ minWidth: 0, paddingRight: 16 }}>
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: 6,
-                                            backgroundColor: 'var(--bg-elevated)',
-                                            border: '1px solid var(--border-default)',
-                                            borderRadius: 4,
-                                            padding: '4px 8px',
-                                            fontFamily: 'var(--font-mono)',
-                                            fontSize: 11,
-                                            color: 'var(--text-muted)',
-                                            maxWidth: 380,
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                        }}>
-                                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
-                                                {JSON.stringify(c.credentials)}
-                                            </span>
+                                    {/* Masked secrets */}
+                                    <div role="cell" className="cv-c-secret" data-label="Credentials (masked)">
+                                        <div className="cv-secret">
+                                            <Key style={{ width: 13, height: 13, color: 'var(--text-faint)', flexShrink: 0 }} />
+                                            <div className="cv-secret-chips">
+                                                {secrets.length === 0 ? (
+                                                    <span className="cv-kv cv-kv-empty"><span>No stored values</span></span>
+                                                ) : secrets.map(([k, v]) => {
+                                                    const val = typeof v === 'string' ? v : JSON.stringify(v);
+                                                    return (
+                                                        <span key={k} className="cv-kv" title={`${k}: ${val}`}>
+                                                            <b>{k}</b>
+                                                            <span>{val}</span>
+                                                        </span>
+                                                    );
+                                                })}
+                                            </div>
                                             <button
-                                                onClick={() => handleCopy(c.id, JSON.stringify(c.credentials))}
+                                                type="button"
+                                                className="cv-btn cv-icon cv-copy"
+                                                onClick={() => handleCopy(c.id, json)}
                                                 title="Copy masked representation"
-                                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-faint)', padding: 0 }}
+                                                aria-label="Copy masked representation"
                                             >
-                                                {copiedId === c.id ? <Check style={{ width: 12, height: 12, color: '#22c55e' }} /> : <Copy style={{ width: 12, height: 12 }} />}
+                                                {copiedId === c.id ? <Check style={{ width: 13, height: 13, color: 'var(--status-success, #22c55e)' }} /> : <Copy style={{ width: 13, height: 13 }} />}
                                             </button>
                                         </div>
                                     </div>
 
-                                    {/* Health Status */}
-                                    <div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                            {c.validation_status === 'valid' ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#22c55e', fontSize: 11, fontWeight: 500 }}>
-                                                    <CheckCircle2 style={{ width: 13, height: 13 }} />
-                                                    Confirmed Valid
-                                                </span>
-                                            ) : c.validation_status === 'inconclusive' ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#f59e0b', fontSize: 11, fontWeight: 500 }} title="Endpoint is public; does not enforce authentication">
-                                                    <AlertTriangle style={{ width: 13, height: 13 }} />
-                                                    Inconclusive
-                                                </span>
-                                            ) : c.validation_status === 'expired' ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#ef4444', fontSize: 11, fontWeight: 500 }} title="Token expired">
-                                                    <Clock style={{ width: 13, height: 13 }} />
-                                                    Expired Token
-                                                </span>
-                                            ) : c.validation_status === 'unreachable' ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#ef4444', fontSize: 11, fontWeight: 500 }} title="Host unreachable">
-                                                    <XCircle style={{ width: 13, height: 13 }} />
-                                                    Unreachable
-                                                </span>
-                                            ) : c.validation_status === 'failed' ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#ef4444', fontSize: 11, fontWeight: 500 }}>
-                                                    <XCircle style={{ width: 13, height: 13 }} />
-                                                    Rejected / Failed
-                                                </span>
-                                            ) : (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-faint)', fontSize: 11 }}>
-                                                    <Clock style={{ width: 13, height: 13 }} />
-                                                    Untested
-                                                </span>
-                                            )}
-                                        </div>
+                                    {/* Probe path */}
+                                    <div role="cell" className="cv-c-probe" data-label="Probe path">
+                                        {probePath
+                                            ? <code className="cv-path" title={`${targetHost}${probePath}`}>{probePath}</code>
+                                            : <span className="cv-none" title="No probe path stored">—</span>}
+                                    </div>
+
+                                    {/* Health status */}
+                                    <div role="cell" className="cv-c-status" data-label="Health status">
+                                        <span className="cv-status">
+                                            <span className="cv-dot" />
+                                            {st.label}
+                                        </span>
+                                        {detail && <div className="cv-hint">{detail}</div>}
                                         {result && (
-                                            <div style={{
-                                                fontSize: 10,
-                                                color: result.success ? '#22c55e' : (result.validation_state === 'INCONCLUSIVE_PUBLIC' ? '#f59e0b' : '#ef4444'),
-                                                marginTop: 4,
-                                                fontFamily: 'var(--font-mono)',
-                                            }}>
+                                            <div
+                                                className="cv-status-note"
+                                                style={{ ['--cv-note' as string]: result.success ? 'var(--status-success, #22c55e)' : (result.validation_state === 'INCONCLUSIVE_PUBLIC' ? 'var(--status-warning, #f59e0b)' : 'var(--status-error, #ef4444)') }}
+                                            >
                                                 {result.validation_state === 'CONFIRMED_VALID' ? `Verified on ${result.probe_path || '/'} (${result.latency_ms}ms)` : result.message}
                                             </div>
                                         )}
                                     </div>
 
+                                    {/* Last checked */}
+                                    <div role="cell" className="cv-c-when" data-label="Last checked">
+                                        {when
+                                            ? <time className="cv-when" dateTime={c.last_validated_at ?? undefined}>{when}</time>
+                                            : <span className="cv-none">Never tested</span>}
+                                    </div>
+
                                     {/* Actions */}
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+                                    <div role="cell" className="cv-c-actions cv-actions">
                                         <button
+                                            type="button"
+                                            className="cv-btn"
                                             onClick={() => handleTest(c.id)}
                                             disabled={isTesting}
                                             title="Probe target with this role token"
-                                            style={{
-                                                background: 'var(--bg-elevated)',
-                                                border: '1px solid var(--border-default)',
-                                                borderRadius: 'var(--radius-sm)',
-                                                padding: '5px 10px',
-                                                fontSize: 11,
-                                                fontWeight: 500,
-                                                color: 'var(--text-primary)',
-                                                cursor: isTesting ? 'wait' : 'pointer',
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: 5,
-                                            }}
                                         >
-                                            {isTesting ? (
-                                                <Loader2 style={{ width: 12, height: 12, animation: 'spin 1s linear infinite' }} />
-                                            ) : (
-                                                <Play style={{ width: 11, height: 11, color: 'var(--accent-primary)' }} />
-                                            )}
+                                            {isTesting ? <Loader2 className="cv-spin" style={{ width: 13, height: 13 }} /> : <Play style={{ width: 12, height: 12, color: 'var(--accent-primary)' }} />}
                                             Test
                                         </button>
-
-                                        <button
-                                            onClick={() => setEditingCredential(c)}
-                                            title="Edit credential"
-                                            style={{
-                                                background: 'transparent',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                color: 'var(--text-faint)',
-                                                padding: 6,
-                                                borderRadius: 4,
-                                            }}
-                                            onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-primary)')}
-                                            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-faint)')}
-                                        >
-                                            <Layers style={{ width: 13, height: 13 }} />
+                                        <button type="button" className="cv-btn cv-icon" onClick={() => setEditingCredential(c)} title="Edit credential" aria-label="Edit credential">
+                                            <Pencil style={{ width: 14, height: 14 }} />
                                         </button>
-
-                                        <button
-                                            onClick={() => handleDeleteClick(c.id, c.role_name)}
-                                            title="Delete role"
-                                            style={{
-                                                background: 'transparent',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                color: 'var(--text-faint)',
-                                                padding: 6,
-                                                borderRadius: 4,
-                                            }}
-                                            onMouseEnter={e => (e.currentTarget.style.color = '#ef4444')}
-                                            onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-faint)')}
-                                        >
+                                        <button type="button" className="cv-btn cv-icon" data-danger onClick={() => handleDeleteClick(c.id, c.role_name)} title="Delete role" aria-label="Delete role">
                                             <Trash2 style={{ width: 14, height: 14 }} />
                                         </button>
                                     </div>
                                 </div>
                             );
                         })}
+                        </div>
                     </div>
-                </div>
+                </>
             )}
 
             {/* Add Role Credential Modal */}
@@ -507,6 +481,8 @@ export function TargetCredentialsTab({ targetId, targetHost, onCountChange }: Ta
                     targetHost={targetHost}
                     onSave={handleCreate}
                     onClose={() => setIsAddModalOpen(false)}
+                    existingRoles={credentials.map(c => c.role_name)}
+                    hasBaselineRole={credentials.some(c => c.is_baseline_role)}
                 />
             )}
 

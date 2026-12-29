@@ -20,8 +20,8 @@ export function HeroScore({ score, isGroup }: { score: number | null; isGroup: b
     const label = isGroup ? 'Aggregate risk' : 'Security score';
     if (score === null) {
         return (
-            <div className="p-[24px_28px_26px]">
-                <div className="mb-3.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">{label}</div>
+            <div className="p-[18px_24px_20px]">
+                <div className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">{label}</div>
                 <p className="m-0 text-[13px] leading-relaxed text-[var(--text-muted)]">Not assessed yet. Run a scan to get a score.</p>
             </div>
         );
@@ -35,29 +35,29 @@ export function HeroScore({ score, isGroup }: { score: number | null; isGroup: b
     const arcStyle: CssVars = { '--c': CIRCUMFERENCE.toFixed(2), strokeDasharray: `${ringLength(value, RADIUS).toFixed(2)} ${CIRCUMFERENCE.toFixed(2)}` };
 
     return (
-        <div className="p-[24px_28px_26px]">
-            <div className="mb-3.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">{label}</div>
-            <div className="relative mx-auto size-[172px]" role="img" aria-label={`${label} ${value} out of 100, grade ${grade}`}>
+        <div className="p-[18px_24px_20px]">
+            <div className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[var(--text-muted)]">{label}</div>
+            <div className="relative mx-auto size-[128px]" role="img" aria-label={`${label} ${value} out of 100, grade ${grade}`}>
                 <svg viewBox="0 0 172 172" className="size-full -rotate-90" aria-hidden="true">
                     <circle cx="86" cy="86" r={RADIUS} fill="none" stroke="var(--border-default)" strokeWidth="13" />
                     <circle className="ovw-arc" cx="86" cy="86" r={RADIUS} fill="none" stroke={color} strokeWidth="13" strokeLinecap="round" style={arcStyle} />
                 </svg>
                 <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-                    <b className="font-mono text-[44px] font-semibold leading-none tracking-[-0.045em] text-[var(--text-primary)]"><CountValue value={value} durationMs={1000} /></b>
-                    <small className="mt-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--text-muted)]">OF 100</small>
+                    <b className="font-mono text-[34px] font-semibold leading-none tracking-[-0.045em] text-[var(--text-primary)]"><CountValue value={value} durationMs={600} /></b>
+                    <small className="mt-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--text-muted)]">OF 100</small>
                 </div>
                 <span
                     aria-hidden="true"
-                    className="ovw-badge absolute bottom-1.5 right-1.5 grid size-[38px] place-items-center rounded-full border-[3px] border-[var(--bg-card)] text-[18px] font-bold text-white"
+                    className="ovw-badge absolute bottom-0 right-0 grid size-[30px] place-items-center rounded-full border-[3px] border-[var(--bg-card)] text-[14px] font-bold text-white"
                     style={{ backgroundColor: color }}
                 >
                     {grade}
                 </span>
             </div>
 
-            <div className="my-4 flex justify-center">
+            <div className="my-2.5 flex justify-center">
                 <span
-                    className="inline-flex items-center gap-[7px] rounded-full border px-3 py-1 text-[12.5px] font-semibold"
+                    className="inline-flex items-center gap-[7px] rounded-full border px-2.5 py-[3px] text-[12px] font-semibold"
                     style={{
                         color: healthy ? 'var(--status-success)' : 'var(--sev-critical-text)',
                         backgroundColor: healthy ? 'var(--status-success-bg)' : 'var(--sev-critical-bg)',
@@ -69,7 +69,7 @@ export function HeroScore({ score, isGroup }: { score: number | null; isGroup: b
                 </span>
             </div>
 
-            <div className="relative mb-2 mt-[22px] flex h-2.5 rounded-full" aria-hidden="true">
+            <div className="relative mb-1.5 mt-[18px] flex h-2.5 rounded-full" aria-hidden="true">
                 {BANDS.map((b, i) => {
                     const style: CssVars = { '--i': i, width: `${b.to - b.from}%`, backgroundColor: GRADE_COLOR[b.grade], opacity: 0.85 };
                     return (
@@ -88,7 +88,7 @@ export function HeroScore({ score, isGroup }: { score: number | null; isGroup: b
             <div className="flex justify-between font-mono text-[10.5px] text-[var(--text-muted)]" aria-hidden="true">
                 {BANDS.map(b => <span key={b.grade}>{b.grade}</span>)}
             </div>
-            <p className="m-0 mt-3 text-center text-[13px] text-[var(--text-muted)]">
+            <p className="m-0 mt-2 text-center text-[12.5px] text-[var(--text-muted)]">
                 {next
                     ? <><b className="text-[var(--text-primary)]">{next.points} more point{next.points === 1 ? '' : 's'}</b> to reach grade {next.grade}.</>
                     : 'Top grade reached.'}

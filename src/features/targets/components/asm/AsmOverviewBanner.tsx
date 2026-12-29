@@ -54,15 +54,6 @@ export function AsmOverviewBanner({
                         </span>
                     ) : (
                         <>
-                            {summary?.is_verified === false && (
-                                <span
-                                    title="Automatic 24-hour background sweeps are paused until domain ownership is verified. On-demand sweeps remain fully available."
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--sev-low-bg)] border border-[var(--sev-low-border)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--sev-low-text)] cursor-help whitespace-nowrap">
-                                    <Info size={13} className="shrink-0" />
-                                    <span className="hidden sm:inline">24h auto-sweep paused (unverified)</span>
-                                    <span className="sm:hidden">Unverified</span>
-                                </span>
-                            )}
                             {summary?.asm_last_run_at && (
                                 <span className="font-sans text-xs text-[var(--text-muted)] hidden md:inline whitespace-nowrap tabular-nums">
                                     Last sweep: {timeAgo(summary.asm_last_run_at)}

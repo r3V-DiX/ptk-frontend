@@ -10,6 +10,7 @@ import { useAssetIntelligence } from '@/features/targets/intelligence';
 import { AiSummaryCard } from './overview/AiSummaryCard';
 import { AtRiskSubdomainsCard, type AtRiskChild } from './overview/AtRiskSubdomainsCard';
 import { AttackSurfaceCard } from './overview/AttackSurfaceCard';
+import { ThreatStudioCard } from './overview/ThreatStudioCard';
 import { FirstScanCard } from './overview/FirstScanCard';
 import { FindingsPerScanChart } from './overview/FindingsPerScanChart';
 import { HeroScore } from './overview/HeroScore';
@@ -62,7 +63,6 @@ export interface OverviewTabProps {
         host: string;
         is_group: boolean;
         stats?: TargetStats;
-        is_verified?: boolean;
     };
     scans: TargetScan[];
     /** Credentials total loaded by the page; `undefined` while loading or if the request failed. */
@@ -103,7 +103,6 @@ export function OverviewTab({
     const completedScans = runs.filter(r => isCompletedStatus(r.status)).length;
     const setupInput = {
         hasCompletedScan: scansReady ? completedScans > 0 : undefined,
-        isVerified: Boolean(target.is_verified),
         credentialsTotal,
         criticalHighOpen,
     };
@@ -115,7 +114,6 @@ export function OverviewTab({
     const fixFirst: SeverityKey = safeCount(openCounts.critical) > 0 ? 'critical' : 'high';
     const runSetupAction = (id: SetupStepId) => {
         if (id === 'scan') onScanLaunched?.();
-        else if (id === 'ownership') onNavigate?.('verification');
         else if (id === 'login') onNavigate?.('credentials');
         else if (id === 'fix') onViewFindings?.(fixFirst);
     };
@@ -196,6 +194,9 @@ export function OverviewTab({
                         onAction={runSetupAction}
                         index={9}
                     />
+                )}
+                {!isGroup && (
+                    <ThreatStudioCard targetId={target.id} host={target.host} />
                 )}
             </div>
         </div>

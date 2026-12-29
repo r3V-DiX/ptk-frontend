@@ -12,16 +12,18 @@ export type NavIconKey =
   | 'allScans'
   | 'bulkScans'
   | 'scheduled'
+  | 'aiPentest'
   | 'firmware'
   | 'tools'
   | 'findings'
   | 'intelligence'
   | 'exploits'
   | 'threatGraph'
+  | 'pqc'
   | 'reports';
 
 /** Entitlement flags that lock a link (non-admins only). */
-export type NavLockFeature = 'bulk_scans' | 'threat_graph';
+export type NavLockFeature = 'bulk_scans' | 'threat_graph' | 'pqc';
 
 export interface NavLinkConfig {
   href: string;
@@ -111,6 +113,7 @@ export const SIDEBAR_NAV: readonly NavSectionConfig[] = [
         tour: 'nav-scans',
         children: [...SCANS_HUB.links, { href: '/dashboard/scheduled-scans', label: 'Scheduled', icon: 'scheduled' }],
       },
+      { href: '/dashboard/ai-pentest', label: 'AI Pentest', icon: 'aiPentest' },
       { href: '/firmware/dashboard', label: 'IoT & Firmware Lab', icon: 'firmware' },
     ],
   },
@@ -119,6 +122,8 @@ export const SIDEBAR_NAV: readonly NavSectionConfig[] = [
     label: 'Security',
     entries: [
       { href: '/dashboard/findings', label: 'Findings', icon: 'findings' },
+      { href: '/dashboard/pqc', label: 'PQC Readiness', icon: 'pqc', lockedBy: 'pqc', description: 'Post-quantum cryptography inventory, CBOM & AI code fixes.' },
+      { href: '/threat-studio', label: 'Threat Studio', icon: 'intelligence', description: 'Architecture DFD, STRIDE & pentest verification.' },
       {
         id: 'intelligence',
         label: 'Intelligence',

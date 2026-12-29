@@ -16,7 +16,7 @@ import {
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import { scheduledScansAPI } from '@/features/scheduled-scans/services/scheduled-scans.service';
 import type { ScheduledScanHistoryItemV2 as HistoryItem } from '@/features/scheduled-scans/types';
-import { ScanStatusBadge } from '@/components/scans/ScanStatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { DriftPostureBadge } from '@/components/scheduled-scans/detail/DriftPostureBadge';
 import { cn } from '@/lib/cn';
 
@@ -231,7 +231,7 @@ export default function ScheduledScanHistory({
 
                     {/* 2. Status Badge */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <ScanStatusBadge status={item.status} size="sm" />
+                      <StatusBadge status={item.status} />
                     </td>
 
                     {/* 3. Target Scope */}

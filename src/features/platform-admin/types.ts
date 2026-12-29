@@ -1055,7 +1055,7 @@ export interface PlatformBillingLog {
 // ─── Platform Announcements & Broadcasts ──────────────────────────────────────
 
 export type AnnouncementSeverity = 'info' | 'maintenance' | 'security' | 'update';
-export type AnnouncementTargetType = 'ALL_USERS' | 'SPECIFIC_USERS' | 'ROLE_ADMINS' | 'ROLE_USERS';
+export type AnnouncementTargetType = 'ALL_USERS' | 'SPECIFIC_USERS' | 'ROLE_ADMINS' | 'ROLE_USERS' | 'EXTERNAL_EMAILS';
 export type AnnouncementStatus = 'DRAFT' | 'QUEUED' | 'SENDING' | 'SENT' | 'FAILED' | 'PARTIALLY_SENT';
 
 export interface PlatformAnnouncement {
@@ -1066,6 +1066,7 @@ export interface PlatformAnnouncement {
   severity: AnnouncementSeverity;
   target_type: AnnouncementTargetType | string;
   target_user_ids: string[];
+  external_emails?: string[];
   send_email: boolean;
   send_in_app: boolean;
   cta_label?: string | null;
@@ -1091,16 +1092,38 @@ export interface PlatformAnnouncementListParams {
   status?: string;
 }
 
+export interface PromoTemplateSummary {
+  id: string;
+  name: string;
+  description: string;
+  default_subject: string;
+  themes: ('light' | 'dark')[];
+}
+
+export interface SendTestAnnouncementPayload {
+  test_email?: string;
+  title: string;
+  body: string;
+  severity?: AnnouncementSeverity;
+  cta_label?: string;
+  cta_url?: string;
+  template_id?: string;
+  template_theme?: 'light' | 'dark';
+}
+
 export interface CreateAnnouncementPayload {
   title: string;
   body: string;
   severity?: AnnouncementSeverity;
   target_type?: AnnouncementTargetType | string;
   target_user_ids?: string[];
+  external_emails?: string[];
   send_email?: boolean;
   send_in_app?: boolean;
   cta_label?: string;
   cta_url?: string;
+  template_id?: string;
+  template_theme?: 'light' | 'dark';
 }
 
 export interface AnnouncementPreviewPayload {
@@ -1109,6 +1132,8 @@ export interface AnnouncementPreviewPayload {
   severity?: AnnouncementSeverity;
   cta_label?: string;
   cta_url?: string;
+  template_id?: string;
+  template_theme?: 'light' | 'dark';
 }
 
 export interface AnnouncementPreviewResult {
@@ -1127,6 +1152,11 @@ export interface AnnouncementPreviewResult {
 export interface RecipientsSummaryResult {
   target_type: string;
   matched_recipients_count: number;
+  internal_recipients_count?: number;
+  valid_external_count?: number;
+  suppressed_external_count?: number;
+  invalid_external_count?: number;
+  duplicate_external_count?: number;
   total_active_users: number;
   total_platform_users: number;
 }
@@ -1360,3 +1390,181 @@ export interface PlatformFirmwareJanitorResult {
 
 
 
+// ─── LLM Observability ───────────────────────────────────────────────────────
+
+export type LlmBucket = 'hour' | 'day';
+export type LlmSpanStatus = 'ok' | 'error';
+export type LlmCostStatus = 'priced' | 'unpriced';
+export type LlmSpanSortBy =
+  | 'started_at'
+  | 'feature'
+  | 'operation_type'
+  | 'model'
+  | 'provider'
+  | 'total_tokens'
+  | 'estimated_cost_usd'
+  | 'latency_ms'
+  | 'status';
+export type LlmSortDir = 'asc' | 'desc';
+
+export interface LlmObservabilityParams {
+  from?: string;
+  to?: string;
+  bucket?: LlmBucket;
+  model?: string;
+  provider?: string;
+  feature?: string;
+  status?: LlmSpanStatus;
+  operation_type?: string;
+  cost_status?: LlmCostStatus;
+  min_cost?: number;
+  max_cost?: number;
+  min_total_tokens?: number;
+  max_total_tokens?: number;
+  min_input_tokens?: number;
+  max_input_tokens?: number;
+  min_output_tokens?: number;
+  max_output_tokens?: number;
+  min_latency_ms?: number;
+  max_latency_ms?: number;
+  search?: string;
+  sort_by?: LlmSpanSortBy;
+  sort_dir?: LlmSortDir;
+  limit?: number;
+  offset?: number;
+}
+
+export interface LlmSummary {
+  total_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  /** Sum over priced calls only; null when every call in the range is unpriced. */
+  estimated_cost_usd: number | null;
+  unpriced_calls: number;
+  error_calls: number;
+  /** Ratio 0–1. */
+  error_rate: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+  active_models: number;
+}
+
+export interface LlmTimeseriesBucket {
+  bucket_start: string;
+  calls: number;
+  errors: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null;
+  unpriced_calls?: number;
+}
+
+export interface LlmTimeseries {
+  buckets: LlmTimeseriesBucket[];
+}
+
+export interface LlmModelUsage {
+  model: string;
+  provider: string;
+  calls: number;
+  cost_usd: number | null;
+  unpriced_calls?: number;
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface LlmFeatureUsage {
+  feature: string;
+  calls: number;
+  cost_usd: number | null;
+  unpriced_calls?: number;
+}
+
+export interface LlmSpan {
+  id: string;
+  trace_id: string;
+  span_id: string;
+  parent_span_id: string | null;
+  started_at: string;
+  ended_at: string;
+  feature: string;
+  operation_type: string;
+  provider: string;
+  model: string;
+  status: LlmSpanStatus;
+  error_type: string | null;
+  error_message: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  tokens_estimated: boolean;
+  /** null when the call is unpriced. */
+  estimated_cost_usd: number | null;
+  cost_status: LlmCostStatus;
+  latency_ms: number;
+  attempt: number;
+  /** Not in the base contract; rendered by the trace drawer only when present. */
+  org_id?: string | null;
+  scan_id?: string | null;
+}
+
+export interface LlmSpansPage {
+  items: LlmSpan[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** That a span has a stored prompt/response, and until when. Never any content. */
+export interface LlmPayloadMeta {
+  span_id: string;
+  expires_at: string;
+}
+
+export interface LlmTrace {
+  trace_id: string;
+  spans: LlmSpan[];
+  /** Prompt/response capture is switched on (for any feature). Absent on older servers = off. */
+  payload_capture_enabled?: boolean;
+  payloads?: LlmPayloadMeta[];
+}
+
+export type LlmPayloadRole = 'system' | 'user' | 'assistant' | 'tool' | 'other';
+
+export interface LlmPayloadMessage {
+  role: LlmPayloadRole;
+  content: string;
+}
+
+/** How a call was made. Numbers, a short stop reason and opaque ids; never content. */
+export interface LlmCallOptions {
+  temperature?: number | null;
+  max_tokens?: number | null;
+  stop_reason?: string | null;
+  org_id?: string | null;
+  user_id?: string | null;
+  scan_id?: string | null;
+}
+
+/** Stored prompt and response of one span. Secret values are already [REDACTED] by the server. */
+export interface LlmPayloadReveal {
+  trace_id: string;
+  span_id: string;
+  feature: string;
+  messages: LlmPayloadMessage[];
+  prompt_chars: number | null;
+  prompt_truncated: boolean;
+  prompt_omitted_messages: number;
+  response: string | null;
+  response_chars: number | null;
+  response_truncated: boolean;
+  /** null (or absent on an older server) for calls stored before call options were captured. */
+  call_options?: LlmCallOptions | null;
+  /** Host only. */
+  target: string | null;
+  /** Host + path only. */
+  url: string | null;
+  created_at: string;
+  expires_at: string;
+}

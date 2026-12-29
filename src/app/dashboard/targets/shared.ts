@@ -87,8 +87,6 @@ export interface ApiTarget {
     last_scanned_at: string | null;
     type:            string;   // "domain" | "subdomain" | "ip" | "ipv6" | "url" | "cidr"
     stats?:          TargetStats;
-    is_verified?:    boolean;
-    verified_at?:    string | null;
 }
 
 // ── Aggregated target (used by table/stats — works from both API and scan data)

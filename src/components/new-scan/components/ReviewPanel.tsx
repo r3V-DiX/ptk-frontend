@@ -40,7 +40,6 @@ import {
 import type { ScanMode } from './ModeSwitcher';
 import { cn } from '@/lib/cn';
 import {
-  isOwnershipVerificationError,
   getBillingRecoveryAction,
   isTargetNotRegisteredError,
 } from '@/lib/utils/api-error';
@@ -514,16 +513,8 @@ export function ReviewPanel({
     return computeNextRuns(activeCron, 3);
   }, [mode, activeCron]);
 
-  // Error banners & actions
-  const showOwnershipButton = Boolean(
-    submitErrorRaw && isOwnershipVerificationError(submitErrorRaw)
-  );
-  const ownershipHref = targetId
-    ? `/dashboard/targets/${targetId}?tab=verification`
-    : '/dashboard/targets';
-
   const showNotRegisteredButton = Boolean(
-    submitErrorRaw && !showOwnershipButton && isTargetNotRegisteredError(submitErrorRaw)
+    submitErrorRaw && isTargetNotRegisteredError(submitErrorRaw)
   );
 
   const billingRecovery = submitErrorRaw ? getBillingRecoveryAction(submitErrorRaw) : null;
@@ -673,11 +664,6 @@ export function ReviewPanel({
                       <button type="button" className="btn" onClick={onLaunch}>
                         Retry
                       </button>
-                    )}
-                    {showOwnershipButton && (
-                      <Link href={ownershipHref} className="btn">
-                        Verify ownership
-                      </Link>
                     )}
                     {showNotRegisteredButton && (
                       <Link

@@ -9,55 +9,9 @@ import { timeAgo } from '@/lib/utils/time';
 export { timeAgo } from '@/lib/utils/time';
 import type { BulkScanItem } from '@/features/bulk-scans/types';
 import { getToolDisplayName } from '@/lib/config/tools';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export type BulkScanRow = BulkScanItem;
-
-function StatusPill({ status }: { status: string }) {
-  const s = (status || '').toLowerCase();
-
-  if (s === 'completed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
-        Completed
-      </span>
-    );
-  }
-
-  if (s === 'running') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50 animate-pulse" />
-        Running
-      </span>
-    );
-  }
-
-  if (s === 'queued') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-sky-400 shadow-sm shadow-sky-400/50" />
-        Queued
-      </span>
-    );
-  }
-
-  if (s === 'failed') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-        Failed
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-      {status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'}
-    </span>
-  );
-}
 
 function findingsColorClass(n: number) {
   if (n === 0) return 'text-[var(--text-muted)]';
@@ -105,7 +59,7 @@ export function BulkScanRowComponent({ scan, isLast, onRowClick }: BulkScanRowPr
 
       {/* Status */}
       <td className="px-6 py-4.5 whitespace-nowrap">
-        <StatusPill status={scan.status} />
+        <StatusBadge status={scan.status} />
       </td>
 
       {/* Findings */}

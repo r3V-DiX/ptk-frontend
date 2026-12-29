@@ -7,10 +7,8 @@ import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, Clock, MoreHorizontal, RefreshCw, Trash2, Zap } from 'lucide-react';
 import { useMagnetic } from '@/hooks/use-magnetic';
 import { formatScanDuration, pluralise } from '@/features/scans/lib/scan-metrics';
-import { statusLabel } from '@/lib/utils/scan-status';
-import { isLiveScanStatus } from '@/features/scans/hooks/use-scan-polling';
 import { ScanReportButton } from './ScanReportButton';
-import { STATUS_CFG } from './scans-shared';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export const PRESET_LABELS: Record<string, string> = {
     quick: 'Quick Check', recon: 'Recon', vuln: 'Vulnerability Scan', deep: 'Deep Assessment', custom: 'Custom',
@@ -39,7 +37,7 @@ interface Props {
 }
 
 const SECONDARY_BUTTON =
-    'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-0 bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] no-underline shadow-[inset_0_0_0_1px_var(--border-subtle),var(--shadow-xs)] transition-[transform,box-shadow] duration-[250ms] [transition-timing-function:var(--sr-ease)] hover:-translate-y-px hover:shadow-[inset_0_0_0_1px_var(--border-default),var(--shadow-md)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-[10px] border-0 bg-[var(--bg-card)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] no-underline shadow-[inset_0_0_0_1px_var(--border-subtle),var(--shadow-xs)] transition-[transform,box-shadow] duration-[250ms] [transition-timing-function:var(--sr-ease)] hover:shadow-[inset_0_0_0_1px_var(--border-default),var(--shadow-md)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
 const DANGER_BUTTON =
     'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--sev-critical-border)] bg-[var(--sev-critical-bg)] px-3 text-xs font-bold text-[var(--sev-critical-text)] shadow-2xs transition-all hover:bg-[var(--sev-critical)] hover:text-white disabled:opacity-50';
 
@@ -55,8 +53,6 @@ export default function ScanHeader({
     const isCompleted = currentStatus === 'completed';
     const isCancelledOrFailed = currentStatus === 'cancelled' || currentStatus === 'failed' || currentStatus === 'timeout';
     const canRescan = (isCompleted || isCancelledOrFailed) && Boolean(target);
-    const statusColor = (STATUS_CFG[currentStatus] ?? STATUS_CFG.queued).color;
-    const isLive = isLiveScanStatus(currentStatus);
     const duration = liveElapsed ?? formatScanDuration(durationSeconds);
     const rescanLabel = preset && preset !== 'custom' ? 'Scan again' : 'Re-scan';
 
@@ -97,14 +93,7 @@ export default function ScanHeader({
                         )}
                     </h1>
                     <div className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[var(--text-muted)]">
-                        <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: statusColor }}>
-                            {isCompleted ? (
-                                <Check size={13} strokeWidth={2.4} />
-                            ) : (
-                                <i className={`size-1.5 rounded-full bg-current ${isLive && currentStatus !== 'queued' ? 'sr-pulse-dot' : ''}`} />
-                            )}
-                            <span>{statusLabel(currentStatus)}</span>
-                        </span>
+                        <StatusBadge status={currentStatus} />
                         {preset && (
                             <span className="inline-flex items-center gap-1.5">
                                 <Zap size={13} />
@@ -117,7 +106,7 @@ export default function ScanHeader({
                                 {duration}
                             </span>
                         )}
-                        {tools.length > 0 && (
+                        {tools.length > 0 && preset !== 'ai_pentest' && (
                             <span className="inline-flex items-center gap-1.5">
                                 <Check size={13} />
                                 {finishedChecks} of {pluralise(totalChecks, 'check')} finished
@@ -144,7 +133,7 @@ export default function ScanHeader({
                         <span className="sr-only sm:hidden">Back to scans</span>
                     </Link>
 
-                    {isCompleted && <ScanReportButton scanId={scanId} compact />}
+                    {isCompleted && <ScanReportButton scanId={scanId} compact isAiPentest={preset === 'ai_pentest'} />}
 
                     {canRescan && (
                         <button

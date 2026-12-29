@@ -14,16 +14,33 @@ import { BulkScansTable } from './bulk-scans-table';
 import { BulkScansLockedPreview } from './bulk-scans-locked-preview';
 import { extractApiError } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 export function BulkScansPage() {
   const { isEntitled, isLoading } = useEntitlement('bulk_scans');
 
   if (isLoading) {
     return (
-      <div className="p-12 flex flex-col items-center justify-center gap-3">
-        <div className="size-8 rounded-full border-2 border-indigo-500/20 border-t-indigo-500 animate-spin" />
-        <span className="text-xs font-medium text-[var(--text-muted)]">Loading fleet status...</span>
-      </div>
+      <SkeletonContainer label="Loading bulk scans" className="flex flex-col gap-8 w-full pb-20">
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <Skeleton width={190} height={22} />
+            <Skeleton width={260} height={12} />
+          </div>
+          <Skeleton width={132} height={36} radius={10} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-2.5">
+              <Skeleton width={96} height={11} />
+              <Skeleton width={56} height={26} />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={44} radius={8} />)}
+        </div>
+      </SkeletonContainer>
     );
   }
 

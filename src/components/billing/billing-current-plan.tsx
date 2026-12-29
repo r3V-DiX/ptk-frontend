@@ -4,8 +4,10 @@
 
 import React from 'react';
 import { Lightning, WarningCircle, ShieldCheck } from '@phosphor-icons/react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 interface BillingCurrentPlanProps {
+  loading?: boolean;
   planName: string;
   planTier: string;
   isPlatformAdmin: boolean;
@@ -21,6 +23,7 @@ interface BillingCurrentPlanProps {
 }
 
 export function BillingCurrentPlan({
+  loading = false,
   planName,
   planTier,
   isPlatformAdmin,
@@ -34,6 +37,32 @@ export function BillingCurrentPlan({
   targetLimit,
   targetPct,
 }: BillingCurrentPlanProps) {
+  if (loading) {
+    return (
+      <SkeletonContainer label="Loading current plan" className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 sm:p-7 shadow-xs space-y-5">
+        <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <div className="space-y-2">
+            <Skeleton width={130} height={11} />
+            <Skeleton width={160} height={22} />
+          </div>
+          <Skeleton width={92} height={26} radius={999} />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
+              <div className="flex justify-between">
+                <Skeleton width={88} height={12} />
+                <Skeleton width={56} height={12} />
+              </div>
+              <Skeleton width="100%" height={8} radius={999} />
+              <Skeleton width={120} height={10} />
+            </div>
+          ))}
+        </div>
+      </SkeletonContainer>
+    );
+  }
+
   if (isPlatformAdmin) {
     return (
       <div className="rounded-2xl bg-[var(--bg-card)] border border-indigo-500/30 p-6 sm:p-7 shadow-xs flex items-start gap-4">

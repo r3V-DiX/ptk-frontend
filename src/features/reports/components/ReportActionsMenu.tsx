@@ -140,7 +140,7 @@ export function ReportActionsMenu({
         onClick={open}
         aria-label="More report actions"
         aria-haspopup="menu"
-        className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+        className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-primary-text)] hover:bg-[var(--accent-subtle)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-colors duration-150 cursor-pointer"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="5" cy="12" r="1.6" fill="currentColor" />

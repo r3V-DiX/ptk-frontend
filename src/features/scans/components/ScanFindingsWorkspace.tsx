@@ -163,9 +163,20 @@ export default function ScanFindingsWorkspace({
     let body: React.ReactNode;
     if (findingsLoading && findings.length === 0) {
         body = (
-            <div className="grid gap-2.5" aria-busy="true" aria-label="Loading findings">
+            <div className="grid gap-2.5" role="status" aria-busy="true" aria-label="Loading findings">
                 {[0, 1, 2, 3].map(i => (
-                    <div key={i} className="h-28 animate-pulse rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)]" style={{ animationDelay: `${i * 120}ms` }} />
+                    <div
+                        key={i}
+                        className="sr-skel-card flex items-center gap-4 rounded-2xl p-5"
+                        style={{ '--sk-d': `${i * 120}ms` } as React.CSSProperties}
+                    >
+                        <div className="sr-skel size-10 shrink-0 rounded-xl" style={{ '--sk-d': `${i * 120}ms` } as React.CSSProperties} />
+                        <div className="grid min-w-0 flex-1 gap-2.5">
+                            <div className="sr-skel h-3.5 rounded-md" style={{ width: `${68 - i * 7}%`, '--sk-d': `${i * 120 + 60}ms` } as React.CSSProperties} />
+                            <div className="sr-skel h-2.5 rounded-full" style={{ width: `${44 - i * 4}%`, '--sk-d': `${i * 120 + 120}ms` } as React.CSSProperties} />
+                        </div>
+                        <div className="sr-skel hidden h-6 w-20 shrink-0 rounded-full sm:block" style={{ '--sk-d': `${i * 120 + 180}ms` } as React.CSSProperties} />
+                    </div>
                 ))}
             </div>
         );

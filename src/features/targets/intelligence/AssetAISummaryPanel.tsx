@@ -88,7 +88,7 @@ export function AssetAISummaryPanel({ targetId }: Props) {
 
                 {idle && (
                     <button type="button" onClick={generate}
-                        className="group relative overflow-hidden transition-all hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:shadow-md active:scale-[0.98]"
+                        className="group relative overflow-hidden transition-all hover:shadow-md active:scale-[0.98]"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: 'var(--accent-primary)', color: 'var(--text-inverse)', border: 'none', borderRadius: 12, fontSize: 13, fontWeight: 600, fontFamily: 'var(--font-sans)', cursor: 'pointer' }}>
                         <span aria-hidden="true" className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 motion-reduce:hidden"
                             style={{ background: 'linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%)' }} />

@@ -13,6 +13,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import type { PaginatedResult, PlatformFirmwareAuditItem } from '@/features/platform-admin/types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
+import { statusLabel } from '@/lib/utils/scan-status';
 
 interface FirmwareAuditsTabProps {
   auditsData?: PaginatedResult<PlatformFirmwareAuditItem>;
@@ -136,26 +138,10 @@ export function FirmwareAuditsTab({
                       <td className="py-3 px-4">
                         <div className="flex flex-col gap-1">
                           <div>
-                            {audit.status === 'completed' && (
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                <span className="size-1.5 rounded-full bg-emerald-400" /> COMPLETED
-                              </span>
-                            )}
-                            {isRunning && (
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse">
-                                <span className="size-1.5 rounded-full bg-amber-400" /> {audit.status.toUpperCase()} ({audit.progress_percentage}%)
-                              </span>
-                            )}
-                            {isFailed && (
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                <span className="size-1.5 rounded-full bg-rose-400" /> FAILED
-                              </span>
-                            )}
-                            {audit.status === 'cancelled' && (
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-zinc-500/15 text-zinc-400 border border-zinc-500/30">
-                                CANCELLED
-                              </span>
-                            )}
+                            <StatusBadge
+                              status={audit.status}
+                              label={isRunning ? `${statusLabel(audit.status)} (${audit.progress_percentage}%)` : undefined}
+                            />
                           </div>
                           <span className="text-[10px] text-[var(--text-muted)] truncate max-w-[200px]" title={audit.current_stage}>
                             {audit.current_stage || 'Queued'}

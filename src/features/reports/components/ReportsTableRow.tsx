@@ -17,7 +17,7 @@ import { TableRow, TableCell } from '@/components/ui/Table';
 import { relativeTime, formatDateTime } from '@/lib/utils/time';
 import { getPresetInfo } from '@/app/dashboard/reports/shared';
 import { ReportSeverityBreakdown } from './ReportSeverityBreakdown';
-import { ReportStatusBadge } from './ReportStatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { ReportActionsMenu } from './ReportActionsMenu';
 import { REPORT_COLUMN_CLASSES } from './ReportsTable';
 import type { ReportListItem, ReportFormat } from '../types';
@@ -91,17 +91,17 @@ export function ReportsTableRow({
       {/* Target / Assessment (Primary Identity with Globe Icon & Timestamp) */}
       <TableCell className={`py-3 px-4 sm:px-5 ${REPORT_COLUMN_CLASSES.target}`}>
         <div className="flex items-center gap-3">
-          <div className="size-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 shadow-2xs group-hover:border-indigo-500/30 group-hover:text-indigo-400 transition-colors">
+          <div className="size-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 shadow-2xs group-hover:border-[var(--accent-border)] group-hover:text-[var(--accent-primary-text)] group-hover:bg-[var(--accent-subtle)] transition-colors">
             <Globe size={15} strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <div className="font-sans font-semibold text-[13.5px] sm:text-sm text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors duration-150 truncate max-w-[270px]">
+            <div className="font-sans font-semibold text-[13.5px] sm:text-sm text-[var(--text-primary)] group-hover:text-[var(--accent-primary-text)] transition-colors duration-150 truncate max-w-[270px]">
               {item.target.display_name}
             </div>
             <div className="text-[11px] text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 truncate">
               <span className="font-medium text-[var(--text-secondary)]">{preset.label}</span>
               <span className="text-[var(--text-faint)]">&bull;</span>
-              <span className={item.source === 'scheduled' ? 'text-indigo-400 font-medium' : 'text-[var(--text-muted)]'}>
+              <span className={item.source === 'scheduled' ? 'text-[var(--accent-primary-text)] font-medium' : 'text-[var(--text-muted)]'}>
                 {sourceLabel}
               </span>
               {generatedAt && (
@@ -130,20 +130,12 @@ export function ReportsTableRow({
       {/* Artifacts (Interactive 1-Click Format Badges) */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.artifacts}`} onClick={(e) => e.stopPropagation()}>
         {item.available_formats.length > 0 ? (
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap">
             {item.available_formats.map((fmt) => {
               const busy = Boolean(downloadingKeys[`${item.scan_id}-${fmt}`]);
               const isPdf = fmt === 'pdf';
               const isHtml = fmt === 'html';
               const isCsv = fmt === 'csv';
-
-              const badgeColorClass = isPdf
-                ? 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/25 hover:bg-amber-500/20'
-                : isHtml
-                ? 'bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border-indigo-500/25 hover:bg-indigo-500/20'
-                : isCsv
-                ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/20'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)] hover:bg-[var(--bg-hover)]';
 
               return (
                 <button
@@ -153,18 +145,18 @@ export function ReportsTableRow({
                   onClick={() => onDownload(item.scan_id, fmt)}
                   title={`Download ${fmt.toUpperCase()} report deliverable`}
                   aria-label={`Download ${fmt.toUpperCase()} deliverable`}
-                  className={`inline-flex items-center gap-1 h-6 px-2 rounded-md text-[10px] font-bold font-mono border transition-all cursor-pointer shadow-2xs uppercase ${badgeColorClass} disabled:opacity-50`}
+                  className="group/fmt inline-flex items-center gap-1.5 h-6 px-1.5 -mx-1.5 rounded-md text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] transition-colors duration-150 cursor-pointer hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary-text)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary-text)] focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {busy ? (
-                    <Loader2 size={10} className="animate-spin" />
+                    <Loader2 size={12} className="animate-spin" />
                   ) : isPdf ? (
-                    <FileText size={10} strokeWidth={2.5} />
+                    <FileText size={12} strokeWidth={1.75} />
                   ) : isHtml ? (
-                    <FileCode size={10} strokeWidth={2.5} />
+                    <FileCode size={12} strokeWidth={1.75} />
                   ) : isCsv ? (
-                    <TableIcon size={10} strokeWidth={2.5} />
+                    <TableIcon size={12} strokeWidth={1.75} />
                   ) : (
-                    <Download size={10} strokeWidth={2.5} />
+                    <Download size={12} strokeWidth={1.75} />
                   )}
                   <span>{fmt}</span>
                 </button>
@@ -180,7 +172,7 @@ export function ReportsTableRow({
 
       {/* Status */}
       <TableCell className={`py-2.5 px-4 ${REPORT_COLUMN_CLASSES.status}`}>
-        <ReportStatusBadge status={item.latest_status} />
+        <StatusBadge status={item.latest_status} />
       </TableCell>
 
       {/* Actions */}
@@ -194,7 +186,7 @@ export function ReportsTableRow({
               onClick={() => onQuickPreview(item)}
               title="Quick Peek preview: view executive summary & top findings"
               aria-label="Quick peek preview of report"
-              className="inline-flex items-center justify-center size-8 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+              className="inline-flex items-center justify-center size-8 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--accent-subtle)] text-[var(--text-muted)] hover:text-[var(--accent-primary-text)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
             >
               <Eye size={14} aria-hidden="true" />
             </button>
@@ -220,7 +212,7 @@ export function ReportsTableRow({
                     : '1-Click Download PDF Deliverable'
                 }
                 aria-label="1-Click Download PDF Deliverable"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-amber-500/10 text-amber-500 dark:text-amber-400 border border-[var(--border-default)] hover:border-amber-500/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary-text)] border border-[var(--border-default)] hover:border-[var(--accent-border)] transition-all duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[var(--bg-card)] disabled:hover:text-[var(--text-secondary)] disabled:hover:border-[var(--border-default)] shadow-2xs"
               >
                 {isPdfBusy ? (
                   <Loader2 size={12} className="animate-spin" />

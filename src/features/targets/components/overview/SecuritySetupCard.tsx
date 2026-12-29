@@ -27,7 +27,6 @@ interface StepText { title: string; done: string; todo: string; cta?: string }
 const TEXT: Record<SetupStepId, StepText> = {
     added: { title: 'Target added', done: '', todo: '' },
     scan: { title: 'Run a first scan', done: '', todo: 'Start with a surface scan.', cta: 'Scan now' },
-    ownership: { title: 'Verify ownership', done: 'Ownership is verified.', todo: 'Verify to unlock intrusive scans.', cta: 'Verify' },
     login: { title: 'Add a login', done: '', todo: 'Scan the pages behind your sign-in.', cta: 'Add login' },
     fix: { title: 'Fix high & critical findings', done: 'None open.', todo: '', cta: 'Open findings' },
 };
@@ -45,7 +44,7 @@ export function SecuritySetupCard({ steps, loading, host, completedScans, creden
                 index={index}
                 accent
             >
-                <SkeletonRows rows={5} height={52} />
+                <SkeletonRows rows={4} height={52} />
             </OverviewCard>
         );
     }

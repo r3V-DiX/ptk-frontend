@@ -4,10 +4,10 @@
 // The big readout above the chart follows the hovered point.
 
 import { useState, type ReactNode } from 'react';
-import { Maximize2, TrendingUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, RotateCcw, TrendingUp, ZoomIn, ZoomOut } from 'lucide-react';
 import { statusLabel } from '@/lib/utils/scan-status';
 import { ChartDialog } from './ChartDialog';
-import { LineChart } from './LineChart';
+import { LineChart, type ChartVariant } from './LineChart';
 import { ErrorNote, OverviewCard, SkeletonRows } from './OverviewCard';
 import { SeverityMini } from './SeverityMini';
 import {
@@ -61,12 +61,38 @@ export function FindingsPerScanChart({ runs, loading, error, onRetry, index, cla
     );
 }
 
+const VIEWS: { key: ChartVariant; label: string }[] = [
+    { key: 'area', label: 'Area' }, { key: 'line', label: 'Line' }, { key: 'bars', label: 'Bars' }, { key: '3d', label: '3D' },
+];
+const ZOOM_FACTOR = 1.5;
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
 function ChartBody({ runs, big }: { runs: ScanRun[]; big: boolean }) {
-    const points = buildFindingsPoints(runs);
-    const plotted = countPlotted(points);
-    const lastPlotted = points.reduce((last, p, i) => (p.value === null ? last : i), 0);
+    const all = buildFindingsPoints(runs);
+    const plotted = countPlotted(all);
+    const total = all.length;
     const [hover, setHover] = useState<number | null>(null);
-    const active = hover ?? lastPlotted;
+    const [variant, setVariant] = useState<ChartVariant>('area');
+    const [smooth, setSmooth] = useState(true);
+    const [zoom, setZoom] = useState<{ span: number; start: number } | null>(null);
+
+    const minSpan = Math.min(5, total);
+    const span = clamp(zoom?.span ?? total, minSpan, total);
+    const start = clamp(zoom?.start ?? 0, 0, total - span);
+    const points = all.slice(start, start + span);
+    const globalLast = all.reduce((last, p, i) => (p.value === null ? last : i), 0);
+    const lastPlotted = points.reduce((last, p, i) => (p.value === null ? last : i), 0);
+    const active = clamp(hover ?? lastPlotted, 0, Math.max(0, points.length - 1));
+
+    const setView = (nextSpan: number, nextStart: number) => {
+        const sp = clamp(Math.round(nextSpan), minSpan, total);
+        setHover(null);
+        setZoom(sp >= total ? null : { span: sp, start: clamp(Math.round(nextStart), 0, total - sp) });
+    };
+    const zoomTo = (nextSpan: number) => {
+        const center = start + span / 2;
+        setView(nextSpan, center - clamp(Math.round(nextSpan), minSpan, total) / 2);
+    };
 
     if (plotted < 2) {
         return (
@@ -85,8 +111,18 @@ function ChartBody({ runs, big }: { runs: ScanRun[]; big: boolean }) {
 
     return (
         <>
-            <Readout points={points} active={active} latest={lastPlotted} />
+            <Readout points={points} active={active} latest={globalLast - start} />
+            {big && (
+                <Toolbar
+                    variant={variant} onVariant={setVariant} smooth={smooth} onSmooth={setSmooth}
+                    total={total} span={span} start={start} minSpan={minSpan}
+                    onZoomIn={() => zoomTo(span / ZOOM_FACTOR)} onZoomOut={() => zoomTo(span * ZOOM_FACTOR)}
+                    onReset={() => setView(total, 0)} onPan={s => setView(span, s)}
+                />
+            )}
             <LineChart
+                variant={variant}
+                smooth={smooth}
                 points={points}
                 domain={domain}
                 big={big}
@@ -101,8 +137,63 @@ function ChartBody({ runs, big }: { runs: ScanRun[]; big: boolean }) {
                 tableCells={p => [p.label, p.run ? statusLabel(p.run.status) : '', p.value === null ? '' : String(p.value)]}
                 tooltip={p => <Tip point={p} />}
             />
-            {big && <DataTable points={points} active={active} />}
+            {big && <DataTable points={all} active={start + active} />}
         </>
+    );
+}
+
+interface ToolbarProps {
+    variant: ChartVariant; onVariant: (v: ChartVariant) => void;
+    smooth: boolean; onSmooth: (v: boolean) => void;
+    total: number; span: number; start: number; minSpan: number;
+    onZoomIn: () => void; onZoomOut: () => void; onReset: () => void; onPan: (start: number) => void;
+}
+
+const BTN = 'ovw-press grid size-8 cursor-pointer place-items-center rounded-[9px] border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-40';
+
+function Toolbar({ variant, onVariant, smooth, onSmooth, total, span, start, minSpan, onZoomIn, onZoomOut, onReset, onPan }: ToolbarProps) {
+    const zoomed = span < total;
+    const canSmooth = variant === 'area' || variant === 'line';
+    return (
+        <div className="mb-2 flex flex-col gap-2.5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+                <div role="group" aria-label="Chart view" className="inline-flex rounded-[11px] bg-[var(--bg-card)] p-0.5 ring-1 ring-[var(--border-default)]">
+                    {VIEWS.map(v => (
+                        <button
+                            key={v.key}
+                            type="button"
+                            aria-pressed={variant === v.key}
+                            onClick={() => onVariant(v.key)}
+                            className={`cursor-pointer rounded-[9px] border-0 px-3 py-1 text-[12.5px] font-semibold transition-colors ${variant === v.key ? 'bg-[var(--accent-primary)] text-white' : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}
+                        >
+                            {v.label}
+                        </button>
+                    ))}
+                </div>
+                <label className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--text-secondary)] ${canSmooth ? 'cursor-pointer' : 'opacity-40'}`}>
+                    <input type="checkbox" checked={smooth} disabled={!canSmooth} onChange={e => onSmooth(e.target.checked)} className="accent-[var(--accent-primary)]" />
+                    Smooth curve
+                </label>
+                <div className="ml-auto flex items-center gap-1.5">
+                    <button type="button" className={BTN} onClick={onZoomOut} disabled={!zoomed} aria-label="Zoom out" title="Zoom out"><ZoomOut size={15} aria-hidden="true" /></button>
+                    <button type="button" className={BTN} onClick={onZoomIn} disabled={span <= minSpan} aria-label="Zoom in" title="Zoom in"><ZoomIn size={15} aria-hidden="true" /></button>
+                    <button type="button" className={BTN} onClick={onReset} disabled={!zoomed} aria-label="Reset zoom" title="Reset zoom"><RotateCcw size={14} aria-hidden="true" /></button>
+                </div>
+            </div>
+            <div className="flex items-center gap-2.5 text-[12px] text-[var(--text-muted)]">
+                <button type="button" className={BTN} onClick={() => onPan(start - Math.max(1, Math.round(span / 3)))} disabled={!zoomed || start === 0} aria-label="Earlier scans" title="Earlier scans"><ChevronLeft size={15} aria-hidden="true" /></button>
+                <input
+                    type="range" min={0} max={Math.max(0, total - span)} value={start} disabled={!zoomed}
+                    onChange={e => onPan(Number(e.target.value))}
+                    aria-label="Scroll through scans"
+                    className="h-1 min-w-0 flex-1 cursor-pointer accent-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+                />
+                <button type="button" className={BTN} onClick={() => onPan(start + Math.max(1, Math.round(span / 3)))} disabled={!zoomed || start + span >= total} aria-label="Later scans" title="Later scans"><ChevronRight size={15} aria-hidden="true" /></button>
+                <span className="w-[150px] shrink-0 text-right font-mono" aria-live="polite">
+                    {zoomed ? `Scans ${start + 1}–${start + span} of ${total}` : `All ${total} scans`}
+                </span>
+            </div>
+        </div>
     );
 }
 

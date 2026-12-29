@@ -14,6 +14,8 @@ interface AnnouncementConfirmModalProps {
   severity: AnnouncementSeverity;
   targetType: AnnouncementTargetType;
   selectedCount: number;
+  externalEmailsCount?: number;
+  suppressedExternalCount?: number;
   activeUsersCount: number;
   sendEmail: boolean;
   sendInApp: boolean;
@@ -28,6 +30,8 @@ export function AnnouncementConfirmModal({
   severity,
   targetType,
   selectedCount,
+  externalEmailsCount = 0,
+  suppressedExternalCount = 0,
   activeUsersCount,
   sendEmail,
   sendInApp,
@@ -58,22 +62,44 @@ export function AnnouncementConfirmModal({
 
   if (!mounted || !open) return null;
 
-  const totalRecipients = targetType === 'ALL_USERS' ? activeUsersCount : selectedCount;
+  const isExternalOnly = targetType === 'EXTERNAL_EMAILS';
+  const totalRecipients =
+    targetType === 'ALL_USERS'
+      ? activeUsersCount
+      : isExternalOnly
+      ? externalEmailsCount
+      : selectedCount;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-[1200] flex items-center justify-center p-4 backdrop-blur-md animate-fadeIn"
+      style={{ backgroundColor: 'var(--bg-overlay)' }}
       onClick={() => !isPending && onClose()}
     >
-      <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] p-6 shadow-2xl space-y-5 animate-scaleUp">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-broadcast-title"
+        className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-strong)] p-6 space-y-5 animate-scaleUp"
+        style={{ boxShadow: 'var(--shadow-modal)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-4">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <div
+              className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--sev-medium-bg)',
+                borderColor: 'var(--sev-medium-border)',
+                color: 'var(--sev-medium-text)',
+              }}
+              aria-hidden="true"
+            >
               <AlertTriangle size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+              <h3 id="confirm-broadcast-title" className="text-sm font-bold text-[var(--text-primary)]">
                 Confirm Broadcast
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
@@ -84,58 +110,84 @@ export function AnnouncementConfirmModal({
           <button
             type="button"
             disabled={isPending}
+            aria-label="Close confirm broadcast dialog"
             onClick={onClose}
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-1 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Summary Card */}
-        <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] space-y-2.5 text-xs">
-          <div className="flex items-center justify-between">
+        <div
+          className="p-4 rounded-xl border border-[var(--border-default)] space-y-2.5 text-xs"
+          style={{ backgroundColor: 'var(--ann-surface-soft)' }}
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[var(--text-muted)]">Subject:</span>
             <span className="font-semibold text-[var(--text-primary)] max-w-[240px] truncate">
               {title}
             </span>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[var(--text-muted)]">Target Audience:</span>
-            <span className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+            <span className="font-bold text-[var(--text-primary)] flex items-center gap-1.5 tabular-nums">
               {targetType === 'ALL_USERS' ? (
                 <>
-                  <Globe size={13} className="text-[var(--accent-primary)]" />
-                  All Active Users ({totalRecipients})
+                  <Globe size={13} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
+                  All Active Users ({totalRecipients.toLocaleString()})
+                </>
+              ) : isExternalOnly ? (
+                <>
+                  <Mail size={13} style={{ color: 'var(--ann-icon-email-text)' }} aria-hidden="true" />
+                  {externalEmailsCount.toLocaleString()} External Email(s)
                 </>
               ) : (
                 <>
-                  <Users size={13} className="text-[var(--accent-primary)]" />
-                  {selectedCount} Selected Users
+                  <Users size={13} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
+                  {selectedCount.toLocaleString()} Selected Users
                 </>
               )}
             </span>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[var(--text-muted)]">Delivery Channels:</span>
             <div className="flex items-center gap-2">
               {sendEmail && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <Mail size={10} /> Email
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                  style={{
+                    backgroundColor: 'var(--ann-icon-email-bg)',
+                    borderColor: 'var(--ann-icon-email-border)',
+                    color: 'var(--ann-icon-email-text)',
+                  }}
+                >
+                  <Mail size={10} aria-hidden="true" /> Email
                 </span>
               )}
               {sendInApp && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  <Bell size={10} /> In-App
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                  style={{
+                    backgroundColor: 'var(--ann-icon-users-bg)',
+                    borderColor: 'var(--ann-icon-users-border)',
+                    color: 'var(--ann-icon-users-text)',
+                  }}
+                >
+                  <Bell size={10} aria-hidden="true" /> In-App
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[var(--text-muted)]">Priority Level:</span>
-            <span className="font-mono uppercase font-bold text-[11px] text-[var(--text-primary)]">
+            <span
+              className="uppercase font-bold text-[11px] text-[var(--text-primary)]"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
               {severity}
             </span>
           </div>
@@ -143,23 +195,38 @@ export function AnnouncementConfirmModal({
 
         {/* Warning Note */}
         {totalRecipients === 0 ? (
-          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-2">
-            <AlertTriangle size={15} className="shrink-0" />
+          <div
+            className="p-3 rounded-xl border text-xs flex items-center gap-2"
+            style={{
+              backgroundColor: 'var(--sev-medium-bg)',
+              borderColor: 'var(--sev-medium-border)',
+              color: 'var(--sev-medium-text)',
+            }}
+          >
+            <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
             <span>No active recipients found for this target scope. Select a different audience.</span>
           </div>
+        ) : isExternalOnly ? (
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            You are sending promotional email to <strong className="text-[var(--text-primary)]">{externalEmailsCount.toLocaleString()} deliverable external address(es)</strong>
+            {suppressedExternalCount > 0 ? (
+              <> ({suppressedExternalCount} suppressed address(es) will be skipped automatically)</>
+            ) : null}{' '}
+            with one-click unsubscribe headers.
+          </p>
         ) : (
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            Broadcasting will immediately enqueue email delivery via Resend and insert in-app notifications into each recipient's activity feed. This action cannot be recalled.
+            Broadcasting will immediately enqueue email delivery via Resend and insert in-app notifications into each recipient&apos;s activity feed. This action cannot be recalled.
           </p>
         )}
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
             disabled={isPending}
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] transition-all cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
@@ -167,11 +234,15 @@ export function AnnouncementConfirmModal({
             type="button"
             disabled={isPending || totalRecipients === 0}
             onClick={onConfirm}
-            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: 'var(--accent-primary)',
+              color: 'var(--text-inverse)',
+            }}
           >
             {isPending ? (
               <>
-                <Loader2 size={14} className="animate-spin" /> Broadcasting...
+                <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Broadcasting…
               </>
             ) : (
               'Confirm & Broadcast'

@@ -3,13 +3,9 @@
 import React, { useState } from 'react';
 import {
   Search,
-  FileText,
-  Mail,
-  Bell,
+  History,
   Trash2,
   Eye,
-  CheckCircle2,
-  Clock,
   AlertTriangle,
   ShieldAlert,
   Sparkles,
@@ -17,13 +13,16 @@ import {
   Inbox,
   Copy,
   Download,
-  Filter,
+  RefreshCw,
 } from 'lucide-react';
 import type { PlatformAnnouncement } from '@/features/platform-admin/types';
+import { getBroadcastStatusStyle } from '../_lib/announcement-metrics';
 
 interface AnnouncementHistoryTableProps {
   announcements: PlatformAnnouncement[];
   isLoading: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   onSelectAnnouncement: (announcement: PlatformAnnouncement) => void;
   onDeleteAnnouncement: (id: string, title: string) => void;
   onCloneAnnouncement?: (announcement: PlatformAnnouncement) => void;
@@ -58,6 +57,8 @@ function stripMarkdownForSnippet(text: string): string {
 export function AnnouncementHistoryTable({
   announcements,
   isLoading,
+  isError = false,
+  onRetry,
   onSelectAnnouncement,
   onDeleteAnnouncement,
   onCloneAnnouncement,
@@ -65,6 +66,7 @@ export function AnnouncementHistoryTable({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [dateRange, setDateRange] = useState<'ALL' | '7D' | '30D' | '90D'>('ALL');
 
   // Category counts
   const counts = React.useMemo(() => {
@@ -80,11 +82,20 @@ export function AnnouncementHistoryTable({
   const filtered = announcements.filter((a) => {
     if (statusFilter !== 'ALL' && a.status !== statusFilter) return false;
     if (categoryFilter !== 'ALL' && a.severity !== categoryFilter) return false;
+    if (dateRange !== 'ALL') {
+      const raw = a.sent_at || a.created_at;
+      const ts = raw ? Date.parse(raw) : NaN;
+      if (!Number.isFinite(ts)) return false;
+      const days = dateRange === '7D' ? 7 : dateRange === '30D' ? 30 : 90;
+      const cutoff = Date.now() - days * 86_400_000;
+      if (ts < cutoff) return false;
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
         (a.title || '').toLowerCase().includes(q) ||
         (a.body || '').toLowerCase().includes(q) ||
+        (a.status || '').toLowerCase().includes(q) ||
         (a.created_by_email && a.created_by_email.toLowerCase().includes(q))
       );
     }
@@ -129,203 +140,285 @@ export function AnnouncementHistoryTable({
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'SENT':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-            <CheckCircle2 size={11} /> Sent
-          </span>
-        );
-      case 'SENDING':
-      case 'QUEUED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20 animate-pulse">
-            <Clock size={11} /> Processing
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-500 border border-red-500/20">
-            <AlertTriangle size={11} /> Failed
-          </span>
-        );
-    }
+    const s = getBroadcastStatusStyle(status);
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.06em] border whitespace-nowrap"
+        style={{
+          backgroundColor: s.bgVar,
+          borderColor: s.borderVar,
+          color: s.textVar,
+          fontFamily: 'var(--font-mono)',
+        }}
+      >
+        <span aria-hidden="true">{s.symbol}</span>
+        <span>{s.label}</span>
+      </span>
+    );
   };
 
-  const getSeverityBadge = (severity: string) => {
-    switch (severity) {
+  const formatDate = (raw?: string | null) => {
+    if (!raw) return '—';
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return raw;
+    return d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+    }) + ' · ' + d.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const categoryButtonStyle = (active: boolean, tone: 'brand' | 'security' | 'maintenance' | 'update' | 'info') => {
+    if (!active) {
+      return {
+        backgroundColor: 'var(--bg-elevated)',
+        borderColor: 'var(--border-default)',
+        color: 'var(--text-secondary)',
+      };
+    }
+    switch (tone) {
       case 'security':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/10 text-red-500 border border-red-500/20">
-            <ShieldAlert size={10} /> Security
-          </span>
-        );
+        return {
+          backgroundColor: 'var(--sev-critical-bg)',
+          borderColor: 'var(--sev-critical-border)',
+          color: 'var(--sev-critical-text)',
+        };
       case 'maintenance':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/20">
-            <AlertTriangle size={10} /> Maintenance
-          </span>
-        );
+        return {
+          backgroundColor: 'var(--sev-medium-bg)',
+          borderColor: 'var(--sev-medium-border)',
+          color: 'var(--sev-medium-text)',
+        };
       case 'update':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-500 border border-purple-500/20">
-            <Sparkles size={10} /> Update
-          </span>
-        );
+        return {
+          backgroundColor: 'var(--ann-icon-inapp-bg)',
+          borderColor: 'var(--ann-icon-inapp-border)',
+          color: 'var(--ann-icon-inapp-text)',
+        };
+      case 'info':
+        return {
+          backgroundColor: 'var(--ann-icon-users-bg)',
+          borderColor: 'var(--ann-icon-users-border)',
+          color: 'var(--ann-icon-users-text)',
+        };
+      case 'brand':
       default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20">
-            <Info size={10} /> General
-          </span>
-        );
+        return {
+          backgroundColor: 'var(--accent-subtle)',
+          borderColor: 'var(--accent-primary)',
+          color: 'var(--accent-text)',
+        };
     }
   };
 
   return (
-    <div className="space-y-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500 shrink-0">
-            <FileText size={18} />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              Broadcast History & Audit Log
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Complete record of previously sent administrative announcements and delivery statistics.
-            </p>
-          </div>
+    <section
+      aria-label="Broadcast History"
+      className="space-y-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5 sm:p-6"
+      style={{ boxShadow: 'var(--ann-card-shadow)' }}
+    >
+      {/* Header Row */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <History size={15} className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate">
+            Broadcast history
+          </h3>
         </div>
 
-        {/* Filter and Search Bar */}
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-[220px]">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        {/* Filter, Search & Export Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1 sm:flex-initial">
+            <Search
+              size={13}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
             <input
               type="text"
-              placeholder="Search announcements..."
+              aria-label="Search broadcast history by title or status"
+              placeholder="Search by title or status..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-purple-500 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all"
+              className="w-full h-9 pl-8 pr-3 rounded-lg text-[13px] bg-[var(--bg-input)] border border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--accent-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
             />
           </div>
 
           <select
+            aria-label="Filter broadcasts by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--text-secondary)] outline-none cursor-pointer"
+            className="h-9 px-3 rounded-lg text-[13px] font-medium bg-[var(--bg-input)] border border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--accent-primary)] text-[var(--text-secondary)] cursor-pointer"
           >
             <option value="ALL">All Statuses</option>
             <option value="SENT">Sent</option>
+            <option value="SENDING">Sending</option>
             <option value="QUEUED">Queued</option>
+            <option value="PARTIALLY_SENT">Partially Sent</option>
             <option value="FAILED">Failed</option>
           </select>
+
+          <select
+            aria-label="Filter broadcasts by date range"
+            value={dateRange}
+            onChange={(e) => setDateRange(e.target.value as 'ALL' | '7D' | '30D' | '90D')}
+            className="h-9 px-3 rounded-lg text-[13px] font-medium bg-[var(--bg-input)] border border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--accent-primary)] text-[var(--text-secondary)] cursor-pointer"
+          >
+            <option value="ALL">All Time</option>
+            <option value="7D">Last 7 Days</option>
+            <option value="30D">Last 30 Days</option>
+            <option value="90D">Last 90 Days</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={!announcements.length}
+            title="Export Broadcast History as CSV"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-semibold bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Download size={13} aria-hidden="true" />
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 
-      {/* Category Pills & Table Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('ALL')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              categoryFilter === 'ALL'
-                ? 'bg-purple-600 text-white shadow-2xs'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)]'
-            }`}
-          >
-            All Categories <span className="opacity-70 ml-1">({counts.all})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('security')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              categoryFilter === 'security'
-                ? 'bg-red-600 text-white shadow-2xs'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)]'
-            }`}
-          >
-            <ShieldAlert size={11} className={categoryFilter === 'security' ? 'text-white' : 'text-red-500'} />
-            Security <span className="opacity-70 ml-0.5">({counts.security})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('maintenance')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              categoryFilter === 'maintenance'
-                ? 'bg-amber-600 text-white shadow-2xs'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)]'
-            }`}
-          >
-            <AlertTriangle size={11} className={categoryFilter === 'maintenance' ? 'text-white' : 'text-amber-500'} />
-            Maintenance <span className="opacity-70 ml-0.5">({counts.maintenance})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('update')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              categoryFilter === 'update'
-                ? 'bg-purple-600 text-white shadow-2xs'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)]'
-            }`}
-          >
-            <Sparkles size={11} className={categoryFilter === 'update' ? 'text-white' : 'text-purple-400'} />
-            Update <span className="opacity-70 ml-0.5">({counts.update})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('info')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              categoryFilter === 'info'
-                ? 'bg-blue-600 text-white shadow-2xs'
-                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-default)]'
-            }`}
-          >
-            <Info size={11} className={categoryFilter === 'info' ? 'text-white' : 'text-blue-500'} />
-            General <span className="opacity-70 ml-0.5">({counts.info})</span>
-          </button>
-        </div>
-
+      {/* Category Filter Pills */}
+      <div
+        role="group"
+        aria-label="Filter broadcasts by category"
+        className="flex flex-wrap items-center gap-1.5"
+      >
         <button
           type="button"
-          onClick={handleExportCSV}
-          disabled={!announcements.length}
-          title="Export Broadcast History as CSV"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer disabled:opacity-50"
+          aria-pressed={categoryFilter === 'ALL'}
+          onClick={() => setCategoryFilter('ALL')}
+          className="px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          style={categoryButtonStyle(categoryFilter === 'ALL', 'brand')}
         >
-          <Download size={13} /> Export CSV
+          All <span className="opacity-75 ml-0.5 tabular-nums">({counts.all})</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={categoryFilter === 'security'}
+          onClick={() => setCategoryFilter('security')}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          style={categoryButtonStyle(categoryFilter === 'security', 'security')}
+        >
+          <ShieldAlert size={11} aria-hidden="true" />
+          <span>Security</span>
+          <span className="opacity-75 tabular-nums">({counts.security})</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={categoryFilter === 'maintenance'}
+          onClick={() => setCategoryFilter('maintenance')}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          style={categoryButtonStyle(categoryFilter === 'maintenance', 'maintenance')}
+        >
+          <AlertTriangle size={11} aria-hidden="true" />
+          <span>Maintenance</span>
+          <span className="opacity-75 tabular-nums">({counts.maintenance})</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={categoryFilter === 'update'}
+          onClick={() => setCategoryFilter('update')}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          style={categoryButtonStyle(categoryFilter === 'update', 'update')}
+        >
+          <Sparkles size={11} aria-hidden="true" />
+          <span>Update</span>
+          <span className="opacity-75 tabular-nums">({counts.update})</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={categoryFilter === 'info'}
+          onClick={() => setCategoryFilter('info')}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          style={categoryButtonStyle(categoryFilter === 'info', 'info')}
+        >
+          <Info size={11} aria-hidden="true" />
+          <span>General</span>
+          <span className="opacity-75 tabular-nums">({counts.info})</span>
         </button>
       </div>
 
       {/* Announcements Table */}
       <div className="overflow-x-auto rounded-xl border border-[var(--border-default)]">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-[var(--bg-elevated)] text-[var(--text-muted)] uppercase tracking-wider font-bold text-[10px] border-b border-[var(--border-default)]">
+        <table className="w-full text-left text-[13px]">
+          <thead
+            className="text-[var(--text-muted)] font-semibold text-[11px] uppercase tracking-[0.06em] border-b border-[var(--border-default)]"
+            style={{ backgroundColor: 'var(--ann-surface-soft)' }}
+          >
             <tr>
-              <th className="py-3 px-4">SUBJECT & CONTENT</th>
-              <th className="py-3 px-3">CATEGORY</th>
-              <th className="py-3 px-3">AUDIENCE</th>
-              <th className="py-3 px-3">SENT AT / BY</th>
-              <th className="py-3 px-3">STATUS</th>
-              <th className="py-3 px-4 text-right">ACTIONS</th>
+              <th className="py-3 px-4 whitespace-nowrap">Date &amp; Time</th>
+              <th className="py-3 px-3">Title</th>
+              <th className="py-3 px-3 whitespace-nowrap">Status</th>
+              <th className="py-3 px-3 text-right whitespace-nowrap">Recipients</th>
+              <th className="py-3 px-3 text-right whitespace-nowrap">Emails Sent</th>
+              <th className="py-3 px-3 text-right whitespace-nowrap">Emails Failed</th>
+              <th className="py-3 px-3 text-right whitespace-nowrap">In-App Sent</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-card)]">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-xs text-[var(--text-muted)]">
-                  Loading announcement history...
+                <td colSpan={8} className="py-12 text-center text-xs text-[var(--text-muted)]">
+                  Loading announcement history…
+                </td>
+              </tr>
+            ) : isError ? (
+              <tr>
+                <td colSpan={8} className="py-12 text-center">
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <div
+                      className="w-11 h-11 rounded-xl border flex items-center justify-center"
+                      style={{
+                        backgroundColor: 'var(--sev-critical-bg)',
+                        borderColor: 'var(--sev-critical-border)',
+                        color: 'var(--sev-critical-text)',
+                      }}
+                      aria-hidden="true"
+                    >
+                      <AlertTriangle size={20} />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-[var(--text-primary)]">
+                        Failed to load broadcast history.
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        Please check your connection and try again.
+                      </p>
+                    </div>
+                    {onRetry && (
+                      <button
+                        type="button"
+                        onClick={onRetry}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                        style={{
+                          backgroundColor: 'var(--accent-subtle)',
+                          borderColor: 'var(--accent-border)',
+                          color: 'var(--accent-text)',
+                        }}
+                      >
+                        <RefreshCw size={12} aria-hidden="true" />
+                        <span>Retry</span>
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
-              /* Empty State: Differentiate 0 total vs 0 filter matches */
               <tr>
-                <td colSpan={6} className="py-14 text-center">
+                <td colSpan={8} className="py-14 text-center">
                   <div className="flex flex-col items-center justify-center space-y-3">
                     <div className="w-12 h-12 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] flex items-center justify-center text-[var(--text-muted)]">
-                      <Inbox size={22} strokeWidth={1.5} />
+                      <Inbox size={22} strokeWidth={1.5} aria-hidden="true" />
                     </div>
                     {announcements.length === 0 ? (
                       <div className="space-y-1">
@@ -333,7 +426,7 @@ export function AnnouncementHistoryTable({
                           No announcements broadcasted yet.
                         </p>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          Compose and send your first announcement.
+                          Compose and send your first announcement above.
                         </p>
                       </div>
                     ) : (
@@ -345,7 +438,7 @@ export function AnnouncementHistoryTable({
                           {search.trim() ? (
                             <>No records matching &ldquo;{search.trim()}&rdquo; in current view.</>
                           ) : (
-                            <>No records found for the active category filter.</>
+                            <>No records found for the active filters.</>
                           )}
                         </p>
                         <button
@@ -354,8 +447,14 @@ export function AnnouncementHistoryTable({
                             setSearch('');
                             setStatusFilter('ALL');
                             setCategoryFilter('ALL');
+                            setDateRange('ALL');
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-all cursor-pointer mt-1"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer mt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                          style={{
+                            backgroundColor: 'var(--accent-subtle)',
+                            borderColor: 'var(--accent-border)',
+                            color: 'var(--accent-text)',
+                          }}
                         >
                           Clear filters &amp; search
                         </button>
@@ -365,110 +464,111 @@ export function AnnouncementHistoryTable({
                 </td>
               </tr>
             ) : (
-              filtered.map((item) => (
-                <tr
-                  key={item.id}
-                  onClick={() => onSelectAnnouncement(item)}
-                  className="hover:bg-[var(--bg-hover)] transition-colors group cursor-pointer"
-                >
-                  <td className="py-3 px-4 max-w-xs sm:max-w-sm md:max-w-md">
-                    <p className="font-bold text-[var(--text-primary)] truncate group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                      {item.title}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5 leading-relaxed font-normal">
-                      {stripMarkdownForSnippet(item.body)}
-                    </p>
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    {getSeverityBadge(item.severity)}
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {item.recipients_count.toLocaleString()}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {item.send_email && (
-                          <span title="Email broadcast active" className="text-emerald-500">
-                            <Mail size={13} />
-                          </span>
-                        )}
-                        {item.send_in_app && (
-                          <span title="In-App notification active" className="text-blue-500">
-                            <Bell size={13} />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-3">
-                    <div className="flex flex-col">
-                      <span className="font-mono text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
-                        {(() => {
-                          const raw = item.sent_at || item.created_at;
-                          if (!raw) return '—';
-                          const d = new Date(raw);
-                          return isNaN(d.getTime())
-                            ? raw
-                            : d.toLocaleDateString('en-GB', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              });
-                        })()}
-                      </span>
+              filtered.map((item) => {
+                const emailsFailed = item.emails_failed_count ?? 0;
+                const emailsSent = item.emails_sent_count ?? 0;
+                const inAppSent = item.inapp_sent_count ?? 0;
+                return (
+                  <tr
+                    key={item.id}
+                    onClick={() => onSelectAnnouncement(item)}
+                    className="hover:bg-[var(--bg-hover)] transition-colors group cursor-pointer"
+                  >
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <span
-                        className="text-[10px] text-[var(--text-muted)] truncate max-w-[140px] font-mono"
-                        title={item.created_by_email || item.created_by_user_id || 'Platform Admin'}
+                        className="text-[11px] text-[var(--text-secondary)] tabular-nums"
+                        style={{ fontFamily: 'var(--font-mono)' }}
                       >
-                        by {item.created_by_email ? item.created_by_email.split('@')[0] : 'admin'}
+                        {formatDate(item.sent_at || item.created_at)}
                       </span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    {getStatusBadge(item.status)}
-                  </td>
-                  <td className="py-3 px-4 whitespace-nowrap text-right">
-                    <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      {onCloneAnnouncement && (
+                    </td>
+                    <td className="py-3 px-3 max-w-[260px]">
+                      <p className="font-semibold text-[var(--text-primary)] truncate group-hover:text-[var(--accent-text)] transition-colors">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5 font-normal">
+                        {stripMarkdownForSnippet(item.body)}
+                      </p>
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      {getStatusBadge(item.status)}
+                    </td>
+                    <td
+                      className="py-3 px-3 text-right whitespace-nowrap font-semibold text-[var(--text-primary)] tabular-nums"
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                    >
+                      {(item.recipients_count ?? 0).toLocaleString()}
+                    </td>
+                    <td
+                      className="py-3 px-3 text-right whitespace-nowrap text-[var(--text-secondary)] tabular-nums"
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                    >
+                      {item.send_email || emailsSent > 0 ? emailsSent.toLocaleString() : '—'}
+                    </td>
+                    <td
+                      className="py-3 px-3 text-right whitespace-nowrap tabular-nums"
+                      style={{
+                        fontFamily: 'var(--font-mono)',
+                        color: emailsFailed > 0 ? 'var(--sev-critical-text)' : 'var(--text-muted)',
+                        fontWeight: emailsFailed > 0 ? 600 : 400,
+                      }}
+                    >
+                      {item.send_email || emailsFailed > 0 ? emailsFailed.toLocaleString() : '—'}
+                    </td>
+                    <td
+                      className="py-3 px-3 text-right whitespace-nowrap text-[var(--text-secondary)] tabular-nums"
+                      style={{ fontFamily: 'var(--font-mono)' }}
+                    >
+                      {item.send_in_app || inAppSent > 0 ? inAppSent.toLocaleString() : '—'}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap text-right">
+                      <div
+                        className="inline-flex items-center justify-end gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           type="button"
-                          onClick={() => onCloneAnnouncement(item)}
-                          title="Duplicate / Reuse in Composer"
-                          className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-500/10 transition-colors cursor-pointer"
+                          onClick={() => onSelectAnnouncement(item)}
+                          aria-label={`View details for ${item.title}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-transparent group-hover:border-[var(--border-default)] group-hover:bg-[var(--bg-card)] hover:!border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                          style={{ color: 'var(--accent-text)' }}
                         >
-                          <Copy size={14} />
+                          <Eye size={12} aria-hidden="true" />
+                          <span>View Detail</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onSelectAnnouncement(item)}
-                        title="Inspect Announcement"
-                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteAnnouncement(item.id, item.title);
-                        }}
-                        title="Delete Announcement Record"
-                        className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        {onCloneAnnouncement && (
+                          <button
+                            type="button"
+                            onClick={() => onCloneAnnouncement(item)}
+                            aria-label={`Clone ${item.title}`}
+                            title="Duplicate / Reuse in Composer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-transparent group-hover:border-[var(--border-default)] group-hover:bg-[var(--bg-card)] hover:!border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                          >
+                            <Copy size={12} aria-hidden="true" />
+                            <span>Clone</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteAnnouncement(item.id, item.title);
+                          }}
+                          aria-label={`Delete ${item.title}`}
+                          title="Delete Announcement Record"
+                          className="p-1.5 rounded-lg border border-transparent text-[var(--text-muted)] hover:text-[var(--sev-critical-text)] hover:border-[var(--sev-critical-border)] hover:bg-[var(--sev-critical-bg)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }

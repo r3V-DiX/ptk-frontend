@@ -32,6 +32,7 @@ import { logger } from '@/lib/utils/logger';
 function SkeletonBlock({ h, w }: { h: number; w: string }) {
   return (
     <div
+      aria-hidden="true"
       style={{
         height: h,
         width: w,
@@ -354,6 +355,9 @@ export default function FindingDetailPage() {
       {/* Hero Header */}
       {loading ? (
         <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading finding details"
           style={{
             padding: '24px 20px',
             borderBottom: '1px solid var(--border-default)',

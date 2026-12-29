@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Megaphone,
   Mail,
@@ -31,9 +31,27 @@ import {
   Zap,
   Tag,
   FileCode,
+  Loader2,
+  LayoutGrid,
+  Radar,
+  Shield,
+  Network,
+  Cpu,
+  BarChart3,
+  Sun,
+  Moon,
+  Code2,
+  CheckCircle2,
+  Circle,
+  AlertCircle,
 } from 'lucide-react';
 import { AnnouncementUserPicker } from './AnnouncementUserPicker';
-import type { AnnouncementSeverity, AnnouncementTargetType } from '@/features/platform-admin/types';
+import { AnnouncementExternalEmailInput } from './AnnouncementExternalEmailInput';
+import type {
+  AnnouncementSeverity,
+  AnnouncementTargetType,
+  PromoTemplateSummary,
+} from '@/features/platform-admin/types';
 
 interface AdvisoryPreset {
   id: string;
@@ -216,6 +234,8 @@ interface AnnouncementComposerProps {
   setTargetType: (v: AnnouncementTargetType) => void;
   selectedUserIds: string[];
   setSelectedUserIds: (ids: string[]) => void;
+  externalEmails: string[];
+  setExternalEmails: (emails: string[]) => void;
   sendEmail: boolean;
   setSendEmail: (v: boolean) => void;
   sendInApp: boolean;
@@ -224,8 +244,161 @@ interface AnnouncementComposerProps {
   setCtaLabel: (v: string) => void;
   ctaUrl: string;
   setCtaUrl: (v: string) => void;
+  promoTemplates?: PromoTemplateSummary[];
+  templateId: string;
+  setTemplateId: (v: string) => void;
+  templateTheme: 'light' | 'dark';
+  setTemplateTheme: (v: 'light' | 'dark') => void;
   onOpenConfirm: () => void;
+  onSendTest?: () => void;
+  isSendingTest?: boolean;
+  externalSummary?: {
+    valid_external_count?: number;
+    suppressed_external_count?: number;
+    invalid_external_count?: number;
+  } | null;
   activeUsersCount?: number;
+}
+
+function getPromoTemplateIcon(id: string, name: string) {
+  const key = `${id} ${name}`.toLowerCase();
+  if (key.includes('recon')) return Radar;
+  if (key.includes('web')) return Shield;
+  if (key.includes('network') || key.includes('infra')) return Network;
+  if (key.includes('ai') || key.includes('finding') || key.includes('analysis')) return Cpu;
+  if (key.includes('report') || key.includes('studio')) return BarChart3;
+  if (key.includes('platform')) return LayoutGrid;
+  return Sparkles;
+}
+
+function getShortTemplateLabel(name: string): string {
+  return name
+    .replace(/\s*\([^)]*\)\s*/g, '')
+    .replace(/^Pentoolkit\s+/i, '')
+    .trim();
+}
+
+function TemplateThumbnail({
+  theme,
+  icon: Icon,
+  isSelected,
+}: {
+  theme: 'light' | 'dark';
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  isSelected: boolean;
+}) {
+  const isDark = theme === 'dark';
+  return (
+    <div
+      aria-hidden="true"
+      className="w-9 h-9 rounded-lg border shrink-0 flex items-center justify-center transition-colors"
+      style={{
+        borderColor: isSelected
+          ? 'var(--accent-border)'
+          : isDark
+          ? 'var(--border-strong)'
+          : 'var(--border-default)',
+        backgroundColor: isDark
+          ? 'var(--text-primary)'
+          : isSelected
+          ? 'var(--bg-card)'
+          : 'var(--bg-elevated)',
+        color: isDark
+          ? 'var(--text-inverse)'
+          : isSelected
+          ? 'var(--accent-text)'
+          : 'var(--text-secondary)',
+      }}
+    >
+      <Icon size={16} />
+    </div>
+  );
+}
+
+interface ComposerSectionProps {
+  step: number;
+  title: string;
+  summary?: string;
+  complete?: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+function ComposerSection({
+  step,
+  title,
+  summary,
+  complete = false,
+  isOpen,
+  onToggle,
+  action,
+  children,
+}: ComposerSectionProps) {
+  return (
+    <section
+      id={`composer-section-${step}`}
+      className="pt-4 border-t border-[var(--border-subtle)] first:pt-0 first:border-t-0"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          aria-controls={`composer-section-body-${step}`}
+          className="flex flex-1 items-center gap-2.5 text-left min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] rounded-md py-1"
+        >
+          <span className="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 border"
+            style={
+              complete
+                ? {
+                    backgroundColor: 'var(--ann-status-sent-bg)',
+                    borderColor: 'var(--ann-status-sent-border)',
+                    color: 'var(--ann-status-sent-text)',
+                  }
+                : {
+                    fontFamily: 'var(--font-mono)',
+                    backgroundColor: 'var(--accent-subtle)',
+                    borderColor: 'var(--accent-border)',
+                    color: 'var(--accent-text)',
+                  }
+            }
+            aria-hidden="true"
+          >
+            {complete ? <Check size={11} strokeWidth={3} /> : step}
+          </span>
+          <div className="min-w-0 flex-1">
+            <span className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-primary)] block leading-tight truncate">
+              {title}
+            </span>
+            {!isOpen && summary && (
+              <span className="text-[12.5px] text-[var(--text-secondary)] block truncate mt-0.5">
+                {summary}
+              </span>
+            )}
+          </div>
+          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--text-muted)] shrink-0">
+            <span className="hidden sm:inline">{isOpen ? 'Hide' : 'Edit'}</span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
+        {isOpen && action && <div className="shrink-0">{action}</div>}
+      </div>
+      {isOpen && (
+        <div
+          id={`composer-section-body-${step}`}
+          className="pt-3 space-y-3 animate-fadeIn"
+        >
+          {children}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function AnnouncementComposer({
@@ -239,6 +412,8 @@ export function AnnouncementComposer({
   setTargetType,
   selectedUserIds,
   setSelectedUserIds,
+  externalEmails,
+  setExternalEmails,
   sendEmail,
   setSendEmail,
   sendInApp,
@@ -247,11 +422,61 @@ export function AnnouncementComposer({
   setCtaLabel,
   ctaUrl,
   setCtaUrl,
+  promoTemplates = [],
+  templateId,
+  setTemplateId,
+  templateTheme,
+  setTemplateTheme,
   onOpenConfirm,
+  onSendTest,
+  isSendingTest = false,
+  externalSummary = null,
   activeUsersCount = 55,
 }: AnnouncementComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [presetMenuOpen, setPresetMenuOpen] = useState(false);
+  const [contentMode, setContentMode] = useState<'markdown' | 'template'>(
+    templateId ? 'template' : 'markdown'
+  );
+  // Start with Section 1 collapsed (it defaults to a valid audience + channels)
+  // so admins immediately see Message Design & Message Details without clutter.
+  const [openSections, setOpenSections] = useState<Record<number, boolean>>({
+    1: false,
+    2: true,
+    3: true,
+  });
+  const [showCtaFields, setShowCtaFields] = useState(Boolean(ctaLabel.trim() || ctaUrl.trim()));
+
+  // Auto-expand CTA fields if a preset or cloned announcement populates them
+  useEffect(() => {
+    if (ctaLabel.trim() || ctaUrl.trim()) {
+      setShowCtaFields(true);
+    }
+  }, [ctaLabel, ctaUrl]);
+
+  // Sync mode when parent sets or clears templateId (e.g. cloning Markdown vs Promo, or post-send reset)
+  const prevTemplateIdRef = useRef(templateId);
+  useEffect(() => {
+    const prev = prevTemplateIdRef.current;
+    prevTemplateIdRef.current = templateId;
+    if (templateId) {
+      setContentMode('template');
+    } else if (prev && !templateId) {
+      setContentMode('markdown');
+    }
+  }, [templateId]);
+
+  const toggleSection = (step: number) => {
+    setOpenSections((prev) => ({ ...prev, [step]: !prev[step] }));
+  };
+
+  const focusSection = (step: number) => {
+    setOpenSections((prev) => ({ ...prev, [step]: true }));
+    setTimeout(() => {
+      const el = document.getElementById(`composer-section-${step}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 40);
+  };
 
   const wordsCount = body.trim() ? body.trim().split(/\s+/).length : 0;
   const readTime = Math.max(1, Math.ceil(wordsCount / 200));
@@ -293,46 +518,116 @@ export function AnnouncementComposer({
     }, 0);
   };
 
+  const isExternalOnly = targetType === 'EXTERNAL_EMAILS';
+  const hasPromoTemplate = Boolean(templateId);
+
+  const deliverableExternalCount =
+    externalSummary && typeof externalSummary.valid_external_count === 'number'
+      ? externalSummary.valid_external_count
+      : externalEmails.length;
+  const suppressedExternalCount = externalSummary?.suppressed_external_count ?? 0;
+
+  const isTestValid = title.trim().length >= 1 && (hasPromoTemplate || body.trim().length >= 2);
+
   const isFormValid =
     title.trim().length >= 2 &&
-    body.trim().length >= 2 &&
-    (sendEmail || sendInApp) &&
-    (targetType === 'ALL_USERS' || selectedUserIds.length > 0);
+    (hasPromoTemplate || body.trim().length >= 2) &&
+    (isExternalOnly ? deliverableExternalCount > 0 : (sendEmail || sendInApp)) &&
+    (targetType === 'ALL_USERS' ||
+      (targetType === 'SPECIFIC_USERS' && selectedUserIds.length > 0) ||
+      (targetType === 'EXTERNAL_EMAILS' && deliverableExternalCount > 0));
 
-  const channelsCount = (sendEmail ? 1 : 0) + (sendInApp ? 1 : 0);
-  const channelsList = [sendEmail ? 'Email' : null, sendInApp ? 'In-App' : null]
+  const effectiveEmail = isExternalOnly ? true : sendEmail;
+  const effectiveInApp = isExternalOnly ? false : sendInApp;
+  const channelsCount = (effectiveEmail ? 1 : 0) + (effectiveInApp ? 1 : 0);
+  const channelsList = [effectiveEmail ? 'Email' : null, effectiveInApp ? 'In-App' : null]
     .filter(Boolean)
     .join(', ');
 
+  const audienceCount =
+    targetType === 'ALL_USERS'
+      ? activeUsersCount
+      : targetType === 'EXTERNAL_EMAILS'
+      ? deliverableExternalCount
+      : selectedUserIds.length;
+
+  const readinessChecks = [
+    {
+      label: 'Subject',
+      section: 3,
+      ok: title.trim().length >= 2,
+    },
+    {
+      label: contentMode === 'template' ? 'Template' : 'Message',
+      section: contentMode === 'template' ? 2 : 3,
+      ok: contentMode === 'template' ? Boolean(templateId) : body.trim().length >= 2,
+    },
+    {
+      label: 'Audience',
+      section: 1,
+      ok: audienceCount > 0,
+    },
+    {
+      label: 'Channels',
+      section: 1,
+      ok: isExternalOnly ? deliverableExternalCount > 0 : sendEmail || sendInApp,
+    },
+  ];
+  const passedCount = readinessChecks.filter((c) => c.ok).length;
+  const allPassed = passedCount === readinessChecks.length;
+  const readinessPct = Math.round((passedCount / readinessChecks.length) * 100);
+
   return (
-    <div id="announcement-composer" className="space-y-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-6 shadow-xs">
-      {/* Header with Preset Selector & Category Pills */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-default)] pb-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500 shrink-0">
-            <Megaphone size={18} />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-              Compose Announcement
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Create and broadcast administrative notices across email and in-app channels.
-            </p>
-          </div>
+    <div
+      id="announcement-composer"
+      className="relative overflow-hidden space-y-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] p-5"
+      style={{ boxShadow: 'var(--ann-card-shadow)' }}
+    >
+      {/* Subtle 2px live readiness hairline across top edge */}
+      <div
+        aria-hidden="true"
+        className="absolute top-0 left-0 right-0 h-[3px]"
+        style={{ backgroundColor: 'var(--border-subtle)' }}
+      >
+        <div
+          className="h-full transition-all duration-300 ease-out"
+          style={{
+            width: `${readinessPct}%`,
+            backgroundColor: allPassed ? 'var(--status-success)' : 'var(--accent-primary)',
+          }}
+        />
+      </div>
+
+      {/* Card Header with Preset Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <Edit3 size={15} className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-tight truncate">
+            Compose announcement
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          {/* Preset Templates Dropdown */}
+        {contentMode === 'markdown' && (
           <div className="relative">
             <button
               type="button"
               onClick={() => setPresetMenuOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-500/10 hover:bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-all cursor-pointer shadow-2xs"
+              aria-expanded={presetMenuOpen}
+              aria-haspopup="menu"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12.5px] font-semibold border transition-all cursor-pointer active:scale-[0.98] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              style={{
+                backgroundColor: 'var(--accent-subtle)',
+                borderColor: 'var(--accent-border)',
+                color: 'var(--accent-text)',
+              }}
             >
-              <Zap size={13} className="text-purple-500" />
+              <Zap size={13} aria-hidden="true" />
               <span>Insert Preset</span>
-              <ChevronDown size={12} className={`transition-transform duration-150 ${presetMenuOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                size={12}
+                className={`transition-transform duration-150 ${presetMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
             </button>
 
             {presetMenuOpen && (
@@ -341,174 +636,538 @@ export function AnnouncementComposer({
                   className="fixed inset-0 z-40"
                   onClick={() => setPresetMenuOpen(false)}
                 />
-                <div className="absolute right-0 top-full mt-1.5 w-80 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-xl p-2 z-50 space-y-1 animate-fadeIn">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5 mb-1">
-                  Advisory Preset Templates
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-2 w-80 rounded-xl bg-[var(--bg-card)] border border-[var(--border-default)] p-2 z-50 space-y-1 animate-fadeIn"
+                  style={{ boxShadow: 'var(--shadow-dropdown)' }}
+                >
+                  <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5 mb-1">
+                    Advisory Preset Templates
+                  </div>
+                  {ADVISORY_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectPreset(p)}
+                      className="w-full text-left p-2.5 rounded-lg hover:bg-[var(--bg-hover)] transition-colors group cursor-pointer border border-transparent hover:border-[var(--border-default)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)] truncate">
+                          {p.name}
+                        </span>
+                        <span
+                          className="text-[11px] uppercase px-1.5 py-0.5 rounded font-semibold shrink-0"
+                          style={{
+                            backgroundColor:
+                              p.severity === 'security'
+                                ? 'var(--sev-critical-bg)'
+                                : p.severity === 'maintenance'
+                                ? 'var(--sev-medium-bg)'
+                                : 'var(--accent-subtle)',
+                            color:
+                              p.severity === 'security'
+                                ? 'var(--sev-critical-text)'
+                                : p.severity === 'maintenance'
+                                ? 'var(--sev-medium-text)'
+                                : 'var(--accent-text)',
+                          }}
+                        >
+                          {p.severity}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 line-clamp-2">
+                        {p.description}
+                      </p>
+                    </button>
+                  ))}
                 </div>
-                {ADVISORY_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleSelectPreset(p)}
-                    className="w-full text-left p-2.5 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors group cursor-pointer border border-transparent hover:border-[var(--border-default)]"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-bold text-[var(--text-primary)] group-hover:text-purple-600 dark:group-hover:text-purple-400">
-                        {p.name}
-                      </span>
-                      <span
-                        className={`text-[9px] uppercase px-1.5 py-0.5 rounded font-bold ${
-                          p.severity === 'security'
-                            ? 'bg-red-500/10 text-red-500'
-                            : p.severity === 'maintenance'
-                            ? 'bg-amber-500/10 text-amber-500'
-                            : 'bg-purple-500/10 text-purple-400'
-                        }`}
-                      >
-                        {p.severity}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5 line-clamp-2">
-                      {p.description}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+              </>
+            )}
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Target Audience Controls */}
-      <div className="space-y-2.5">
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          Target Audience
-        </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {/* Option 1: Broadcast to All Users */}
+      {/* Section 1: Audience & Delivery */}
+      <ComposerSection
+        step={1}
+        title="Audience & Delivery"
+        complete={
+          (targetType === 'ALL_USERS'
+            ? activeUsersCount > 0
+            : targetType === 'EXTERNAL_EMAILS'
+            ? deliverableExternalCount > 0
+            : selectedUserIds.length > 0) &&
+          (isExternalOnly ? deliverableExternalCount > 0 : sendEmail || sendInApp)
+        }
+        summary={`${
+          targetType === 'ALL_USERS'
+            ? `All Users (${activeUsersCount.toLocaleString()})`
+            : targetType === 'EXTERNAL_EMAILS'
+            ? `External Emails (${deliverableExternalCount.toLocaleString()})`
+            : `Specific Users (${selectedUserIds.length.toLocaleString()})`
+        } · ${channelsList || 'No channel'}`}
+        isOpen={openSections[1]}
+        onToggle={() => toggleSection(1)}
+      >
+        <div
+          role="group"
+          aria-label="Target audience"
+          className="relative grid grid-cols-3 p-[3px] rounded-[10px]"
+          style={
+            {
+              backgroundColor: 'var(--bg-subtle)',
+              '--n': 3,
+              '--idx':
+                targetType === 'SPECIFIC_USERS'
+                  ? 1
+                  : targetType === 'EXTERNAL_EMAILS'
+                  ? 2
+                  : 0,
+            } as React.CSSProperties
+          }
+        >
+          <span className="ann-seg-pill" aria-hidden="true" />
           <button
             type="button"
+            aria-pressed={targetType === 'ALL_USERS'}
             onClick={() => setTargetType('ALL_USERS')}
-            className={`relative flex items-start gap-3.5 p-4 rounded-xl border text-left transition-all cursor-pointer ${
-              targetType === 'ALL_USERS'
-                ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-500/60 shadow-xs ring-1 ring-purple-500/30'
-                : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
-            }`}
+            className="relative z-10 inline-flex items-center justify-center gap-1.5 h-8 px-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] min-w-0"
+            style={{
+              color:
+                targetType === 'ALL_USERS'
+                  ? 'var(--accent-text)'
+                  : 'var(--text-secondary)',
+            }}
           >
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-              <Globe size={16} />
-            </div>
-            <div className="pr-6">
-              <p className="text-xs font-bold text-[var(--text-primary)]">Broadcast to All Users</p>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                Delivers to all {activeUsersCount} registered active users across the platform.
-              </p>
-            </div>
-            {targetType === 'ALL_USERS' && (
-              <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-xs">
-                <Check size={12} strokeWidth={3} />
-              </div>
+            <Users size={13} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">All Users</span>
+            <span
+              className="hidden sm:inline text-[11px] tabular-nums opacity-75 shrink-0"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              {activeUsersCount.toLocaleString()}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={targetType === 'SPECIFIC_USERS'}
+            onClick={() => setTargetType('SPECIFIC_USERS')}
+            className="relative z-10 inline-flex items-center justify-center gap-1.5 h-8 px-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] min-w-0"
+            style={{
+              color:
+                targetType === 'SPECIFIC_USERS'
+                  ? 'var(--accent-text)'
+                  : 'var(--text-secondary)',
+            }}
+          >
+            <Globe size={13} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">Specific</span>
+            {selectedUserIds.length > 0 && (
+              <span
+                className="text-[11px] tabular-nums opacity-75 shrink-0"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                {selectedUserIds.length}
+              </span>
             )}
           </button>
 
-          {/* Option 2: Select Specific Users */}
           <button
             type="button"
-            onClick={() => setTargetType('SPECIFIC_USERS')}
-            className={`relative flex items-start gap-3.5 p-4 rounded-xl border text-left transition-all cursor-pointer ${
-              targetType === 'SPECIFIC_USERS'
-                ? 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-500/60 shadow-xs ring-1 ring-purple-500/30'
-                : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
-            }`}
+            aria-pressed={targetType === 'EXTERNAL_EMAILS'}
+            onClick={() => {
+              setTargetType('EXTERNAL_EMAILS');
+              setSendEmail(true);
+              setSendInApp(false);
+            }}
+            className="relative z-10 inline-flex items-center justify-center gap-1.5 h-8 px-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] min-w-0"
+            style={{
+              color:
+                targetType === 'EXTERNAL_EMAILS'
+                  ? 'var(--accent-text)'
+                  : 'var(--text-secondary)',
+            }}
           >
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 mt-0.5">
-              <Users size={16} />
-            </div>
-            <div className="pr-6">
-              <p className="text-xs font-bold text-[var(--text-primary)]">Select Specific Users</p>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                Choose individual users, search by email, or filter by platform role.
-              </p>
-            </div>
-            {targetType === 'SPECIFIC_USERS' && (
-              <div className="absolute top-3.5 right-3.5 w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-xs">
-                <Check size={12} strokeWidth={3} />
-              </div>
+            <Mail size={13} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">External</span>
+            {externalEmails.length > 0 && (
+              <span
+                className="text-[11px] tabular-nums opacity-75 shrink-0"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                {externalEmails.length}
+              </span>
             )}
           </button>
         </div>
 
         {/* User Picker when SPECIFIC_USERS */}
         {targetType === 'SPECIFIC_USERS' && (
-          <div className="pt-2 animate-fadeIn">
+          <div className="animate-fadeIn">
             <AnnouncementUserPicker
               selectedUserIds={selectedUserIds}
               onChangeSelectedUserIds={setSelectedUserIds}
             />
           </div>
         )}
-      </div>
 
-      {/* Delivery Channels */}
-      <div className="space-y-2.5">
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          Delivery Channels
-        </label>
-        <div className="flex flex-wrap gap-4">
-          <label className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer ${
-            sendEmail
-              ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/40 text-[var(--text-primary)]'
-              : 'bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)]'
-          }`}>
-            <input
-              type="checkbox"
-              checked={sendEmail}
-              onChange={(e) => setSendEmail(e.target.checked)}
-              className="rounded border-[var(--border-strong)] text-emerald-500 focus:ring-0 w-4 h-4 cursor-pointer"
+        {/* External Email Input when EXTERNAL_EMAILS */}
+        {targetType === 'EXTERNAL_EMAILS' && (
+          <div className="animate-fadeIn">
+            <AnnouncementExternalEmailInput
+              emails={externalEmails}
+              onChangeEmails={setExternalEmails}
             />
-            <div className="flex items-center gap-1.5 text-xs font-semibold">
-              <Mail size={15} className="text-emerald-500" />
-              Branded Email Broadcast (Resend)
-            </div>
-          </label>
+          </div>
+        )}
 
-          <label className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer ${
-            sendInApp
-              ? 'bg-blue-50/50 dark:bg-blue-950/20 border-blue-500/40 text-[var(--text-primary)]'
-              : 'bg-[var(--bg-elevated)] border-[var(--border-default)] text-[var(--text-secondary)]'
-          }`}>
-            <input
-              type="checkbox"
-              checked={sendInApp}
-              onChange={(e) => setSendInApp(e.target.checked)}
-              className="rounded border-[var(--border-strong)] text-blue-500 focus:ring-0 w-4 h-4 cursor-pointer"
-            />
-            <div className="flex items-center gap-1.5 text-xs font-semibold">
-              <Bell size={15} className="text-blue-500" />
-              In-App Notification (TopNav Bell)
-            </div>
-          </label>
-        </div>
-      </div>
+        {/* Delivery Channels */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-4">
+            <label
+              className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none"
+              style={{ color: sendEmail ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+            >
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                onChange={(e) => setSendEmail(e.target.checked)}
+                className="w-4 h-4 rounded border-[var(--border-strong)] accent-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer"
+              />
+              <span>
+                Email <span className="text-[var(--text-muted)]">(Resend)</span>
+              </span>
+            </label>
 
-      {/* Announcement Category & Severity Badge Selector */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            Category & Severity Badge
-          </label>
-          <span className="text-[10px] text-[var(--text-muted)]">
-            Controls email header badge & priority indicator
+            <label
+              className={`inline-flex items-center gap-2 text-xs font-medium select-none ${
+                isExternalOnly ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+              }`}
+              style={{
+                color:
+                  !isExternalOnly && effectiveInApp
+                    ? 'var(--text-primary)'
+                    : 'var(--text-secondary)',
+              }}
+              title={isExternalOnly ? 'Not available for external email recipients' : undefined}
+            >
+              <input
+                type="checkbox"
+                disabled={isExternalOnly}
+                checked={effectiveInApp}
+                onChange={(e) => setSendInApp(e.target.checked)}
+                className="w-4 h-4 rounded border-[var(--border-strong)] accent-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] disabled:cursor-not-allowed cursor-pointer"
+              />
+              <span>
+                In-App{' '}
+                {isExternalOnly && (
+                  <span className="text-[var(--text-muted)]">(unavailable)</span>
+                )}
+              </span>
+            </label>
+          </div>
+
+          {/* Inline validation hint for Section 1 */}
+          <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+            {targetType === 'SPECIFIC_USERS' && selectedUserIds.length === 0 ? (
+              <span style={{ color: 'var(--sev-medium-text)' }}>Select at least 1 user</span>
+            ) : targetType === 'EXTERNAL_EMAILS' && deliverableExternalCount === 0 ? (
+              <span style={{ color: 'var(--sev-medium-text)' }}>Add at least 1 valid email</span>
+            ) : !isExternalOnly && !sendEmail && !sendInApp ? (
+              <span style={{ color: 'var(--sev-medium-text)' }}>Enable at least 1 channel</span>
+            ) : (
+              <>
+                {suppressedExternalCount > 0 && (
+                  <span style={{ color: 'var(--sev-medium-text)' }}>
+                    {suppressedExternalCount} suppressed ·{' '}
+                  </span>
+                )}
+                {channelsList || 'No channel'}
+              </>
+            )}
           </span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      </ComposerSection>
+
+      {/* Section 2: Message Design */}
+      <ComposerSection
+        step={2}
+        title="Message Design"
+        complete={contentMode === 'markdown' || Boolean(templateId)}
+        summary={
+          contentMode === 'template'
+            ? templateId
+              ? `${getShortTemplateLabel(
+                  promoTemplates.find((t) => t.id === templateId)?.name || 'HTML Template'
+                )} · ${templateTheme === 'dark' ? 'Dark Hero' : 'Light Theme'}`
+              : 'Promotional HTML Template (none selected)'
+            : 'Custom Markdown Message'
+        }
+        isOpen={openSections[2]}
+        onToggle={() => toggleSection(2)}
+      >
+        {/* Content Type Switch (clean filled track matching Target Audience) */}
+        <div
+          role="group"
+          aria-label="Content type"
+          className="relative grid grid-cols-2 p-[3px] rounded-[10px]"
+          style={
+            {
+              backgroundColor: 'var(--bg-subtle)',
+              '--n': 2,
+              '--idx': contentMode === 'template' ? 1 : 0,
+            } as React.CSSProperties
+          }
+        >
+          <span className="ann-seg-pill" aria-hidden="true" />
+          <button
+            type="button"
+            aria-pressed={contentMode === 'markdown'}
+            onClick={() => {
+              setContentMode('markdown');
+              setTemplateId('');
+            }}
+            className="relative z-10 inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+            style={{
+              color:
+                contentMode === 'markdown'
+                  ? 'var(--accent-text)'
+                  : 'var(--text-secondary)',
+            }}
+          >
+            <Code2 size={13} aria-hidden="true" />
+            <span className="truncate">Custom Markdown</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={contentMode === 'template'}
+            disabled={promoTemplates.length === 0}
+            onClick={() => {
+              setContentMode('template');
+              if (!templateId && promoTemplates.length > 0) {
+                const first = promoTemplates[0];
+                setTemplateId(first.id);
+                if (!title.trim()) {
+                  setTitle(first.default_subject);
+                }
+                setSendEmail(true);
+              }
+            }}
+            className="relative z-10 inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+            style={{
+              color:
+                contentMode === 'template'
+                  ? 'var(--accent-text)'
+                  : 'var(--text-secondary)',
+            }}
+          >
+            <LayoutGrid size={13} aria-hidden="true" />
+            <span className="truncate">Promotional HTML</span>
+          </button>
+        </div>
+
+        {/* Template Gallery (only in Promotional HTML mode) */}
+        {contentMode === 'template' && promoTemplates.length > 0 && (
+          <div className="space-y-2.5 animate-fadeIn">
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                Choose a template
+              </span>
+
+              <div
+                role="group"
+                aria-label="Template theme"
+                className="relative inline-grid grid-cols-2 p-[3px] rounded-[10px]"
+                style={
+                  {
+                    backgroundColor: 'var(--bg-subtle)',
+                    '--n': 2,
+                    '--idx': templateTheme === 'dark' ? 1 : 0,
+                  } as React.CSSProperties
+                }
+              >
+                <span className="ann-seg-pill" aria-hidden="true" />
+                <button
+                  type="button"
+                  aria-pressed={templateTheme === 'light'}
+                  onClick={() => setTemplateTheme('light')}
+                  className="relative z-10 inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)] whitespace-nowrap"
+                  style={{
+                    color:
+                      templateTheme === 'light'
+                        ? 'var(--accent-text)'
+                        : 'var(--text-secondary)',
+                  }}
+                >
+                  <Sun size={11} aria-hidden="true" />
+                  <span>Light</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={templateTheme === 'dark'}
+                  onClick={() => setTemplateTheme('dark')}
+                  className="relative z-10 inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary)] whitespace-nowrap"
+                  style={{
+                    color:
+                      templateTheme === 'dark'
+                        ? 'var(--accent-text)'
+                        : 'var(--text-secondary)',
+                  }}
+                >
+                  <Moon size={11} aria-hidden="true" />
+                  <span>Dark Hero</span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Promotional HTML templates"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+            >
+              {promoTemplates.map((tpl) => {
+                const Icon = getPromoTemplateIcon(tpl.id, tpl.name);
+                const isSelected = templateId === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setTemplateId(tpl.id);
+                      if (!title.trim()) {
+                        setTitle(tpl.default_subject);
+                      }
+                      setSendEmail(true);
+                    }}
+                    className="relative flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer active:scale-[0.98] hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: 'var(--accent-subtle)',
+                            borderColor: 'var(--accent-primary)',
+                          }
+                        : {
+                            backgroundColor: 'var(--bg-card)',
+                            borderColor: 'var(--border-default)',
+                          }
+                    }
+                  >
+                    <TemplateThumbnail
+                      theme={templateTheme}
+                      icon={Icon}
+                      isSelected={isSelected}
+                    />
+                    <div className="min-w-0 flex-1 pr-5">
+                      <p
+                        className="text-xs font-semibold leading-tight"
+                        style={{
+                          color: isSelected ? 'var(--accent-text)' : 'var(--text-primary)',
+                        }}
+                      >
+                        {getShortTemplateLabel(tpl.name)}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">
+                        {tpl.description}
+                      </p>
+                    </div>
+                    {isSelected && (
+                      <span
+                        className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full flex items-center justify-center"
+                        style={{
+                          backgroundColor: 'var(--accent-primary)',
+                          color: 'var(--text-inverse)',
+                        }}
+                        aria-hidden="true"
+                      >
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </ComposerSection>
+
+      {/* Section 3: Message Details */}
+      <ComposerSection
+        step={3}
+        title="Message Details"
+        complete={
+          title.trim().length >= 2 &&
+          (contentMode === 'template' ? Boolean(templateId) : body.trim().length >= 2)
+        }
+        summary={
+          title.trim()
+            ? title.trim()
+            : contentMode === 'template'
+            ? 'Add a subject line'
+            : 'Add subject & message content'
+        }
+        isOpen={openSections[3]}
+        onToggle={() => toggleSection(3)}
+      >
+      {/* Announcement Category & Severity Badge Selector (Custom Markdown only) */}
+      {!hasPromoTemplate && (
+      <div className="space-y-1.5">
+        <span className="block text-xs font-semibold text-[var(--text-primary)]">
+          Category &amp; severity
+        </span>
+        <div
+          role="group"
+          aria-label="Announcement category and severity"
+          className="relative grid grid-cols-4 p-[3px] rounded-[10px]"
+          style={
+            {
+              backgroundColor: 'var(--bg-subtle)',
+              '--n': 4,
+              '--idx':
+                severity === 'maintenance'
+                  ? 1
+                  : severity === 'security'
+                  ? 2
+                  : severity === 'update'
+                  ? 3
+                  : 0,
+            } as React.CSSProperties
+          }
+        >
+          <span className="ann-seg-pill" aria-hidden="true" />
           {(
             [
-              { key: 'info', label: 'General', subtitle: 'Platform Broadcast', icon: Info, color: 'text-blue-500', activeBg: 'bg-blue-500/10 border-blue-500/50 text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/20' },
-              { key: 'maintenance', label: 'Maintenance', subtitle: 'Maintenance Notice', icon: AlertTriangle, color: 'text-amber-500', activeBg: 'bg-amber-500/10 border-amber-500/50 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/20' },
-              { key: 'security', label: 'Security', subtitle: 'Security Advisory', icon: ShieldAlert, color: 'text-red-500', activeBg: 'bg-red-500/10 border-red-500/50 text-red-600 dark:text-red-400 ring-1 ring-red-500/20' },
-              { key: 'update', label: 'Update', subtitle: 'Platform Release', icon: Sparkles, color: 'text-purple-500', activeBg: 'bg-purple-500/10 border-purple-500/50 text-purple-600 dark:text-purple-400 ring-1 ring-purple-500/20' },
+              {
+                key: 'info',
+                label: 'General',
+                icon: Info,
+                activeText: 'var(--ann-icon-users-text)',
+                iconColor: 'var(--status-info)',
+              },
+              {
+                key: 'maintenance',
+                label: 'Maintenance',
+                icon: AlertTriangle,
+                activeText: 'var(--sev-medium-text)',
+                iconColor: 'var(--sev-medium)',
+              },
+              {
+                key: 'security',
+                label: 'Security',
+                icon: ShieldAlert,
+                activeText: 'var(--sev-critical-text)',
+                iconColor: 'var(--sev-critical)',
+              },
+              {
+                key: 'update',
+                label: 'Update',
+                icon: Sparkles,
+                activeText: 'var(--ann-icon-inapp-text)',
+                iconColor: 'var(--ann-icon-inapp-text)',
+              },
             ] as const
           ).map((item) => {
             const isSelected = severity === item.key;
@@ -517,259 +1176,461 @@ export function AnnouncementComposer({
               <button
                 key={item.key}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSeverity(item.key)}
-                className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  isSelected
-                    ? `${item.activeBg} shadow-2xs font-bold`
-                    : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
+                className="relative z-10 inline-flex items-center justify-center gap-1.5 h-8 px-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] min-w-0"
+                style={{
+                  color: isSelected ? item.activeText : 'var(--text-secondary)',
+                }}
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <ItemIcon size={13} className={item.color} />
-                  <span>{item.label}</span>
-                </div>
-                <span className="text-[10px] text-[var(--text-muted)] mt-0.5 font-normal">
-                  {item.subtitle}
-                </span>
+                <ItemIcon
+                  size={13}
+                  className="shrink-0"
+                  style={{ color: item.iconColor }}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </div>
       </div>
+      )}
 
       {/* Subject Line */}
       <div className="space-y-1.5">
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-          Subject Line / Headline <span className="text-red-500">*</span>
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="announcement-subject-input"
+            className="text-xs font-semibold text-[var(--text-primary)]"
+          >
+            Subject <span style={{ color: 'var(--status-error)' }}>*</span>
+          </label>
+          {title.length > 0 && (
+            <span
+              className="text-[11px] text-[var(--text-muted)] tabular-nums"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              {title.length} chars
+            </span>
+          )}
+        </div>
         <input
+          id="announcement-subject-input"
           type="text"
-          placeholder="e.g., Scheduled Platform Maintenance & Engine Upgrades on Sunday"
+          placeholder="Enter announcement subject..."
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-purple-500 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all font-medium"
+          className="w-full h-9 px-3 rounded-lg text-[13px] bg-[var(--bg-input)] border border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--accent-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all font-medium"
         />
       </div>
 
-      {/* Main Announcement Content with Full Rich Toolbar */}
+      {/* Active Promo Template Summary Strip */}
+      {hasPromoTemplate && (() => {
+        const activeTpl = promoTemplates.find((t) => t.id === templateId);
+        if (!activeTpl) return null;
+        const ActiveIcon = getPromoTemplateIcon(activeTpl.id, activeTpl.name);
+        return (
+          <div
+            className="flex items-start gap-3 p-3.5 rounded-xl border"
+            style={{
+              backgroundColor: 'var(--ann-surface-soft)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <span
+              className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5"
+              style={{
+                backgroundColor: 'var(--ann-icon-brand-bg)',
+                borderColor: 'var(--ann-icon-brand-border)',
+                color: 'var(--ann-icon-brand-text)',
+              }}
+              aria-hidden="true"
+            >
+              <ActiveIcon size={15} />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  {activeTpl.name}
+                </p>
+                <span
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full border"
+                  style={{
+                    backgroundColor: 'var(--bg-card)',
+                    borderColor: 'var(--border-default)',
+                    color: 'var(--text-secondary)',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {templateTheme === 'dark' ? 'Dark Hero' : 'Light Theme'}
+                </span>
+              </div>
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                {activeTpl.description}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Delivered as responsive HTML with plain-text fallback and signed one-click unsubscribe links.
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Main Announcement Content with Rich Toolbar (Custom Markdown only) */}
+      {!hasPromoTemplate && (
+      <>
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            Main Announcement Content <span className="text-red-500">*</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor="announcement-body-input"
+            className="text-xs font-semibold text-[var(--text-primary)]"
+          >
+            Message Content <span style={{ color: 'var(--status-error)' }}>*</span>
           </label>
           <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             {wordsCount > 0 && (
-              <span className="font-mono text-[10px] text-purple-600 dark:text-purple-400 font-medium bg-purple-500/10 px-2 py-0.5 rounded">
-                {wordsCount} words • ~{readTime} min read
+              <span
+                className="text-[11px] font-medium px-2 py-0.5 rounded-md tabular-nums"
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  backgroundColor: 'var(--accent-subtle)',
+                  color: 'var(--accent-text)',
+                }}
+              >
+                {wordsCount} words · ~{readTime} min
               </span>
             )}
-            <span>Markdown supported</span>
           </div>
         </div>
 
-        {/* Toolbar matching mockup */}
-        <div className="flex flex-wrap items-center gap-1 p-2 rounded-t-xl bg-[var(--bg-elevated)] border border-b-0 border-[var(--border-default)] text-[var(--text-secondary)]">
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('**', '**')}
-            title="Bold"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Bold size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('*', '*')}
-            title="Italic"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Italic size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('~~', '~~')}
-            title="Strikethrough"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Strikethrough size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('[Link Text](', 'https://example.com)')}
-            title="Link"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <LinkIcon size={14} />
-          </button>
+        <div className="rounded-xl border border-[var(--border-default)] overflow-hidden focus-within:border-[var(--accent-primary)] focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/20 transition-all">
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-default)] text-[var(--text-secondary)]">
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('**', '**')}
+              title="Bold"
+              aria-label="Bold"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Bold size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('*', '*')}
+              title="Italic"
+              aria-label="Italic"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Italic size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('~~', '~~')}
+              title="Strikethrough"
+              aria-label="Strikethrough"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Strikethrough size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('[Link Text](', 'https://example.com)')}
+              title="Insert link"
+              aria-label="Insert link"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <LinkIcon size={14} />
+            </button>
 
-          <span className="w-px h-4 bg-[var(--border-default)] mx-1" />
+            <span className="w-px h-4 bg-[var(--border-default)] mx-1" aria-hidden="true" />
 
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n# ', '')}
-            title="Heading 1"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer text-xs font-bold font-mono"
-          >
-            H1
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n## ', '')}
-            title="Heading 2"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer text-xs font-bold font-mono"
-          >
-            H2
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n1. ', '')}
-            title="Numbered List"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <ListOrdered size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n- ', '')}
-            title="Bullet List"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <List size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n> ', '')}
-            title="Quote"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Quote size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('`', '`')}
-            title="Code block"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Code size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n| Column 1 | Column 2 |\n|---|---|\n| Item 1 | Item 2 |\n', '')}
-            title="Table"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Table size={14} />
-          </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('\n# ', '')}
+              title="Heading 1"
+              aria-label="Heading 1"
+              className="px-1.5 py-1 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer text-[11px] font-bold"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              H1
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('\n## ', '')}
+              title="Heading 2"
+              aria-label="Heading 2"
+              className="px-1.5 py-1 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer text-[11px] font-bold"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              H2
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('\n1. ', '')}
+              title="Numbered List"
+              aria-label="Numbered List"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <ListOrdered size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('\n- ', '')}
+              title="Bullet List"
+              aria-label="Bullet List"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <List size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('\n> ', '')}
+              title="Quote"
+              aria-label="Quote"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Quote size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('`', '`')}
+              title="Inline code"
+              aria-label="Inline code"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Code size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInsertMarkdown('\n| Column 1 | Column 2 |\n|---|---|\n| Item 1 | Item 2 |\n', '')}
+              title="Insert Table"
+              aria-label="Insert Table"
+              className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+            >
+              <Table size={14} />
+            </button>
 
-          <span className="w-px h-4 bg-[var(--border-default)] mx-1" />
+            {/* Quick Cybersecurity Helpers (right-aligned neutral chips) */}
+            <div className="flex items-center gap-1 ml-auto">
+              <button
+                type="button"
+                onClick={() => handleInsertMarkdown('CVE-2026-', '')}
+                title="Insert CVE Tag"
+                className="px-2 py-0.5 rounded-md text-[11px] font-medium border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                + CVE
+              </button>
+              <button
+                type="button"
+                onClick={() => handleInsertMarkdown('\n| Component | Affected | Fixed |\n|---|---|---|\n| Core Engine | < 1.4.0 | 1.4.0 |\n', '')}
+                title="Insert Impact / CVSS Table"
+                className="px-2 py-0.5 rounded-md text-[11px] font-medium border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                + CVSS Table
+              </button>
+              <button
+                type="button"
+                onClick={() => handleInsertMarkdown('\n```bash\n# Verify exploit indicator / IOC check\ncurl -s -I https://target.local/\n```\n', '')}
+                title="Insert Proof of Concept / IOC Block"
+                className="px-2 py-0.5 rounded-md text-[11px] font-medium border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                + PoC
+              </button>
+            </div>
+          </div>
 
-          {/* Quick Cybersecurity Helpers */}
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('CVE-2026-', '')}
-            title="Insert CVE Tag"
-            className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 transition-colors cursor-pointer"
-          >
-            + CVE
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n| Component | Affected | Fixed |\n|---|---|---|\n| Core Engine | < 1.4.0 | 1.4.0 |\n', '')}
-            title="Insert Impact / CVSS Table"
-            className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 transition-colors cursor-pointer"
-          >
-            + CVSS Table
-          </button>
-          <button
-            type="button"
-            onClick={() => handleInsertMarkdown('\n```bash\n# Verify exploit indicator / IOC check\ncurl -s -I https://target.local/\n```\n', '')}
-            title="Insert Proof of Concept / IOC Block"
-            className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-colors cursor-pointer"
-          >
-            + PoC
-          </button>
-
-          <span className="w-px h-4 bg-[var(--border-default)] mx-1 ml-auto" />
-
-          <button
-            type="button"
-            onClick={() => {
-              if (textareaRef.current) textareaRef.current.focus();
-            }}
-            title="Focus Editor"
-            className="p-1.5 rounded hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <Eye size={14} />
-          </button>
-        </div>
-
-        <textarea
-          ref={textareaRef}
-          rows={7}
-          placeholder={`Write your announcement message here...\n\nExample:\nWe are excited to announce our upcoming security scanner upgrades.\n\n- Improved accuracy & lower false positives\n- Fast vulnerability detection`}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          className="w-full p-3.5 rounded-b-xl text-xs bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-purple-500 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all font-mono leading-relaxed resize-y"
-        />
-      </div>
-
-      {/* CTA Button Label & Link URL (Side-by-side) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            CTA Button Label <span className="text-[10px] text-[var(--text-muted)] font-normal">(Optional)</span>
-          </label>
-          <input
-            type="text"
-            placeholder="e.g., View Status Dashboard"
-            value={ctaLabel}
-            onChange={(e) => setCtaLabel(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-purple-500 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-            CTA Link URL <span className="text-[10px] text-[var(--text-muted)] font-normal">(Optional)</span>
-          </label>
-          <input
-            type="text"
-            placeholder="e.g., https://pentoolkit.com/status"
-            value={ctaUrl}
-            onChange={(e) => setCtaUrl(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-purple-500 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all"
+          <textarea
+            id="announcement-body-input"
+            ref={textareaRef}
+            rows={7}
+            placeholder="Write your message in Markdown..."
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            className="w-full p-3.5 text-[13px] bg-[var(--bg-input)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none leading-relaxed resize-y block"
           />
         </div>
       </div>
 
-      {/* Bottom Action Footer */}
-      <div className="pt-4 border-t border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-            <Users size={15} />
+      {/* Collapsible Optional Call-to-Action */}
+      {showCtaFields ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--text-primary)]">
+              Call-to-action button{' '}
+              <span className="text-[11px] text-[var(--text-muted)] font-normal">(Optional)</span>
+            </span>
+            {!ctaLabel.trim() && !ctaUrl.trim() && (
+              <button
+                type="button"
+                onClick={() => setShowCtaFields(false)}
+                className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                Remove
+              </button>
+            )}
           </div>
-          <div>
-            <p className="text-xs font-semibold text-[var(--text-primary)]">
-              Broadcasting to <span className="font-bold">{targetType === 'ALL_USERS' ? `all ${activeUsersCount} active users` : `${selectedUserIds.length} selected users`}</span>
-            </p>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              via {channelsCount} channel(s): {channelsList || 'None selected'}
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              id="announcement-cta-label"
+              type="text"
+              aria-label="CTA Label"
+              placeholder="Button label, e.g., View Status"
+              value={ctaLabel}
+              onChange={(e) => setCtaLabel(e.target.value)}
+              className="w-full h-9 px-3 rounded-lg text-[13px] bg-[var(--bg-input)] border border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--accent-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
+            />
+            <input
+              id="announcement-cta-url"
+              type="text"
+              aria-label="CTA Link URL"
+              placeholder="https://pentoolkit.com/status"
+              value={ctaUrl}
+              onChange={(e) => setCtaUrl(e.target.value)}
+              className="w-full h-9 px-3 rounded-lg text-[13px] bg-[var(--bg-input)] border border-[var(--border-default)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--accent-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
+            />
           </div>
         </div>
-
+      ) : (
         <button
           type="button"
-          disabled={!isFormValid}
-          onClick={onOpenConfirm}
-          className={`flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all shadow-sm ${
-            isFormValid
-              ? 'bg-purple-600 hover:bg-purple-700 text-white cursor-pointer hover:shadow-md active:scale-[0.99]'
-              : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-default)] cursor-not-allowed opacity-60'
-          }`}
+          onClick={() => setShowCtaFields(true)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] rounded-md"
         >
-          <Send size={14} /> Broadcast Announcement
+          <span>+ Add call-to-action button (optional)</span>
         </button>
+      )}
+      </>
+      )}
+      </ComposerSection>
+
+      {/* Single-Line Broadcast Command Bar (no duplicate validation text) */}
+      <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Broadcast readiness checks">
+            {readinessChecks.map((c) => (
+              <button
+                key={c.label}
+                type="button"
+                onClick={() => !c.ok && focusSection(c.section)}
+                className={`inline-flex items-center gap-1.5 text-[11px] font-medium transition-colors ${
+                  c.ok
+                    ? 'px-2 py-0.5 rounded-full border cursor-default font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--accent-text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] rounded-md'
+                }`}
+                style={
+                  c.ok
+                    ? {
+                        backgroundColor: 'var(--ann-status-sent-bg)',
+                        borderColor: 'var(--ann-status-sent-border)',
+                        color: 'var(--ann-status-sent-text)',
+                      }
+                    : undefined
+                }
+                title={c.ok ? `${c.label} ready` : `Jump to ${c.label}`}
+              >
+                {c.ok ? (
+                  <CheckCircle2 size={11} aria-hidden="true" />
+                ) : (
+                  <Circle size={11} aria-hidden="true" />
+                )}
+                <span>{c.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <span
+            className="text-[11px] font-bold tabular-nums"
+            style={{
+              fontFamily: 'var(--font-mono)',
+              color: allPassed ? 'var(--ann-status-sent-text)' : 'var(--text-muted)',
+            }}
+          >
+            {allPassed ? 'Ready · 4/4' : `${passedCount}/4 ready`}
+          </span>
+        </div>
+
+        {/* Recipient Summary + Action Buttons */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] min-w-0">
+            <Users
+              size={14}
+              className="shrink-0"
+              style={{ color: 'var(--accent-text)' }}
+              aria-hidden="true"
+            />
+            <p className="truncate">
+              <span
+                className="font-semibold text-[var(--text-primary)] tabular-nums"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                {audienceCount.toLocaleString()}
+              </span>{' '}
+              {targetType === 'EXTERNAL_EMAILS' ? 'deliverable' : 'recipient'}
+              {audienceCount === 1 || targetType === 'EXTERNAL_EMAILS' ? '' : 's'}
+              {targetType === 'EXTERNAL_EMAILS' && suppressedExternalCount > 0 && (
+                <span
+                  className="ml-1.5 font-medium tabular-nums"
+                  style={{ color: 'var(--sev-medium-text)' }}
+                >
+                  · {suppressedExternalCount} suppressed
+                </span>
+              )}
+              <span className="ml-1.5 text-[var(--text-muted)]">
+                · {channelsCount} channel{channelsCount === 1 ? '' : 's'}
+                {channelsList ? ` (${channelsList})` : ''}
+              </span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onSendTest && (
+              <button
+                type="button"
+                disabled={!isTestValid || isSendingTest}
+                onClick={onSendTest}
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[var(--text-primary)] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              >
+                {isSendingTest ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    <span>Sending…</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={13} aria-hidden="true" />
+                    <span>Send Test</span>
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!isFormValid}
+              onClick={onOpenConfirm}
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] active:scale-[0.98] hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:opacity-60 cursor-pointer"
+              style={
+                isFormValid
+                  ? {
+                      backgroundColor: 'var(--accent-primary)',
+                      color: 'var(--text-inverse)',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-elevated)',
+                      color: 'var(--text-muted)',
+                      border: '1px solid var(--border-default)',
+                    }
+              }
+            >
+              <Megaphone size={13} aria-hidden="true" />
+              <span>Broadcast Announcement</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

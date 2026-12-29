@@ -32,52 +32,19 @@ import { useToast } from '@/contexts/toast-context';
 import { extractApiError, extractApiErrorDetails } from '@/lib/utils/api-error';
 import { logger } from '@/lib/utils/logger';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
+
+const INQUIRY_STATUS = {
+  NEW: { kind: 'pending', label: 'New Lead' },
+  IN_REVIEW: { kind: 'running', label: 'In Review' },
+  CONTACTED: { kind: 'completed', label: 'Contacted' },
+  CLOSED: { kind: 'cancelled', label: 'Closed' },
+} as const;
 
 function InquiryStatusBadge({ status }: { status: InquiryStatus | string }) {
   const s = (status || 'NEW').toUpperCase();
-
-  if (s === 'NEW') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 shadow-2xs">
-        <span className="size-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50 animate-pulse" />
-        New Lead
-      </span>
-    );
-  }
-
-  if (s === 'IN_REVIEW') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shadow-2xs">
-        <span className="size-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-        In Review
-      </span>
-    );
-  }
-
-  if (s === 'CONTACTED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-2xs">
-        <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-        Contacted
-      </span>
-    );
-  }
-
-  if (s === 'CLOSED') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-        <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-        Closed
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
-      <span className="size-2 rounded-full bg-[var(--text-muted)]" />
-      {s}
-    </span>
-  );
+  const known = INQUIRY_STATUS[s as keyof typeof INQUIRY_STATUS];
+  return known ? <StatusBadge kind={known.kind} label={known.label} /> : <StatusBadge status={s} />;
 }
 
 function AdminInquiriesContent() {

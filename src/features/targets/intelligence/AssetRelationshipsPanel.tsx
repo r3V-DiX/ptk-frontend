@@ -10,7 +10,7 @@ import { safeText } from './safe-text';
 import { staggerIn } from '@/lib/animations';
 import type { AssetIntelligenceProfile, AssetRelationship } from './types';
 
-const rowBase = 'group flex items-center justify-between gap-3.5 px-4 py-3.5 rounded-2xl no-underline transition-all hover:translate-x-1 motion-reduce:hover:translate-x-0 hover:bg-[var(--accent-subtle)]';
+const rowBase = 'group flex items-center justify-between gap-3.5 px-4 py-3.5 rounded-2xl no-underline transition-all hover:bg-[var(--accent-subtle)]';
 
 // ── Relationship link row ─────────────────────────────────────────────────────
 

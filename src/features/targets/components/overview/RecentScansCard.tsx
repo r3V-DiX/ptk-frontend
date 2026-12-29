@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { Clock } from 'lucide-react';
 import { safeText } from '@/features/targets/intelligence/safe-text';
-import StatusBadge from '@/components/ui/StatusBadge';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import { EmptyNote, ErrorNote, OverviewCard, PillButton, SkeletonRows } from './OverviewCard';
 import {
     SEVERITY_KEYS, clampPct, formatDateTime, formatDuration, safeCount, severityTotal, type CssVars, type ScanRun,

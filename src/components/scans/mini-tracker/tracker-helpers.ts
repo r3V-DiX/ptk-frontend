@@ -359,8 +359,34 @@ export function compareByCreatedDesc(
   return tb - ta;
 }
 
-export type MiniTrackerItem = MiniTrackerScan | MiniTrackerBulk;
+/** An AI Pentest assessment shown beside scans; built by transformAgentRun (agent-run-helpers.ts). */
+export interface MiniTrackerAgentRun {
+  kind: 'agent-run';
+  id: string;
+  host: string;
+  state: 'running' | 'done' | 'failed' | 'cancelled';
+  rawStatus: string;
+  pct: number;
+  activity: string;
+  elapsed: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  createdAt?: string | null;
+}
+
+export type MiniTrackerItem = MiniTrackerScan | MiniTrackerBulk | MiniTrackerAgentRun;
 
 export function isBulkItem(item: MiniTrackerItem): item is MiniTrackerBulk {
   return 'kind' in item && item.kind === 'bulk';
+}
+
+export function isAgentRunItem(item: MiniTrackerItem): item is MiniTrackerAgentRun {
+  return 'kind' in item && item.kind === 'agent-run';
+}
+
+/** "2 scans running", "1 assessment running" or "3 running" when both kinds are active. Scan-only text is unchanged. */
+export function runningLabel(scans: number, assessments: number): string {
+  if (assessments === 0) return `${scans} scan${scans === 1 ? '' : 's'} running`;
+  if (scans === 0) return `${assessments} assessment${assessments === 1 ? '' : 's'} running`;
+  return `${scans + assessments} running`;
 }

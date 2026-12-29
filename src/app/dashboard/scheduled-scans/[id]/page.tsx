@@ -17,6 +17,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useSetBreadcrumb } from '@/contexts/breadcrumb-context';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { useOrgs } from '@/features/orgs/hooks/useOrgs';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
@@ -232,12 +233,30 @@ function ScheduledScanDetailContent({ id }: { id: string }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
-        <Loader2 size={24} className="animate-spin text-indigo-500" />
-        <span className="text-xs font-semibold text-[var(--text-muted)]">
-          Loading schedule configuration…
-        </span>
-      </div>
+      <SkeletonContainer label="Loading schedule configuration" className="flex flex-col gap-6 w-full pb-20">
+        <div className="flex items-center justify-between gap-3">
+          <Skeleton width={160} height={32} radius={8} />
+          <div className="flex gap-2">
+            <Skeleton width={88} height={32} radius={8} />
+            <Skeleton width={88} height={32} radius={8} />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+          <Skeleton width={240} height={22} />
+          <Skeleton width={180} height={13} />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} width="100%" height={40} radius={8} />
+            ))}
+          </div>
+          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 space-y-3">
+            <Skeleton width={140} height={16} />
+            <Skeleton width="100%" height={120} radius={10} />
+          </div>
+        </div>
+      </SkeletonContainer>
     );
   }
 

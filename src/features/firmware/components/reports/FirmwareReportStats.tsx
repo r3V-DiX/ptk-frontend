@@ -8,6 +8,7 @@
  */
 
 import React, { useMemo } from 'react';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import {
   FileText,
   ShieldCheck,
@@ -146,7 +147,7 @@ export function FirmwareReportStats({ audits, loading = false }: FirmwareReportS
 
             <div className="flex items-baseline gap-2">
               <span className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] font-mono">
-                {loading ? '—' : card.value}
+                {loading ? <Skeleton width={52} height={28} radius={6} /> : card.value}
               </span>
               {card.unit && (
                 <span className="text-xs font-mono text-[var(--text-muted)]">

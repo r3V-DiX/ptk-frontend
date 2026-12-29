@@ -12,6 +12,8 @@ interface BreadcrumbSegment {
 export interface BreadcrumbCrumb {
   label: string;
   href?: string;
+  /** When set, TopNav renders this crumb as a target switcher (label is the target's host). */
+  targetId?: string;
 }
 
 interface BreadcrumbContextValue {

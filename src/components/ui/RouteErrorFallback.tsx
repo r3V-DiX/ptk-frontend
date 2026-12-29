@@ -67,7 +67,7 @@ export function RouteErrorFallback({
         <button
           type="button"
           onClick={reset}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 cursor-pointer shadow-[var(--shadow-sm)] hover:-translate-y-px"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-bold text-[var(--text-inverse)] transition-all duration-150 cursor-pointer shadow-[var(--shadow-sm)] "
         >
           <RefreshCw size={14} />
           <span>Try Again</span>

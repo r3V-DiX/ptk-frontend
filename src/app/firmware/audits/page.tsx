@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { Skeleton } from '@/lib/ui/Skeleton';
 import {
   Activity,
   ArrowRight,
@@ -19,6 +20,7 @@ import { logger } from '@/lib/utils/logger';
 import { extractApiError } from '@/lib/utils/api-error';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
 import type { FirmwareAudit, FirmwareAsset } from '@/features/firmware/types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export default function FirmwareAuditsPage() {
   const [audits, setAudits] = useState<FirmwareAudit[]>([]);
@@ -53,36 +55,6 @@ export default function FirmwareAuditsPage() {
   useEffect(() => {
     fetchAudits();
   }, []);
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-2xs">
-            <span className="size-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-            Complete
-          </span>
-        );
-      case 'extracting':
-      case 'analyzing':
-      case 'pending':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-2xs">
-            <span className="size-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400/50 animate-pulse" />
-            <span className="capitalize">{status}</span>
-          </span>
-        );
-      case 'failed':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-2xs animate-pulse">
-            <span className="size-2 rounded-full bg-rose-400 shadow-sm shadow-rose-400/50" />
-            Failed
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
 
   return (
     <div className="flex flex-col gap-8 w-full pb-20">
@@ -155,14 +127,18 @@ export default function FirmwareAuditsPage() {
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)] font-sans">
                 {loading ? (
-                  <tr>
-                    <td colSpan={8} className="py-14 text-center text-[var(--text-muted)]">
-                      <div className="flex flex-col items-center gap-2.5">
-                        <div className="size-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-                        <span className="font-mono text-xs">Loading audit runs...</span>
-                      </div>
-                    </td>
-                  </tr>
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} aria-hidden="true">
+                      <td className="py-4 px-5"><Skeleton width={160} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={72} height={22} radius={999} /></td>
+                      <td className="py-4 px-5"><Skeleton width={48} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={54} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={54} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={48} height={14} /></td>
+                      <td className="py-4 px-5"><Skeleton width={96} height={14} /></td>
+                      <td className="py-4 px-5"><div className="flex justify-end"><Skeleton width={68} height={26} radius={8} /></div></td>
+                    </tr>
+                  ))
                 ) : (
                   audits.map((a) => {
                     const asset = a.asset || assets.get(a.asset_id);
@@ -219,7 +195,7 @@ export default function FirmwareAuditsPage() {
                         </td>
 
                         <td className="py-3.5 px-5">
-                          {getStatusBadge(a.status)}
+                          <StatusBadge status={a.status} />
                         </td>
 
                         <td className="py-3.5 px-5">

@@ -43,6 +43,13 @@ const STATUS_OPTIONS: { value: Finding['status']; label: string }[] = [
  * Clean all raw markdown, special characters, HTML entities, and formatting artifacts
  * into clean, readable plain text.
  */
+/** CVSS version as declared by the finding's own vector prefix (e.g. "CVSS:4.0/..." → "4.0"); null when not stated. */
+function cvssVersionFromVector(vector: string | null | undefined): string | null {
+  if (typeof vector !== 'string') return null;
+  const m = /^\s*CVSS:(\d+\.\d+)\//i.exec(vector);
+  return m ? m[1] : null;
+}
+
 function cleanPlainString(raw: string): string {
   if (!raw) return '';
   return raw
@@ -266,6 +273,7 @@ export function FindingOverviewTab({
 
   // Extract external reference links
   const references = useMemo(() => extractReferencesAndResources(finding), [finding]);
+  const cvssVersion = cvssVersionFromVector(finding.cvss_vector);
 
   // Build tags list
   const tags = useMemo(() => {
@@ -544,9 +552,20 @@ export function FindingOverviewTab({
             {finding.cvss_score != null && finding.cvss_score > 0 && (
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <span className="text-[var(--text-muted)] font-medium shrink-0">CVSS Score</span>
-                <span className="font-mono font-bold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-md border border-[var(--border-default)]">
-                  {Number(finding.cvss_score).toFixed(1)}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  {cvssVersion && (
+                    <span
+                      className="font-mono text-[10px] font-semibold leading-none tracking-wide text-[var(--accent-primary)] bg-[color-mix(in_srgb,var(--accent-primary)_10%,transparent)] border border-[color-mix(in_srgb,var(--accent-primary)_28%,transparent)] px-1.5 py-[3px] rounded"
+                      title={`Scored with CVSS v${cvssVersion}`}
+                      aria-label={`CVSS version ${cvssVersion}`}
+                    >
+                      v{cvssVersion}
+                    </span>
+                  )}
+                  <span className="font-mono font-bold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-md border border-[var(--border-default)]">
+                    {Number(finding.cvss_score).toFixed(1)}
+                  </span>
+                </div>
               </div>
             )}
 

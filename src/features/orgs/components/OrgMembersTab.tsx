@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import { type Org, type OrgMember } from '../services/org.service';
 import {
   useOrgMembers,
@@ -484,10 +485,27 @@ export function OrgMembersTab({ org, myRole }: { org: Org; myRole: string }) {
 
   if (loading) {
     return (
-      <div className="p-12 bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl flex items-center justify-center gap-3 text-xs text-[var(--text-muted)] animate-pulse">
-        <RefreshCw size={15} className="animate-spin text-[var(--accent-primary)]" />
-        <span>Loading team members and permissions...</span>
-      </div>
+      <SkeletonContainer label="Loading organization members" className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--border-default)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-3">
+          <Skeleton width={220} height={34} radius={8} />
+          <Skeleton width={128} height={34} radius={8} />
+        </div>
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <Skeleton width={36} height={36} radius={999} className="shrink-0" />
+                <div className="space-y-1.5 flex-1">
+                  <Skeleton width={140} height={14} />
+                  <Skeleton width={190} height={11} />
+                </div>
+              </div>
+              <Skeleton width={80} height={24} radius={999} />
+              <Skeleton width={28} height={28} radius={8} />
+            </div>
+          ))}
+        </div>
+      </SkeletonContainer>
     );
   }
 

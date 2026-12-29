@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { Sparkle, Check, ArrowRight, SpinnerGap } from '@phosphor-icons/react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 
 import { useCurrency, type CurrencyCode } from '@/contexts/currency-context';
 
@@ -24,6 +25,7 @@ export interface PlanItem {
 }
 
 interface BillingPricingCardsProps {
+  loading?: boolean;
   plans: PlanItem[];
   currentTier: string | undefined;
   currency?: CurrencyCode;
@@ -33,6 +35,7 @@ interface BillingPricingCardsProps {
 }
 
 export function BillingPricingCards({
+  loading = false,
   plans,
   currentTier,
   annualBilling,
@@ -40,6 +43,28 @@ export function BillingPricingCards({
   onSelectPlan,
 }: BillingPricingCardsProps) {
   const { formatAmount } = useCurrency();
+
+  if (loading) {
+    return (
+      <SkeletonContainer label="Loading plans" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rounded-2xl p-6 sm:p-7 border border-[var(--border-default)] bg-[var(--bg-card)] flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <Skeleton width={120} height={20} />
+              <Skeleton width="85%" height={12} />
+              <Skeleton width={110} height={32} />
+              <div className="space-y-2 pt-2">
+                <Skeleton width="75%" height={12} />
+                <Skeleton width="65%" height={12} />
+                <Skeleton width="80%" height={12} />
+              </div>
+            </div>
+            <Skeleton width="100%" height={40} radius={10} />
+          </div>
+        ))}
+      </SkeletonContainer>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

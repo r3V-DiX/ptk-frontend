@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Circle, ArrowSquareOut, Wrench } from '@phosphor-icons/react';
+import { ArrowSquareOut, Wrench } from '@phosphor-icons/react';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 
 export interface RecentScan {
   id: string;
@@ -11,29 +12,6 @@ export interface RecentScan {
   findings_count: number;
   created_at: string;
   completed_at?: string;
-}
-
-const STATUS_COLORS: Record<string, { color: string; bg: string }> = {
-  completed: { color: 'var(--status-success)', bg: 'var(--status-success-bg)' },
-  running:   { color: 'var(--status-running)', bg: 'var(--status-running-bg)' },
-  queued:    { color: 'var(--text-muted)',      bg: 'var(--bg-elevated)' },
-  failed:    { color: 'var(--danger)',          bg: 'var(--status-error-bg)' },
-  cancelled: { color: 'var(--text-muted)',      bg: 'var(--bg-elevated)' },
-};
-
-export function StatusBadge({ status }: { status: string }) {
-  const cfg = STATUS_COLORS[status] ?? STATUS_COLORS.queued;
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5,
-      fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 500,
-      padding: '3px 8px', borderRadius: 'var(--radius-pill)',
-      color: cfg.color, backgroundColor: cfg.bg,
-    }}>
-      <Circle size={6} weight="fill" color={cfg.color} />
-      {status.charAt(0).toUpperCase() + status.slice(1)}
-    </span>
-  );
 }
 
 function formatDate(d?: string) {

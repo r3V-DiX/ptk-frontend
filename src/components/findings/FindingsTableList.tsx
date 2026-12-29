@@ -143,31 +143,37 @@ export default function FindingsTableList({
       </div>
 
       {/* Loading skeletons */}
-      {loading &&
-        findings.length === 0 &&
-        Array.from({ length: 12 }).map((_, i) => (
-          <div
-            key={i}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: LIST_COLS,
-              padding: '0 20px',
-              height: 44,
-              alignItems: 'center',
-              borderBottom: '1px solid var(--border-subtle)',
-              gap: 10,
-            }}
-          >
-            <div className="ptk-skeleton" style={{ width: 7, height: 7, borderRadius: '50%' }} />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div className="ptk-skeleton" style={{ height: 11, width: '55%', borderRadius: 3 }} />
-              <div className="ptk-skeleton" style={{ height: 9, width: '25%', borderRadius: 3 }} />
+      {loading && findings.length === 0 && (
+        <div aria-busy="true" aria-label="Loading findings">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              className="findings-tbl-row"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: LIST_COLS,
+                padding: '0 20px',
+                height: 44,
+                alignItems: 'center',
+                borderBottom: '1px solid var(--border-subtle)',
+                gap: 10,
+              }}
+            >
+              <div className="ptk-skeleton" style={{ width: 7, height: 7, borderRadius: '50%' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div className="ptk-skeleton" style={{ height: 11, width: '55%', borderRadius: 3 }} />
+                <div className="ptk-skeleton" style={{ height: 9, width: '25%', borderRadius: 3 }} />
+              </div>
+              <div className="ptk-skeleton ftbl-col-target" style={{ height: 10, width: 100, borderRadius: 3 }} />
+              <div className="ptk-skeleton ftbl-col-tool" style={{ height: 10, width: 55, borderRadius: 3 }} />
+              <div className="ptk-skeleton" style={{ height: 10, width: 55, borderRadius: 3 }} />
+              <div className="ptk-skeleton ftbl-col-status" style={{ height: 10, width: 48, borderRadius: 3 }} />
+              <div className="ptk-skeleton ftbl-col-cvss" style={{ height: 10, width: 35, borderRadius: 3 }} />
             </div>
-            {[100, 55, 55, 48, 35].map((w, j) => (
-              <div key={j} className="ptk-skeleton" style={{ height: 10, width: w, borderRadius: 3 }} />
-            ))}
-          </div>
-        ))}
+          ))}
+        </div>
+      )}
 
       {/* Error state */}
       {!loading && findingsError && (

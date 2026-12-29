@@ -15,8 +15,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { PlatformUserRecentScan } from '@/features/platform-admin/types';
+import { StatusBadge } from '@/components/ui/status/StatusBadge';
 import {
-  formatScanStatus,
   formatLogTimestamp,
 } from './utils';
 
@@ -200,7 +200,6 @@ export function UserDetailScansTab({
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {scansList.map((scan) => {
-                  const st = formatScanStatus(scan.status);
                   const startedTs = formatLogTimestamp(scan.started_at || scan.created_at);
                   const completedTs = formatLogTimestamp(scan.completed_at);
                   const scanType = (scan.preset || scan.scan_mode || 'standard').toUpperCase();
@@ -236,12 +235,7 @@ export function UserDetailScansTab({
                       </td>
 
                       <td className="py-2.5 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${st.badgeClass}`}
-                        >
-                          <span className={`size-1.5 rounded-full ${st.dotClass}`} />
-                          {st.label}
-                        </span>
+                        <StatusBadge status={scan.status} />
                       </td>
 
                       <td

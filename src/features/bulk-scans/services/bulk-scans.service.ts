@@ -3,6 +3,7 @@
 
 import { ptkClient } from '@/lib/api/client';
 import { API } from '@/config/api.config';
+import { resolveBulkDownloadFilename } from './bulk-download-filename';
 import type { Finding } from '@/features/findings/services/findings.service';
 import type {
     BulkScanItem,
@@ -162,9 +163,7 @@ export const bulkScansAPI = {
             timeout: 120_000,
         });
 
-        const disposition = res.headers?.['content-disposition'] ?? '';
-        const match = disposition.match(/filename="?([^";\s]+)"?/);
-        const filename = match ? match[1] : `bulk_${id.slice(-8)}_export.${format}`;
+        const filename = resolveBulkDownloadFilename(res.headers?.['content-disposition'], id, format);
         const contentType: string =
             (res.headers?.['content-type'] as string | undefined) ??
             (format === 'pdf' ? 'application/pdf' : format === 'html' ? 'text/html' : format === 'csv' ? 'text/csv' : 'application/json');

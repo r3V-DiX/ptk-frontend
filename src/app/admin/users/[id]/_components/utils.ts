@@ -137,50 +137,6 @@ export function formatLogTimestamp(isoString?: string | null): { formatted: stri
   }
 }
 
-export function formatScanStatus(status?: string): { label: string; badgeClass: string; dotClass: string } {
-  const s = (status || '').toUpperCase();
-  if (s === 'COMPLETED') {
-    return {
-      label: 'Completed',
-      badgeClass: 'bg-[#D1FAE5] text-[#065F46] border-[#A7F3D0]',
-      dotClass: 'bg-[#047857]',
-    };
-  }
-  if (s === 'RUNNING') {
-    return {
-      label: 'Running',
-      badgeClass: 'bg-[#DBEAFE] text-[#1E40AF] border-[#BFDBFE] animate-pulse',
-      dotClass: 'bg-[#2563EB] animate-ping',
-    };
-  }
-  if (s === 'QUEUED' || s === 'INITIALIZING') {
-    return {
-      label: s === 'INITIALIZING' ? 'Initializing' : 'Queued',
-      badgeClass: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
-      dotClass: 'bg-[#D97706]',
-    };
-  }
-  if (s === 'FAILED' || s === 'TIMEOUT') {
-    return {
-      label: s === 'TIMEOUT' ? 'Timed Out' : 'Failed',
-      badgeClass: 'bg-[#FEE2E2] text-[#991B1B] border-[#FECACA]',
-      dotClass: 'bg-[#DC2626]',
-    };
-  }
-  if (s === 'CANCELLED' || s === 'CANCELLING' || s === 'ABORTED') {
-    return {
-      label: 'Cancelled',
-      badgeClass: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
-      dotClass: 'bg-[#64748B]',
-    };
-  }
-  return {
-    label: s || 'Unknown',
-    badgeClass: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
-    dotClass: 'bg-[#64748B]',
-  };
-}
-
 export function getUserStatusBadge(status?: string): {
   label: string;
   badgeClass: string;

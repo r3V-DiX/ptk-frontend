@@ -2,7 +2,7 @@
 // Small stateless badge/pill components used in scan rows and cards.
 'use client';
 import { useRef, useEffect } from 'react';
-import { mono, isActiveStatus, PRESET_CFG, inferPreset, STATUS_CFG, TABLE_COLS } from './scans-shared';
+import { mono, PRESET_CFG, inferPreset, TABLE_COLS } from './scans-shared';
 import type { ScanCategory } from './scans-shared';
 
 // ── ScanCheckbox ─────────────────────────────────────────────────────────────
@@ -52,43 +52,6 @@ export function ScanCheckbox({
                 ) : null}
             </span>
         </label>
-    );
-}
-
-// ── StatusPill ────────────────────────────────────────────────────────────────
-
-export function StatusPill({ status }: { status: string }) {
-    const cfg    = STATUS_CFG[status] ?? STATUS_CFG.queued;
-    const active = isActiveStatus(status);
-    const label  = status.charAt(0).toUpperCase() + status.slice(1);
-    return (
-        <span style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            padding: '3px 8px', fontSize: 11, fontWeight: 600,
-            color: cfg.color, backgroundColor: cfg.bg,
-            border: `1px solid ${cfg.border}`,
-            borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap',
-        }}>
-            <span style={{
-                position: 'relative',
-                width: 6, height: 6, flexShrink: 0,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-                {active && (
-                    <span style={{
-                        position: 'absolute', inset: 0, borderRadius: '50%',
-                        backgroundColor: cfg.dot,
-                        animation: 'scans-ping 1.2s ease-out infinite',
-                        opacity: 0.5,
-                    }} />
-                )}
-                <span style={{
-                    position: 'relative', width: 6, height: 6, borderRadius: '50%',
-                    backgroundColor: cfg.dot, flexShrink: 0,
-                }} />
-            </span>
-            {label}
-        </span>
     );
 }
 
@@ -173,13 +136,17 @@ export function BulkProgressBar({ completed, total, status }: { completed: numbe
 
 export function SkeletonRow() {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: TABLE_COLS, gap: 16, padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', alignItems: 'center' }}>
+        <div
+            aria-hidden="true"
+            className="grid grid-cols-[1fr_auto] md:grid-cols-[minmax(0,2.2fr)_90px_110px_minmax(0,1.6fr)_100px_110px_44px] items-center gap-4 px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)]"
+        >
             <div>
                 <div className="skeleton rounded-md" style={{ height: 14, width: '65%', marginBottom: 6 }} />
                 <div className="skeleton rounded" style={{ height: 11, width: '35%' }} />
             </div>
+            <div className="skeleton rounded-md md:hidden" style={{ height: 22, width: 72 }} />
             {[70, 95, 140, 90, 80, 32].map((w, i) => (
-                <div key={i} className="skeleton rounded-md" style={{ height: 22, width: w }} />
+                <div key={i} className="skeleton rounded-md hidden md:block" style={{ height: 22, width: w }} />
             ))}
         </div>
     );

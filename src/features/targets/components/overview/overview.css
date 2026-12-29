@@ -15,10 +15,12 @@
 @keyframes ovw-pop { from { opacity: 0; transform: scale(0); } }
 @keyframes ovw-reveal { from { width: 0; } }
 @keyframes ovw-accent { from { transform: scaleX(0); } }
+@keyframes ovw-col-rise { from { transform: scaleY(0); } }
+@keyframes ovw-spin { to { transform: rotate(360deg); } }
 @keyframes ovw-tick { from { stroke-dashoffset: 1; } }
 
-.ovw-rise { animation: ovw-rise 550ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
-.ovw-rv { animation: ovw-rise 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 55ms + 200ms); }
+.ovw-rise { animation: ovw-rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.ovw-rv { animation: ovw-rise 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 35ms + 80ms); }
 .ovw-swap { animation: ovw-swap 250ms ease both; }
 
 /* ── Bottom-row cards: equal height, accent bar on top ───── */
@@ -69,35 +71,45 @@
 .ovw-row:hover .ovw-swapline > .ovw-b, .ovw-row:focus-visible .ovw-swapline > .ovw-b { opacity: 1; transform: none; }
 
 /* ── Hero: ring, scale, donut ────────────────────────────── */
-.ovw-arc { animation: ovw-draw 1300ms cubic-bezier(0.3, 0.7, 0.2, 1) 300ms both; }
-.ovw-badge { animation: ovw-pop 550ms cubic-bezier(0.3, 1.7, 0.5, 1) 1300ms both; }
-.ovw-band { animation: ovw-grow 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 90ms + 400ms); transition: opacity 200ms ease, transform 200ms ease; }
+.ovw-arc { animation: ovw-draw 750ms cubic-bezier(0.3, 0.7, 0.2, 1) 100ms both; }
+.ovw-badge { animation: ovw-pop 380ms cubic-bezier(0.3, 1.7, 0.5, 1) 650ms both; }
+.ovw-band { animation: ovw-grow 550ms cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 50ms + 150ms); transition: opacity 200ms ease, transform 200ms ease; }
 .ovw-band:hover { opacity: 1; transform: scaleY(1.7); }
-.ovw-marker { transition: left 800ms cubic-bezier(0.3, 0.7, 0.2, 1); animation: ovw-fade 500ms ease 1300ms both; }
+.ovw-marker { transition: left 500ms cubic-bezier(0.3, 0.7, 0.2, 1); animation: ovw-fade 300ms ease 650ms both; }
 
 .ovw-slice {
-  animation: ovw-draw 1100ms cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 140ms + 300ms);
+  animation: ovw-draw 650ms cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 80ms + 100ms);
   transition: opacity 220ms ease, stroke-width 300ms cubic-bezier(0.3, 0.7, 0.2, 1), transform 420ms cubic-bezier(0.3, 1.6, 0.5, 1), filter 300ms ease;
-  cursor: pointer; outline: none;
+  pointer-events: none; outline: none;
 }
-.ovw-slice[data-hot="true"] { stroke-width: 26; transform: translate(var(--dx), var(--dy)); filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.3)); }
+.ovw-slice-hit { cursor: pointer; outline: none; }
+.ovw-slice[data-hot="true"] { stroke-width: 26; transform: translate(var(--dx), var(--dy)); filter: drop-shadow(0 8px 12px color-mix(in srgb, var(--glow, #000) 50%, transparent)); }
 .ovw-dim .ovw-slice:not([data-hot="true"]) { opacity: 0.3; }
 .ovw-legend-row { transition: background-color 160ms ease, opacity 220ms ease; cursor: pointer; }
 .ovw-legend-row:hover, .ovw-legend-row[data-hot="true"] { background: var(--bg-elevated); }
+.ovw-legend-row { transition: background-color 160ms ease, opacity 220ms ease, transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 220ms ease; }
+.ovw-legend-row[data-hot="true"] { transform: translateX(4px); box-shadow: inset 3px 0 0 var(--row-col, transparent); }
+.ovw-legend-row[data-hot="true"] .ovw-dot { transform: scale(1.35); box-shadow: 0 0 0 4px color-mix(in srgb, var(--row-col) 22%, transparent); }
+.ovw-dot { transition: transform 320ms cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 300ms ease; }
+.ovw-aura { position: absolute; inset: -16px; border-radius: 9999px; pointer-events: none; opacity: 0; transform: scale(0.85); background: radial-gradient(circle, color-mix(in srgb, var(--aura) 28%, transparent) 0%, transparent 68%); transition: opacity 350ms ease, transform 500ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ovw-aura[data-hot="true"] { opacity: 1; transform: scale(1); }
 .ovw-dim .ovw-legend-row:not([data-hot="true"]) { opacity: 0.5; }
 .ovw-insight { transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease; }
 .ovw-insight[data-hot="true"] { background: var(--bg-card); border-color: var(--ovw-col); box-shadow: 0 12px 26px -16px var(--ovw-col); }
 .ovw-insight[data-hot="true"] .ovw-insight-ic { transform: scale(1.08) rotate(-5deg); }
 .ovw-insight-ic { transition: transform 450ms cubic-bezier(0.3, 1.6, 0.5, 1); }
-.ovw-share > i { animation: ovw-grow 700ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.ovw-share > i { animation: ovw-grow 450ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
 
 .ovw-kt { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 250ms ease, transform 200ms ease; }
-.ovw-kt:hover, .ovw-kt:focus-visible { background: var(--bg-card); border-color: var(--accent-border); box-shadow: var(--shadow-md, 0 12px 30px -12px rgb(0 0 0 / 0.25)); transform: translateY(-2px); }
+.ovw-kt:hover, .ovw-kt:focus-visible { background: var(--bg-card); border-color: var(--accent-border); box-shadow: var(--shadow-md, 0 12px 30px -12px rgb(0 0 0 / 0.25)); }
 
 /* ── Charts ──────────────────────────────────────────────── */
 .ovw-reveal { animation: ovw-reveal 1500ms cubic-bezier(0.3, 0.7, 0.2, 1) 350ms both; }
 .ovw-area { animation: ovw-fade 1200ms ease 600ms both; }
 .ovw-pt { transform-box: fill-box; transform-origin: center; animation: ovw-pop 400ms cubic-bezier(0.3, 1.7, 0.5, 1) both; animation-delay: calc(var(--i) * 110ms + 700ms); transition: r 200ms cubic-bezier(0.3, 1.5, 0.5, 1), fill 200ms ease; }
+.ovw-col { transform-box: fill-box; transform-origin: bottom; animation: ovw-col-rise 520ms cubic-bezier(0.3, 0.9, 0.3, 1) both; animation-delay: calc(var(--i) * 35ms); transition: opacity 180ms ease; }
+.ovw-spin { animation: ovw-spin 28s linear infinite; }
+.ovw-spin-wrap:hover .ovw-spin { animation-play-state: paused; }
 .ovw-halo { opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
 .ovw-halo[data-hot="true"] { opacity: 0.14; }
 .ovw-guide { opacity: 0; transition: opacity 200ms ease, transform 120ms ease-out; pointer-events: none; }
@@ -128,8 +140,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ovw-rise, .ovw-rv, .ovw-swap, .ovw-arc, .ovw-badge, .ovw-band, .ovw-marker, .ovw-slice, .ovw-share > i, .ovw-reveal, .ovw-area,
-  .ovw-pt, .ovw-fx, .ovw-bar-fill, .ovw-bar-val, .ovw-share-seg, .ovw-chip, .ovw-ring-arc, .ovw-check, .ovw-card-accent::before { animation: none !important; }
-  .ovw-slice, .ovw-kt, .ovw-row, .ovw-row::before, .ovw-go, .ovw-swapline > *, .ovw-insight-ic, .ovw-bar-fill, .ovw-pill, .ovw-press { transition: none !important; }
+  .ovw-pt, .ovw-col, .ovw-spin, .ovw-fx, .ovw-bar-fill, .ovw-bar-val, .ovw-share-seg, .ovw-chip, .ovw-ring-arc, .ovw-check, .ovw-card-accent::before { animation: none !important; }
+  .ovw-aura, .ovw-dot, .ovw-legend-row, .ovw-slice, .ovw-kt, .ovw-row, .ovw-row::before, .ovw-go, .ovw-swapline > *, .ovw-insight-ic, .ovw-bar-fill, .ovw-pill, .ovw-press { transition: none !important; }
   .ovw-slice[data-hot="true"], .ovw-kt:hover, .ovw-insight[data-hot="true"] .ovw-insight-ic, .ovw-bar[data-hot="true"] .ovw-bar-fill { transform: none; }
 }
 .ovw-share-seg { animation: ovw-grow 800ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }

@@ -277,8 +277,8 @@ export function AiSummary({ score, className }: AiSummaryProps) {
     const fetchAll = async () => {
       try {
         const [briefingRes, correlationRes] = await Promise.allSettled([
-          ptkClient.get('/api/v2/dashboard/briefing', { timeout: 12000 }),
-          ptkClient.get('/api/v2/findings/correlation', { timeout: 10000 }).catch(() => null),
+          ptkClient.get('/api/v2/dashboard/briefing', { timeout: 30000 }),
+          ptkClient.get('/api/v2/findings/correlation', { timeout: 30000 }).catch(() => null),
         ]);
 
         if (cancelled) return;

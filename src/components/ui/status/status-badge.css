@@ -1,0 +1,52 @@
+/* Path: src/components/ui/status/status-badge.css */
+/* Status indicator: outline icon + neutral label, no pill/border/background (see StatusBadge.tsx). */
+.ptk-status, .ptk-status-ico, .ptk-status-tone {
+  --ptk-status-completed: var(--status-done);
+  --ptk-status-failed: var(--status-failed);
+  --ptk-status-running: var(--accent-primary);
+  --ptk-status-cancelled: var(--status-cancelled);
+  --ptk-status-warning: var(--status-warning);
+  --ptk-status-ease: cubic-bezier(.2, .8, .2, 1);
+}
+.ptk-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-primary);
+  opacity: .92;
+  transition: transform 200ms var(--ptk-status-ease), opacity 200ms var(--ptk-status-ease);
+}
+.ptk-status:hover { opacity: 1; }
+.ptk-status-icon { flex: none; color: var(--ptk-status-cancelled); transition: opacity 200ms var(--ptk-status-ease); }
+.ptk-status-label { color: inherit; }
+
+/* Any non-icon element (e.g. a timeline node) that must carry the status colour via currentColor. */
+.ptk-status-tone { color: var(--ptk-status-cancelled); }
+.ptk-status-tone[data-kind="completed"] { color: var(--ptk-status-completed); }
+.ptk-status-tone[data-kind="warning"] { color: var(--ptk-status-warning); }
+.ptk-status-tone[data-kind="failed"] { color: var(--ptk-status-failed); }
+.ptk-status-tone[data-kind="running"] { color: var(--ptk-status-running); }
+
+/* Icon inside a clickable status row: it nudges 2px when the row (or the icon) is hovered or focused. */
+.ptk-status-ico { display: inline-flex; flex: none; transition: transform 200ms var(--ptk-status-ease), opacity 200ms var(--ptk-status-ease); opacity: .92; }
+.ptk-status-row:hover .ptk-status-ico, .ptk-status-row:focus-visible .ptk-status-ico { transform: translateX(2px); opacity: 1; }
+/* Overview rows: the running icon only spins while the row is hovered or focused. */
+.ptk-status-row .ptk-status-icon[data-kind="running"] { animation: none; }
+.ptk-status-row:hover .ptk-status-icon[data-kind="running"], .ptk-status-row:focus-visible .ptk-status-icon[data-kind="running"] { animation: ptk-status-spin 1.1s linear infinite; }
+.ptk-status-icon[data-kind="completed"] { color: var(--ptk-status-completed); }
+.ptk-status-icon[data-kind="warning"] { color: var(--ptk-status-warning); }
+.ptk-status-icon[data-kind="failed"] { color: var(--ptk-status-failed); }
+.ptk-status-icon[data-kind="running"] { color: var(--ptk-status-running); animation: ptk-status-spin 1.1s linear infinite; }
+.ptk-status[data-changed] { animation: ptk-status-enter 220ms var(--ptk-status-ease) both; }
+@keyframes ptk-status-spin { to { transform: rotate(360deg); } }
+@keyframes ptk-status-enter { from { opacity: 0; transform: translateX(-4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ptk-status, .ptk-status-icon, .ptk-status-ico { animation: none !important; transition: none !important; }
+  .ptk-status:hover, .ptk-status-row:hover .ptk-status-ico, .ptk-status-row:focus-visible .ptk-status-ico { transform: none; }
+}

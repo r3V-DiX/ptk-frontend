@@ -5,8 +5,10 @@
 import React from 'react';
 import { CreditCard, Sparkle, Tag } from '@phosphor-icons/react';
 import { CurrencySelector } from '@/components/ui/CurrencySelector';
+import { Skeleton } from '@/lib/ui/Skeleton';
 
 interface BillingHeaderProps {
+  loading?: boolean;
   isOrgWorkspace: boolean;
   planName: string;
   planTier: string;
@@ -16,6 +18,7 @@ interface BillingHeaderProps {
 }
 
 export function BillingHeader({
+  loading = false,
   isOrgWorkspace,
   planName,
   planTier,
@@ -32,12 +35,21 @@ export function BillingHeader({
           </div>
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
-                {isOrgWorkspace ? 'Organization Subscription & Quotas' : 'Personal Plans & Billing'}
-              </h1>
-              <span className="px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-mono font-bold text-indigo-400 shadow-2xs">
-                {isPlatformAdmin ? 'PLATFORM ADMIN' : `${planTier} TIER`}
-              </span>
+              {loading ? (
+                <>
+                  <Skeleton width={250} height={28} radius={8} />
+                  <Skeleton width={88} height={26} radius={999} />
+                </>
+              ) : (
+                <>
+                  <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+                    {isOrgWorkspace ? 'Organization Subscription & Quotas' : 'Personal Plans & Billing'}
+                  </h1>
+                  <span className="px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-mono font-bold text-indigo-400 shadow-2xs">
+                    {isPlatformAdmin ? 'PLATFORM ADMIN' : `${planTier} TIER`}
+                  </span>
+                </>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 m-0 leading-relaxed max-w-2xl">
               Manage subscription tiers, monitor real-time daily/monthly quota limits, and download payment receipts.

@@ -220,7 +220,7 @@
   background: var(--bg-elevated);
   transition: background-color 0.3s, box-shadow 0.3s, transform 0.3s var(--bs-ease);
 }
-.bs-mx-row:hover { transform: translateY(-1px); background: var(--bg-card); box-shadow: var(--shadow-sm, 0 4px 14px -8px rgb(0 0 0 / 0.25)); }
+.bs-mx-row:hover { background: var(--bg-card); box-shadow: var(--shadow-sm, 0 4px 14px -8px rgb(0 0 0 / 0.25)); }
 .bs-mx-row[data-phase="running"] { background: var(--bg-card); border-color: color-mix(in srgb, var(--accent-primary) 30%, var(--border-subtle)); }
 .bs-mx-row[data-phase="failed"] { background: color-mix(in srgb, var(--status-error) 4%, var(--bg-card)); border-color: color-mix(in srgb, var(--status-error) 30%, var(--border-subtle)); }
 .bs-mx-row[data-phase="done"] { background: var(--bg-card); }
@@ -402,7 +402,7 @@
 
 /* ── Targets section collapse ─────────────────────────────────────────────── */
 .bs-tg-sec { transition: border-color 0.3s, box-shadow 0.35s var(--bs-ease), transform 0.35s var(--bs-ease); }
-.bs-tg-sec:not([data-open]):hover { border-color: color-mix(in srgb, var(--accent-primary) 40%, var(--border-subtle)); box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent-primary) 45%, transparent); transform: translateY(-1px); }
+.bs-tg-sec:not([data-open]):hover { border-color: color-mix(in srgb, var(--accent-primary) 40%, var(--border-subtle)); box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent-primary) 45%, transparent); }
 .bs-tg-head { flex-wrap: nowrap; }
 @media (max-width: 639px) { .bs-tg-head { flex-wrap: wrap; } }
 .bs-tg-toggle {
@@ -500,7 +500,7 @@
   animation: bs-dd-row 0.3s var(--bs-ease) backwards;
   animation-delay: calc(var(--i, 0) * 22ms + 60ms);
 }
-.bs-dd-row:hover { background: var(--bg-elevated); transform: translateX(2px); }
+.bs-dd-row:hover { background: var(--bg-elevated); }
 .bs-dd-row small { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .bs-dd-ic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; }
 @keyframes bs-dd-row { from { opacity: 0; transform: translateY(4px); } }
@@ -525,11 +525,9 @@
 }
 @keyframes bs-fl { to { opacity: 0; transform: translateX(30%); } }
 .bs-finding { transition: box-shadow 0.3s var(--bs-ease), transform 0.3s var(--bs-ease); }
-.bs-finding:hover { transform: translateY(-1px); }
 .bs-tile { transition: transform 0.4s var(--bs-spring); }
 .bs-finding:hover .bs-tile { transform: scale(1.08) rotate(-5deg); }
 .bs-sev-btn { transition: transform 0.3s var(--bs-spring), box-shadow 0.3s, background-color 0.3s; }
-.bs-sev-btn:hover { transform: translateY(-2px); }
 .bs-sev-fill { transition: transform 1s var(--bs-ease); transform-origin: left; }
 @keyframes bs-shim { to { background-position: -200% 0; } }
 .bs-skel { background: linear-gradient(100deg, var(--border-subtle) 20%, var(--bg-elevated) 40%, var(--border-subtle) 60%); background-size: 200% 100%; animation: bs-shim 1.4s linear infinite; }
@@ -568,24 +566,11 @@
   .bs-tp { display: flex; align-items: center; grid-column: auto; align-self: stretch; margin-block: -14px; padding: 14px 0 14px 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
   .bs-tp-scroll { max-height: 128px; }
 }
-/* Stats box with the scan profile chip under it. The chip row adds no width, so the box sets the column and a long name ellipsizes. */
-.bs-aside { display: grid; gap: 10px; align-self: center; flex-shrink: 0; }
-.bs-profile-row { display: flex; justify-content: center; contain: inline-size; }
-.bs-profile {
-  display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 24px;
-  padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 600; line-height: 1;
-  color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
-  animation: bs-rise 0.7s var(--bs-ease) backwards; animation-delay: 140ms;
-}
-.bs-profile > svg { flex: none; }
-.bs-profile > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The stats box sits beside the heading only when the middle column is wide enough. */
 @container bs-mid (min-width: 520px) {
   .bs-top { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
   .bs-aside { align-self: auto; position: relative; }
-  /* Hangs under the box, out of flow, so the box stays level with the heading. */
-  .bs-profile-row { position: absolute; top: 100%; left: 0; right: 0; margin-top: 10px; }
 }
 
 /* ── AI finding consolidation: a distinct, calmer "thinking" bar ─────────── */

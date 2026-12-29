@@ -341,7 +341,7 @@ export const authClient = createClient(AUTH_BASE_URL);
 export const ptkClient = createClient(PTK_BASE_URL);
 
 // Endpoints that communicate with external providers (AI models / OAuth upstream providers) need longer timeout
-const EXTENDED_TIMEOUT_PATTERNS = ['/briefing', '/insights', '/ai', '/oauth'];
+const EXTENDED_TIMEOUT_PATTERNS = ['/briefing', '/insights', '/ai', '/oauth', '/correlation'];
 const EXTENDED_TIMEOUT = 60000;
 
 // Auth endpoints must NOT carry X-Org-ID — they run before org context exists.

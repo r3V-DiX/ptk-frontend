@@ -4,8 +4,10 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMiniScanTracker, type MiniTrackerScan, type MiniTrackerBulk } from './use-mini-scan-tracker';
-import { isBulkItem, type MiniTrackerItem, type TargetRowState } from './tracker-helpers';
+import { isAgentRunItem, isBulkItem, runningLabel, type MiniTrackerItem, type TargetRowState } from './tracker-helpers';
+import { AgentRadar, AgentRunRow } from './AgentRunRow';
 import { useCopilotDocking } from './use-copilot-docking';
+import { StatusIcon, type StatusKind } from '@/components/ui/status/StatusBadge';
 import './mini-scan-tracker.css';
 
 type CornerPos = 'br' | 'bl' | 'tr' | 'tl';
@@ -46,14 +48,6 @@ function RadarIcon({ isRunning = false }: { isRunning?: boolean }) {
 }
 
 // SVG Icons from Concept A
-function SpinnerIcon() {
-  return (
-    <svg className="mst-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12a9 9 0 1 1-2.6-6.4" />
-    </svg>
-  );
-}
-
 function CheckIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -139,6 +133,15 @@ function checkIsMobile(): boolean {
   return window.innerWidth < BP_MOBILE;
 }
 
+const BULK_STATE_KIND: Record<MiniTrackerBulk['state'] | TargetRowState, StatusKind> = {
+  queued: 'pending',
+  running: 'running',
+  done: 'completed',
+  partial: 'warning',
+  failed: 'failed',
+  cancelled: 'cancelled',
+};
+
 const TARGET_STATE_LABEL: Record<TargetRowState, string> = {
   queued: 'Queued',
   running: 'Running',
@@ -181,6 +184,10 @@ export function MiniScanTracker() {
 
   const activeScans = items.filter((s) => s.state === 'running');
   const hasRunning = activeScans.length > 0;
+  const agentRunning = activeScans.filter(isAgentRunItem).length;
+  // Only assessments are running: the pill takes the AI Pentest look. With any scan running it stays the scan pill.
+  const agentOnly = hasRunning && agentRunning === activeScans.length;
+  const runningText = runningLabel(runningCount - agentRunning, agentRunning);
 
   // Calculate overall percentage of running scans
   const activePct = useMemo(() => {
@@ -402,6 +409,14 @@ export function MiniScanTracker() {
     [router]
   );
 
+  const handleAgentRunOpen = useCallback(
+    (runId: string) => {
+      setExpanded(false);
+      router.push(`/dashboard/ai-pentest/${encodeURIComponent(runId)}`);
+    },
+    [router]
+  );
+
   const handleBulkRowClick = useCallback(
     (bulkId: string) => {
       router.push(`/dashboard/scans/bulk/${encodeURIComponent(bulkId)}`);
@@ -455,11 +470,7 @@ export function MiniScanTracker() {
     const targetsId = `mst-targets-${bulk.id}`;
     const targetLabel = `${bulk.targetCount} target${bulk.targetCount === 1 ? '' : 's'}`;
 
-    let icon = <CheckIcon />;
-    if (isRunning) icon = <SpinnerIcon />;
-    else if (bulk.state === 'partial') icon = <AlertIcon />;
-    else if (bulk.state === 'failed') icon = <CloseIcon />;
-    else if (bulk.state === 'cancelled') icon = <BanIcon />;
+    const icon = <StatusIcon kind={BULK_STATE_KIND[bulk.state]} />;
 
     const currentHost = view?.current[0];
     const currentExtra = view ? view.currentTotal - 1 : 0;
@@ -576,7 +587,7 @@ export function MiniScanTracker() {
               <ul className="mst-tgts" aria-label="Bulk scan targets">
                 {view.rows.map((t) => (
                   <li key={t.id} className={`mst-tgt mst-tgt-${t.state}`}>
-                    <span className="mst-tgt-dot" aria-hidden="true" />
+                    <StatusIcon kind={BULK_STATE_KIND[t.state]} />
                     <span className="mst-tgt-host" title={t.host}>{t.host}</span>
                     <span className="mst-tgt-state">{TARGET_STATE_LABEL[t.state]}</span>
                     <span className="mst-tgt-bar" aria-hidden="true">
@@ -604,11 +615,9 @@ export function MiniScanTracker() {
   // Row Renderer per Concept A
   const renderRow = (item: MiniTrackerItem) => {
     if (isBulkItem(item)) return renderBulkRow(item);
+    if (isAgentRunItem(item)) return <AgentRunRow key={item.id} run={item} onOpen={handleAgentRunOpen} />;
     const scan: MiniTrackerScan = item;
-    let icon = <CheckIcon />;
-    if (scan.state === 'running') icon = <SpinnerIcon />;
-    else if (scan.state === 'failed') icon = <CloseIcon />;
-    else if (scan.state === 'cancelled') icon = <BanIcon />;
+    const icon = <StatusIcon kind={BULK_STATE_KIND[scan.state]} />;
 
     const isRunning = scan.state === 'running';
 
@@ -722,9 +731,7 @@ export function MiniScanTracker() {
           <b>Mini Scanning Engine</b>
           <small>
             <span className={`mst-livedot ${runningCount === 0 ? 'mst-livedot-idle' : ''}`} aria-hidden="true" />
-            <span>
-              {runningCount} scan{runningCount === 1 ? '' : 's'} running
-            </span>
+            <span>{runningText}</span>
           </small>
         </div>
         <div className="mst-acts">
@@ -843,18 +850,18 @@ export function MiniScanTracker() {
             <button
               ref={pillRef}
               type="button"
-              className={`mst-pill ${hasRunning ? 'running' : ''} ${justCompleted ? 'just-completed' : ''}`}
+              className={`mst-pill ${hasRunning ? 'running' : ''} ${agentOnly ? 'mst-pill-agent' : ''} ${justCompleted ? 'just-completed' : ''}`}
               onPointerDown={handlePointerDown}
               aria-label={
                 hasRunning
-                  ? `Scan in progress: ${displayPct}% (${runningCount} scan${runningCount === 1 ? '' : 's'} running)`
+                  ? `${agentOnly ? 'Assessment' : 'Scan'} in progress: ${displayPct}% (${runningText})`
                   : justCompleted
                   ? 'Scan completed: 100%'
                   : 'Open scan tracker'
               }
               title={
                 hasRunning
-                  ? `Scan in progress: ${displayPct}% (${runningCount} scan${runningCount === 1 ? '' : 's'} running) — Click to view`
+                  ? `${agentOnly ? 'Assessment' : 'Scan'} in progress: ${displayPct}% (${runningText}) — Click to view`
                   : justCompleted
                   ? 'Scan completed: 100%'
                   : 'Mini Scanning Engine'
@@ -882,7 +889,7 @@ export function MiniScanTracker() {
               )}
 
               <span className="mst-ring" aria-hidden="true" />
-              <RadarIcon isRunning={hasRunning} />
+              {agentOnly ? <AgentRadar /> : <RadarIcon isRunning={hasRunning} />}
 
               {hasRunning && (
                 <span className="mst-cbadge" aria-hidden="true">

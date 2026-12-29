@@ -18,13 +18,14 @@ export default function MitigationsPage() {
   const [assets, setAssets] = useState<FirmwareAsset[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [mitigations, setMitigations] = useState<FirmwareBinaryMitigation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [auditsLoading, setAuditsLoading] = useState(true);
+  const [mitigationsLoading, setMitigationsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mitigationsError, setMitigationsError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const loadData = useCallback(() => {
-    setLoading(true);
+    setAuditsLoading(true);
     setLoadError(null);
     Promise.all([
       firmwareService.listAudits({ status: 'completed' }),
@@ -34,6 +35,7 @@ export default function MitigationsPage() {
         setAudits(auditsRes);
         setAssets(assetsRes);
         if (auditsRes.length > 0) {
+          setMitigationsLoading(true);
           setSelectedAuditId((prev) => (prev && auditsRes.some((a) => a.id === prev) ? prev : auditsRes[0].id));
         } else {
           setSelectedAuditId('');
@@ -46,7 +48,7 @@ export default function MitigationsPage() {
         setLoadError(extractApiError(err, 'Failed to load firmware audits. Please try again.'));
       })
       .finally(() => {
-        setLoading(false);
+        setAuditsLoading(false);
       });
   }, []);
 
@@ -57,9 +59,10 @@ export default function MitigationsPage() {
   const loadMitigations = useCallback(() => {
     if (!selectedAuditId) {
       setMitigations([]);
+      setMitigationsLoading(false);
       return;
     }
-    setLoading(true);
+    setMitigationsLoading(true);
     setMitigationsError(null);
     firmwareService
       .getMitigations(selectedAuditId)
@@ -71,7 +74,7 @@ export default function MitigationsPage() {
         setMitigationsError(extractApiError(err, 'Failed to load compiler mitigations for this audit. Please try again.'));
       })
       .finally(() => {
-        setLoading(false);
+        setMitigationsLoading(false);
       });
   }, [selectedAuditId]);
 
@@ -136,11 +139,9 @@ export default function MitigationsPage() {
           retryLabel="Retry Loading Mitigations"
         />
       ) : selectedAuditId ? (
-        <FirmwareMitigationsTable mitigations={mitigations} loading={loading} />
-      ) : loading ? (
-        <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-center text-xs text-[var(--text-muted)] font-mono flex items-center justify-center gap-2">
-          <span>Loading mitigations data...</span>
-        </div>
+        <FirmwareMitigationsTable mitigations={mitigations} loading={auditsLoading || mitigationsLoading} />
+      ) : auditsLoading ? (
+        <FirmwareMitigationsTable mitigations={[]} loading={true} />
       ) : (
         <FirmwareEmptyState
           icon={ShieldCheck}

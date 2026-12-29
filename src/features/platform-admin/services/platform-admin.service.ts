@@ -3,6 +3,7 @@
 
 import { ptkClient } from '@/lib/api/client';
 import { API } from '@/config/api.config';
+import { getAdapter, type AxiosRequestConfig } from 'axios';
 import type {
   PlatformOverview,
   PlatformHealth,
@@ -78,6 +79,47 @@ function normalizeSingle<T>(resData: any): T {
     return resData.data as T;
   }
   return resData as T;
+}
+
+/** Retry-After (delta-seconds or HTTP-date) as whole seconds, clamped to 1s..1h. */
+function parseRetryAfter(value: unknown): number | undefined {
+  const raw = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
+  if (!raw) return undefined;
+  const seconds = /^\d+$/.test(raw) ? Number(raw) : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
+  return Number.isFinite(seconds) ? Math.min(3600, Math.max(1, seconds)) : undefined;
+}
+
+/**
+ * LLM Observability GET through ptkClient (filters and dates travel only as query params).
+ * ptkClient's error normaliser drops response headers, so a 429's Retry-After is captured by a thin
+ * adapter wrapper and re-attached to the rejected error as `retryAfter` (seconds).
+ */
+async function llmRequest<T>(run: (adapter: AxiosRequestConfig['adapter']) => Promise<T>): Promise<T> {
+  let retryAfter: number | undefined;
+  const send = getAdapter(ptkClient.defaults.adapter);
+  const adapter: AxiosRequestConfig['adapter'] = async config => {
+    try {
+      return await send(config);
+    } catch (e) {
+      retryAfter = parseRetryAfter((e as { response?: { headers?: Record<string, unknown> } }).response?.headers?.['retry-after']);
+      throw e;
+    }
+  };
+  try {
+    return await run(adapter);
+  } catch (err) {
+    if (retryAfter !== undefined && err && typeof err === 'object') (err as { retryAfter?: number }).retryAfter = retryAfter;
+    throw err;
+  }
+}
+
+async function llmGet(url: string, params?: object) {
+  return llmRequest(adapter => ptkClient.get(url, { params, adapter }));
+}
+
+/** POST with no body (the reveal call); keeps the same Retry-After handling as llmGet. */
+async function llmPost(url: string) {
+  return llmRequest(adapter => ptkClient.post(url, undefined, { adapter }));
 }
 
 export const platformAdminAPI = {
@@ -906,13 +948,30 @@ export const platformAdminAPI = {
     async getRecipientsSummary(
       targetType: string,
       userIds?: string[],
+      externalEmails?: string[],
     ): Promise<import('../types').RecipientsSummaryResult> {
       const params: Record<string, string> = { target_type: targetType };
       if (userIds && userIds.length > 0) {
         params.target_user_ids = userIds.join(',');
       }
+      if (externalEmails && externalEmails.length > 0) {
+        params.external_emails = externalEmails.join(',');
+      }
       const res = await ptkClient.get(API.ADMIN_V2.ANNOUNCEMENTS.RECIPIENTS_SUMMARY, { params });
       return normalizeSingle<import('../types').RecipientsSummaryResult>(res.data);
+    },
+
+    async sendTest(
+      payload: import('../types').SendTestAnnouncementPayload,
+    ): Promise<{ sent_to: string; subject: string }> {
+      const res = await ptkClient.post('/api/v2/admin/announcements/send-test', payload);
+      return normalizeSingle<{ sent_to: string; subject: string }>(res.data);
+    },
+
+    async getPromoTemplates(): Promise<import('../types').PromoTemplateSummary[]> {
+      const res = await ptkClient.get('/api/v2/admin/announcements/promo-templates');
+      const data = res.data?.data ?? res.data;
+      return Array.isArray(data) ? data : [];
     },
 
     /**
@@ -1048,6 +1107,82 @@ export const platformAdminAPI = {
     async runJanitor(): Promise<import('../types').PlatformFirmwareJanitorResult> {
       const res = await ptkClient.post(API.ADMIN_V2.FIRMWARE.RUN_JANITOR);
       return normalizeSingle<import('../types').PlatformFirmwareJanitorResult>(res.data);
+    },
+  },
+
+  llmObservability: {
+    /**
+     * Headline usage, cost, error and latency totals for a time range.
+     * GET /api/v2/admin/llm-observability/summary
+     */
+    async getSummary(
+      params: import('../types').LlmObservabilityParams = {}
+    ): Promise<import('../types').LlmSummary> {
+      const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.SUMMARY, params);
+      return normalizeSingle<import('../types').LlmSummary>(res.data);
+    },
+
+    /**
+     * Zero-filled usage buckets over time.
+     * GET /api/v2/admin/llm-observability/timeseries
+     */
+    async getTimeseries(
+      params: import('../types').LlmObservabilityParams = {}
+    ): Promise<import('../types').LlmTimeseries> {
+      const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.TIMESERIES, params);
+      return normalizeSingle<import('../types').LlmTimeseries>(res.data);
+    },
+
+    /**
+     * Usage grouped by model.
+     * GET /api/v2/admin/llm-observability/by-model
+     */
+    async getByModel(
+      params: import('../types').LlmObservabilityParams = {}
+    ): Promise<{ items: import('../types').LlmModelUsage[] }> {
+      const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.BY_MODEL, params);
+      return normalizeSingle<{ items: import('../types').LlmModelUsage[] }>(res.data);
+    },
+
+    /**
+     * Usage grouped by product feature.
+     * GET /api/v2/admin/llm-observability/by-feature
+     */
+    async getByFeature(
+      params: import('../types').LlmObservabilityParams = {}
+    ): Promise<{ items: import('../types').LlmFeatureUsage[] }> {
+      const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.BY_FEATURE, params);
+      return normalizeSingle<{ items: import('../types').LlmFeatureUsage[] }>(res.data);
+    },
+
+    /**
+     * Paginated call spans.
+     * GET /api/v2/admin/llm-observability/spans
+     */
+    async getSpans(
+      params: import('../types').LlmObservabilityParams = {}
+    ): Promise<import('../types').LlmSpansPage> {
+      const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.SPANS, params);
+      return normalizeSingle<import('../types').LlmSpansPage>(res.data);
+    },
+
+    /**
+     * All spans of one trace.
+     * GET /api/v2/admin/llm-observability/traces/{trace_id}
+     */
+    async getTrace(traceId: string): Promise<import('../types').LlmTrace> {
+      const res = await llmGet(API.ADMIN_V2.LLM_OBSERVABILITY.TRACE(traceId));
+      return normalizeSingle<import('../types').LlmTrace>(res.data);
+    },
+
+    /**
+     * Stored (redacted, size-capped) prompt and response of one span. Admin-only; every call is audited
+     * server-side and the server refuses to answer if it cannot write that audit row.
+     * POST /api/v2/admin/llm-observability/traces/{trace_id}/spans/{span_id}/payload/reveal
+     */
+    async revealPayload(traceId: string, spanId: string): Promise<import('../types').LlmPayloadReveal> {
+      const res = await llmPost(API.ADMIN_V2.LLM_OBSERVABILITY.REVEAL_PAYLOAD(traceId, spanId));
+      return normalizeSingle<import('../types').LlmPayloadReveal>(res.data);
     },
   },
 };

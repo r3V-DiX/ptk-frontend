@@ -72,6 +72,12 @@ export const platformAdminKeys = {
   firmwareFindings: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'findings', params] as const,
   firmwareSBOM: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'firmware', 'sbom', params] as const,
   firmwareSystem: () => [...platformAdminKeys.all, 'firmware', 'system'] as const,
+  llmSummary: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'summary', params] as const,
+  llmTimeseries: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'timeseries', params] as const,
+  llmByModel: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'by-model', params] as const,
+  llmByFeature: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'by-feature', params] as const,
+  llmSpans: (params: Record<string, unknown> = {}) => [...platformAdminKeys.all, 'llm-observability', 'spans', params] as const,
+  llmTrace: (traceId: string) => [...platformAdminKeys.all, 'llm-observability', 'trace', traceId] as const,
 };
 
 // ─── Query & Mutation Hooks ──────────────────────────────────────────────────
@@ -1199,11 +1205,48 @@ export function useAnnouncementPreview() {
 /**
  * Query hook to get estimated recipient counts for an announcement.
  */
-export function useAnnouncementRecipientsSummary(targetType: string, userIds?: string[]) {
+export function useAnnouncementRecipientsSummary(
+  targetType: string,
+  userIds?: string[],
+  externalEmails?: string[],
+) {
   return useQuery({
-    queryKey: [...platformAdminKeys.all, 'announcements', 'summary', targetType, userIds?.join(',') || ''],
-    queryFn: () => platformAdminAPI.announcements.getRecipientsSummary(targetType, userIds),
+    queryKey: [
+      ...platformAdminKeys.all,
+      'announcements',
+      'summary',
+      targetType,
+      userIds?.join(',') || '',
+      externalEmails?.join(',') || '',
+    ],
+    queryFn: () =>
+      platformAdminAPI.announcements.getRecipientsSummary(targetType, userIds, externalEmails),
     staleTime: 15_000,
+    enabled:
+      targetType === 'ALL_USERS' ||
+      (targetType === 'SPECIFIC_USERS' && Boolean(userIds?.length)) ||
+      (targetType === 'EXTERNAL_EMAILS' && Boolean(externalEmails?.length)),
+  });
+}
+
+/**
+ * Mutation hook to send a single [TEST] email without creating a broadcast record.
+ */
+export function useSendTestAnnouncement() {
+  return useMutation({
+    mutationFn: (payload: import('../types').SendTestAnnouncementPayload) =>
+      platformAdminAPI.announcements.sendTest(payload),
+  });
+}
+
+/**
+ * Query hook to fetch bundled promotional email templates.
+ */
+export function useAnnouncementPromoTemplates() {
+  return useQuery({
+    queryKey: [...platformAdminKeys.all, 'announcements', 'promo-templates'],
+    queryFn: () => platformAdminAPI.announcements.getPromoTemplates(),
+    staleTime: 5 * 60_000,
   });
 }
 

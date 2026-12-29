@@ -15,6 +15,7 @@ import {
   FileCsv as FileSpreadsheet,
   X,
   CheckCircle as CheckCircle2,
+  Check,
   Warning as AlertTriangle,
   CaretDown as ChevronDown,
   FileText,
@@ -165,36 +166,67 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
     }
   };
 
+  const hasText = text.length > 0;
+
   return (
     <div
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[1000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-fadeUp"
+      className="bim-backdrop fixed inset-0 z-[1000] bg-black/60 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
     >
+      <style>{`
+        @keyframes bim-backdrop-in { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes bim-modal-in { from { opacity: 0; transform: translateY(18px) scale(.97) } to { opacity: 1; transform: none } }
+        @keyframes bim-row-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+        @keyframes bim-pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
+        @keyframes bim-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+        @keyframes bim-sheen { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+        @keyframes bim-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-primary) 40%, transparent) } 100% { box-shadow: 0 0 0 14px transparent } }
+        .bim-backdrop { animation: bim-backdrop-in 220ms ease-out both }
+        .bim-modal { animation: bim-modal-in 380ms cubic-bezier(.16,1,.3,1) both }
+        .bim-row { animation: bim-row-in 280ms cubic-bezier(.16,1,.3,1) both }
+        .bim-pop { animation: bim-pop 520ms cubic-bezier(.34,1.56,.64,1) both }
+        .bim-float { animation: bim-float 3.4s ease-in-out infinite }
+        .bim-ring { animation: bim-ring 1.8s ease-out infinite }
+        .bim-fade { animation: bim-row-in 360ms cubic-bezier(.16,1,.3,1) both }
+        .bim-btn-primary { position: relative; overflow: hidden; transition: transform 180ms ease, box-shadow 250ms ease, background-color 200ms ease, opacity 200ms ease }
+        .bim-btn-primary:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--accent-primary) 70%, transparent) }
+        .bim-btn-primary:not(:disabled):active { transform: translateY(0) scale(.98) }
+        .bim-btn-primary:not(:disabled)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%); background-size: 200% 100%; opacity: 0; transition: opacity 200ms }
+        .bim-btn-primary:not(:disabled):hover::after { opacity: 1; animation: bim-sheen 1.4s linear infinite }
+        .bim-lift { transition: transform 200ms ease, border-color 200ms ease, box-shadow 250ms ease, background-color 200ms ease }
+        .bim-lift:hover { transform: translateY(-1px); border-color: var(--accent-border); box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--accent-primary) 60%, transparent) }
+        .bim-lift:active { transform: scale(.98) }
+        @media (prefers-reduced-motion: reduce) { .bim-backdrop,.bim-modal,.bim-row,.bim-pop,.bim-float,.bim-ring,.bim-fade,.bim-btn-primary::after { animation: none !important } .bim-lift,.bim-btn-primary { transition: none !important } }
+      `}</style>
+
       <div
         ref={trapRef as React.Ref<HTMLDivElement>}
         role="dialog"
         aria-modal="true"
         aria-labelledby="bulk-import-title"
-        className="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-2xl overflow-hidden flex flex-col transition-all"
+        className="bim-modal relative w-full max-w-4xl max-h-[92vh] rounded-3xl bg-[var(--bg-card)] border border-[var(--border-default)] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col"
       >
+        {/* Accent hairline */}
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent-primary)] to-transparent opacity-70" />
+
         {/* Header */}
-        <div className="px-6 sm:px-8 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] shadow-2xs">
-              <FileSpreadsheet size={22} strokeWidth={2.2} />
+        <div className="relative px-6 sm:px-8 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-4 flex-shrink-0">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="relative shrink-0 w-12 h-12 rounded-2xl bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] flex items-center justify-center shadow-[0_8px_22px_-12px_var(--accent-primary)]">
+              <FileSpreadsheet size={24} weight="duotone" />
             </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 id="bulk-import-title" className="text-base sm:text-lg font-black text-[var(--text-primary)] m-0 leading-tight">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 id="bulk-import-title" className="text-lg sm:text-xl font-black tracking-tight text-[var(--text-primary)] m-0 leading-tight">
                   Bulk Target Import
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-default)] text-[11px] font-mono font-bold text-[var(--text-secondary)]">
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-default)] text-[10px] font-mono font-bold tracking-[0.12em] text-[var(--text-secondary)]">
                   CSV / TEXT BATCH
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-muted)] m-0 mt-1 leading-normal">
+              <p className="text-xs sm:text-[13px] text-[var(--text-muted)] m-0 mt-1 leading-normal">
                 Batch import apex domains, subdomains, subnets, IP addresses, and URL scopes in one pass.
               </p>
             </div>
@@ -204,118 +236,111 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer border border-transparent hover:border-[var(--border-default)]"
+            className="bim-lift shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-default)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50"
           >
-            <X size={18} />
+            <X size={18} weight="bold" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="px-6 sm:px-8 py-6 space-y-6 overflow-y-auto flex-1">
+        <div className="px-6 sm:px-8 py-6 overflow-y-auto flex-1">
           {result ? (
-            <div className="flex flex-col items-center justify-center py-10 space-y-6 text-center animate-fadeIn">
-              <div
-                className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-md ${
-                  importFailed
-                    ? 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]'
-                    : 'bg-[var(--status-success)]/10 text-[var(--status-success)] border border-[var(--status-success)]/30'
-                }`}
-              >
-                {importFailed ? <AlertTriangle size={32} /> : <CheckCircle2 size={32} />}
+            <div className="flex flex-col items-center justify-center py-8 space-y-6 text-center">
+              <div className="relative">
+                <div
+                  className={`bim-pop w-20 h-20 rounded-3xl flex items-center justify-center ${
+                    importFailed
+                      ? 'bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]'
+                      : 'bg-[var(--status-success)]/10 text-[var(--status-success)] border border-[var(--status-success)]/30'
+                  }`}
+                >
+                  {importFailed ? <AlertTriangle size={38} weight="duotone" /> : <CheckCircle2 size={38} weight="duotone" />}
+                </div>
+                {!importFailed && <span aria-hidden="true" className="bim-ring absolute inset-0 rounded-3xl" />}
               </div>
 
-              <div>
-                <h3 className="text-xl font-bold text-[var(--text-primary)] m-0">
-                  {importFailed ? 'Bulk Import Failed' : 'Batch Import Completed Successfully'}
+              <div className="bim-fade" style={{ animationDelay: '120ms' }}>
+                <h3 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] m-0">
+                  {importFailed ? 'Bulk Import Failed' : 'Batch Import Completed'}
                 </h3>
-                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1.5 max-w-md mx-auto">
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-md mx-auto leading-relaxed">
                   {importFailed
                     ? (errorMessage || 'Unable to communicate with the target registry API. Verify your connection or try again.')
                     : 'All valid perimeter assets have been cataloged into your active organization inventory.'}
                 </p>
                 {!isPlatformAdmin && importFailed && errorMessage && (errorMessage.toLowerCase().includes('limit') || errorMessage.toLowerCase().includes('quota') || errorMessage.toLowerCase().includes('upgrade')) && (
-                  <div className="pt-2">
+                  <div className="pt-3">
                     <Link
                       href="/dashboard/billing"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/90 text-white text-xs font-bold transition-all no-underline shadow-xs"
+                      className="bim-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-[var(--text-inverse)] text-xs font-bold no-underline"
                     >
                       <span>Upgrade Plan</span>
                     </Link>
                   </div>
                 )}
-
               </div>
 
-              {/* Summary Stats Grid */}
-              <div className="grid grid-cols-3 gap-4 w-full max-w-lg">
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-center shadow-2xs">
-                  <span className="text-2xl font-black text-[var(--accent-primary-text)] block">
-                    {result.created}
-                  </span>
-                  <span className="text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-0.5 block">
-                    Added
-                  </span>
-                </div>
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-center shadow-2xs">
-                  <span className="text-2xl font-black text-[var(--text-secondary)] block">
-                    {result.duplicates}
-                  </span>
-                  <span className="text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-0.5 block">
-                    Duplicates
-                  </span>
-                </div>
-                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-center shadow-2xs">
-                  <span className="text-2xl font-black text-[var(--sev-critical-text)] block">
-                    {result.errors}
-                  </span>
-                  <span className="text-[11px] uppercase font-bold text-[var(--text-muted)] tracking-wider mt-0.5 block">
-                    Failed
-                  </span>
-                </div>
+              <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-lg">
+                {[
+                  { label: 'Added', value: result.created, tone: 'text-[var(--accent-primary-text)]' },
+                  { label: 'Duplicates', value: result.duplicates, tone: 'text-[var(--text-secondary)]' },
+                  { label: 'Failed', value: result.errors, tone: 'text-[var(--sev-critical-text)]' },
+                ].map((s, i) => (
+                  <div
+                    key={s.label}
+                    className="bim-fade bim-lift p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-default)] text-center"
+                    style={{ animationDelay: `${200 + i * 90}ms` }}
+                  >
+                    <span className={`text-3xl font-black font-mono block ${s.tone}`}>{s.value}</span>
+                    <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-[0.14em] mt-1 block">
+                      {s.label}
+                    </span>
+                  </div>
+                ))}
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-8 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] transition-all cursor-pointer shadow-xs"
+                className="bim-btn-primary bim-fade px-8 py-3 rounded-xl text-xs font-bold bg-[var(--accent-primary)] text-[var(--text-inverse)] cursor-pointer"
+                style={{ animationDelay: '480ms' }}
               >
                 Return to Target Inventory
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column: Textarea, File Upload & Scope Select */}
-              <div className="lg:col-span-7 space-y-4 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="bulk-import-text" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
-                      <Sparkles size={13} className="text-[var(--accent-primary-text)]" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              {/* Left: Textarea, upload, scope */}
+              <div className="lg:col-span-7 space-y-5 flex flex-col">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="bulk-import-text" className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-secondary)] flex items-center gap-1.5">
+                      <Sparkles size={14} weight="duotone" className="text-[var(--accent-primary-text)]" />
                       <span>Target Lines (One Asset Per Line)</span>
                     </label>
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleInsertSample}
-                        className="px-2.5 py-1 rounded-md text-xs font-bold bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--accent-primary-text)] border border-[var(--border-default)] hover:border-[var(--accent-border)] inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
-                      >
-                        <Copy size={12} />
-                        <span>Insert Sample</span>
-                      </button>
-                      {text && (
+                      {hasText && (
                         <button
                           type="button"
                           onClick={() => setText('')}
-                          className="px-2 py-1 rounded-md text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] border border-transparent hover:border-[var(--sev-critical-border)] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          className="bim-fade px-2 py-1 rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sev-critical-text)] hover:bg-[var(--sev-critical-bg)] border border-transparent hover:border-[var(--sev-critical-border)] inline-flex items-center gap-1 cursor-pointer transition-colors"
                         >
                           <Trash2 size={12} />
                           <span>Clear</span>
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={handleInsertSample}
+                        className="bim-lift px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] text-[var(--accent-primary-text)] border border-[var(--border-default)] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Copy size={12} weight="bold" />
+                        <span>Insert Sample</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Enhanced Textarea with prominent readable placeholder */}
-                  <div className="relative">
+                  <div className="ptk-qin relative rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)]">
                     <textarea
                       id="bulk-import-text"
                       autoFocus
@@ -323,15 +348,16 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                       value={text}
                       onChange={(e) => setText(e.target.value)}
                       rows={8}
-                      className="w-full p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-sm font-mono text-[var(--text-primary)] outline-none transition-all shadow-2xs resize-none placeholder:text-[var(--text-secondary)]/50 placeholder:font-mono placeholder:text-sm placeholder:leading-relaxed leading-relaxed"
+                      spellCheck={false}
+                      className="relative z-[1] block w-full p-4 pb-12 rounded-2xl bg-transparent text-sm font-mono text-[var(--text-primary)] outline-none resize-none placeholder:text-[var(--text-muted)]/70 placeholder:font-mono leading-relaxed"
                     />
-                    <div className="absolute right-3 bottom-3 pointer-events-none text-[11px] font-mono font-medium text-[var(--text-muted)] bg-[var(--bg-card)] px-2 py-0.5 rounded border border-[var(--border-subtle)]">
+                    <div className="absolute right-3 bottom-3 z-[2] pointer-events-none text-[11px] font-mono font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] px-2 py-0.5 rounded-md border border-[var(--border-subtle)] tabular-nums">
                       {preview.length} {preview.length === 1 ? 'line' : 'lines'}
                     </div>
                   </div>
                 </div>
 
-                {/* Drag & Drop File Upload Bar */}
+                {/* Drag & drop upload */}
                 <div
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -339,19 +365,21 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                   }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all shadow-2xs ${
+                  className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all duration-300 ${
                     isDragging
-                      ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]/50'
-                      : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--border-strong)]'
+                      ? 'border-[var(--accent-primary)] border-dashed bg-[var(--accent-subtle)] scale-[1.01] shadow-[0_14px_30px_-18px_var(--accent-primary)]'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border-default)] hover:border-[var(--accent-border)]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
-                    <div className="p-1.5 rounded-lg bg-[var(--bg-card)] text-[var(--accent-primary-text)] border border-[var(--border-subtle)]">
-                      <FileText size={16} />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`w-10 h-10 shrink-0 rounded-xl bg-[var(--bg-card)] text-[var(--accent-primary-text)] border border-[var(--border-subtle)] flex items-center justify-center transition-transform duration-300 ${isDragging ? 'scale-110' : ''}`}>
+                      <FileText size={18} weight="duotone" />
                     </div>
-                    <div>
-                      <span className="font-semibold text-[var(--text-primary)] block">Upload Target File</span>
-                      <span className="text-[11px] text-[var(--text-muted)] block">Supports .txt, .csv, and raw scan outputs</span>
+                    <div className="min-w-0">
+                      <span className="text-[13px] font-semibold text-[var(--text-primary)] block">
+                        {isDragging ? 'Drop file to load targets' : 'Upload Target File'}
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)] block truncate">Supports .txt, .csv, and raw scan outputs</span>
                     </div>
                   </div>
 
@@ -365,18 +393,18 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs"
+                    className="bim-lift shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-default)] cursor-pointer"
                   >
-                    <Upload size={13} />
+                    <Upload size={14} weight="bold" />
                     <span>Browse File</span>
                   </button>
                 </div>
 
-                {/* Enhanced Target Scope Assignment Dropdown */}
-                <div className="space-y-2 pt-1">
+                {/* Scope select */}
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="bulk-import-group" className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
-                      <Layers size={13} className="text-[var(--accent-primary-text)]" />
+                    <label htmlFor="bulk-import-group" className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-secondary)] flex items-center gap-1.5">
+                      <Layers size={14} weight="duotone" className="text-[var(--accent-primary-text)]" />
                       <span>Assign to Project Scope (Optional)</span>
                     </label>
                     <span className="text-[11px] text-[var(--text-muted)]">
@@ -384,44 +412,48 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                     </span>
                   </div>
 
-                  <div className="relative">
-                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
-                      <FolderTree size={16} />
+                  <div className="ptk-qin relative rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)]">
+                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 z-[2] text-[var(--text-muted)] pointer-events-none">
+                      <FolderTree size={17} weight="duotone" />
                     </div>
                     <select
                       id="bulk-import-group"
                       value={parentId}
                       onChange={(e) => setParentId(e.target.value)}
-                      className="w-full pl-10 pr-10 py-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] focus:border-[var(--accent-primary)] text-xs sm:text-sm text-[var(--text-primary)] font-semibold outline-none cursor-pointer appearance-none transition-all shadow-2xs"
+                      className="relative z-[1] w-full pl-11 pr-11 py-3.5 rounded-2xl bg-transparent text-sm text-[var(--text-primary)] font-semibold outline-none cursor-pointer appearance-none"
                     >
-                      <option value="" className="bg-[var(--bg-card)] text-[var(--text-primary)] py-1">
-                        — Standalone Inventory Targets (No Group) —
-                      </option>
+                      <option value="">— Standalone Inventory Targets (No Group) —</option>
                       {groups.map((g) => (
-                        <option key={g.id} value={g.id} className="bg-[var(--bg-card)] text-[var(--text-primary)] py-1 font-medium">
-                          📁 {g.host} {g.name ? `(${g.name})` : ''}
+                        <option key={g.id} value={g.id}>
+                          {g.host}{g.name ? ` (${g.name})` : ''}
                         </option>
                       ))}
                     </select>
-                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
-                      <ChevronDown size={16} />
+                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 z-[2] text-[var(--text-muted)] pointer-events-none">
+                      <ChevronDown size={16} weight="bold" />
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Right Column: Live Detection Telemetry Preview Table */}
-              <div className="lg:col-span-5 flex flex-col space-y-2 border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] pt-4 lg:pt-0 lg:pl-6">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] block">
+              {/* Right: live preview */}
+              <div className="lg:col-span-5 flex flex-col gap-2.5 border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] pt-5 lg:pt-0 lg:pl-6">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
                     Telemetry Stream Preview
-                  </label>
+                  </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)]">
+                    <span
+                      key={validCount}
+                      className="bim-pop text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary-text)] border border-[var(--accent-border)] tabular-nums"
+                    >
                       {validCount} Valid
                     </span>
                     {invalidCount > 0 && (
-                      <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)]">
+                      <span
+                        key={`i${invalidCount}`}
+                        className="bim-pop text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-[var(--sev-critical-bg)] text-[var(--sev-critical-text)] border border-[var(--sev-critical-border)] tabular-nums"
+                      >
                         {invalidCount} Invalid
                       </span>
                     )}
@@ -429,43 +461,41 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                 </div>
 
                 {preview.length === 0 ? (
-                  <div className="flex-1 min-h-[260px] rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-elevated)]/50 flex flex-col items-center justify-center p-6 text-center space-y-3">
-                    <div className="p-3 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--text-muted)] shadow-2xs">
-                      <Upload size={22} className="text-[var(--accent-primary-text)]" />
+                  <div className="flex-1 min-h-[280px] rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-elevated)]/60 flex flex-col items-center justify-center p-6 text-center gap-4">
+                    <div className="bim-float w-14 h-14 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] text-[var(--accent-primary-text)] flex items-center justify-center shadow-[0_14px_30px_-18px_var(--accent-primary)]">
+                      <Upload size={24} weight="duotone" />
                     </div>
                     <div>
-                      <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)] m-0">
-                        No Assets Detected Yet
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)] max-w-xs mt-1 leading-relaxed">
+                      <p className="text-sm font-bold text-[var(--text-primary)] m-0">No Assets Detected Yet</p>
+                      <p className="text-xs text-[var(--text-muted)] max-w-xs mt-1.5 leading-relaxed">
                         Paste target domains or upload a discovery list on the left to verify automatic formatting.
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex-1 min-h-[260px] max-h-[360px] overflow-y-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)] shadow-2xs">
+                  <div className="flex-1 min-h-[280px] max-h-[380px] overflow-y-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
                     {preview.map((row, i) => (
                       <div
-                        key={i}
-                        className={`flex items-center justify-between gap-3 px-3 py-2.5 text-xs transition-colors ${
+                        key={`${i}-${row.raw}`}
+                        className={`bim-row flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition-colors ${
                           row.valid ? 'hover:bg-[var(--bg-card)]' : 'bg-[var(--sev-critical-bg)]/40 text-[var(--sev-critical-text)]'
                         }`}
+                        style={{ animationDelay: `${Math.min(i, 12) * 28}ms` }}
                       >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <span
-                            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                            className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${
                               row.valid
                                 ? 'text-[var(--accent-primary-text)] bg-[var(--accent-subtle)]'
                                 : 'text-[var(--sev-critical-text)] bg-[var(--sev-critical-bg)]'
                             }`}
                           >
-                            {row.valid ? '✓' : '✕'}
+                            {row.valid ? <Check size={11} weight="bold" /> : <X size={11} weight="bold" />}
                           </span>
                           <span className="font-mono text-xs text-[var(--text-primary)] truncate font-medium">
                             {row.host}
                           </span>
                         </div>
-
                         {row.type && <TypeBadge type={row.type} size="sm" />}
                       </div>
                     ))}
@@ -476,11 +506,11 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
           )}
         </div>
 
-        {/* Footer Actions */}
+        {/* Footer */}
         {!result && (
-          <div className="px-6 sm:px-8 py-4 sm:py-5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between flex-shrink-0">
+          <div className="px-6 sm:px-8 py-4 sm:py-5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-4 flex-shrink-0">
             <div className="hidden sm:flex items-center gap-2 text-xs text-[var(--text-muted)]">
-              <HelpCircle size={14} />
+              <HelpCircle size={15} weight="duotone" />
               <span>
                 {preview.length > 0
                   ? `${preview.length} total entries detected (${validCount} ready)`
@@ -492,7 +522,7 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors cursor-pointer shadow-2xs"
+                className="bim-lift px-5 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-default)] cursor-pointer"
               >
                 Cancel
               </button>
@@ -500,16 +530,16 @@ export default function BulkImportModal({ groups, onClose, onCreated, initialTex
                 type="button"
                 onClick={handleImport}
                 disabled={!validCount || saving}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-xs"
+                className="bim-btn-primary inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[var(--accent-primary)] text-[var(--text-inverse)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {saving ? (
                   <>
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-transparent border-t-white animate-spin" />
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
                     <span>Processing Batch...</span>
                   </>
                 ) : (
                   <>
-                    <Upload size={14} />
+                    <Upload size={14} weight="bold" />
                     <span>Import {validCount} Target{validCount !== 1 ? 's' : ''}</span>
                   </>
                 )}

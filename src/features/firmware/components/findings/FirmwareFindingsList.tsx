@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { CheckCircle2, Search } from 'lucide-react';
+import { Skeleton, SkeletonContainer } from '@/lib/ui/Skeleton';
 import type { FirmwareFinding } from '../../types';
 import { FindingSeverityTabs, SeverityFilterType } from './FindingSeverityTabs';
 import { FindingItemCard } from './FindingItemCard';
@@ -154,12 +155,21 @@ export function FirmwareFindingsList({
 
   if (loading) {
     return (
-      <div className="p-12 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs flex flex-col items-center justify-center gap-3">
-        <div className="size-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-        <span className="text-xs font-mono text-[var(--text-muted)]">
-          Auditing rootfs security findings &amp; secret traces...
-        </span>
-      </div>
+      <SkeletonContainer label="Loading firmware findings" className="space-y-3">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="p-4 sm:p-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Skeleton width={68} height={22} radius={999} />
+                <Skeleton width={200} height={16} />
+              </div>
+              <Skeleton width={80} height={20} radius={6} />
+            </div>
+            <Skeleton width="85%" height={12} />
+            <Skeleton width="45%" height={11} />
+          </div>
+        ))}
+      </SkeletonContainer>
     );
   }
 
