@@ -133,13 +133,6 @@ const SUGGESTED_PATHS: { path: string; desc: string }[] = [
   { path: '/auth/session',   desc: 'Session check' },
 ];
 
-const PROBE_DEFAULTS: Record<AuthType, string> = {
-  bearer:         '/api/v2/auth/me',
-  cookie_jar:     '/api/v2/auth/me',
-  custom_headers: '/api/v2/auth/me',
-  basic:          '/api/v2/auth/me',
-};
-
 // ── JWT Helper ────────────────────────────────────────────────────────────────
 
 interface JwtDecoded {
@@ -214,7 +207,7 @@ export function AddCredentialModal({
   const [guideOpen, setGuideOpen] = useState(false);
 
   // Verification endpoint
-  const [probePath, setProbePath] = useState(PROBE_DEFAULTS.bearer);
+  const [probePath, setProbePath] = useState('');
   const [probeMenuOpen, setProbeMenuOpen] = useState(false);
   const [probeHi, setProbeHi] = useState(-1);
 
@@ -281,7 +274,7 @@ export function AddCredentialModal({
 
   const handleSelectAuthType = (type: AuthType) => {
     setAuthType(type);
-    setProbePath(PROBE_DEFAULTS[type]);
+    setProbePath('');
   };
 
   // Derived role name
@@ -1069,6 +1062,7 @@ export function AddCredentialModal({
                     className="arc-field"
                     type="text"
                     value={probePath}
+                    placeholder="Leave empty to try common paths"
                     onChange={(e) => {
                       setProbePath(e.target.value);
                       setDiscoverResult(null);
