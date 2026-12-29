@@ -234,12 +234,17 @@ describe('assessment overview', () => {
 });
 
 describe('quick start', () => {
-  it('offers verified targets only and starts with the chosen target preselected', async () => {
+  it('offers all non-group targets and starts with the chosen target preselected', async () => {
     const onStart = vi.fn();
     const user = userEvent.setup();
     render(<QuickStartBar targets={TARGETS} onStart={onStart} />);
-    const picker = screen.getByRole('combobox', { name: 'Verified target to assess' });
-    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['Quick-start: choose a verified target', 'api.example.com', 'shop.example.com']);
+    const picker = screen.getByRole('combobox', { name: 'Target to assess' });
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Quick-start: choose a target',
+      'api.example.com',
+      'shop.example.com',
+      'old.example.com',
+    ]);
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toBeDisabled();
     await user.selectOptions(picker, 't2');
@@ -248,20 +253,15 @@ describe('quick start', () => {
     expect(picker).toHaveValue('');
   });
 
-  it('links to Targets when some need verification, with correct plural, and hides the note otherwise', () => {
-    const { rerender } = render(<QuickStartBar targets={TARGETS} onStart={vi.fn()} />);
-    expect(screen.getByText(/1 target needs verification/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Manage' })).toHaveAttribute('href', '/dashboard/targets');
-    rerender(<QuickStartBar targets={[...TARGETS, { id: 't4', host: 'x.io', is_verified: false }]} onStart={vi.fn()} />);
-    expect(screen.getByText(/2 targets need verification/)).toBeInTheDocument();
-    rerender(<QuickStartBar targets={TARGETS.slice(0, 2)} onStart={vi.fn()} />);
+  it('does not show a verification manage link', () => {
+    render(<QuickStartBar targets={TARGETS} onStart={vi.fn()} />);
     expect(screen.queryByRole('link', { name: 'Manage' })).not.toBeInTheDocument();
   });
 
-  it('disables the picker when no target is verified', () => {
-    render(<QuickStartBar targets={[TARGETS[2]]} onStart={vi.fn()} />);
+  it('disables the picker when there are no targets', () => {
+    render(<QuickStartBar targets={[]} onStart={vi.fn()} />);
     expect(screen.getByRole('combobox')).toBeDisabled();
-    expect(screen.getByRole('option', { name: 'No verified targets yet' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'No targets yet' })).toBeInTheDocument();
   });
 });
 
@@ -320,7 +320,7 @@ describe('all assessments card', () => {
     const onStart = vi.fn();
     const user = userEvent.setup();
     setup({ onStart });
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Verified target to assess' }), 't1');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Target to assess' }), 't1');
     await user.click(screen.getByRole('button', { name: 'Start' }));
     expect(onStart).toHaveBeenCalledWith('t1');
   });

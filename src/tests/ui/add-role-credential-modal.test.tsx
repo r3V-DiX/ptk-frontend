@@ -37,6 +37,16 @@ describe('AddCredentialModal UI & Interactions', () => {
     expect(screen.getByLabelText('Verification endpoint')).toBeDefined();
   });
 
+  it('leaves the verification endpoint empty for every auth type', () => {
+    render(<AddCredentialModal {...defaultProps} />);
+    const endpoint = () => screen.getByLabelText('Verification endpoint') as HTMLInputElement;
+
+    for (const tab of [/Bearer/i, /Cookie/i, /Headers/i, /Basic/i]) {
+      fireEvent.click(screen.getByRole('tab', { name: tab }));
+      expect(endpoint().value).toBe('');
+    }
+  });
+
   it('allows selecting a built-in role and custom role from dropdown', async () => {
     render(<AddCredentialModal {...defaultProps} />);
 
@@ -130,7 +140,7 @@ describe('AddCredentialModal UI & Interactions', () => {
             auth: 'xyz',
           },
         },
-        probe_path: '/api/v2/auth/me',
+        probe_path: undefined,
         is_baseline_role: false,
       });
     });
@@ -171,7 +181,7 @@ describe('AddCredentialModal UI & Interactions', () => {
             'X-Tenant-Id': 'tenant-99',
           },
         },
-        probe_path: '/api/v2/auth/me',
+        probe_path: undefined,
         is_baseline_role: false,
       });
     });
@@ -203,7 +213,7 @@ describe('AddCredentialModal UI & Interactions', () => {
           username: 'admin_user',
           password: 'SecretPassword!1',
         },
-        probe_path: '/api/v2/auth/me',
+        probe_path: undefined,
         is_baseline_role: false,
       });
     });
@@ -298,7 +308,7 @@ describe('AddCredentialModal UI & Interactions', () => {
     render(<AddCredentialModal {...defaultProps} />);
 
     const endpointInput = screen.getByLabelText('Verification endpoint');
-    expect(endpointInput).toHaveProperty('value', '/api/v2/auth/me');
+    expect(endpointInput).toHaveProperty('value', '');
 
     const toggleBtn = screen.getByRole('button', { name: /Show suggested paths/i });
     fireEvent.click(toggleBtn);

@@ -33,11 +33,6 @@ const AUTH_ICONS: Record<AuthType, React.ElementType> = {
   bearer: Key, cookie_jar: Cookie, custom_headers: Hash, basic: User,
 };
 
-const PROBE_DEFAULTS: Record<AuthType, string> = {
-  bearer: '/api/v2/auth/me', cookie_jar: '/api/v2/auth/me',
-  custom_headers: '/api/health', basic: '/',
-};
-
 /** What the modal reads from a credential: satisfied by the full API record and by the AI Pentest list item. */
 export type EditableCredential = Pick<
   TargetCredential,
@@ -96,7 +91,7 @@ function decodeJwtExpiry(token: string): Date | null {
 
 export function EditCredentialModal({ targetId, targetHost, credential, onSaved, onClose }: Props) {
   const authType = (credential.auth_type as AuthType) || 'bearer';
-  const existingProbe = (credential.credentials as Record<string, string>)?.probe_path || PROBE_DEFAULTS[authType];
+  const existingProbe = (credential.credentials as Record<string, string>)?.probe_path || '';
 
   const [roleName,    setRoleName]    = useState(credential.role_name);
   const [newSecret,   setNewSecret]   = useState('');
@@ -208,7 +203,7 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
       if (invalid) { setSaving(false); return; }
       const body: Record<string, unknown> = {
         role_name:        roleChanged ? normalizedRole : credential.role_name,
-        probe_path:       probePath.trim() || null,
+        probe_path:       probePath.trim(), // '' clears a saved path
         is_baseline_role: isBaseline,
       };
       // Built-in roles keep their fixed mapping; legacy credentials only send a level once edited.
@@ -524,7 +519,7 @@ export function EditCredentialModal({ targetId, targetHost, credential, onSaved,
                 <div className={`arc-rsel arc-epsel ${probeMenuOpen ? 'arc-open' : ''}`}>
                   <span className="arc-mth">GET</span>
                   <input
-                    ref={probeInputRef} className="arc-field" type="text" value={probePath} spellCheck={false} autoComplete="off"
+                    ref={probeInputRef} className="arc-field" type="text" value={probePath} spellCheck={false} autoComplete="off" placeholder="Leave empty to try common paths"
                     onChange={e => { setProbePath(e.target.value); setDiscoverOk(false); setDiscoverErr(null); setProbeMenuOpen(true); }}
                     onFocus={() => setProbeMenuOpen(true)} onClick={() => setProbeMenuOpen(true)} onKeyDown={onProbeKey}
                     role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={probeMenuOpen}

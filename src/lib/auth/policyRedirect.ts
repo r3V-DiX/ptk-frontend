@@ -8,7 +8,13 @@ export function redirectWithPolicyCheck(
   dest: string
 ): void {
   // Mark the flag so legacy callers that read it don't re-redirect
-  if (typeof window !== 'undefined' && !localStorage.getItem(POLICY_FLAG)) {
+  if (
+    typeof window !== 'undefined' &&
+    typeof localStorage !== 'undefined' &&
+    typeof localStorage.getItem === 'function' &&
+    typeof localStorage.setItem === 'function' &&
+    !localStorage.getItem(POLICY_FLAG)
+  ) {
     localStorage.setItem(POLICY_FLAG, '1');
   }
   push(dest);

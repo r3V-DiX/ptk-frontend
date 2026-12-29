@@ -130,7 +130,7 @@ describe('AI Pentest hub page', () => {
   it('Start in the quick-start row opens the New assessment page with that target', async () => {
     const user = userEvent.setup();
     renderModule();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Verified target to assess' }), 't1');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Target to assess' }), 't1');
     await user.click(screen.getByRole('button', { name: 'Start' }));
     expect(ws.startAssessment).toHaveBeenCalledWith('t1');
   });

@@ -140,6 +140,29 @@ describe('EditCredentialModal: Basic branch', () => {
   });
 });
 
+describe('EditCredentialModal: verification endpoint', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(ptkClient.put).mockResolvedValue({ data: {} });
+  });
+
+  it.each(['bearer', 'cookie_jar', 'custom_headers', 'basic'] as const)(
+    'is empty by default for %s when no path is saved', async (auth_type) => {
+      setup({ auth_type, credentials: {} });
+      expect(field('Verification endpoint').value).toBe('');
+      await saveAndWait();
+      expect(sentBody().probe_path).toBe('');
+    });
+
+  it('keeps a saved path and sends "" when the user clears it', async () => {
+    setup({ credentials: { probe_path: '/api/me' } });
+    expect(field('Verification endpoint').value).toBe('/api/me');
+    fireEvent.change(field('Verification endpoint'), { target: { value: '' } });
+    await saveAndWait();
+    expect(sentBody().probe_path).toBe('');
+  });
+});
+
 describe('EditCredentialModal: other auth types are unchanged', () => {
   beforeEach(() => {
     vi.clearAllMocks();
