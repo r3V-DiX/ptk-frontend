@@ -119,6 +119,22 @@ export function formatUtcDateTime(iso: string): string {
   return `${utcDate(d)}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} UTC`;
 }
 
+/** Local date, time, and timezone abbreviation in the viewer's browser timezone. */
+export function formatLocalDateTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+        timeZoneName: 'short',
+      });
+}
+
 // ─── Ticks ───────────────────────────────────────────────────────────────────
 
 /** Approximate rendered width of one x tick label at the chart font size. */

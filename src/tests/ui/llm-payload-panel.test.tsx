@@ -11,6 +11,7 @@ vi.mock('@/features/platform-admin/services/platform-admin.service', () => ({
 
 import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
 import { LlmTraceModal, traceLatencyMs } from '@/app/admin/llm-observability/_components/LlmTraceModal';
+import { formatLocalDateTime } from '@/app/admin/llm-observability/_lib/chart-utils';
 import { findMatches, formatSegments } from '@/app/admin/llm-observability/_lib/payload-format';
 
 const api = vi.mocked(platformAdminAPI.llmObservability);
@@ -82,6 +83,15 @@ beforeEach(() => {
 });
 
 describe('LLM trace popup: stored prompt and response', () => {
+  it('displays the span timestamp in the browser local timezone with timezone abbreviation', async () => {
+    renderDrawer();
+    const dialog = await screen.findByRole('dialog', { name: 'Trace' });
+    const expected = formatLocalDateTime('2026-01-02T10:00:00.000Z');
+    const timeEl = await within(dialog).findByText(expected);
+    expect(timeEl.tagName).toBe('TIME');
+    expect(timeEl).toHaveAttribute('dateTime', '2026-01-02T10:00:00.000Z');
+  });
+
   it('keeps the old sentence when capture is off (and for an older server with no payload fields)', async () => {
     api.getTrace.mockResolvedValue({ trace_id: TRACE, spans: [span()] });
     renderDrawer();

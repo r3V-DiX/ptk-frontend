@@ -4,7 +4,7 @@ import { configure, fireEvent, render, renderHook, screen, waitFor, within } fro
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setReducedMotion } from './setup';
-import { formatLatency, formatUsd } from '@/app/admin/llm-observability/_lib/chart-utils';
+import { formatLatency, formatLocalDateTime, formatUsd } from '@/app/admin/llm-observability/_lib/chart-utils';
 import type {
   LlmFeatureUsage,
   LlmModelUsage,
@@ -326,7 +326,7 @@ describe('LLM observability page: populated', () => {
     expect(within(estimated).getByText('~1,200')).toBeInTheDocument();
     expect(within(estimated).getByText('~900 / ~300')).toBeInTheDocument();
     expect(within(estimated).getByText('$0.0123')).toBeInTheDocument();
-    expect(within(estimated).getByText('Jan 2, 10:00:00 UTC')).toBeInTheDocument();
+    expect(within(estimated).getByText(formatLocalDateTime('2026-01-02T10:00:00.000Z'))).toBeInTheDocument();
     expect(within(failed).getByText('unpriced')).toBeInTheDocument();
     expect(within(failed).getByText('Error')).toBeInTheDocument();
     expect(within(failed).getByText('80 ms')).toBeInTheDocument();
@@ -903,6 +903,27 @@ describe('LLM observability formatting utilities & span precision', () => {
     expect(formatLatency(420)).toBe('420 ms');
     expect(formatLatency(3494)).toBe('3.49 s');
     expect(formatLatency(null)).toBe('—');
+  });
+
+  it('formats timestamps in the browser local timezone with timezone abbreviation and handles invalid dates', () => {
+    const iso = '2026-12-29T12:48:14.000Z';
+    const spy = vi.spyOn(Date.prototype, 'toLocaleString');
+    const formatted = formatLocalDateTime(iso);
+
+    expect(spy).toHaveBeenCalledWith(undefined, expect.objectContaining({
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+      timeZoneName: 'short',
+    }));
+    const options = spy.mock.calls[0]?.[1] as Intl.DateTimeFormatOptions;
+    expect(options.timeZone).toBeUndefined();
+    expect(formatted).not.toBe(iso);
+    expect(formatLocalDateTime('not-a-date')).toBe('not-a-date');
+    spy.mockRestore();
   });
 
   it('renders micro-cost ($0.0000374) and <1 ms latency in the spans table', async () => {

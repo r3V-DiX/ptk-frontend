@@ -26,7 +26,7 @@ import type {
   LlmSpanStatus,
   LlmSpansPage,
 } from '@/features/platform-admin/types';
-import { formatCompact, formatCount, formatLatency, formatUsd, formatUtcDateTime } from '../_lib/chart-utils';
+import { formatCompact, formatCount, formatLatency, formatLocalDateTime, formatUsd } from '../_lib/chart-utils';
 
 export const SPANS_PAGE_SIZE = 25;
 export const ALL = 'ALL';
@@ -240,7 +240,9 @@ function SpanRow({ span, index, selected, inert, onOpenTrace }: { span: LlmSpan;
       data-selected={selected || undefined}
       onClick={openable ? () => onOpenTrace(span.trace_id, trigger.current) : undefined}
     >
-      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[var(--text-secondary)]">{formatUtcDateTime(span.started_at)}</td>
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[var(--text-secondary)]">
+        <time dateTime={span.started_at}>{formatLocalDateTime(span.started_at)}</time>
+      </td>
       <td className="whitespace-nowrap px-4 py-3 font-semibold text-[var(--text-primary)]">{span.feature}</td>
       <td className="whitespace-nowrap px-4 py-3 text-[var(--text-secondary)]">{span.operation_type}</td>
       <td className="whitespace-nowrap px-4 py-3">

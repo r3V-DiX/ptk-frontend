@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { bannerError, llmErrorInfo, useRevealLlmPayload } from '@/features/platform-admin/hooks/use-llm-observability';
 import type { LlmPayloadMeta, LlmPayloadReveal, LlmSpan } from '@/features/platform-admin/types';
 import { extractApiErrorDetails } from '@/lib/utils/api-error';
-import { formatCount } from '../_lib/chart-utils';
+import { formatCount, formatLocalDateTime } from '../_lib/chart-utils';
+export { formatLocalDateTime };
 import { findMatches, formatSegments, type Segment } from '../_lib/payload-format';
 
 // Everything below renders server text as plain React text children. There is no dangerouslySetInnerHTML, no
@@ -17,11 +18,6 @@ import { findMatches, formatSegments, type Segment } from '../_lib/payload-forma
 const ROLE_LABEL: Record<string, string> = { system: 'System', user: 'User', assistant: 'Assistant', tool: 'Tool', other: 'Other' };
 
 type TabKey = 'prompt' | 'response' | 'details';
-
-export function formatLocalDateTime(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
-}
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
