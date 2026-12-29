@@ -31,7 +31,7 @@ import {
   parseNonNegNumber,
   type SpanFilters,
 } from './_components/LlmSpansTable';
-import { LlmTraceDrawer } from './_components/LlmTraceDrawer';
+import { LlmTraceModal } from './_components/LlmTraceModal';
 import { DEFAULT_RANGE, bucketForRange, rangeWindow, type RangeKey } from './_lib/chart-utils';
 
 const orUndefined = (value: string) => (value === ALL ? undefined : value);
@@ -139,6 +139,8 @@ export default function AdminLlmObservabilityPage() {
     setPage(0);
   };
   const closeTrace = useCallback(() => setOpenTrace(null), []);
+  // Previous/next in the popup follow the table: one entry per trace (retries share one), in row order.
+  const listedTraceIds = [...new Set((spans.data?.items ?? []).map(s => s.trace_id).filter(isValidTraceId))];
 
   return (
     <div className="llm-page">
@@ -184,8 +186,13 @@ export default function AdminLlmObservabilityPage() {
         />
       </div>
 
-      {/* Outside .llm-cq: container queries contain fixed descendants, which would clip the drawer. */}
-      <LlmTraceDrawer traceId={openTrace?.traceId ?? null} trigger={openTrace?.trigger ?? null} onClose={closeTrace} />
+      <LlmTraceModal
+        traceId={openTrace?.traceId ?? null}
+        trigger={openTrace?.trigger ?? null}
+        onClose={closeTrace}
+        traceIds={listedTraceIds}
+        onNavigate={traceId => setOpenTrace(current => (current ? { ...current, traceId } : current))}
+      />
     </div>
   );
 }
@@ -242,13 +249,6 @@ const PAGE_CSS = `
 .llm-row > td:first-child::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent-primary);transform:scaleY(0)}
 .llm-row:hover > td:first-child::before,.llm-row[data-selected] > td:first-child::before{transform:scaleY(1)}
 
-.llm-drawer-root{position:fixed;inset:0;z-index:var(--z-modal);display:flex;justify-content:flex-end}
-.llm-backdrop{position:absolute;inset:0;background:var(--bg-overlay)}
-.llm-drawer{position:relative;display:flex;flex-direction:column;width:560px;max-width:100vw;height:100%;outline:none}
-.llm-tl{margin:0 0 12px;padding:12px;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-card)}
-.llm-tl-track{position:relative;height:6px;margin-top:10px;border-radius:3px;background:var(--bg-elevated)}
-.llm-tl-bar{position:absolute;top:0;bottom:0;border-radius:3px;transform-origin:left}
-
 @media (prefers-reduced-motion: no-preference){
   @keyframes llm-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
   @keyframes llm-fade{from{opacity:0}to{opacity:1}}
@@ -258,7 +258,6 @@ const PAGE_CSS = `
   @keyframes llm-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
   @keyframes llm-bar-v{from{transform:scaleY(0)}to{transform:none}}
   @keyframes llm-bar-h{from{transform:scaleX(0)}to{transform:none}}
-  @keyframes llm-drawer-in{from{transform:translateX(100%)}to{transform:none}}
   @keyframes llm-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes llm-tip{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
@@ -292,8 +291,5 @@ const PAGE_CSS = `
   .llm-row > td:first-child::before{transition:transform 150ms cubic-bezier(.4,0,.2,1)}
 
   .llm-backdrop{animation:llm-fade 220ms cubic-bezier(.4,0,.2,1)}
-  .llm-drawer{animation:llm-drawer-in 320ms cubic-bezier(.22,1,.36,1)}
-  .llm-tl{animation:llm-enter 420ms cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--d,0ms)}
-  .llm-tl-bar{animation:llm-grow 600ms cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--d,0ms) + 160ms)}
 }
 `;

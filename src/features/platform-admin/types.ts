@@ -1537,6 +1537,16 @@ export interface LlmPayloadMessage {
   content: string;
 }
 
+/** How a call was made. Numbers, a short stop reason and opaque ids; never content. */
+export interface LlmCallOptions {
+  temperature?: number | null;
+  max_tokens?: number | null;
+  stop_reason?: string | null;
+  org_id?: string | null;
+  user_id?: string | null;
+  scan_id?: string | null;
+}
+
 /** Stored prompt and response of one span. Secret values are already [REDACTED] by the server. */
 export interface LlmPayloadReveal {
   trace_id: string;
@@ -1549,6 +1559,8 @@ export interface LlmPayloadReveal {
   response: string | null;
   response_chars: number | null;
   response_truncated: boolean;
+  /** null (or absent on an older server) for calls stored before call options were captured. */
+  call_options?: LlmCallOptions | null;
   /** Host only. */
   target: string | null;
   /** Host + path only. */

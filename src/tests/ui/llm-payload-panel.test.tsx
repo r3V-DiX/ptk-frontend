@@ -10,7 +10,8 @@ vi.mock('@/features/platform-admin/services/platform-admin.service', () => ({
 }));
 
 import { platformAdminAPI } from '@/features/platform-admin/services/platform-admin.service';
-import { LlmTraceDrawer } from '@/app/admin/llm-observability/_components/LlmTraceDrawer';
+import { LlmTraceModal, traceLatencyMs } from '@/app/admin/llm-observability/_components/LlmTraceModal';
+import { findMatches, formatSegments } from '@/app/admin/llm-observability/_lib/payload-format';
 
 const api = vi.mocked(platformAdminAPI.llmObservability);
 
@@ -56,14 +57,19 @@ function reveal(over: Partial<LlmPayloadReveal> = {}): LlmPayloadReveal {
   };
 }
 
-function renderDrawer(onClose = vi.fn()) {
+function renderDrawer(props: Partial<React.ComponentProps<typeof LlmTraceModal>> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
+  const ui = (next: Partial<React.ComponentProps<typeof LlmTraceModal>>) => (
     <QueryClientProvider client={client}>
-      <LlmTraceDrawer traceId={TRACE} trigger={null} onClose={onClose} />
-    </QueryClientProvider>,
+      <LlmTraceModal traceId={TRACE} trigger={null} onClose={vi.fn()} {...next} />
+    </QueryClientProvider>
   );
+  const view = render(ui(props));
+  return { ...view, update: (next: Partial<React.ComponentProps<typeof LlmTraceModal>>) => view.rerender(ui(next)) };
 }
+
+const revealButton = () => screen.findByRole('button', { name: 'Reveal prompt & response' });
+const openTab = (user: ReturnType<typeof userEvent.setup>, name: RegExp) => user.click(screen.getByRole('tab', { name }));
 
 function httpError(status: number) {
   return Object.assign(new Error(`HTTP ${status}`), { response: { status, data: {} }, isAxiosError: true });
@@ -75,7 +81,7 @@ beforeEach(() => {
   api.revealPayload.mockResolvedValue(reveal());
 });
 
-describe('LLM trace drawer: stored prompt and response', () => {
+describe('LLM trace popup: stored prompt and response', () => {
   it('keeps the old sentence when capture is off (and for an older server with no payload fields)', async () => {
     api.getTrace.mockResolvedValue({ trace_id: TRACE, spans: [span()] });
     renderDrawer();
@@ -83,40 +89,152 @@ describe('LLM trace drawer: stored prompt and response', () => {
     expect(screen.queryByRole('button', { name: /reveal/i })).not.toBeInTheDocument();
   });
 
-  it('says nothing is stored for this trace when capture is on but this trace has no payload', async () => {
+  it('says a call was not captured when capture is on but it has no payload', async () => {
     api.getTrace.mockResolvedValue(trace({ payloads: [] }));
     renderDrawer();
-    expect(await screen.findByText(/No prompt or response is stored for this trace/)).toBeInTheDocument();
+    expect(await screen.findByText('Prompt and response not captured')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reveal/i })).not.toBeInTheDocument();
   });
 
-  it('offers Reveal only on the span that has a stored payload, and requests nothing until it is clicked', async () => {
-    renderDrawer();
-    const buttons = await screen.findAllByRole('button', { name: 'Reveal prompt & response' });
-    expect(buttons).toHaveLength(1);
-    expect(screen.queryByText('You are a security engineer.')).not.toBeInTheDocument();
-    expect(api.revealPayload).not.toHaveBeenCalled();
-  });
-
-  it('reveals the messages role by role, in order, then the response', async () => {
+  it('offers Reveal only for the attempt that has a stored payload, and requests nothing until it is clicked', async () => {
     const user = userEvent.setup();
     renderDrawer();
-    await user.click(await screen.findByRole('button', { name: 'Reveal prompt & response' }));
+    await revealButton();
+    expect(screen.queryByText('You are a security engineer.')).not.toBeInTheDocument();
+    expect(api.revealPayload).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Attempt 2/ }));
+    expect(screen.queryByRole('button', { name: /reveal/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId('llm-not-captured')).toHaveTextContent('Not stored for this call');
+  });
+
+  it('reveals the messages role by role, in order, then the response, with one request', async () => {
+    const user = userEvent.setup();
+    renderDrawer();
+    await user.click(await revealButton());
 
     await waitFor(() => expect(api.revealPayload).toHaveBeenCalledWith(TRACE, SPAN));
-    expect(api.revealPayload).toHaveBeenCalledTimes(1);
-
-    const prompt = await screen.findByRole('region', { name: 'Prompt' });
+    const prompt = await screen.findByTestId('llm-payload');
     const blocks = within(prompt).getAllByRole('listitem');
     expect(blocks.map(b => b.getAttribute('data-role'))).toEqual(['system', 'user', 'assistant']);
     expect(blocks[0]).toHaveTextContent('You are a security engineer.');
     expect(blocks[1].textContent).toContain('Target: app.example.com\napi_key = [REDACTED]');
     expect(blocks[2]).toHaveTextContent('Earlier answer');
-
-    const response = screen.getByRole('region', { name: 'Response' });
-    expect(response).toHaveTextContent('{"steps":["patch"]}');
-    expect(screen.getByText('app.example.com/login')).toBeInTheDocument();
     expect(screen.queryByText(/Truncated:/)).not.toBeInTheDocument();
+
+    await openTab(user, /Response/);
+    expect(screen.getByTestId('llm-payload').querySelector('pre')).toHaveTextContent('{"steps":["patch"]}');
+    await openTab(user, /Details/);
+    expect(screen.getByText('app.example.com/login')).toBeInTheDocument();
+    expect(api.revealPayload).toHaveBeenCalledTimes(1);
+  });
+
+  it('collapses a card and copies its text', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    renderDrawer();
+    await user.click(await revealButton());
+    const toggle = await screen.findByRole('button', { name: /^System/ });
+
+    await user.click(screen.getByRole('button', { name: 'Copy system message' }));
+    expect(writeText).toHaveBeenCalledWith('You are a security engineer.');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('You are a security engineer.')).not.toBeInTheDocument();
+  });
+
+  it('pretty-prints JSON inside a PTK_DATA block and switches back to the raw text', async () => {
+    const raw = '[[PTK_DATA abc]]\n{"endpoint":"/api/users","params":["id","role"]}\n[[END_PTK_DATA abc]]';
+    api.revealPayload.mockResolvedValue(reveal({ messages: [{ role: 'user', content: raw }] }));
+    const user = userEvent.setup();
+    renderDrawer();
+    await user.click(await revealButton());
+    const pre = () => screen.getByTestId('llm-payload').querySelector('pre')!;
+    await screen.findByTestId('llm-payload');
+
+    expect(pre().textContent).toContain('"endpoint": "/api/users",\n');
+    expect(pre().textContent).toContain('[[PTK_DATA abc]]');
+    await user.click(screen.getByRole('button', { name: 'Raw' }));
+    expect(pre().textContent).toBe(raw);
+  });
+
+  it('searches the text, counts the matches and re-opens a collapsed card that has one', async () => {
+    const user = userEvent.setup();
+    renderDrawer();
+    await user.click(await revealButton());
+    await user.click(await screen.findByRole('button', { name: /^System/ }));
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search the prompt' }), 'security');
+    expect(screen.getByText('1 of 1')).toBeInTheDocument();
+    expect(screen.getByTestId('llm-payload').querySelector('mark')).toHaveTextContent('security');
+    // Arrows typed in the search box move the cursor, not the call.
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('searchbox')).toHaveValue('security');
+  });
+
+  it('shows temperature, max tokens, stop reason, ids, attempt and error, each copyable', async () => {
+    api.getTrace.mockResolvedValue(
+      trace({ spans: [span({ status: 'error', error_type: 'throttled', error_message: 'Too many requests', attempt: 3 })] }),
+    );
+    api.revealPayload.mockResolvedValue(reveal({
+      call_options: { temperature: 0.3, max_tokens: 4096, stop_reason: 'end_turn', org_id: 'org_1', user_id: 'usr_1', scan_id: 'scan_1' },
+    }));
+    const user = userEvent.setup();
+    renderDrawer();
+    expect(await screen.findByRole('alert')).toHaveTextContent('throttledToo many requests');
+    await user.click(await revealButton());
+    await screen.findByTestId('llm-payload');
+    await openTab(user, /Details/);
+
+    const text = screen.getByRole('tabpanel').textContent ?? '';
+    for (const expected of ['Temperature0.3', 'Max tokens4096', 'Stop reasonend_turn', 'Attempt3', 'StatusError',
+      'Error typethrottled', 'ErrorToo many requests', 'Organization IDorg_1', 'User IDusr_1', 'Scan IDscan_1', `Span ID${SPAN}`]) {
+      expect(text).toContain(expected);
+    }
+    for (const label of ['Temperature', 'Organization ID', 'User ID', 'Scan ID', 'Span ID', 'Expires']) {
+      expect(screen.getByRole('button', { name: `Copy ${label}` })).toBeInTheDocument();
+    }
+  });
+
+  it('says why there is no response for a failed call', async () => {
+    api.getTrace.mockResolvedValue(trace({ spans: [span({ status: 'error', error_type: 'PermissionError' })] }));
+    api.revealPayload.mockResolvedValue(reveal({ response: null }));
+    const user = userEvent.setup();
+    renderDrawer();
+    await user.click(await revealButton());
+    await screen.findByTestId('llm-payload');
+    await openTab(user, /Response/);
+    expect(screen.getByText('No response was stored: the call failed (PermissionError) before one was returned.')).toBeInTheDocument();
+  });
+
+  it('says the call options were not captured for a call stored before they existed', async () => {
+    api.revealPayload.mockResolvedValue(reveal({ call_options: null }));
+    const user = userEvent.setup();
+    renderDrawer();
+    await user.click(await revealButton());
+    await screen.findByTestId('llm-payload');
+    await openTab(user, /Details/);
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveTextContent('were not captured for this call');
+    expect(panel).toHaveTextContent('Attempt1');
+    expect(within(panel).queryByText('Temperature')).not.toBeInTheDocument(); // no label, only the note
+  });
+
+  it('shows "Not priced" with an explanation, never "unpriced"', async () => {
+    api.getTrace.mockResolvedValue(trace({ spans: [span({ estimated_cost_usd: null, cost_status: 'unpriced' })] }));
+    renderDrawer();
+    await screen.findByText('Total cost');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('No price is configured');
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/unpriced/i);
+  });
+
+  it('shows the recorded latency when the span stamps only cover the write', async () => {
+    api.getTrace.mockResolvedValue(trace({ spans: [span({ ended_at: '2026-01-02T10:00:00.011Z', latency_ms: 1590 })] }));
+    renderDrawer();
+    expect(await screen.findByText('Total latency')).toBeInTheDocument();
+    expect(screen.queryByText('11 ms')).not.toBeInTheDocument();
+    expect(screen.getAllByText('1.59 s')).toHaveLength(2); // the card and the attempt
   });
 
   it('marks truncation clearly, including messages that were not stored', async () => {
@@ -125,11 +243,11 @@ describe('LLM trace drawer: stored prompt and response', () => {
     );
     const user = userEvent.setup();
     renderDrawer();
-    await user.click(await screen.findByRole('button', { name: 'Reveal prompt & response' }));
-    const notes = await screen.findAllByRole('note');
-    expect(notes[0]).toHaveTextContent('20,000 characters');
-    expect(notes[0]).toHaveTextContent('2 later messages not stored');
-    expect(notes[1]).toHaveTextContent('15,000 characters');
+    await user.click(await revealButton());
+    expect(await screen.findByRole('note')).toHaveTextContent('20,000 characters');
+    expect(screen.getByRole('note')).toHaveTextContent('2 later messages not stored');
+    await openTab(user, /Response/);
+    expect(screen.getByRole('note')).toHaveTextContent('15,000 characters');
   });
 
   it('renders content as inert text: markup, scripts and URLs never become elements or links', async () => {
@@ -141,14 +259,18 @@ describe('LLM trace drawer: stored prompt and response', () => {
     );
     const user = userEvent.setup();
     renderDrawer();
-    await user.click(await screen.findByRole('button', { name: 'Reveal prompt & response' }));
+    await user.click(await revealButton());
     const payload = await screen.findByTestId('llm-payload');
 
-    expect(payload.querySelector('script, img, b, iframe, a')).toBeNull();
+    const inert = () => expect(payload.ownerDocument.querySelector('[role="dialog"] :is(script, img, b, iframe, a)')).toBeNull();
+    inert();
     expect(payload).toHaveTextContent('<script>window.__pwned=1</script>');
-    expect(payload).toHaveTextContent('<iframe src="https://evil.example"></iframe>**md**');
+    await user.type(screen.getByRole('searchbox'), 'script');
+    inert();
+    await openTab(user, /Response/);
+    expect(screen.getByTestId('llm-payload')).toHaveTextContent('<iframe src="https://evil.example"></iframe>**md**');
+    inert();
     expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
-    for (const pre of payload.querySelectorAll('pre')) expect(getComputedStyle(pre).whiteSpace).toBe('pre-wrap');
   });
 
   it('Hide discards the text, and revealing again asks the server again (and so is audited again)', async () => {
@@ -197,12 +319,64 @@ describe('LLM trace drawer: stored prompt and response', () => {
     expect(screen.queryByText('Earlier answer')).not.toBeInTheDocument();
   });
 
-  it('does not offer Reveal for a malformed span id', async () => {
+  it('does not request anything for a malformed span id', async () => {
     api.getTrace.mockResolvedValue(trace({ spans: [span({ span_id: 'not-hex' })], payloads: [{ span_id: 'not-hex', expires_at: '2026-01-09T10:00:00.000Z' }] }));
     const user = userEvent.setup();
     renderDrawer();
-    await user.click(await screen.findByRole('button', { name: 'Reveal prompt & response' }));
+    await user.click(await revealButton());
     await waitFor(() => expect(screen.getByText(/Could not reveal/)).toBeInTheDocument());
     expect(api.revealPayload).not.toHaveBeenCalled();
+  });
+
+  it('discards revealed text when the attempt or the call changes', async () => {
+    const NEXT = 'f'.repeat(32);
+    const onNavigate = vi.fn();
+    const user = userEvent.setup();
+    const view = renderDrawer({ traceIds: [TRACE, NEXT], onNavigate });
+    await user.click(await revealButton());
+    await screen.findByTestId('llm-payload');
+
+    await user.click(screen.getByRole('button', { name: /Attempt 2/ }));
+    await user.click(screen.getByRole('button', { name: /Attempt 1/ }));
+    expect(screen.queryByTestId('llm-payload')).not.toBeInTheDocument();
+
+    await user.click(await revealButton());
+    await screen.findByTestId('llm-payload');
+    screen.getByRole('dialog').focus();
+    await user.keyboard('{ArrowLeft}'); // already on the first call
+    expect(onNavigate).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowRight}');
+    expect(onNavigate).toHaveBeenCalledWith(NEXT);
+
+    view.update({ traceId: NEXT, traceIds: [TRACE, NEXT] });
+    view.update({ traceId: TRACE, traceIds: [TRACE, NEXT] });
+    await revealButton();
+    expect(screen.queryByTestId('llm-payload')).not.toBeInTheDocument();
+    expect(screen.queryByText('Earlier answer')).not.toBeInTheDocument();
+  });
+});
+
+describe('LLM payload formatting', () => {
+  it('re-indents by whitespace only, so large numbers and duplicate keys survive', () => {
+    const source = '{"id":12345678901234567890,"a":1,"a":2,"note":"x, {y}: z"}';
+    const [segment] = formatSegments(source);
+    expect(segment.json).toBe(true);
+    expect(segment.text).toContain('"id": 12345678901234567890,');
+    expect(segment.text).toContain('"note": "x, {y}: z"');
+    expect(segment.text.match(/"a": /g)).toHaveLength(2);
+  });
+
+  it('leaves truncated or invalid JSON as it was', () => {
+    const source = 'data: {"endpoint": "/api/users", "params": [REDACTED], "tail": "';
+    expect(formatSegments(source).map(s => s.text).join('')).toBe(source);
+  });
+
+  it('treats the search text literally', () => {
+    expect(findMatches('a.b A.B axb', 'a.b')).toEqual([0, 4]);
+  });
+
+  it('adds up attempt latencies only when the stamps cannot hold them', () => {
+    expect(traceLatencyMs([span()])).toBe(1000);
+    expect(traceLatencyMs([span({ latency_ms: 1590, ended_at: '2026-01-02T10:00:00.011Z' })])).toBe(1590);
   });
 });

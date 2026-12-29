@@ -1,174 +1,267 @@
 'use client';
 
-import { Eye, EyeOff } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Lock, Search, X } from 'lucide-react';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryBanner } from '@/components/ui/ErrorRetryBanner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { bannerError, llmErrorInfo, useRevealLlmPayload } from '@/features/platform-admin/hooks/use-llm-observability';
-import type { LlmPayloadMessage, LlmPayloadMeta, LlmPayloadReveal } from '@/features/platform-admin/types';
+import type { LlmPayloadMeta, LlmPayloadReveal, LlmSpan } from '@/features/platform-admin/types';
 import { extractApiErrorDetails } from '@/lib/utils/api-error';
 import { formatCount } from '../_lib/chart-utils';
+import { findMatches, formatSegments, type Segment } from '../_lib/payload-format';
 
 // Everything below renders server text as plain React text children. There is no dangerouslySetInnerHTML, no
 // markdown and no link detection, so a prompt or response can never inject markup or a clickable URL.
-const TEXT_STYLE: React.CSSProperties = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word' };
 
-const ROLE_LABEL: Record<string, string> = {
-  system: 'System',
-  user: 'User',
-  assistant: 'Assistant',
-  tool: 'Tool',
-  other: 'Other',
-};
+const ROLE_LABEL: Record<string, string> = { system: 'System', user: 'User', assistant: 'Assistant', tool: 'Tool', other: 'Other' };
 
-function roleLabel(role: string): string {
-  return ROLE_LABEL[role] ?? ROLE_LABEL.other;
+type TabKey = 'prompt' | 'response' | 'details';
+
+export function formatLocalDateTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
-function Block({ label, tone, children }: { label: string; tone: 'system' | 'user' | 'assistant' | 'neutral'; children: string }) {
-  const accent =
-    tone === 'system' ? 'var(--text-muted)' : tone === 'assistant' ? 'var(--accent, var(--text-primary))' : 'var(--text-secondary)';
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(id);
+  }, [copied]);
   return (
-    <li className="m-0 list-none rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)]" data-role={label.toLowerCase()}>
-      <div
-        className="border-b border-[var(--border-subtle)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
-        style={{ color: accent }}
-      >
-        {label}
-      </div>
-      <pre
-        className="m-0 max-h-[280px] overflow-y-auto px-2.5 py-2 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]"
-        style={TEXT_STYLE}
-      >
-        {children}
-      </pre>
-    </li>
+    <button
+      type="button"
+      className="llm-icon-btn llm-press"
+      aria-label={label}
+      title={copied ? 'Copied' : label}
+      onClick={() => {
+        navigator.clipboard?.writeText(value).then(() => setCopied(true), () => {});
+      }}
+    >
+      {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+    </button>
+  );
+}
+
+// ─── Text cards ──────────────────────────────────────────────────────────────
+
+interface Card {
+  key: string;
+  role: string;
+  content: string;
+}
+
+/** Renders segments, wrapping every search hit in <mark>. Hits are found per segment. */
+function Highlighted({ segments, query, offset, active }: { segments: Segment[]; query: string; offset: number; active: number }) {
+  let hit = offset;
+  return (
+    <>
+      {segments.map((segment, s) => {
+        const parts: React.ReactNode[] = [];
+        let from = 0;
+        for (const start of findMatches(segment.text, query)) {
+          const index = hit++;
+          parts.push(segment.text.slice(from, start));
+          parts.push(
+            <mark key={start} className="llm-hit" data-active={index === active || undefined}>
+              {segment.text.slice(start, start + query.length)}
+            </mark>,
+          );
+          from = start + query.length;
+        }
+        parts.push(segment.text.slice(from));
+        return (
+          <span key={s} className={segment.json ? 'llm-json' : undefined}>
+            {parts}
+          </span>
+        );
+      })}
+    </>
   );
 }
 
 function Truncation({ shown, total, omitted, what }: { shown: boolean; total: number | null; omitted?: number; what: string }) {
   if (!shown) return null;
   return (
-    <p role="note" className="m-0 mt-1 text-[11px] font-bold text-[var(--warning,var(--text-secondary))]">
+    <p role="note" className="llm-warn-note">
       Truncated: this {what} was {total === null ? 'longer than the storage limit' : `${formatCount(total)} characters`} and only the
       first part is stored.{omitted ? ` ${omitted} later message${omitted === 1 ? '' : 's'} not stored.` : ''}
     </p>
   );
 }
 
-function tone(role: LlmPayloadMessage['role']): 'system' | 'user' | 'assistant' | 'neutral' {
-  return role === 'system' || role === 'user' || role === 'assistant' ? role : 'neutral';
-}
+/** Collapsible role cards with one shared search box and a Formatted/Raw switch. */
+function TextCards({ cards, what }: { cards: Card[]; what: 'prompt' | 'response' }) {
+  const [raw, setRaw] = useState(false);
+  const [query, setQuery] = useState('');
+  const [current, setCurrent] = useState(0);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const list = useRef<HTMLOListElement>(null);
 
-function Revealed({ data }: { data: LlmPayloadReveal }) {
+  const formatted = useMemo(() => cards.map(c => formatSegments(c.content)), [cards]);
+  const views = cards.map((card, i) => {
+    const segments: Segment[] = raw ? [{ text: card.content, json: false }] : formatted[i];
+    return { ...card, segments, hits: segments.reduce((n, s) => n + findMatches(s.text, query).length, 0) };
+  });
+  const total = views.reduce((n, v) => n + v.hits, 0);
+  const active = total === 0 ? -1 : ((current % total) + total) % total;
+  const offsets = views.map((_, i) => views.slice(0, i).reduce((n, v) => n + v.hits, 0));
+  const hasJson = formatted.some(segments => segments.some(s => s.json));
+
+  useEffect(() => {
+    if (active >= 0) list.current?.querySelector('mark[data-active]')?.scrollIntoView?.({ block: 'center' });
+  }, [active, query, raw]);
+
+  const toggle = (key: string) =>
+    setClosed(previous => {
+      const next = new Set(previous);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
   return (
-    <div className="mt-3 flex flex-col gap-3" data-testid="llm-payload">
-      <p className="m-0 text-[11px] text-[var(--text-muted)]">
-        Stored copy. Secret values are replaced with [REDACTED]; everything else is as it was sent. Shown as plain text. Expires{' '}
-        {new Date(data.expires_at).toLocaleString()}.
-      </p>
-      {(data.target || data.url) && (
-        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
-          {data.target && (
+    <>
+      <div className="llm-toolbar">
+        <div className="llm-search">
+          <Search size={13} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            placeholder={`Search the ${what}`}
+            aria-label={`Search the ${what}`}
+            onChange={e => {
+              setQuery(e.target.value);
+              setCurrent(0);
+            }}
+            onKeyDown={e => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              setCurrent(active + (e.shiftKey ? -1 : 1));
+            }}
+          />
+          {query && (
             <>
-              <dt className="font-bold text-[var(--text-muted)]">Target host</dt>
-              <dd className="m-0 break-all font-mono text-[var(--text-secondary)]">{data.target}</dd>
+              <span className="llm-search-count" role="status">
+                {total === 0 ? 'No matches' : `${active + 1} of ${total}`}
+              </span>
+              <button type="button" className="llm-icon-btn" aria-label="Previous match" disabled={total === 0} onClick={() => setCurrent(active - 1)}>
+                <ChevronUp size={13} aria-hidden="true" />
+              </button>
+              <button type="button" className="llm-icon-btn" aria-label="Next match" disabled={total === 0} onClick={() => setCurrent(active + 1)}>
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+              <button type="button" className="llm-icon-btn" aria-label="Clear search" onClick={() => setQuery('')}>
+                <X size={13} aria-hidden="true" />
+              </button>
             </>
           )}
-          {data.url && (
-            <>
-              <dt className="font-bold text-[var(--text-muted)]">URL (host + path)</dt>
-              <dd className="m-0 break-all font-mono text-[var(--text-secondary)]">{data.url}</dd>
-            </>
-          )}
-        </dl>
-      )}
-
-      <section aria-label="Prompt">
-        <h3 className="m-0 mb-1.5 text-xs font-bold text-[var(--text-primary)]">
-          Prompt <span className="font-normal text-[var(--text-muted)]">· {data.messages.length} message{data.messages.length === 1 ? '' : 's'}</span>
-        </h3>
-        {data.messages.length === 0 ? (
-          <p className="m-0 text-[11px] text-[var(--text-muted)]">No prompt was stored for this call.</p>
-        ) : (
-          <ol className="m-0 flex list-none flex-col gap-2 p-0">
-            {data.messages.map((m, i) => (
-              <Block key={i} label={roleLabel(m.role)} tone={tone(m.role)}>
-                {m.content}
-              </Block>
-            ))}
-          </ol>
+        </div>
+        {hasJson && (
+          <div className="llm-switch" role="group" aria-label="Text format">
+            <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>Formatted</button>
+            <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>Raw</button>
+          </div>
         )}
-        <Truncation shown={data.prompt_truncated} total={data.prompt_chars} omitted={data.prompt_omitted_messages} what="prompt" />
-      </section>
-
-      <section aria-label="Response">
-        <h3 className="m-0 mb-1.5 text-xs font-bold text-[var(--text-primary)]">Response</h3>
-        {data.response === null ? (
-          <p className="m-0 text-[11px] text-[var(--text-muted)]">No response was stored (the call may have failed).</p>
-        ) : (
-          <ol className="m-0 list-none p-0">
-            <Block label="Assistant" tone="assistant">
-              {data.response}
-            </Block>
-          </ol>
-        )}
-        <Truncation shown={data.response_truncated} total={data.response_chars} what="response" />
-      </section>
-    </div>
+      </div>
+      <ol ref={list} className="llm-cards">
+        {views.map((view, i) => {
+          // A search hit opens its card, so a match is never hidden.
+          const open = view.hits > 0 || !closed.has(view.key);
+          const label = ROLE_LABEL[view.role] ?? ROLE_LABEL.other;
+          return (
+            <li key={view.key} className="llm-textcard" data-role={label.toLowerCase()}>
+              <div className="llm-textcard-head">
+                <button type="button" className="llm-textcard-toggle" aria-expanded={open} onClick={() => toggle(view.key)}>
+                  <ChevronDown size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                  <small>{formatCount(view.content.length)} chars</small>
+                </button>
+                <CopyButton label={`Copy ${label.toLowerCase()} ${what === 'prompt' ? 'message' : 'response'}`} value={view.segments.map(s => s.text).join('')} />
+              </div>
+              {open && (
+                <pre className="llm-textcard-body">
+                  <Highlighted segments={view.segments} query={query} offset={offsets[i]} active={active} />
+                </pre>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
+// ─── Details ─────────────────────────────────────────────────────────────────
+
+type Row = [label: string, value: string | number | null | undefined];
+
+function DetailGrid({ title, rows }: { title: string; rows: Row[] }) {
+  const shown = rows.filter(([, value]) => value !== null && value !== undefined && value !== '');
+  if (shown.length === 0) return null;
+  return (
+    <section aria-label={title} className="llm-detail">
+      <h3>{title}</h3>
+      <dl>
+        {shown.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{String(value)}</dd>
+            <CopyButton label={`Copy ${label}`} value={String(value)} />
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+// ─── Panel ───────────────────────────────────────────────────────────────────
+
 export interface LlmPayloadPanelProps {
   traceId: string;
-  spanId: string;
-  meta: LlmPayloadMeta;
-  /** Disables the button while a 429 is active. */
+  span: LlmSpan;
+  /** Present only when a stored prompt/response exists for this span. */
+  meta?: LlmPayloadMeta;
+  /** Disables the reveal button while a 429 is active. */
   paused?: boolean;
+  /** Capture is switched on, so a span without a stored payload was simply not captured. */
+  captureEnabled: boolean;
 }
 
 /**
- * Reveal-on-click view of one span's stored prompt and response. Nothing is requested until the admin clicks;
- * the server audits every click. The text lives only in this component's mutation state, so closing the drawer
- * (or Hide) discards it.
+ * Prompt / Response / Details of one attempt. Nothing is requested until the admin clicks Reveal; the server
+ * audits every click. The text lives only in this component's mutation state, and the parent keys this
+ * component by trace and span, so closing the popup, changing call or attempt, or Hide discards it.
  */
-export function LlmPayloadPanel({ traceId, spanId, meta, paused = false }: LlmPayloadPanelProps) {
-  const reveal = useRevealLlmPayload(traceId, spanId);
+export function LlmPayloadPanel({ traceId, span, meta, paused = false, captureEnabled }: LlmPayloadPanelProps) {
+  const reveal = useRevealLlmPayload(traceId, span.span_id);
+  const [tab, setTab] = useState<TabKey>('prompt');
+  const data: LlmPayloadReveal | undefined = reveal.isSuccess ? reveal.data : undefined;
   const status = reveal.isError ? extractApiErrorDetails(reveal.error).status_code : null;
 
-  if (reveal.isSuccess) {
-    return (
-      <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
-        <button
-          type="button"
-          onClick={() => reveal.reset()}
-          className="llm-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-2.5 py-1 text-[11px] font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-        >
-          <EyeOff size={13} aria-hidden="true" /> Hide prompt &amp; response
-        </button>
-        <Revealed data={reveal.data} />
-      </div>
-    );
-  }
+  const promptCards = useMemo(() => (data?.messages ?? []).map((m, i) => ({ key: `${i}`, role: m.role, content: m.content })), [data]);
+  const responseCards = useMemo(
+    () => (data && data.response !== null ? [{ key: 'response', role: 'assistant', content: data.response }] : []),
+    [data],
+  );
 
-  return (
-    <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
-      <button
-        type="button"
-        disabled={reveal.isPending || paused}
-        onClick={() => reveal.mutate()}
-        className="llm-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-2.5 py-1 text-[11px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <Eye size={13} aria-hidden="true" /> {reveal.isPending ? 'Revealing…' : 'Reveal prompt & response'}
-      </button>
-      <p className="m-0 mt-1 text-[11px] text-[var(--text-muted)]">
+  /** What Prompt and Response show while there is no revealed text. */
+  const locked = meta ? (
+    <div className="llm-locked">
+      <span className="llm-locked-icon" aria-hidden="true"><Lock size={20} /></span>
+      <h3>Stored content is hidden</h3>
+      <p>
         Stored redacted until {new Date(meta.expires_at).toLocaleDateString()}. Revealing is recorded in the audit log.
       </p>
+      <button type="button" className="llm-reveal llm-press" disabled={reveal.isPending || paused} onClick={() => reveal.mutate()}>
+        <Eye size={14} aria-hidden="true" /> {reveal.isPending ? 'Revealing…' : 'Reveal prompt & response'}
+      </button>
       {reveal.isError &&
         (status === 404 ? (
-          <p role="alert" className="m-0 mt-2 text-[11px] text-[var(--text-secondary)]">
-            This stored copy is no longer available: it expired, or capture was switched off.
-          </p>
+          <p role="alert">This stored copy is no longer available: it expired, or capture was switched off.</p>
         ) : (
-          <div className="mt-2">
+          <div className="llm-locked-error">
             <ErrorRetryBanner
               compact
               error={bannerError(reveal.error)}
@@ -178,5 +271,121 @@ export function LlmPayloadPanel({ traceId, spanId, meta, paused = false }: LlmPa
           </div>
         ))}
     </div>
+  ) : (
+    <div data-testid="llm-not-captured">
+      <EmptyState
+        compact
+        icon={<Lock size={20} />}
+        title={captureEnabled ? 'Prompt and response not captured' : 'No prompt, response, target or URL is stored.'}
+        description={
+          captureEnabled
+            ? 'Not stored for this call: its feature is not captured, it was made before capture was on, or the stored copy expired.'
+            : 'Prompt and response capture is switched off.'
+        }
+      />
+    </div>
+  );
+
+  const noResponse =
+    span.status === 'error'
+      ? `No response was stored: the call failed${span.error_type ? ` (${span.error_type})` : ''} before one was returned.`
+      : `No response was stored: the model returned no text${data?.call_options?.stop_reason ? ` (stop reason: ${data.call_options.stop_reason})` : ''}.`;
+
+  const notice = data && (
+    <div className="llm-notice">
+      <p>
+        Stored copy. Secret values are replaced with [REDACTED]; everything else is as it was sent. Shown as plain text. Expires{' '}
+        {formatLocalDateTime(data.expires_at)}.
+      </p>
+      <button type="button" className="llm-btn llm-press" onClick={() => reveal.reset()}>
+        <EyeOff size={13} aria-hidden="true" /> Hide prompt &amp; response
+      </button>
+    </div>
+  );
+
+  return (
+    <Tabs value={tab} onValueChange={value => setTab(value as TabKey)} className="llm-tabs">
+      <TabsList aria-label="Call content" className="llm-tablist">
+        <TabsTrigger value="prompt" badge={data ? <span className="llm-count">{data.messages.length}</span> : undefined}>Prompt</TabsTrigger>
+        <TabsTrigger value="response">Response</TabsTrigger>
+        <TabsTrigger value="details">Details</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="prompt" className="llm-panel">
+        {!data ? (
+          locked
+        ) : (
+          <div data-testid="llm-payload">
+            {notice}
+            {promptCards.length === 0 ? (
+              <p className="llm-muted">No prompt was stored for this call.</p>
+            ) : (
+              <TextCards cards={promptCards} what="prompt" />
+            )}
+            <Truncation shown={data.prompt_truncated} total={data.prompt_chars} omitted={data.prompt_omitted_messages} what="prompt" />
+          </div>
+        )}
+      </TabsContent>
+
+      <TabsContent value="response" className="llm-panel">
+        {!data ? (
+          locked
+        ) : (
+          <div data-testid="llm-payload">
+            {notice}
+            {responseCards.length === 0 ? <p className="llm-muted">{noResponse}</p> : <TextCards cards={responseCards} what="response" />}
+            <Truncation shown={data.response_truncated} total={data.response_chars} what="response" />
+          </div>
+        )}
+      </TabsContent>
+
+      <TabsContent value="details" className="llm-panel">
+        <div className="llm-details">
+          <DetailGrid
+            title="Call settings"
+            rows={[
+              ['Temperature', data?.call_options?.temperature],
+              ['Max tokens', data?.call_options?.max_tokens],
+              ['Stop reason', data?.call_options?.stop_reason],
+              ['Attempt', span.attempt],
+              ['Status', span.status === 'ok' ? 'OK' : 'Error'],
+              ['Error type', span.error_type],
+              ['Error', span.error_message],
+              ['Operation', span.operation_type],
+              ['Provider', span.provider],
+              ['Model', span.model],
+            ]}
+          />
+          <DetailGrid
+            title="Identifiers"
+            rows={[
+              ['Organization ID', data?.call_options?.org_id ?? span.org_id],
+              ['User ID', data?.call_options?.user_id],
+              ['Scan ID', data?.call_options?.scan_id ?? span.scan_id],
+              ['Trace ID', traceId],
+              ['Span ID', span.span_id],
+              ['Parent span ID', span.parent_span_id],
+            ]}
+          />
+          <DetailGrid
+            title="Stored copy"
+            rows={[
+              ['Expires', meta ? formatLocalDateTime(data?.expires_at ?? meta.expires_at) : null],
+              ['Target host', data?.target],
+              ['URL (host + path)', data?.url],
+            ]}
+          />
+        </div>
+        {!data?.call_options && (
+          <p className="llm-muted">
+            {data
+              ? 'Temperature, max tokens, stop reason and user ID were not captured for this call.'
+              : meta
+                ? 'Temperature, max tokens, stop reason and user ID are shown after Reveal.'
+                : 'Temperature, max tokens, stop reason and user ID are not stored for this call.'}
+          </p>
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }

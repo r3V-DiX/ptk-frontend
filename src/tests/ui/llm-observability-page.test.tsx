@@ -533,7 +533,7 @@ describe('LLM observability page: range', () => {
 
 // ─── Trace drawer ────────────────────────────────────────────────────────────
 
-describe('LLM observability page: trace drawer', () => {
+describe('LLM observability page: trace popup', () => {
   it('opens from a row, shows the trace timeline, and closes with Escape', async () => {
     renderPage();
     const user = userEvent.setup();
@@ -543,17 +543,18 @@ describe('LLM observability page: trace drawer', () => {
     await waitFor(() => expect(api.getTrace).toHaveBeenCalledWith(TRACE_A));
     expect(await screen.findByText('Total latency')).toBeInTheDocument();
     expect(screen.getByText('Total cost')).toBeInTheDocument();
-    expect(screen.getByText('$0.0123 + 1 unpriced')).toBeInTheDocument();
+    expect(screen.getByRole('dialog').textContent).toContain('$0.0123 + 1 Not priced');
+    expect(screen.getByRole('button', { name: /Attempt 1/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Attempt 2/ })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('RateLimitError');
+    expect(screen.getByText('No prompt, response, target or URL is stored.')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByText('Organization ID')).toBeInTheDocument();
     expect(screen.getByText('org-1234')).toBeInTheDocument();
     expect(screen.queryByText('Scan ID')).not.toBeInTheDocument();
-    expect(screen.getByText('Attempt 1')).toBeInTheDocument();
-    expect(screen.getByText('Attempt 2')).toBeInTheDocument();
-    expect(screen.getByText('RateLimitError')).toBeInTheDocument();
-    expect(screen.getByText('No prompt, response, target or URL is stored.')).toBeInTheDocument();
 
     // error text is rendered as plain text, never as markup
-    const message = screen.getByText('Too many <b>requests</b>');
+    const message = within(screen.getByRole('alert')).getByText('Too many <b>requests</b>');
     expect(message.querySelector('b')).toBeNull();
 
     await user.keyboard('{Escape}');
