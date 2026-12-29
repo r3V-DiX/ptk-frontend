@@ -58,18 +58,75 @@ export interface ScanDetail {
 const FINDINGS_PAGE_SIZE = 500;
 const MAX_FINDINGS_PAGES = 40;
 
+const HOSTNAME_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+const HOSTNAME_GLOBAL_RE = /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/gi;
+
+function normalizeHostname(raw: string): string {
+    return raw
+        .replace(/^https?:\/\//i, '')
+        .replace(/\/.*$/, '')
+        .replace(/:\d+$/, '')
+        .replace(/\s*(?:→|->).*$/, '')
+        .trim()
+        .replace(/\.+$/, '')
+        .toLowerCase();
+}
+
 function extractSubdomains(findings: Finding[]): string[] {
     const seen = new Set<string>();
     const results: string[] = [];
-    for (const f of findings.filter(f => f.tool === 'subfinder')) {
-        if (!f.evidence) continue;
-        for (const line of f.evidence.split('\n')) {
-            const clean = line
-                .replace(/^https?:\/\//i, '')
-                .replace(/\/.*$/, '')
-                .replace(/:\d+$/, '')
-                .trim();
-            if (clean && !seen.has(clean)) { seen.add(clean); results.push(clean); }
+    const add = (candidate: string) => {
+        const clean = normalizeHostname(candidate);
+        if (clean && HOSTNAME_RE.test(clean) && !seen.has(clean)) {
+            seen.add(clean);
+            results.push(clean);
+        }
+    };
+
+    for (const f of findings) {
+        const tool = (f.tool ?? '').toLowerCase();
+        const title = (f.title ?? '').toLowerCase();
+        const meta = (f as { meta_info?: Record<string, unknown> }).meta_info ?? {};
+        const isSubdomainFinding =
+            tool === 'subfinder' ||
+            (tool === 'dns' && title.includes('subdomain')) ||
+            meta.section === 'brute_subdomains' ||
+            meta.section === 'sensitive_subdomain';
+        if (!isSubdomainFinding) continue;
+
+        let foundStructured = false;
+        if (Array.isArray(meta.subdomains)) {
+            for (const item of meta.subdomains) {
+                if (typeof item === 'string') { add(item); foundStructured = true; }
+                else if (item && typeof item === 'object' && typeof (item as { host?: unknown }).host === 'string') {
+                    add((item as { host: string }).host);
+                    foundStructured = true;
+                }
+            }
+        }
+        if (Array.isArray(meta.found)) {
+            for (const item of meta.found) {
+                if (item && typeof item === 'object' && typeof (item as { subdomain?: unknown }).subdomain === 'string') {
+                    add((item as { subdomain: string }).subdomain);
+                    foundStructured = true;
+                }
+            }
+        }
+        if (typeof meta.subdomain === 'string') {
+            add(meta.subdomain);
+            foundStructured = true;
+        }
+
+        if (!foundStructured && f.evidence) {
+            for (const line of f.evidence.split('\n')) {
+                const direct = normalizeHostname(line);
+                if (HOSTNAME_RE.test(direct)) {
+                    add(direct);
+                } else {
+                    const matches = line.match(HOSTNAME_GLOBAL_RE) ?? [];
+                    for (const m of matches) add(m);
+                }
+            }
         }
     }
     return results;

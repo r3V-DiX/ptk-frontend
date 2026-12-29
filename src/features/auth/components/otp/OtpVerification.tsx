@@ -7,7 +7,7 @@
 // Subcomponent OtpDigitInputs manages individual digit boxes, auto-advance,
 // backspace, arrows, and clipboard paste to keep file size under 200 lines.
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
 import { Button } from '@/features/auth/components/buttons';
@@ -48,6 +48,12 @@ export interface OtpVerificationProps {
   /** Polite confirmation after a successful resend (page-held: a resend remounts
    *  this control via `key`, so the page passes the text back in). */
   resendConfirmation?: string | null;
+  /** Renders an explicit primary submit button inside a <form> (supports Enter & manual retry). */
+  showSubmitButton?: boolean;
+  /** Label for the submit button (default "Verify code"). */
+  submitLabel?: string;
+  /** Label shown on the submit button while submitting (default "Verifying…"). */
+  submittingLabel?: string;
 }
 
 const DEFAULT_LENGTH = 6;
@@ -76,6 +82,9 @@ export function OtpVerification({
   isResending = false,
   resendCooldown = DEFAULT_RESEND_COOLDOWN,
   resendConfirmation = null,
+  showSubmitButton = false,
+  submitLabel = 'Verify code',
+  submittingLabel = 'Verifying…',
 }: OtpVerificationProps) {
   const baseId = useId();
   const labelId = `${baseId}-label`;
@@ -88,6 +97,7 @@ export function OtpVerification({
 
   const expired = isExpired || (remaining !== null && remaining <= 0);
   const locked = disabled || isSubmitting || expired || isResending;
+  const isComplete = digits.length === length && digits.every((d) => /^\d$/.test(d));
 
   // ── Resend cooldown countdown ─────────────────────────────────────────────
   useEffect(() => {
@@ -128,8 +138,14 @@ export function OtpVerification({
     onResend?.();
   };
 
-  return (
-    <div className="flex w-full flex-col gap-4">
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (locked || !isComplete) return;
+    onComplete(digits.join(''));
+  };
+
+  const content = (
+    <>
       {/* Group — accessible name + instructions (what / where) */}
       <div role="group" aria-labelledby={labelId} aria-describedby={error ? errorId : hintId}>
         <span id={labelId} className="text-[var(--text-xs)] font-medium text-secondary-foreground">
@@ -154,10 +170,16 @@ export function OtpVerification({
 
       {/* Verifying… — polite loading announcement */}
       {isSubmitting ? (
-        <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-          Verifying your code…
-        </p>
+        showSubmitButton ? (
+          <span role="status" aria-live="polite" className="sr-only">
+            Verifying your code…
+          </span>
+        ) : (
+          <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+            Verifying your code…
+          </p>
+        )
       ) : null}
 
       {/* Expiry countdown */}
@@ -202,16 +224,47 @@ export function OtpVerification({
         </p>
       ) : null}
 
-      {/* Back action */}
-      {onBack ? (
-        <div>
-          <Button variant="secondary" icon={ArrowLeft} onClick={onBack} disabled={isSubmitting || isResending}>
-            {backLabel}
-          </Button>
+      {/* Primary submit + Back actions */}
+      {showSubmitButton || onBack ? (
+        <div className="flex flex-col gap-3">
+          {showSubmitButton ? (
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={isSubmitting}
+              disabled={disabled || expired || isResending || !isComplete}
+            >
+              {isSubmitting ? submittingLabel : submitLabel}
+            </Button>
+          ) : null}
+          {onBack ? (
+            <Button
+              variant="secondary"
+              size={showSubmitButton ? 'lg' : 'md'}
+              fullWidth={showSubmitButton}
+              icon={ArrowLeft}
+              onClick={onBack}
+              disabled={isSubmitting || isResending}
+            >
+              {backLabel}
+            </Button>
+          ) : null}
         </div>
       ) : null}
-    </div>
+    </>
   );
+
+  if (showSubmitButton) {
+    return (
+      <form noValidate onSubmit={handleSubmit} className="flex w-full flex-col gap-4">
+        {content}
+      </form>
+    );
+  }
+
+  return <div className="flex w-full flex-col gap-4">{content}</div>;
 }
 
 export default OtpVerification;

@@ -15,7 +15,7 @@
 // masked_email), then the component's resend-cooldown/expiry timers reset.
 // rememberMe captured on the credentials form is threaded into applySession.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -57,10 +57,13 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
   // Set after a successful resend (the OTP control remounts, so the page holds
   // the confirmation text and passes it back in).
   const [resendConfirmation, setResendConfirmation] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
 
   // ── Complete — login/complete → applySession → refreshUser (redirect via bounce) ──
 
   const handleComplete = async (code: string) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setIsVerifying(true);
     setError(null);
     const pending = sessionStore.getPending();
@@ -71,6 +74,7 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
       setIsExpired(true);
       setError('This sign-in session expired. Request a new code to continue.');
       setIsVerifying(false);
+      inFlightRef.current = false;
       return;
     }
     try {
@@ -92,6 +96,7 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
       setError(getErrorMessage(err, 'Unable to verify the code. Please try again.'));
     } finally {
       setIsVerifying(false);
+      inFlightRef.current = false;
     }
   };
 
@@ -145,6 +150,9 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
               onResend={handleResend}
               onBack={onBack}
               backLabel="Back to sign in"
+              showSubmitButton
+              submitLabel="Verify code"
+              submittingLabel="Verifying…"
             />
 
             <div className="pt-2 text-center text-sm text-slate-600">
