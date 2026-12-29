@@ -1,6 +1,7 @@
 // After "Session expired" the auth pages carry ?expired=true. That flag must stop a
 // stale in-memory user from bouncing away, but not a sign-in completed on the page.
 import '@testing-library/jest-dom/vitest';
+import type { ComponentType } from 'react';
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -120,10 +121,16 @@ async function register() {
   typeCode();
 }
 
-describe.each([
+interface AuthFlowCase {
+  page: string;
+  submit: () => Promise<void>;
+  Page: ComponentType;
+}
+
+describe.each<AuthFlowCase>([
   { page: 'sign in', submit: signIn, Page: SignInContent },
   { page: 'register', submit: register, Page: RegisterContent },
-])('$page with ?expired=true', ({ submit, Page }) => {
+])('$page with ?expired=true', ({ submit, Page }: AuthFlowCase) => {
   it('redirects to the redirect target after a correct code', async () => {
     nav.query = EXPIRED;
     await submit();
