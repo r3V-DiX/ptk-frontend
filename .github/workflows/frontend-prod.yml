@@ -72,6 +72,7 @@ jobs:
             NEXT_PUBLIC_PTK_URL=https://pentoolkit.com
             NEXT_PUBLIC_API_URL=https://pentoolkit.com
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAFPOLA69R-ccC9fv
+            NEXT_PUBLIC_AIP_V2_ENABLED=true
             NODE_ENV=production
           cache-from: type=gha
           cache-to: type=gha,mode=max
