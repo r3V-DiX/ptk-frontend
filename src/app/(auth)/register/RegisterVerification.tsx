@@ -45,6 +45,8 @@ export interface RegisterVerificationProps {
   /** Seconds the challenge stays valid (from register/begin expires_in). */
   expiresIn?: number;
   onBack: () => void;
+  /** Fired once the code is accepted and the session is applied so RegisterContent redirects even if ?expired=true. */
+  onVerified?: () => void;
 }
 
 const OTP_LENGTH = 6;
@@ -58,7 +60,7 @@ function validateName(value: string, fieldLabel: 'first name' | 'last name'): st
   return null;
 }
 
-export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: RegisterVerificationProps) {
+export function RegisterVerification({ email, maskedEmail, expiresIn, onBack, onVerified }: RegisterVerificationProps) {
   const { refreshUser } = useAuth();
 
   const [effectiveMaskedEmail, setEffectiveMaskedEmail] = useState(maskedEmail);
@@ -136,6 +138,7 @@ export function RegisterVerification({ email, maskedEmail, expiresIn, onBack }: 
         active_org_id: completed.organization_id ?? null,
         active_workspace_id: completed.workspace_id ?? null,
       });
+      onVerified?.();
       // FE-ONB-V2-6 / AU-2: a brand-new identity can never have legitimately
       // finished onboarding before, so start it with a clean plan/completion
       // slate. This is defense-in-depth, not the primary guard — the primary

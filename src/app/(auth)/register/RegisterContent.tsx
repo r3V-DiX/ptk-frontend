@@ -45,20 +45,23 @@ export function RegisterContent() {
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const sessionExpired = searchParams.get('expired') === 'true';
+  const [justAuthenticated, setJustAuthenticated] = useState(false);
 
   // Providers
   const [googleLoading, setGoogleLoading] = useState(false);
   const [microsoftLoading, setMicrosoftLoading] = useState(false);
 
   // ── Already authenticated bounce ──────────────────────────────────────────
+  // Skip stale auto-bounce when arriving with ?expired=true, but always redirect
+  // once the user completes a fresh OTP registration (justAuthenticated).
   useEffect(() => {
-    if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
+    if (!isLoading && isAuthenticated && user && (justAuthenticated || searchParams.get('expired') !== 'true')) {
       const dest = resolvePostAuthDestination(user, searchParams.get('redirect'));
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
-  }, [isLoading, isAuthenticated, user, router, searchParams]);
+  }, [isLoading, isAuthenticated, user, justAuthenticated, router, searchParams]);
 
-  if ((isLoading || isAuthenticated) && searchParams.get('expired') !== 'true') {
+  if ((isLoading || isAuthenticated) && (justAuthenticated || searchParams.get('expired') !== 'true')) {
     return <CenteredSpinner />;
   }
 
@@ -138,6 +141,7 @@ export function RegisterContent() {
         maskedEmail={maskedEmail}
         expiresIn={expiresIn}
         onBack={goBackToCreate}
+        onVerified={() => setJustAuthenticated(true)}
       />
     );
   }
