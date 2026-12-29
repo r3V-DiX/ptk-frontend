@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLaunchPayload, canLaunch, DEFAULT_EXCLUDED_PATHS, DEFAULT_TEST_MODULES, PRODUCTION_CONFIRMATION_PHRASE, type LaunchDraft } from '@/features/ai-pentest/utils/launch-payload';
+import { buildLaunchPayload, canLaunch, DEFAULT_EXCLUDED_PATHS, DEFAULT_TEST_MODULES, PRODUCTION_CONFIRMATION_PHRASE, TURBO_ACKNOWLEDGEMENT_PHRASE, type LaunchDraft } from '@/features/ai-pentest/utils/launch-payload';
 import { buildNewAssessmentHref, parseNewAssessmentParams, runAgainHref } from '@/features/ai-pentest/utils/new-assessment-url';
 import { describeLaunchError, getBlockers, isStartAllowed, thoroughnessLabel, type BlockerInput } from '@/features/ai-pentest/utils/new-assessment-flow';
 import { makeRun } from './fixtures';
@@ -64,6 +64,7 @@ describe('launch payload is unchanged', () => {
   const base: LaunchDraft = {
     targetId: 't1', roles: ['admin'], mode: 'read_only', modules: DEFAULT_TEST_MODULES, maxIterations: 25,
     scopeIncluded: [], scopeExcluded: DEFAULT_EXCLUDED_PATHS, stateChangesAcknowledged: false, typedPhrase: '',
+    turboAcknowledged: false, turboTypedPhrase: '',
   };
 
   it('matches the payload the old dialog sent for the same inputs', () => {
@@ -87,11 +88,25 @@ describe('launch payload is unchanged', () => {
     const v2 = buildLaunchPayload({ ...base, engine: 'v2' });
     expect(v2.engine).toBe('v2');
   });
+
+  it('turbo requires confirm_turbo and the exact typed acknowledgement, and canLaunch enforces it', () => {
+    expect(canLaunch({ ...base, mode: 'turbo', turboAcknowledged: false, turboTypedPhrase: TURBO_ACKNOWLEDGEMENT_PHRASE }, true)).toBe(false);
+    expect(canLaunch({ ...base, mode: 'turbo', turboAcknowledged: true, turboTypedPhrase: 'close enough' }, true)).toBe(false);
+    expect(canLaunch({ ...base, mode: 'turbo', turboAcknowledged: true, turboTypedPhrase: TURBO_ACKNOWLEDGEMENT_PHRASE }, true)).toBe(true);
+
+    expect(buildLaunchPayload({ ...base, mode: 'turbo', turboAcknowledged: true, turboTypedPhrase: TURBO_ACKNOWLEDGEMENT_PHRASE })).toMatchObject({
+      mode: 'turbo', confirm_turbo: true, turbo_acknowledgement: TURBO_ACKNOWLEDGEMENT_PHRASE,
+    });
+    // read_only / allow_state_changes payloads are byte-for-byte unaffected by the new turbo fields
+    expect('confirm_turbo' in buildLaunchPayload(base)).toBe(false);
+    expect('turbo_acknowledgement' in buildLaunchPayload(base)).toBe(false);
+  });
 });
 
 describe('blockers explain exactly the existing gate', () => {
   const draft = (over: Partial<LaunchDraft>): LaunchDraft => ({
-    targetId: 't1', roles: ['admin'], mode: 'read_only', modules: ['sqli'], maxIterations: 25, scopeIncluded: [], scopeExcluded: [], stateChangesAcknowledged: false, typedPhrase: '', ...over,
+    targetId: 't1', roles: ['admin'], mode: 'read_only', modules: ['sqli'], maxIterations: 25, scopeIncluded: [], scopeExcluded: [], stateChangesAcknowledged: false, typedPhrase: '',
+    turboAcknowledged: false, turboTypedPhrase: '', ...over,
   });
 
   it('Start is allowed if and only if there are no blockers, for every combination', () => {
@@ -114,6 +129,14 @@ describe('blockers explain exactly the existing gate', () => {
   it('names the step that fixes each blocker', () => {
     const b = getBlockers({ draft: draft({ targetId: '', roles: [], modules: [], mode: 'allow_state_changes' }), targetVerified: false, loginsLoading: false, loginsError: false, rolesRequired: true, loginRejected: true });
     expect(b.map((x) => [x.id, x.step])).toEqual([['target', 1], ['roles', 2], ['modules', 2], ['confirm', 2], ['login-rejected', 3]]);
+  });
+
+  it('turbo without the exact typed acknowledgement blocks with a "confirm" reason', () => {
+    const b = getBlockers({ draft: draft({ mode: 'turbo', turboAcknowledged: true, turboTypedPhrase: 'nope' }), targetVerified: true, loginsLoading: false, loginsError: false, rolesRequired: false, loginRejected: false });
+    expect(b).toEqual([{ id: 'confirm', text: 'Accept the Turbo warning and type the exact phrase to confirm.', step: 2 }]);
+
+    const ok = getBlockers({ draft: draft({ mode: 'turbo', turboAcknowledged: true, turboTypedPhrase: TURBO_ACKNOWLEDGEMENT_PHRASE }), targetVerified: true, loginsLoading: false, loginsError: false, rolesRequired: false, loginRejected: false });
+    expect(ok).toEqual([]);
   });
 
   it('a login load error blocks with a Retry hint instead of silently using all logins', () => {
@@ -143,5 +166,26 @@ describe('launch error mapping', () => {
 describe('thoroughness captions', () => {
   it('labels the 1-100 range', () => {
     expect([1, 20, 21, 60, 61, 100].map(thoroughnessLabel)).toEqual(['Quick', 'Quick', 'Balanced', 'Balanced', 'Thorough', 'Thorough']);
+  });
+
+  it('includes confirm_target_authorization only for v2 launch payloads', () => {
+    const base: LaunchDraft = {
+      targetId: 't1',
+      roles: [],
+      mode: 'read_only',
+      modules: ['api_recon'],
+      maxIterations: 25,
+      scopeIncluded: [],
+      scopeExcluded: [],
+      stateChangesAcknowledged: false,
+      typedPhrase: '',
+      turboAcknowledged: false,
+      turboTypedPhrase: '',
+    };
+    const v1 = buildLaunchPayload({ ...base, engine: 'v1' });
+    expect(v1.confirm_target_authorization).toBeUndefined();
+    const v2 = buildLaunchPayload({ ...base, engine: 'v2' });
+    expect(v2.engine).toBe('v2');
+    expect(v2.confirm_target_authorization).toBe(true);
   });
 });

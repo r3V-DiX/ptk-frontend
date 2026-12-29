@@ -39,6 +39,7 @@ const ADMIN = { id: 'c1', role_name: 'admin', auth_type: 'bearer', is_baseline_r
 const VIEWER = { id: 'c2', role_name: 'viewer', auth_type: 'bearer', is_baseline_role: false, is_active: true, validation_status: 'valid' };
 const AUDITOR = { id: 'c3', role_name: 'auditor', auth_type: 'bearer', is_baseline_role: false, is_active: true, validation_status: 'valid' };
 const PHRASE = 'CONFIRM PRODUCTION STATE CHANGES';
+const TURBO_PHRASE = 'TURBO: NO CAPS, NO APPROVALS, DOMAIN SCOPE ONLY';
 const TARGETS = [
   { id: 't1', host: 'api.example.com', is_verified: true },
   { id: 't2', host: 'shop.example.com', is_verified: false },
@@ -64,16 +65,11 @@ beforeEach(() => {
 });
 
 describe('step 1: target', () => {
-  it('lists verified targets only as choices, hides group rows, and groups the unverified ones with a Verify link', async () => {
-    const user = userEvent.setup();
+  it('lists assessable targets as choices and hides group rows', () => {
     open();
-    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['t1', 't3']);
+    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['t1', 't2', 't3']);
     expect(screen.queryByText('group.example.com')).not.toBeInTheDocument();
-    const toggle = screen.getByRole('button', { name: /Needs verification \(1\)/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Verify shop.example.com' })).toHaveAttribute('href', '/dashboard/targets/t2?tab=access');
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /Needs verification/ })).not.toBeInTheDocument();
   });
 
   it('says why Continue is not allowed, ties it to the button, and does nothing until a target is chosen', async () => {
@@ -96,8 +92,8 @@ describe('step 1: target', () => {
     expect(await screen.findByRole('heading', { name: 'Act as' })).toBeInTheDocument();
   });
 
-  it('shows the empty state when there are no verified targets', () => {
-    setData({ targets: [TARGETS[1]] });
+  it('shows the empty state when there are no assessable targets', () => {
+    setData({ targets: [TARGETS[3]] });
     open();
     expect(screen.getByText('No verified targets yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Targets' })).toHaveAttribute('href', '/dashboard/targets');
@@ -117,7 +113,7 @@ describe('step 1: target', () => {
     expect(screen.getByText('Last assessed 3d ago')).toBeInTheDocument();
   });
 
-  it('orders verified targets with the most recently assessed at the top', () => {
+  it('orders targets with the most recently assessed at the top', () => {
     const now = Date.now();
     setData({
       recentRuns: [
@@ -126,7 +122,7 @@ describe('step 1: target', () => {
       ],
     });
     open();
-    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['t3', 't1']);
+    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['t3', 't1', 't2']);
   });
 });
 
@@ -138,7 +134,7 @@ describe('URL state and step guards', () => {
   });
 
   it('a step without a usable target falls back to step 1 and drops the bad target', async () => {
-    open('?target=t2&step=3');
+    open('?target=t4&step=3');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Choose a target' })).toBeInTheDocument());
     expect(url.s.replace.at(-1)).not.toContain('target=');
     expect(url.s.replace.at(-1)).toContain('step=1');
@@ -237,6 +233,34 @@ describe('step 2: configure', () => {
     expect(screen.getByPlaceholderText(PHRASE)).toHaveValue('');
   }, 20000);
 
+  // Raised from default 5s: userEvent typing/clicks can exceed 5s under full-suite CPU load.
+  it('Turbo reveals the no-caps warning and exact typed phrase; switching away clears them', async () => {
+    const user = userEvent.setup();
+    open('?target=t1&step=2');
+    await screen.findByRole('checkbox', { name: /admin/ });
+    await user.click(screen.getByRole('radio', { name: 'Turbo' }));
+    expect(screen.getByText('Turbo mode — no limits, no approvals.')).toBeInTheDocument();
+    expect(screen.getByText(/Target ownership is not verified/)).toBeInTheDocument();
+    expect(reasonText()).toMatch(/Accept the Turbo warning/);
+    await user.click(screen.getByRole('checkbox', { name: 'I understand Turbo has no caps and auto-approves every step' }));
+    await user.type(screen.getByPlaceholderText(TURBO_PHRASE), TURBO_PHRASE);
+    expect(primary()).toHaveAttribute('aria-disabled', 'false');
+    await user.click(screen.getByRole('radio', { name: 'Read-only' }));
+    await user.click(screen.getByRole('radio', { name: 'Turbo' }));
+    expect(screen.getByRole('checkbox', { name: 'I understand Turbo has no caps and auto-approves every step' })).not.toBeChecked();
+    expect(screen.getByPlaceholderText(TURBO_PHRASE)).toHaveValue('');
+  }, 20000);
+
+  it('an unconfirmed or mistyped Turbo phrase still blocks Start', async () => {
+    const user = userEvent.setup();
+    open('?target=t1&step=2');
+    await screen.findByRole('checkbox', { name: /admin/ });
+    await user.click(screen.getByRole('radio', { name: 'Turbo' }));
+    await user.click(screen.getByRole('checkbox', { name: 'I understand Turbo has no caps and auto-approves every step' }));
+    await user.type(screen.getByPlaceholderText(TURBO_PHRASE), 'close enough');
+    expect(primary()).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('thoroughness stays a 1-100 range with captions, and Advanced shows the summary line', async () => {
     open('?target=t1&step=2&depth=40');
     const range = await screen.findByRole('slider', { name: /Thoroughness/ });
@@ -277,6 +301,23 @@ describe('step 3: review and start', () => {
     }));
     await waitFor(() => expect(url.s.push.at(-1)).toBe('/dashboard/ai-pentest/arun_92f3b1c07d4e5a68'));
   });
+
+  it('Turbo start sends confirm_turbo and the exact typed acknowledgement', async () => {
+    const user = userEvent.setup();
+    open('?target=t1&step=2');
+    await screen.findByRole('checkbox', { name: /admin/ });
+    await user.click(screen.getByRole('radio', { name: 'Turbo' }));
+    await user.click(screen.getByRole('checkbox', { name: 'I understand Turbo has no caps and auto-approves every step' }));
+    await user.type(screen.getByPlaceholderText(TURBO_PHRASE), TURBO_PHRASE);
+    await user.click(primary());                                   // -> Review
+    await waitFor(() => expect(primary()).toHaveAttribute('aria-disabled', 'false'));
+    await user.click(primary());                                   // -> Start
+    await waitFor(() => expect(service.launchRun).toHaveBeenCalledWith({
+      target_id: 't1', mode: 'turbo', max_iterations: 25, test_modules: ['api_recon', 'auth_session', 'bola_idor'],
+      roles: ['admin'], scope_excluded: ['/health', '/static/*', '/logout'],
+      confirm_turbo: true, turbo_acknowledgement: TURBO_PHRASE,
+    }));
+  }, 20000);
 
   it('Run again prefill: depth, tests and scope are used, and the mode stays read-only', async () => {
     const user = userEvent.setup();
