@@ -40,6 +40,9 @@ export function RegisterContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // Set once a code is accepted here, so ?expired=true stops blocking the redirect.
+  const [signedIn, setSignedIn] = useState(false);
+  const ignoreExistingUser = searchParams.get('expired') === 'true' && !signedIn;
 
   // Providers
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -53,13 +56,13 @@ export function RegisterContent() {
 
   // ── Already authenticated bounce ──────────────────────────────────────────
   useEffect(() => {
-    if (!isLoading && isAuthenticated && user && searchParams.get('expired') !== 'true') {
+    if (!isLoading && isAuthenticated && user && !ignoreExistingUser) {
       const dest = resolvePostAuthDestination(user, searchParams.get('redirect'));
       redirectWithPolicyCheck(router.replace.bind(router), dest);
     }
-  }, [isLoading, isAuthenticated, user, router, searchParams]);
+  }, [isLoading, isAuthenticated, user, router, searchParams, ignoreExistingUser]);
 
-  if ((isLoading || isAuthenticated) && searchParams.get('expired') !== 'true') {
+  if ((isLoading || isAuthenticated) && !ignoreExistingUser) {
     return <CenteredSpinner />;
   }
 
@@ -131,6 +134,7 @@ export function RegisterContent() {
         maskedEmail={maskedEmail}
         expiresIn={expiresIn}
         onBack={goBackToCreate}
+        onSignedIn={() => setSignedIn(true)}
       />
     );
   }

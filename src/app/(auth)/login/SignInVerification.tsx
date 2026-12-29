@@ -38,9 +38,11 @@ export interface SignInVerificationProps {
   /** Remember-me preference captured on the credentials form. */
   rememberMe: boolean;
   onBack: () => void;
+  /** Fired once the code is accepted and the session is applied. */
+  onSignedIn: () => void;
 }
 
-export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, onBack }: SignInVerificationProps) {
+export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, onBack, onSignedIn }: SignInVerificationProps) {
   const { refreshUser } = useAuth();
 
   const [effectiveMaskedEmail, setEffectiveMaskedEmail] = useState(maskedEmail);
@@ -81,6 +83,7 @@ export function SignInVerification({ email, maskedEmail, expiresIn, rememberMe, 
         active_workspace_id: completed.active_workspace_id ?? null,
         remember_me: rememberMe,
       });
+      onSignedIn();
       // Resolve the user into the shared Auth context. SignInContent's
       // already-authenticated bounce then redirects (deep-link + role + policy).
       await refreshUser();
